@@ -5,33 +5,20 @@ Usage:
     python tools/corpus/common/compare.py --manifest images/<fmt>/<slug>.manifest.json
            --observation .corpus-work/<fmt>/observe/<slug>.observation.json --catalog catalog/<fmt> [--report FILE] [--verbose]
 
-For every case the fixture's build record aimed at (<slug>.build.json `cases` beside the manifest; without a build record, every
-case of the tally with a `proof`): the record is looked up in <catalog>/cases.jsonl, else invariants.jsonl; its expectation is
-`expected.observed` when there is one, else `expected` (key by key: a word missing from `observed` is taken from `expected`). A case
-passes when the observation says `present` is true, the proof failed on `control`, its `reader` and `checker` words equal the
-expected words, and its entry in the tally (the manifest's `tally`, the record of what the fixture holds) resolves
-(fixturelib.case_problems: its file is one of the manifest's images, its `at` is a line of the view or `volume` with the view's
-volume line first, the proof's fields are keys of that line or facts at `at`, the proof's `contains` lines are in the dump). Details
-of the rules:
+For every case the fixture's build record aims at (<slug>.build.json `cases_introduced` beside the manifest, under today's names; without
+a build record, every case of the tally with a `proof`): a case passes when it is in <catalog>/cases.jsonl, the observation says
+`present` is true, the proof failed on `control`, its `reader` word fits the record's `expected` (word_fits), and its entry in the
+tally (the manifest's `tally`, the record of what the fixture holds) resolves (fixturelib.case_problems: its file is one of the
+manifest's images, its `at` is a line of the view or `volume` with the view's volume line first, the proof's fields are keys of that
+line or facts at `at`, the proof's `contains` lines are in the dump). Details of the rules:
   * The proof (conventions section 4): the observation's `proof` is {"subject": exit, "control": exit or null}. No `proof` fails the
     case (proof-missing); a control that exits 0 fails it (control-passes: the proof proves nothing); a null control (the case has
     none) is not checked. A volume case's control can be the copy after the checker ("control_from": "checked"), with the same rule.
-  * A packed fixture (more than one case) has one reader mount and one checker run for all its cases, so a word cannot be laid on
-    one case (corpus-build section 5). There a word that differs from the expectation fails as reader-word-packed /
-    checker-word-packed: diagnose it on an isolated scratch fixture first. When the observation's case entry holds `isolated`
-    ({"reader", "checker", "fixture"}: the words of that scratch fixture), those words are compared instead.
-  * An expected word the observation does not have fails as reader-missing / checker-missing, also where the format says that no
-    checker run read the case (`"unchecked": true`); without an expected word such a case passes. A case with neither a checker word
-    nor `unchecked` fails when the checker ran (checker-lost).
-  * An expected word `unobserved` is not a failure: the case is counted as `unobserved` (unless something else fails).
-  * A refusal expected and observed (`refuses` as the expected reader word, the same in the observation) passes, and `present` is not
-    required then: the form is on the image, the reader will not load it. Its claims still have to resolve. The same for `hangs` and
-    `crashes`.
-  * An invariant's `expected.reader` / `expected.checker` are lists of entries ({"path", "action", ...}; record-format section 3). One
-    observation holds one word per role, so the case passes the role when the word equals the action of ANY entry (`not-detected`:
-    `reads-as-valid`, `no-change`; a case whose
-    entries are all `unobserved` is `unobserved`). An `observed` of an invariant may hold words, or lists of entries, the same way.
-    A role the expectation does not mention (a format with no checker) is not compared.
+  * A reader word that does not fit fails (reader-word), and so does none at all (reader-missing), unless the design accepts the word
+    (an entry of the observation's `disagreements` with `accepted`).
+  * What a checker said stays in the observation and fails nothing.
+  * A refusal that the record says (`refuses`) passes, and `present` is not required then: the form is on the image, the reader will
+    not load it. Its claims still have to resolve. The same for an accepted `hangs` or `crashes`.
   * A case that is not in the catalog, has no entry in the observation, or none in the tally, fails (catalog-missing, obs-missing,
     tally-missing).
 Fixture level: an image whose `sha256_before` differs from `sha256_after` (image-changed), an image of the manifest the observation
@@ -40,10 +27,9 @@ does not hash (image-unobserved), any `disagreements` entry that the design does
 section 7) are counted and do not fail; an entry without `path`, `fact`, `raw`, `rendered` and `cause` fails the fixture
 (dump-self-inconsistent-shape).
 
-Output: `compare <slug>: N cases, P pass, F fail, U unobserved`, followed by `, K fixture problem(s)` and `, D dump
+Output: `compare <slug>: N cases, P pass, F fail`, followed by `, K fixture problem(s)` and `, D dump
 self-inconsistent` when there are some; details with --verbose or in --report FILE (one `slug case [code] message` line each). Exit 0
-when nothing failed, 1 on any failure, 2 when it could not run (no tally). prove.py calls compare() directly. Python 3.9+, standard
-library only.
+when nothing failed, 1 on any failure, 2 when it could not run (no tally). Python 3.9+, standard library only.
 """
 import argparse
 import json
@@ -51,6 +37,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import casebook  # noqa: E402
 import fixturelib as fl  # noqa: E402
 import tally as tl  # noqa: E402
 
@@ -68,63 +55,27 @@ def load_json(path):
         raise Fatal(f"{path}: not JSON: {e}")
 
 
-def load_records(catalog):
-    recs = {}
-    found = False
-    for name in ("cases.jsonl", "invariants.jsonl"):
-        p = Path(catalog) / name
-        if not p.is_file():
-            continue
-        found = True
-        for n, line in enumerate(p.read_text(encoding="utf-8").split("\n"), 1):
-            if line.strip():
-                try:
-                    r = json.loads(line)
-                except json.JSONDecodeError as e:
-                    raise Fatal(f"{p}:{n}: not JSON: {e}")
-                if isinstance(r, dict) and "id" in r:
-                    recs[r["id"]] = r
-    if not found:
-        raise Fatal(f"no cases.jsonl or invariants.jsonl in {catalog}")
-    return recs
-
-
-def words(v):
-    """The acceptable words of an expectation value: a word, a list of words, an entry or a list of entries ({"action": word})."""
-    if isinstance(v, str):
-        return {v}
-    if isinstance(v, dict):
-        return {v["action"]} if isinstance(v.get("action"), str) else set()
-    if isinstance(v, list):
-        out = set()
-        for e in v:
-            out |= words(e)
-        return out
-    return set()
-
-
-def expectation(rec, role):
-    """The words the record expects for `role`: expected.observed when it holds the role, else expected."""
-    exp = rec.get("expected")
-    if not isinstance(exp, dict):
-        return set()
-    obs = exp.get("observed")
-    if isinstance(obs, dict) and role in obs:
-        return words(obs[role])
-    return words(exp.get(role))
-
-
 NO_RETURN = ("hangs", "crashes")   # reader words of a kernel that does not come back (record-format section 7): no reader copies them
-NOTICES_NOTHING = {"reader": "reads-as-valid", "checker": "no-change"}   # what an observation says where an invariant says `not-detected`
+# the reader words that are as a record's `expected.result` says: of a sound image, and of a broken one
+FITS = {"reads-as-valid": {"reads-as-valid", "warn-continue", "uses-redundant-copy"}, "error-on-access": {"error-on-access", "goes-read-only"}, "refuses": {"refuses"}}
+FITS_SOUND, FITS_BROKEN = {"read-only-only"}, {"not-detected"}   # beside those of `reads-as-valid`
 
 
-def word_difference(rec, role, got):
-    """The words the record states for the role, sorted, when the observed word `got` is none of them; None when it is one, or the record
-    states none or only `unobserved`. An invariant's `not-detected` is the word of a program that notices nothing (NOTICES_NOTHING)."""
-    want = expectation(rec, role)
-    if not want or want == {"unobserved"} or got in want or "not-detected" in want and got == NOTICES_NOTHING[role]:
-        return None
-    return sorted(want)
+def expected_result(rec):
+    """The record's `expected.result`; `reads-as-valid` where it has none, or there is no record."""
+    return ((rec or {}).get("expected") or {}).get("result") or "reads-as-valid"
+
+
+def word_fits(case, rec, word):
+    """Whether what the reader did, one of the reader words of record-format section 7, is as the case's record says. NO_RETURN never is: the
+    design has to accept it."""
+    result = expected_result(rec)
+    return word in FITS.get(result, ()) or result == "reads-as-valid" and word in (FITS_BROKEN if casebook.is_broken(case) else FITS_SOUND)
+
+
+def accepted_word(obs, case, word):
+    """Whether the design accepts the reader word of the case, as observe.py wrote it into the `disagreements`."""
+    return any(isinstance(d, dict) and d.get("accepted") and str(d.get("what", "")).startswith(f"reader word of {case}: {word}") for d in obs.get("disagreements") or [])
 
 
 DSI_KEYS = ("path", "fact", "raw", "rendered", "cause")
@@ -132,11 +83,16 @@ DSI_KEYS = ("path", "fact", "raw", "rendered", "cause")
 
 def compare(manifest_path, observation_path, catalog):
     """The comparison of one fixture: a dict with slug, lines [(case or "-", code, message)], counts, fixture_problems,
-    self_inconsistent, results {case: "pass" | "fail" | "unobserved"}, records {case: record}, manifest, tally, cases (the cases
+    self_inconsistent, results {case: "pass" | "fail"}, records {case: record}, manifest, tally, cases (the cases
     compared), observation. Raises Fatal when it cannot run."""
     manifest = load_json(manifest_path)
     obs = load_json(observation_path)
-    recs = load_records(catalog)
+    if not (Path(catalog) / "cases.jsonl").is_file():
+        raise Fatal(f"no cases.jsonl in {catalog}")
+    try:
+        recs = casebook.cases(catalog)
+    except (ValueError, KeyError) as e:
+        raise Fatal(f"{Path(catalog) / 'cases.jsonl'}: {e}")
     if not isinstance(manifest, dict) or not isinstance(obs, dict):
         raise Fatal("the manifest and the observation must be JSON objects")
     slug = manifest.get("fixture")
@@ -186,7 +142,6 @@ def compare(manifest_path, observation_path, catalog):
             self_inconsistent += 1
             lines.append(("-", "dump-self-inconsistent", f"{d['path']} {d['fact']}: raw {d['raw']} rendered {d['rendered']!r} "
                                                          f"({d['cause'][:80]})"))
-    packed = len(targets) > 1
 
     images = [e for e in manifest.get("images", []) if isinstance(e, dict) and isinstance(e.get("file"), str)]
     image_names = [e["file"] for e in images]
@@ -197,12 +152,11 @@ def compare(manifest_path, observation_path, catalog):
     dump_text = (folder / dumps[0]).read_bytes().decode("utf-8", "replace") if dumps and (folder / dumps[0]).is_file() else None
     facts = {e.get("file"): (e.get("volume") or {}, e.get("objects") or {}) for e in tally.get("images") or [] if isinstance(e, dict)}
 
-    counts = {"pass": 0, "fail": 0, "unobserved": 0}
+    counts = {"pass": 0, "fail": 0}
     results = {}
     obs_cases = obs.get("cases") if isinstance(obs.get("cases"), dict) else {}
     for cid in targets:
         problems = []
-        unobserved = False
         rec = recs.get(cid)
         o = obs_cases.get(cid)
         if rec is None:
@@ -210,36 +164,19 @@ def compare(manifest_path, observation_path, catalog):
         if not isinstance(o, dict):
             problems.append(("obs-missing", "the observation has no entry for the case"))
         if rec is not None and isinstance(o, dict):
-            iso = o.get("isolated") if isinstance(o.get("isolated"), dict) else None
-            word = iso if iso is not None else o
-            exp_reader = expectation(rec, "reader")
-            refusal = word.get("reader") in exp_reader & {"refuses", *NO_RETURN}
-            if o.get("present") is not True and not refusal:
+            word = o.get("reader")
+            no_view = word == "refuses" == expected_result(rec) or word in NO_RETURN and accepted_word(obs, cid, word)
+            if o.get("present") is not True and not no_view:
                 problems.append(("not-present", "the observation says the case is not present"))
             proof = o.get("proof")
             if not isinstance(proof, dict) or "subject" not in proof:
                 problems.append(("proof-missing", "the observation holds no proof exit codes ({subject, control})"))
             elif proof.get("control") == 0:
                 problems.append(("control-passes", "the proof exits 0 on control: it does not tell the case apart"))
-            if obs.get("checker_run") and "checker" not in o and o.get("unchecked") is not True:
-                problems.append(("checker-lost", "the checker ran, and the case has neither a word nor `unchecked`"))
-            for role in ("reader", "checker"):
-                want = expectation(rec, role)
-                if not want:
-                    continue  # nothing expected of this role (no checker)
-                got = word.get(role)
-                if want == {"unobserved"}:
-                    unobserved = True
-                elif got is None:   # its own code: no observed word there is to win over the expectation (prove.py)
-                    problems.append((role + "-missing", f"expected {' or '.join(sorted(want))}, and the observation has no {role} word"
-                                     + (" (no checker run read what makes the case)" if o.get("unchecked") is True and role == "checker" else "")))
-                elif word_difference(rec, role, got):
-                    if packed and iso is None:
-                        problems.append((role + "-word-packed", f"expected {' or '.join(sorted(want))}, observed {got!r} in a "
-                                         "packed fixture: diagnose on an isolated scratch fixture (corpus-build section 5)"))
-                    else:
-                        problems.append((role + "-word", f"expected {' or '.join(sorted(want))}, observed {got!r}"
-                                         + (f" (isolated, {iso.get('fixture')})" if iso is not None else "")))
+            if word is None:
+                problems.append(("reader-missing", f"the record says {expected_result(rec)}, and the observation has no reader word"))
+            elif not word_fits(cid, rec, word) and not accepted_word(obs, cid, word):
+                problems.append(("reader-word", f"the record says {expected_result(rec)}, observed {word!r}"))
         entry = tally["cases"].get(cid)
         if entry is None:
             problems.append(("tally-missing", "the tally has no entry for the case"))
@@ -251,10 +188,6 @@ def compare(manifest_path, observation_path, catalog):
             counts["fail"] += 1
             results[cid] = "fail"
             lines += [(cid, c, m) for c, m in problems]
-        elif unobserved:
-            counts["unobserved"] += 1
-            results[cid] = "unobserved"
-            lines.append((cid, "unobserved", "the expectation is unobserved; not compared"))
         else:
             counts["pass"] += 1
             results[cid] = "pass"
@@ -265,7 +198,7 @@ def compare(manifest_path, observation_path, catalog):
 
 def summary_line(r):
     c = r["counts"]
-    return (f"compare {r['slug']}: {len(r['results'])} cases, {c['pass']} pass, {c['fail']} fail, {c['unobserved']} unobserved"
+    return (f"compare {r['slug']}: {len(r['results'])} cases, {c['pass']} pass, {c['fail']} fail"
             + (f", {r['fixture_problems']} fixture problem(s)" if r["fixture_problems"] else "")
             + (f", {r['self_inconsistent']} dump self-inconsistent" if r["self_inconsistent"] else ""))
 
@@ -285,7 +218,7 @@ def main():
         return 2
     text = "".join(f"{r['slug']} {c} [{code}] {m}\n" for c, code, m in r["lines"])
     if a.report:
-        Path(a.report).write_text(text, encoding="utf-8", newline="\n")
+        Path(a.report).write_text(text, encoding="utf-8", errors="backslashreplace", newline="\n")
     if a.verbose:
         sys.stdout.write(text)
     print(summary_line(r))

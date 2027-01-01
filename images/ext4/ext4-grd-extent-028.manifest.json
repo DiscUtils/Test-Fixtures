@@ -1,0 +1,120 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ext4-grd-extent-028",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-grd-extent-028-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 12582912,
+      "sha256": "46bbd5c092625d81dca194d2ae2b976da51a1722c00d09ff078981b14e028715",
+      "published": {
+        "path": "ext4-4/ext4-grd-extent-028-img0.vhdx.zst",
+        "bytes": 527316,
+        "sha256": "c19ba5be9b6b8ecf1a2ec5b6ad0f8020df5237ab09291f4b9ad7e73a5c5f475e"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-grd-extent-028.view.jsonl",
+      "bytes": 5940,
+      "sha256": "5091fea220bc75301adf8cb9575e582f2b6c024183f739223e8aa0db78bd6de6",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "noload"
+      ],
+      "published": {
+        "path": "ext4-4/ext4-grd-extent-028.view.jsonl.zst",
+        "bytes": 1235,
+        "sha256": "0be83c9f8113fbe10fee5d68f2904c977187c4f76b0f8dd8695310af36f4fcd8"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-grd-extent-028.dump.txt",
+      "bytes": 10479,
+      "sha256": "472403459ab1e47ab9fba72c254c65057d0525cfa022cb1d2bae40a0bf6b2a7b",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-4/ext4-grd-extent-028.dump.txt.zst",
+        "bytes": 2293,
+        "sha256": "c7a3453fc95eff4c2e3a035c8cac9a760948ab0a8e4895610204bec0727d446c"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-grd-extent-028.tally.json",
+      "bytes": 42086,
+      "sha256": "546b55d55b21a93acb75528bfd64ddb8303f6ba0bea5f11d915a85d2e1d93ba2",
+      "published": {
+        "path": "ext4-4/ext4-grd-extent-028.tally.json.zst",
+        "bytes": 3675,
+        "sha256": "a18280bf649232b96c2cc59b502f6ffb02d9f25ee2d543ace1e5aee4caf78c8e"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "cases": [
+      {
+        "id": "EXT4-GRD-EXTENT-028",
+        "class": "GRD",
+        "paths": [
+          "/cases/EXT4-INV-EXTENTS-008/subject"
+        ],
+        "edit": "The second sector of the only leaf of an extent tree is zeros: the extents 42 to 59 of a file have the length 0.",
+        "result": "error-on-access",
+        "basis": "defined",
+        "fails": "the content of the file: read gives EIO; its name, size and times are there",
+        "still_reads": "every other object; the file `other` beside it reads in full",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "A reader that steps on by ee_len stays at the same extent for ever; one that skips such extents gives zeros for the blocks they mapped.",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,90 @@
+{
+ "slug": "ext4-val-super-024",
+ "purpose": "EXT4-VAL-SUPER-024: s_flags exactly 0x00000003 (signed and unsigned hash bits) over an indexed folder of 300 names that start with the bytes c3 a9, hashed with the unsigned variant.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "3a9c6e21-7d04-4f5b-8e2a-000000000024",
+   "-E",
+   "hash_seed=3a9c6e21-7d04-4f5b-8e2a-000000000025",
+   "-E",
+   "lazy_itable_init=0",
+   "-L",
+   "sflags3",
+   "-O",
+   "dir_index"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "where": "host",
+   "argv": [
+    "debugfs",
+    "-w",
+    "-R",
+    "ssv flags 2",
+    "$IMG"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-VAL-SUPER-024/subject"
+   ],
+   "case": [
+    "EXT4-VAL-SUPER-024"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/cases/EXT4-VAL-SUPER-024/subject",
+    "--count",
+    "300",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/cases/EXT4-VAL-SUPER-024/subject",
+    "--name-len",
+    "20",
+    "--prefix",
+    "é"
+   ],
+   "case": [
+    "EXT4-VAL-SUPER-024"
+   ]
+  },
+  {
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-VAL-SUPER-024"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-R",
+    "ssv flags 3",
+    "$IMG"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-VAL-SUPER-024": "A reader that tests the SIGNED bit first hashes the names of /cases/EXT4-VAL-SUPER-024/subject with signed chars, descends into the wrong leaf and does not find most of the 300 names; the kernel finds all."
+ }
+}

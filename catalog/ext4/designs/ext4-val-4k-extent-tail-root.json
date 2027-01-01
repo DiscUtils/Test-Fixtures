@@ -1,0 +1,172 @@
+{
+ "slug": "ext4-val-4k-extent-tail-root",
+ "purpose": "Field edits of five-extent depth-1 files: a leaf block with eh_max 338 and 339 and the checksum tail moved accordingly; an index root with a non-zero ei_unused over stale extent slots; a non-zero eh_generation in a leaf root.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "f149fb0f-5f1f-56e6-ab95-87001831272a",
+   "-E",
+   "hash_seed=bbdd16c4-0384-5a62-b780-e56986def780",
+   "-L",
+   "exttailroot4k"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-VAL-EXTENT-014",
+    "EXT4-VAL-EXTENT-016"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-EXTENTS-033",
+    "$MOUNT/cases/EXT4-EXTENTS-040"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-EXTENT-014"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-EXTENTS-033/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-EXTENTS-033/subject",
+    "--ranges",
+    "0:4096,8192:4096,16384:4096,24576:4096,32768:4096"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-EXTENT-014"
+   ],
+   "argv": [
+    "sync",
+    "$MOUNT/cases/EXT4-EXTENTS-033/subject"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-EXTENT-014"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-EXTENTS-033/variant-eh-max-339",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-EXTENTS-033/variant-eh-max-339",
+    "--ranges",
+    "0:4096,8192:4096,16384:4096,24576:4096,32768:4096"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-EXTENT-014"
+   ],
+   "argv": [
+    "sync",
+    "$MOUNT/cases/EXT4-EXTENTS-033/variant-eh-max-339"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-EXTENT-016"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-EXTENTS-040/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-EXTENTS-040/subject",
+    "--ranges",
+    "0:4096,8192:4096,16384:4096,24576:4096,32768:4096"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-EXTENT-016"
+   ],
+   "argv": [
+    "sync",
+    "$MOUNT/cases/EXT4-EXTENTS-040/subject"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-EXTENT-016"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-EXTENTS-040/variant-generation",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-EXTENTS-040/variant-generation",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-EXTENT-016"
+   ],
+   "where": "host",
+   "argv": [
+    "debugfs",
+    "-w",
+    "-R",
+    "set_inode_field /cases/EXT4-EXTENTS-040/subject block[5] 0x00010000",
+    "$IMG"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-EXTENT-016"
+   ],
+   "where": "host",
+   "argv": [
+    "debugfs",
+    "-w",
+    "-R",
+    "set_inode_field /cases/EXT4-EXTENTS-040/variant-generation block[2] 1",
+    "$IMG"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-EXTENT-014"
+   ],
+   "where": "host",
+   "argv": [
+    "debugfs",
+    "-n",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-val-4k-extent-tail-root.smaller-eh-max-with-the-old-tail-zeroed-and-the-leaf-rewritten-by-block-number.debugfs",
+    "$IMG"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-VAL-EXTENT-014": "A reader that takes the checksum tail to be the last four bytes of the block reports a checksum error on a valid leaf and cannot read the five extents.",
+  "EXT4-VAL-EXTENT-016": "A reader that takes ei_unused as physical block bits, or reads the stale slots behind the one index entry, returns wrong data or fails; all five blocks read as written."
+ }
+}

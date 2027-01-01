@@ -1,0 +1,466 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "ext4-val-1k-stale-inode-table",
+  "catalog": "ext4",
+  "built_as": "ext4-1k-stale-inode-table",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-24T12:44:25.785Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "8M",
+        "$WORK/ext4-1k-stale-inode-table-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:44:25.786Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:44:25.896Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "1024",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-U",
+        "376ce0be-12f0-5041-9a4a-bb5f0d561619",
+        "-E",
+        "hash_seed=eb8eaac1-0332-5113-beeb-9cd4394fa251",
+        "-L",
+        "reformat",
+        "-g",
+        "256",
+        "-O",
+        "^resize_inode",
+        "$WORK/ext4-1k-stale-inode-table-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:44:25.932Z",
+      "cases_introduced": [
+        "EXT4-ALLOC-039"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:44:26.063Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-1k-stale-inode-table-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "prepare",
+        "--opts",
+        "noinit_itable"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:44:30.126Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:44:28.865Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T12:44:29.140Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "noinit_itable",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:44:29.215Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:44:29.498Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:44:29.509Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:44:29.823Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:44:29.847Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:44:30.109Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:44:30.142Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:44:30.400Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-24T12:44:30.510Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-1k-stale-inode-table-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "steps",
+        "--opts",
+        "noinit_itable",
+        "--seed",
+        "ext4-1k-stale-inode-table",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:44:35.826Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:44:33.900Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T12:44:34.183Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "noinit_itable",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:44:34.264Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:44:34.527Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/old"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:44:34.537Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:44:34.821Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "fill",
+        "$MOUNT/old",
+        "--count",
+        "300",
+        "--seed",
+        "ext4-1k-stale-inode-table",
+        "--size",
+        "100",
+        "--identity-root",
+        "/old"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:44:35.118Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:44:35.448Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:44:35.589Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:44:35.873Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:44:35.917Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:44:36.072Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-24T12:44:36.170Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-F",
+        "-q",
+        "-b",
+        "1024",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-U",
+        "a7b42f34-a751-5e74-9a1d-366d46c3f1be",
+        "-E",
+        "hash_seed=eb8eaac1-0332-5113-beeb-9cd4394fa251,nodiscard,lazy_itable_init=1",
+        "-L",
+        "second",
+        "-g",
+        "256",
+        "-O",
+        "^resize_inode",
+        "$WORK/ext4-1k-stale-inode-table-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:44:36.195Z",
+      "cases_introduced": [
+        "EXT4-ALLOC-039"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:44:36.323Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: env E2FSPROGS_FAKE_TIME=1767225600 mkfs.ext4 -F -q -b 1024 -I 256 -i 16384 -U a7b42f34-a751-5e74-9a1d-366d46c3f1be -E hash_seed=eb8eaac1-0332-5113-beeb-9cd4394fa251,nodiscard,lazy_itable_init=1 -L second -g 256 -O ^resize_inode $WORK/ext4-1k-stale-inode-table-img0.dd",
+      "cases_introduced": [
+        "EXT4-ALLOC-039"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:44:36.408Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-1k-stale-inode-table-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "steps",
+        "--opts",
+        "noinit_itable",
+        "--seed",
+        "ext4-1k-stale-inode-table",
+        "--file",
+        "$WORK/steps-2.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:44:42.258Z",
+      "cases_introduced": [
+        "EXT4-ALLOC-039"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:44:39.803Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T12:44:40.165Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "-o",
+        "noinit_itable",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:44:40.296Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:44:40.623Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-ALLOC-039"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:44:40.637Z",
+      "cases_introduced": [
+        "EXT4-ALLOC-039"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:44:40.923Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-ALLOC-039/subject",
+        "--seed",
+        "ext4-1k-stale-inode-table",
+        "--identity",
+        "/cases/EXT4-ALLOC-039/subject",
+        "--ranges",
+        "0:3000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:44:41.149Z",
+      "cases_introduced": [
+        "EXT4-ALLOC-039"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:44:41.382Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-ALLOC-039/second",
+        "--seed",
+        "ext4-1k-stale-inode-table",
+        "--identity",
+        "/cases/EXT4-ALLOC-039/second",
+        "--ranges",
+        "0:700"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:44:41.633Z",
+      "cases_introduced": [
+        "EXT4-ALLOC-039"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:44:41.960Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:44:41.999Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:44:42.296Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:44:42.332Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:44:42.519Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 2): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-27T21:40:00.000Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "1 KiB blocks and 64-byte descriptors give 16 descriptors per block; /cases and its files lie in group 16, the first of the second descriptor block",
+      "cases_introduced": [
+        "EXT4-GEOM-007"
+      ]
+    }
+  ],
+  "design": "c540626d54e68eedac3b3236800c42f85eefb6e2106fcc91ccd13cc74c3bb03c"
+}

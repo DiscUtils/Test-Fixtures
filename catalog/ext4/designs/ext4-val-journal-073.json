@@ -1,0 +1,76 @@
+{
+ "slug": "ext4-val-journal-073",
+ "purpose": "A checksum v3 journal (16-byte tags) with one unreplayed transaction of the 600 blocks of big: its descriptor blocks are filled to the end without a LAST_TAG tag before the third.",
+ "configuration": {
+  "size": "8M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "6a1f0c2e-5b7d-4c11-9e3a-130000000731",
+   "-E",
+   "hash_seed=6a1f0c2e-5b7d-4c11-9e3a-130000000732",
+   "-L",
+   "jfull-73",
+   "-O",
+   "^64bit"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "EXT4-VAL-JOURNAL-073": "A reader that stops only at LAST_TAG runs past the first descriptor and loses its place: blocks 254 to 599 of big keep their old bytes, or it crashes."
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-VAL-JOURNAL-073"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-JOURNAL-026"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-JOURNAL-073"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-026/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-026/big",
+    "--size",
+    "2457600"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-VAL-JOURNAL-073"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-val-journal-073.one-v3-transaction-of-600-blocks-of-big.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,113 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ext4-val-csum-002",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-val-csum-002-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "4f4b5d87486433a6fb0382b96a070ae223df4e4064d0b5e47dcdb941c2a9d19b",
+      "published": {
+        "path": "ext4-4/ext4-val-csum-002-img0.vhdx.zst",
+        "bytes": 1754,
+        "sha256": "aae4e9a29812c5fb8e937977ac555191c97af82671eb2b6bb0261bf069dbaf8e"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-val-csum-002.view.jsonl",
+      "bytes": 4083,
+      "sha256": "8cb0533d90182fa0ea8efa03aef0b967ef32ec1e4dd8fb044ef3408136c3374e",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "noload"
+      ],
+      "published": {
+        "path": "ext4-4/ext4-val-csum-002.view.jsonl.zst",
+        "bytes": 887,
+        "sha256": "bf1170b2a875e435a50af19c2551884b387f9b90e1e52b9d99186994f165f1f4"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-val-csum-002.dump.txt",
+      "bytes": 5074,
+      "sha256": "53c620bce5e57c28bd737934a62ba9fc3c9d073e6742dc2a24480d4a3a41e8a5",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-4/ext4-val-csum-002.dump.txt.zst",
+        "bytes": 1538,
+        "sha256": "992067795048133a04afc03e7cc4d55118bf3d8c82e106e19e54bedd9c03d81a"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-val-csum-002.tally.json",
+      "bytes": 20101,
+      "sha256": "ef5ad7686960fbfe24fab475b460619d1b5a731920ec3005b5945965dc6432c5",
+      "published": {
+        "path": "ext4-4/ext4-val-csum-002.tally.json.zst",
+        "bytes": 2474,
+        "sha256": "27abd792e2d0ef0c390b862948b16340bcae084374576e2524bc5766a129873f"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "cases": [
+      {
+        "id": "EXT4-VAL-CSUM-002",
+        "class": "VAL",
+        "volume": true,
+        "holds": "ext4:sb.feature.uninit_bg & !ext4:sb.feature.metadata_csum & !ext4:sb.feature.64bit",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that verifies group descriptors only with crc32c (metadata_csum) or does not know the crc16 gdt_csum refuses the volume as having bad descriptor checksums instead of reading it.",
+        "proven": false,
+        "unproven": "refuses"
+      }
+    ]
+  }
+}

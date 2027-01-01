@@ -1,0 +1,76 @@
+{
+ "slug": "ext4-val-group-042",
+ "purpose": "s_inodes_per_group 66048 (above 65535) on a one-group volume of 64 KiB blocks, with inodes above 512 in use",
+ "configuration": {
+  "size": "16M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "65536",
+   "-I",
+   "128",
+   "-N",
+   "65536",
+   "-O",
+   "^has_journal",
+   "-U",
+   "5b0e7c21-3a94-4d6f-9e18-c27a40d1f953",
+   "-E",
+   "hash_seed=e3a8205c-6f19-47d4-9b0e-d52c7a41f836",
+   "-L",
+   "blocks64k"
+  ],
+  "mount": [
+   "user_xattr"
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-VAL-GROUP-042"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/cases/EXT4-VAL-GROUP-042",
+    "--count",
+    "600",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/cases/EXT4-VAL-GROUP-042"
+   ]
+  },
+  {
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-VAL-GROUP-042"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-val-group-042.inodes-per-group-66048.debugfs",
+    "$IMG"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-VAL-GROUP-042": "A reader that keeps s_inodes_per_group in 16 bits takes 512 inodes per group and looks for inodes above 512 in group 1, which does not exist; the kernel reads all 600 files."
+ },
+ "accepted": [
+  {
+   "text": "\"path\": \"/\", \"fact\": \"data_blocks\"",
+   "reason": "the kernel computes the overhead with an inode table of 66048 x 128 / 65536 = 129 blocks, where mke2fs laid out 127 for 65024 inodes, so statfs gives 2 data blocks fewer than block_count minus the stored overhead"
+  }
+ ]
+}

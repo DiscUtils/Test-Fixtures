@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""Queue driver for a corpus run (SI-068, SI-069, SI-082, SI-044, SI-056). dispatch.py (or an orchestrator) calls it and runs the
-workers; the driver itself never calls a model, never dispatches, and never sends anything to a running worker.
+"""Queue driver for a corpus run. dispatch.py (or an orchestrator) calls it and runs the workers; the driver itself never calls a model, never dispatches, and never sends anything to a running worker.
 
 Usage (from the repository root; every command takes --fs <fs> and --work <dir>, default .corpus-work/<fs>):
     driver.py init     [--plan <work>/run-plan.json] [--concurrency N] [--force]
@@ -41,18 +40,18 @@ A gate command may use {out} (the output checked), {unit} (the gate's folder), {
 Unit kinds:
   produce  a worker writes <step>/<unit>/out.jsonl; then gate -> review (review_batches units) -> settle -> gate -> re-review -> end
   settle   created by the pipeline when an output's reviews are back (or added with --before): given.jsonl is the records it was
-           given and fix-list.txt their IDs; it writes all of them, changed or not, plus new stubs, to out.jsonl
+           given and fix-list.txt their IDs; it writes all of them, changed or not, plus new cases, to out.jsonl
   fix      added with --fix-list (record IDs, `+ID` for a new record) and --before (the records it is given); then gate -> re-review
   xref     one per `ref:<area>/<description>` placeholder in a finished produce, settle or fix output; the worker writes
            resolved.tsv (`<placeholder><TAB><ID>`), which merge.py applies; merge-ready refuses while one is open. A placeholder
-           into an area with no record in catalog/<fs>/ yet (cases.jsonl, invariants.jsonl) makes no unit: it goes to
+           into an area with no record in catalog/<fs>/cases.jsonl yet makes no unit: it goes to
            <work>/xref-held.tsv (`ref<TAB>area<TAB>from unit`), a lead for that area, and merge.py turns it into a note
   sample steps ("review": "sample"): a produce or fix unit goes gate -> end ("checked in unit") and joins the step's pool; no review
            batches, no settle. `sample` takes the pooled outputs not yet sampled (once per wave), picks ceil(n/every) per area (at
            least one; with --whole every output and all its records, as a full re-review), writes <step>/<unit>.sample-<k>.ids (up to --records IDs) and queues a re-review (sample) of those.
            `done --errors-file F` (`ID<TAB>what is wrong`, may be empty or missing): errors on a sampled re-review queue a full
            re-review of the unit; on a full one a fix unit <unit>.rework (fix list = the error IDs, errors.tsv, brief and model of
-           the step's `briefs` entry for `fix`, else no brief (dispatch.py: kinds/fix.md) and the root unit's model; every unit the driver creates
+           the step's `briefs` entry for `fix`, else no brief (dispatch.py: its kind file) and the root unit's model; every unit the driver creates
            carries `brief_was`, the root unit's brief, in its line) that goes gate -> end and is not resampled; no errors finish the output.
   script   a fetch, extractor, map or assembler run: no gates, no review
 `done` of a settle or fix unit runs check-fix-scope.py (--before = given.jsonl, record IDs only, a settle may add records) and fails
@@ -93,10 +92,21 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+sys.path.insert(0, str(HERE))
+import casebook  # noqa: E402
+# The shipped brief of a unit kind, where it is not named as the kind (dispatch.py and triage.py read it here)
+KIND_FILES = {"re-review": "review", "settle": "review", "xref": "elaborate", "repair": "fix"}
+KINDS = Path(".claude/skills/corpus-unit/kinds")      # from the repository root
 OPEN = ("queued", "ready", "running")
 RECLAIM_AFTER = float(os.environ.get("CORPUS_RECLAIM_AFTER", 300))   # seconds a handed-out, unstarted unit is left to its dispatcher before --reclaim takes it back
 DEFAULT_MODEL = {"review": "haiku"}   # model of a driver-created unit kind when neither the plan nor the orchestrator names one
 LOCK_MAX_AGE = 3600            # seconds; a lock whose pid is alive is still stale past this (a hung driver call)
+def kind_file(kind):
+    """the shipped brief of a unit kind, from the repository root"""
+    return KINDS / f"{KIND_FILES.get(kind, kind)}.md"
+
+
 def placeholders(path):
     """the ref: placeholders of an out.jsonl: a string that is one, whole (as merge.py replaces it), and those inside prose"""
     def walk(v):
@@ -118,6 +128,22 @@ def placeholders(path):
 REF = re.compile(r"ref:[A-Za-z0-9_-]+/(?:[^\"\\,;\]\)\t\n.]|\.(?![\s\"]|$))+")   # in prose it ends at `)` or a sentence-ending `.`
 
 
+def listed_and_bases(text, fix_ids):
+    """the lines of `text` (records) that a fix list names, and those of the bases they start from"""
+    lines, recs = [l for l in text.splitlines() if l.strip()], {}
+    for line in lines:
+        r = json.loads(line)
+        recs[r.get("id")] = r
+    want, todo = set(), [i.lstrip("+") for i in fix_ids]
+    while todo:
+        i = todo.pop()
+        if i in want or i not in recs:
+            continue
+        want.add(i)
+        todo += [b["base"] for b in recs[i].get("build") or [] if isinstance(b, dict) and isinstance(b.get("base"), str)]
+    return "".join(l + "\n" for l in lines if json.loads(l).get("id") in want)
+
+
 class Refused(Exception):
     pass
 
@@ -132,7 +158,7 @@ def is_empty(path):
 
 def pid_alive(pid):
     if os.name == "nt":
-        out = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH"], capture_output=True, text=True).stdout
+        out = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH"], capture_output=True, text=True, creationflags=NO_WINDOW).stdout
         return str(pid) in out.split()
     try:
         os.kill(pid, 0)
@@ -273,8 +299,12 @@ class Driver:
         return u
 
     def given(self, u, before, fix_ids):
-        """copy the records a settle or fix unit is given, and its list, into its folder"""
-        shutil.copyfile(before, self.folder(u) / "given.jsonl")
+        """put the records a settle or fix unit is given, and its list, into its folder"""
+        if u["kind"] == "fix":   # no copy of a record that another unit may change meanwhile
+            text = listed_and_bases(Path(before).read_text(encoding="utf-8"), fix_ids)
+            (self.folder(u) / "given.jsonl").write_text(text, encoding="utf-8", newline="\n")
+        else:
+            shutil.copyfile(before, self.folder(u) / "given.jsonl")
         (self.folder(u) / "fix-list.txt").write_text("".join(f"{i}\n" for i in fix_ids), encoding="utf-8")
         u["before"], u["fix_list"] = str(self.folder(u) / "given.jsonl"), str(self.folder(u) / "fix-list.txt")
 
@@ -374,7 +404,7 @@ class Driver:
                 else:
                     rt = self.s["units"].get(u["root"], {})
                     fx = self.new("fix", u["step"], u["area"], self.free(u["step"], f"{u['root_unit']}.rework"), root=u["root"],
-                                  root_unit=u["root_unit"], rework=True, model=rt.get("model"))   # no brief: the step's `briefs.fix`, else kinds/fix.md
+                                  root_unit=u["root_unit"], rework=True, model=rt.get("model"))   # no brief: the step's `briefs.fix`, else its kind file
                     self.given(fx, u["records"], ids)
                     (self.folder(fx) / "errors.tsv").write_text("".join(l + "\n" for l in errors), encoding="utf-8")
                     fx["errors"] = str(self.folder(fx) / "errors.tsv")
@@ -386,7 +416,7 @@ class Driver:
         self.log("output-finished", id=u["root"], why=why)
 
     def run_gates(self, gates):
-        """run gate units with driver.lock released (SI-095): mark them running and save, release, run the commands, take the
+        """run gate units with driver.lock released: mark them running and save, release, run the commands, take the
         lock again and record each result if the gate is still the run this call started. {gate id: passed} for those recorded."""
         jobs = []
         for g in gates:
@@ -403,7 +433,7 @@ class Driver:
                 for cmd in cmds:
                     t0 = time.time()
                     p = subprocess.run(cmd if os.name == "nt" else shlex.split(cmd), capture_output=True, text=True,
-                                       encoding="utf-8", errors="replace")
+                                       encoding="utf-8", errors="replace", creationflags=NO_WINDOW)
                     res.append(dict(cmd=cmd, rc=p.returncode, s=round(time.time() - t0, 1)))
                     with (folder / "gates.log").open("a", encoding="utf-8") as fh:
                         fh.write(f"$ {cmd}\nexit {p.returncode}\n{p.stdout[-4000:]}{p.stderr[-4000:]}\n")
@@ -477,6 +507,18 @@ class Driver:
                 ctx.close()
         return got
 
+    def set_aside(self, u):
+        """Write the forms that the enumeration passes dropped for lack of a mistake (enumerate/*/no-mistake.tsv) into a variation unit's
+        folder, as its packet: the file, or None when the passes dropped none."""
+        files = sorted((self.folder(u).parent.parent / "enumerate").glob("*/no-mistake.tsv"))
+        rows = [line for f in files for line in f.read_text(encoding="utf-8").splitlines()[1:] if line.strip()]
+        if not rows:
+            return None
+        out = self.folder(u) / "set-aside.tsv"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text("\n".join(["form\tpointer\twhy", *dict.fromkeys(rows)]) + "\n", encoding="utf-8", newline="\n")
+        return out
+
     def set_packets(self, u, recs, sub="", **kw):
         """build the packets of recs into u's folder (or its `sub` folder), record `packets` or `packets_error` on u"""
         ((pks, err),) = self.build_packets([(recs, self.folder(u) / sub, kw)])
@@ -505,14 +547,8 @@ class Driver:
                 self.new("xref", "xref", area, f"{area}-{n:03d}", ref=ref, from_unit=u["id"])
 
     def numbered_areas(self):
-        """the areas, lower case, with a record in the catalog's cases or invariants"""
-        out = set()
-        for f in ("cases.jsonl", "invariants.jsonl"):
-            p = Path("catalog") / self.s["fs"] / f
-            for l in p.read_text(encoding="utf-8").splitlines() if p.is_file() else []:
-                if l.strip():
-                    out.add(str(json.loads(l).get("area") or "").lower())
-        return out
+        """the areas, lower case, with a record in the catalog"""
+        return {str(r.get("area") or "").lower() for r in casebook.cases(Path("catalog") / self.s["fs"]).values()}
 
     def held_refs(self):
         """how many references are held, and for which areas (a misspelt area shows here)"""
@@ -534,7 +570,7 @@ class Driver:
         for pid in (int(x) for x in (f.read_text(encoding="utf-8").split() if f.is_file() else []) if x.isdigit()):
             if pid_alive(pid):
                 if os.name == "nt":
-                    subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True)
+                    subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True, creationflags=NO_WINDOW)
                 else:
                     os.kill(pid, signal.SIGTERM)
                 self.log("reap", id=u["id"], pid=pid)
@@ -609,7 +645,7 @@ def cmd_add(d, a):
     if a.kind in ("produce", "fix", "settle") and "gates" not in d.step_plan(a.step):
         raise Refused(f"step {a.step} has no `gates` in the run plan")
     if a.kind == "fix" and not (a.fix_list and a.before):
-        raise Refused("a fix unit needs --fix-list and --before (SI-056: an explicit list of records)")
+        raise Refused("a fix unit needs --fix-list and --before (an explicit list of records)")
     if a.kind == "settle" and not a.before:
         raise Refused("a settle unit needs --before: the records it is given")
     if a.kind == "xref" and not (a.ref or "").startswith("ref:"):
@@ -664,6 +700,8 @@ def cmd_next(d, a):
                           rules=tuple(pk.get("rules", ())), traces=bool(pk.get("traces")), trace_match=tuple(u.get("trace_match") or ()))
             if (d.folder(u) / "packet" / "context.md").is_file() and u["packets"] is not None:
                 u["packets"].append(str(d.folder(u) / "packet" / "context.md"))
+        if u["kind"] == "produce" and u["id"].startswith("variation/") and (aside := d.set_aside(u)):
+            u["packets"] = [str(aside)]
         bf = d.folder(u) / "batch.jsonl"
         if u["kind"] == "review" and u.get("packets_error") and bf.is_file():   # a review whose packet build failed: rebuilt now (the list may be fixed)
             d.set_packets(u, [json.loads(l) for l in bf.read_text(encoding="utf-8").splitlines() if l.strip()])
@@ -812,8 +850,7 @@ def cmd_requeue(d, a):
         u["brief"] = str(d.work / "briefs" / f"{u['step']}-{u['kind']}.md")   # dispatch.py's default brief of a driver-made unit
     if a.model:
         u["model"] = a.model
-    kind_files = [d.work / "kinds" / f"{u['kind']}.md"] + [r / ".claude" / "skills" / "corpus-unit" / "kinds" / f"{u['kind']}.md"
-                                                          for r in (Path.cwd(),)]
+    kind_files = [d.work / "kinds" / f"{u['kind']}.md", kind_file(u["kind"])]
     if not u.get("brief") and not any(f.is_file() for f in kind_files):   # dispatch.py resolves the kind file itself
         raise Refused(f"{a.id} has no brief: give --brief, a `briefs` entry for {u['kind']} in its step of run-plan.json, "
                       f"or a kind file {kind_files[1]}")
@@ -1038,6 +1075,9 @@ def main(argv=None):
     p.add_argument("--step", required=True)
     p.add_argument("--units", type=int)
     p.add_argument("--hours", type=float)
+    for p in sub.choices.values():   # --fs and --work stand before or after the command
+        for o in ("--fs", "--work"):
+            p.add_argument(o, default=argparse.SUPPRESS)
     a = ap.parse_args(argv)
     if not a.work and not a.fs:
         print("error: --fs or --work is required", file=sys.stderr)

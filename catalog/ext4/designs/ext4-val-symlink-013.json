@@ -1,0 +1,91 @@
+{
+ "slug": "ext4-val-symlink-013",
+ "purpose": "On bigalloc, a fast symlink with an attribute block; beside it an indexed folder of UTF-8 names under the signed hash.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-U",
+   "a2f6c8d1-5e39-4a7b-9f04-3b8c1d6e2a95",
+   "-E",
+   "hash_seed=19e7b3c5-4a82-4f6d-a1b9-c5d02f8e7643",
+   "-L",
+   "biglink",
+   "-O",
+   "bigalloc"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-SYMLINK-015/subject",
+    "$MOUNT/cases/EXT4-HTREE-007/subject"
+   ]
+  },
+  {
+   "argv": [
+    "ln",
+    "-s",
+    "target-123",
+    "$MOUNT/cases/EXT4-SYMLINK-015/subject/link"
+   ],
+   "case": [
+    "EXT4-VAL-SYMLINK-013"
+   ]
+  },
+  {
+   "argv": [
+    "setfattr",
+    "-h",
+    "-n",
+    "trusted.big",
+    "-v",
+    "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789",
+    "$MOUNT/cases/EXT4-SYMLINK-015/subject/link"
+   ],
+   "case": [
+    "EXT4-VAL-SYMLINK-013"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-SYMLINK-015/subject/target-123",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-SYMLINK-015/subject/target-123",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/cases/EXT4-HTREE-007/subject",
+    "--count",
+    "300",
+    "--seed",
+    "$SEED",
+    "--prefix",
+    "n\u00e4me-\u00fc\u00f1\u00ee-",
+    "--identity-root",
+    "/cases/EXT4-HTREE-007/subject",
+    "--size",
+    "100"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-VAL-SYMLINK-013": "a reader that takes one block (8 sectors), not one cluster (128), off i_blocks reads the link as a slow one: the text target-123 as block numbers"
+ }
+}

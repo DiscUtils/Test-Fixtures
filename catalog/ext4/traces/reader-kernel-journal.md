@@ -339,180 +339,180 @@ Size tiers of mke2fs (ORPHAN-2500..2502): reader accepts every file up to 512 bl
 Format `ID -> sections`; `note` = trace-specific remark for the check unit. `not covered` = the reader code read does not settle it.
 
 ### FC records
-EXT4-FC-038 -> S13#3, S14 (fs compat flag only turns `JOURNAL_FAST_COMMIT` on; reader unaffected otherwise)
-EXT4-FC-038 -> S6#7, S14
-EXT4-FC-038 -> S14 (same code for a device journal), S5
-EXT4-FC-076 -> S6#7, S14, S13#3 (0 means 256)
-EXT4-FC-038 -> S14 (`j_last = s_maxlen - N`; block `s_maxlen - N` unused; N-1 usable; `j_fc_last` is past the end)
-EXT4-FC-038 -> S14 gate, S8 end, S15
+EXT4-VAL-FASTCOMMIT-015 -> S13#3, S14 (fs compat flag only turns `JOURNAL_FAST_COMMIT` on; reader unaffected otherwise)
+EXT4-VAL-FASTCOMMIT-015 -> S6#7, S14
+EXT4-VAL-FASTCOMMIT-015 -> S14 (same code for a device journal), S5
+EXT4-VAL-FASTCOMMIT-039 -> S6#7, S14, S13#3 (0 means 256)
+EXT4-VAL-FASTCOMMIT-015 -> S14 (`j_last = s_maxlen - N`; block `s_maxlen - N` unused; N-1 usable; `j_fc_last` is past the end)
+EXT4-VAL-FASTCOMMIT-015 -> S14 gate, S8 end, S15
 a removed case -> S7 (`j_tail == 0`: no recovery, area unread)
-EXT4-FC-008 -> S14 gate (replay does not need the fs flag; `fc_debug_force` is debug-config only)
-EXT4-FC-009 -> S15 driver loop (`jread(s_maxlen)` -EFSCORRUPTED), S7; also on the wipe path
-EXT4-FC-038 -> S15 HEAD (`fc_len == 8`, features must be 0)
-EXT4-FC-011 -> S15 (no HEAD needed after block 0; CRC restarts after each TAIL)
-EXT4-FC-038 -> S15 TAIL (CRC over tags up to and including `fc_tid`; `fc_len >= 8`)
-EXT4-FC-013 -> S15 loop condition (`cur <= end-4`; tail bytes 1-3 skipped)
-EXT4-FC-014 -> S15 HEAD (stale tid: STOP, no error, kernel); note: nonzero `fc_features` or `fc_len != 8` on a stale HEAD errors first
-EXT4-FC-040 -> S15 (PAD any length counted into CRC)
-EXT4-FC-016 -> S15 (PAD length 0 valid; loop bound 4 bytes)
-EXT4-FC-017 -> S15 loop condition
-EXT4-FC-063 -> S15 length 16, S16 ADD_RANGE
-EXT4-FC-077 -> S16 ADD_RANGE (unwritten flag from `ee_len > 32768`)
-EXT4-FC-020 -> S16 ADD_RANGE (`ee_len` 32768 = written 32768)
-EXT4-FC-066 -> S16 ADD_RANGE
-EXT4-FC-022 -> S15 length 12, S16 DEL_RANGE
-EXT4-FC-038 -> S15 INODE length, S16 INODE (`i_block` not copied for extent inodes)
-EXT4-FC-024 -> S15 INODE (`len-4 >= 128`), S16 INODE
-EXT4-FC-070 -> S16 INODE (INLINE_DATA: `i_block` copied; whole tag bytes copied)
-EXT4-FC-026 -> S16 INODE (bytes past `128+extra` left as on disk)
+EXT4-VAL-FASTCOMMIT-001 -> S14 gate (replay does not need the fs flag; `fc_debug_force` is debug-config only)
+EXT4-VAL-FASTCOMMIT-002 -> S15 driver loop (`jread(s_maxlen)` -EFSCORRUPTED), S7; also on the wipe path
+EXT4-VAL-FASTCOMMIT-015 -> S15 HEAD (`fc_len == 8`, features must be 0)
+EXT4-VAL-FASTCOMMIT-003 -> S15 (no HEAD needed after block 0; CRC restarts after each TAIL)
+EXT4-VAL-FASTCOMMIT-015 -> S15 TAIL (CRC over tags up to and including `fc_tid`; `fc_len >= 8`)
+EXT4-VAL-FASTCOMMIT-004 -> S15 loop condition (`cur <= end-4`; tail bytes 1-3 skipped)
+EXT4-VAL-FASTCOMMIT-005 -> S15 HEAD (stale tid: STOP, no error, kernel); note: nonzero `fc_features` or `fc_len != 8` on a stale HEAD errors first
+EXT4-VAL-FASTCOMMIT-017 -> S15 (PAD any length counted into CRC)
+EXT4-VAL-FASTCOMMIT-006 -> S15 (PAD length 0 valid; loop bound 4 bytes)
+EXT4-VAL-FASTCOMMIT-007 -> S15 loop condition
+EXT4-VAL-FASTCOMMIT-027 -> S15 length 16, S16 ADD_RANGE
+EXT4-VAL-FASTCOMMIT-040 -> S16 ADD_RANGE (unwritten flag from `ee_len > 32768`)
+EXT4-VAL-FASTCOMMIT-008 -> S16 ADD_RANGE (`ee_len` 32768 = written 32768)
+EXT4-VAL-FASTCOMMIT-029 -> S16 ADD_RANGE
+EXT4-VAL-FASTCOMMIT-009 -> S15 length 12, S16 DEL_RANGE
+EXT4-VAL-FASTCOMMIT-015 -> S15 INODE length, S16 INODE (`i_block` not copied for extent inodes)
+EXT4-VAL-FASTCOMMIT-010 -> S15 INODE (`len-4 >= 128`), S16 INODE
+EXT4-VAL-FASTCOMMIT-033 -> S16 INODE (INLINE_DATA: `i_block` copied; whole tag bytes copied)
+EXT4-VAL-FASTCOMMIT-011 -> S16 INODE (bytes past `128+extra` left as on disk)
 EXT4-FC-027 -> S16 INODE; note: `i_links_count == 0` makes the re-read `ext4_iget` fail -ESTALE -> -EFSCORRUPTED, recovery aborts (traced fast_commit.c:1992-1998, inode.c:5449-5460)
-EXT4-FC-038 -> S16 CREAT (after INODE; `mark_inode_used`, link, `set_nlink(1)`)
-EXT4-FC-029 -> S16 CREAT (`ext4_init_new_dir`; parent iget failure skips)
-EXT4-FC-029 -> S16 CREAT (any type is linked; only dir special-cased)
-EXT4-FC-033 -> S16 LINK
-EXT4-FC-033 -> S16 UNLINK (-ENOENT ignored)
-EXT4-FC-033 -> S16 (tags applied in order)
-EXT4-FC-033 -> S15 name length 1
-EXT4-FC-035 -> S15 name length 255 (`<= EXT4_NAME_LEN`)
-EXT4-FC-063 -> S16 (order of application)
-EXT4-FC-074 -> S15 first block
-EXT4-FC-038 -> S7, S14, S15, S16
-EXT4-FC-039 -> S15 TAIL (STOP when an earlier TAIL was valid), S16 (only `num_tags` tags replayed)
-EXT4-FC-040 -> S15 (CRC runs across blocks)
-EXT4-FC-041 -> S15; note: zero tag with `num_tags == 0` -> -ECANCELED -> recovery fails -> refuse-mount (traced fast_commit.c:2553-2555)
-EXT4-FC-042 -> S14 (bit absent: not scanned), S13#3
-EXT4-FC-038 -> S14 (no ratio test), S6#7
-EXT4-FC-038 -> S6#7 (`s_maxlen - 1024 < N` false at equality), S13#3 (`j_last - N < 1024` false at equality)
+EXT4-VAL-FASTCOMMIT-015 -> S16 CREAT (after INODE; `mark_inode_used`, link, `set_nlink(1)`)
+EXT4-VAL-FASTCOMMIT-012 -> S16 CREAT (`ext4_init_new_dir`; parent iget failure skips)
+EXT4-VAL-FASTCOMMIT-012 -> S16 CREAT (any type is linked; only dir special-cased)
+EXT4-VAL-FASTCOMMIT-013 -> S16 LINK
+EXT4-VAL-FASTCOMMIT-013 -> S16 UNLINK (-ENOENT ignored)
+EXT4-VAL-FASTCOMMIT-013 -> S16 (tags applied in order)
+EXT4-VAL-FASTCOMMIT-013 -> S15 name length 1
+EXT4-VAL-FASTCOMMIT-014 -> S15 name length 255 (`<= EXT4_NAME_LEN`)
+EXT4-VAL-FASTCOMMIT-027 -> S16 (order of application)
+EXT4-VAL-FASTCOMMIT-037 -> S15 first block
+EXT4-VAL-FASTCOMMIT-015 -> S7, S14, S15, S16
+EXT4-VAL-FASTCOMMIT-016 -> S15 TAIL (STOP when an earlier TAIL was valid), S16 (only `num_tags` tags replayed)
+EXT4-VAL-FASTCOMMIT-017 -> S15 (CRC runs across blocks)
+EXT4-DMG-FASTCOMMIT-018 -> S15; note: zero tag with `num_tags == 0` -> -ECANCELED -> recovery fails -> refuse-mount (traced fast_commit.c:2553-2555)
+EXT4-VAL-FASTCOMMIT-019 -> S14 (bit absent: not scanned), S13#3
+EXT4-VAL-FASTCOMMIT-015 -> S14 (no ratio test), S6#7
+EXT4-VAL-FASTCOMMIT-015 -> S6#7 (`s_maxlen - 1024 < N` false at equality), S13#3 (`j_last - N < 1024` false at equality)
 a removed case -> S13#3 (`-ENOSPC` when `s_maxlen - 256 < 1024`), S14
-EXT4-FC-046 -> S8#3, S11 (kernel wraps at `j_last`; e2fsck not covered)
-EXT4-FC-047 -> S16 CREAT/LINK (raw bytes; no UTF-8 test unless strict casefold dir)
-EXT4-FC-048 -> S16 UNLINK/CREAT/LINK (casefold: `ext4_match` `generic_ci_match`; `CONFIG_UNICODE`)
-EXT4-FC-042 -> S6#7, S14
-EXT4-FC-050 -> S16 ADD_RANGE (`ext4_ext_pblock`, no range test)
-EXT4-FC-071 -> S16 INODE (recompute requires metadata_csum and `s_creator_os == Linux`)
-EXT4-FC-038 -> S15 (no jbd2 csum on fc blocks)
-EXT4-FC-053 -> S16 idempotence
-EXT4-FC-014 -> S15 (first tag not HEAD: silent STOP; HEAD stale tid: STOP; unknown features or `fc_len != 8`: error)
-EXT4-FC-063 -> S16 ADD_RANGE
-EXT4-FC-056 -> S15 TAIL (-EFSBADCRC / STOP), S7
-EXT4-CSUM-001 -> S16 INODE (without metadata_csum nothing recomputed)
-EXT4-FC-058 -> S16 ADD_RANGE (`len 0`), S15
+EXT4-VAL-FASTCOMMIT-020 -> S8#3, S11 (kernel wraps at `j_last`; e2fsck not covered)
+EXT4-VAL-FASTCOMMIT-021 -> S16 CREAT/LINK (raw bytes; no UTF-8 test unless strict casefold dir)
+EXT4-VAL-FASTCOMMIT-022 -> S16 UNLINK/CREAT/LINK (casefold: `ext4_match` `generic_ci_match`; `CONFIG_UNICODE`)
+EXT4-VAL-FASTCOMMIT-019 -> S6#7, S14
+EXT4-VAL-FASTCOMMIT-023 -> S16 ADD_RANGE (`ext4_ext_pblock`, no range test)
+EXT4-VAL-FASTCOMMIT-034 -> S16 INODE (recompute requires metadata_csum and `s_creator_os == Linux`)
+EXT4-VAL-FASTCOMMIT-015 -> S15 (no jbd2 csum on fc blocks)
+EXT4-VAL-FASTCOMMIT-024 -> S16 idempotence
+EXT4-VAL-FASTCOMMIT-005 -> S15 (first tag not HEAD: silent STOP; HEAD stale tid: STOP; unknown features or `fc_len != 8`: error)
+EXT4-VAL-FASTCOMMIT-027 -> S16 ADD_RANGE
+EXT4-CHK-FASTCOMMIT-041 -> S15 TAIL (-EFSBADCRC / STOP), S7
+EXT4-VAL-CSUM-001 -> S16 INODE (without metadata_csum nothing recomputed)
+EXT4-GRD-FASTCOMMIT-025 -> S16 ADD_RANGE (`len 0`), S15
 a removed case -> S16 DEL_RANGE (`lblk 0` removes all extents; `lblk > 0` see table)
-EXT4-FC-060 -> S15 HEAD at any offset
-EXT4-FC-067 -> S16 ADD_RANGE (iget error returns 0)
+EXT4-VAL-FASTCOMMIT-026 -> S15 HEAD at any offset
+EXT4-VAL-FASTCOMMIT-030 -> S16 ADD_RANGE (iget error returns 0)
 EXT4-FC-062 -> S15 (no jbd2 csum), S13#2
-EXT4-FC-063 -> S16 ADD_RANGE (remap, old blocks freed)
+EXT4-VAL-FASTCOMMIT-027 -> S16 ADD_RANGE (remap, old blocks freed)
 EXT4-FC-064 -> S16 UNLINK (encrypted parent without key; names under 12 base64 chars always -ENOENT; others not traced, `unobserved`)
-EXT4-FC-065 -> S16 CREAT/LINK (encrypted parent: -ENOKEY from `fscrypt_setup_filename` lookup=0, aborts recovery; `keysetup.c:707` not read, `unobserved`)
+EXT4-VAL-FASTCOMMIT-028 -> S16 CREAT/LINK (encrypted parent: -ENOKEY from `fscrypt_setup_filename` lookup=0, aborts recovery; `keysetup.c:707` not read, `unobserved`)
 
 ### JOURNAL records
-EXT4-JOURNAL-001 -> S4 (mapping follows i_flags), S6
-EXT4-JOURNAL-039 -> S4
+EXT4-VAL-JOURNAL-001 -> S4 (mapping follows i_flags), S6
+EXT4-VAL-JOURNAL-021 -> S4
 EXT4-JOURNAL-003 -> S19 (never read)
-EXT4-JOURNAL-004 -> S2 (no-journal branch)
-EXT4-JOURNAL-117 -> S5 (sb at block `1024/bs`, journal sb `+1`)
-EXT4-JOURNAL-006 -> S5
-EXT4-JOURNAL-007 -> S5, S3#3, S19
+EXT4-VAL-JOURNAL-002 -> S2 (no-journal branch)
+EXT4-VAL-JOURNAL-049 -> S5 (sb at block `1024/bs`, journal sb `+1`)
+EXT4-VAL-JOURNAL-003 -> S5
+EXT4-VAL-JOURNAL-004 -> S5, S3#3, S19
 EXT4-JOURNAL-083 -> S5#8
-EXT4-JOURNAL-009 -> S6#5, S13#2-4 (V1: csum/fc/64bit feature sets fail; data mode depends on `data=`/`s_default_mount_opts`)
-EXT4-JOURNAL-010 -> S6, S12, S13 (revoke bit set at first runtime revoke, not at mount; 64bit and csum at mount)
-EXT4-JOURNAL-032 -> S10
-EXT4-JOURNAL-019 -> S6 (tag size), S11
-EXT4-JOURNAL-013 -> S13#1, S6 (tag size)
-EXT4-JOURNAL-014 -> S8#8, S9#2
-EXT4-JOURNAL-036 -> S9#5
-EXT4-JOURNAL-016 -> S6 (tag 10/14 bytes), S9, S11
+EXT4-VAL-JOURNAL-005 -> S6#5, S13#2-4 (V1: csum/fc/64bit feature sets fail; data mode depends on `data=`/`s_default_mount_opts`)
+EXT4-VAL-JOURNAL-006 -> S6, S12, S13 (revoke bit set at first runtime revoke, not at mount; 64bit and csum at mount)
+EXT4-VAL-JOURNAL-018 -> S10
+EXT4-VAL-JOURNAL-011 -> S6 (tag size), S11
+EXT4-VAL-JOURNAL-007 -> S13#1, S6 (tag size)
+EXT4-VAL-JOURNAL-008 -> S8#8, S9#2
+EXT4-VAL-JOURNAL-020 -> S9#5
+EXT4-VAL-JOURNAL-009 -> S6 (tag 10/14 bytes), S9, S11
 EXT4-JOURNAL-017 -> S6, S9, S11
-EXT4-JOURNAL-018 -> S6 tag size, S11 walk
-EXT4-JOURNAL-019 -> S6 tag size, S11
-EXT4-JOURNAL-121 -> S6 tag size, S11
-EXT4-JOURNAL-016 -> S6 tag size, S11
-EXT4-JOURNAL-022 -> S6 tag size, S11
+EXT4-VAL-JOURNAL-010 -> S6 tag size, S11 walk
+EXT4-VAL-JOURNAL-011 -> S6 tag size, S11
+EXT4-VAL-JOURNAL-052 -> S6 tag size, S11
+EXT4-VAL-JOURNAL-009 -> S6 tag size, S11
+EXT4-VAL-JOURNAL-012 -> S6 tag size, S11
 EXT4-JOURNAL-017 -> S6 tag size, S11
-EXT4-JOURNAL-018 -> S11 walk (+16 after a tag without SAME_UUID)
-EXT4-JOURNAL-025 -> S8#8-9, S11
-EXT4-JOURNAL-026 -> S8#9, S11 (tags to block end)
-EXT4-JOURNAL-027 -> S11 (ESCAPE)
-EXT4-JOURNAL-102 -> S10
-EXT4-JOURNAL-029 -> S10
-EXT4-JOURNAL-032 -> S10, S8#10
-EXT4-JOURNAL-031 -> S10
-EXT4-JOURNAL-032 -> S10 (`tid_gt` rule), S11
-EXT4-JOURNAL-033 -> S10, S11
-EXT4-JOURNAL-112 -> S8 (commit counts; `next_commit_ID++`)
-EXT4-JOURNAL-018 -> S9#3 (no checksum feature: accepted)
-EXT4-JOURNAL-036 -> S9#5 (async: scan continues, `end_transaction` stops replay; non-async: `j_failed_commit`)
+EXT4-VAL-JOURNAL-010 -> S11 walk (+16 after a tag without SAME_UUID)
+EXT4-VAL-JOURNAL-013 -> S8#8-9, S11
+EXT4-VAL-JOURNAL-014 -> S8#9, S11 (tags to block end)
+EXT4-VAL-JOURNAL-015 -> S11 (ESCAPE)
+EXT4-VAL-JOURNAL-039 -> S10
+EXT4-VAL-JOURNAL-016 -> S10
+EXT4-VAL-JOURNAL-018 -> S10, S8#10
+EXT4-VAL-JOURNAL-017 -> S10
+EXT4-VAL-JOURNAL-018 -> S10 (`tid_gt` rule), S11
+EXT4-VAL-JOURNAL-019 -> S10, S11
+EXT4-VAL-JOURNAL-045 -> S8 (commit counts; `next_commit_ID++`)
+EXT4-VAL-JOURNAL-010 -> S9#3 (no checksum feature: accepted)
+EXT4-VAL-JOURNAL-020 -> S9#5 (async: scan continues, `end_transaction` stops replay; non-async: `j_failed_commit`)
 a removed case -> S12 (`j_head == 0` -> `s_first`)
 a removed case -> S12 (`s_head`)
-EXT4-JOURNAL-039 -> S7, S11
-EXT4-JOURNAL-040 -> S8, S11
-EXT4-JOURNAL-041 -> S8#4-6 (silent end, no replay of the transaction without commit)
-EXT4-JOURNAL-042 -> S8#3, S11 (wrap at `j_last`)
-EXT4-JOURNAL-043 -> S7 (`s_start == 0`: flag only left for `setup_super`/`mark_recovery_complete`)
-EXT4-JOURNAL-119 -> S12 (`s_errno`)
-EXT4-JOURNAL-045 -> S8#1, S10 (modulo compare for replay end and revoke; scan equality)
-EXT4-JOURNAL-079 -> S8#4-5
-EXT4-JOURNAL-039 -> S6#7, S6 journal_reset (1024 passes)
-EXT4-JOURNAL-051 -> S19 (no upper bound), S4
-EXT4-JOURNAL-073 -> S11
-EXT4-JOURNAL-111 -> S3#8, S11
-EXT4-JOURNAL-075 -> S9#2
-EXT4-JOURNAL-076 -> S9#4
-EXT4-JOURNAL-036 -> S9#5, S12
-EXT4-JOURNAL-078 -> S9#1b/#5
-EXT4-JOURNAL-079 -> S8#5
-EXT4-JOURNAL-080 -> S8 `done`, S12
-EXT4-JOURNAL-004 -> S2, S19
+EXT4-VAL-JOURNAL-021 -> S7, S11
+EXT4-VAL-JOURNAL-021 -> S8, S11
+EXT4-VAL-JOURNAL-041 -> S8#4-6 (silent end, no replay of the transaction without commit)
+EXT4-VAL-JOURNAL-022 -> S8#3, S11 (wrap at `j_last`)
+EXT4-VAL-JOURNAL-023 -> S7 (`s_start == 0`: flag only left for `setup_super`/`mark_recovery_complete`)
+EXT4-VAL-JOURNAL-051 -> S12 (`s_errno`)
+EXT4-VAL-JOURNAL-024 -> S8#1, S10 (modulo compare for replay end and revoke; scan equality)
+EXT4-VAL-JOURNAL-033 -> S8#4-5
+EXT4-VAL-JOURNAL-021 -> S6#7, S6 journal_reset (1024 passes)
+EXT4-VAL-JOURNAL-025 -> S19 (no upper bound), S4
+EXT4-VAL-JOURNAL-010 -> S11
+EXT4-VAL-JOURNAL-044 -> S3#8, S11
+EXT4-VAL-JOURNAL-030 -> S9#2
+EXT4-VAL-JOURNAL-031 -> S9#4
+EXT4-VAL-JOURNAL-020 -> S9#5, S12
+EXT4-VAL-JOURNAL-032 -> S9#1b/#5
+EXT4-VAL-JOURNAL-033 -> S8#5
+EXT4-VAL-JOURNAL-034 -> S8 `done`, S12
+EXT4-VAL-JOURNAL-002 -> S2, S19
 a removed case -> S4 (zero inode 8: iget "special inode unallocated" -> "no journal found" -EFSCORRUPTED)
 EXT4-JOURNAL-083 -> S5#8
-EXT4-JOURNAL-084 -> S10
-EXT4-JOURNAL-086 -> S11, S19
-EXT4-JOURNAL-001 -> S4 (block map via `ext4_map_blocks`; `ext4_ind_map_blocks` not read: `unobserved` for the indirect levels)
-EXT4-JOURNAL-010 -> S4, S6 (`j_total_len = s_maxlen`)
-EXT4-JOURNAL-010 -> S6 (size from `s_maxlen`)
+EXT4-VAL-JOURNAL-035 -> S10
+EXT4-VAL-JOURNAL-037 -> S11, S19
+EXT4-VAL-JOURNAL-001 -> S4 (block map via `ext4_map_blocks`; `ext4_ind_map_blocks` not read: `unobserved` for the indirect levels)
+EXT4-VAL-JOURNAL-006 -> S4, S6 (`j_total_len = s_maxlen`)
+EXT4-VAL-JOURNAL-006 -> S6 (size from `s_maxlen`)
 a removed case -> S7 (clean: no block read)
-EXT4-JOURNAL-119 -> S12 (`s_errno`)
-EXT4-JOURNAL-001 -> S4 (`ext4_ind_map_blocks`, `unobserved`)
-EXT4-EXTENTS-009 -> S4 (depth <= 5 accepted; deeper -EFSCORRUPTED)
-EXT4-JOURNAL-094 -> S4 (bmap ignores unwritten)
-EXT4-JOURNAL-051 -> S4, S19 (`large_file` not read)
-EXT4-JOURNAL-051 -> S4, S19
-EXT4-JOURNAL-051 -> S4 (`i_size_high`), S19
-EXT4-JOURNAL-109 -> not covered (v7.3 has no journal creation at mount: grep `create_journal`: none; past driver not read)
-EXT4-JOURNAL-009 -> S13#1
-EXT4-JOURNAL-009 -> S13#2
+EXT4-VAL-JOURNAL-051 -> S12 (`s_errno`)
+EXT4-VAL-JOURNAL-001 -> S4 (`ext4_ind_map_blocks`, `unobserved`)
+EXT4-VAL-EXTENT-005 -> S4 (depth <= 5 accepted; deeper -EFSCORRUPTED)
+EXT4-VAL-JOURNAL-038 -> S4 (bmap ignores unwritten)
+EXT4-VAL-JOURNAL-025 -> S4, S19 (`large_file` not read)
+EXT4-VAL-JOURNAL-025 -> S4, S19
+EXT4-VAL-JOURNAL-025 -> S4 (`i_size_high`), S19
+EXT4-VAL-JOURNAL-042 -> not covered (v7.3 has no journal creation at mount: grep `create_journal`: none; past driver not read)
+EXT4-VAL-JOURNAL-005 -> S13#1
+EXT4-VAL-JOURNAL-005 -> S13#2
 EXT4-JOURNAL-083 -> S5#8
-EXT4-JOURNAL-009 -> S13#3 (fc default on with the fs flag; V1 fails `set_features`)
-EXT4-CONVERT-001 -> S4
+EXT4-VAL-JOURNAL-005 -> S13#3 (fc default on with the fs flag; V1 fails `set_features`)
+EXT4-VAL-EXTENT-001 -> S4
 EXT4-JOURNAL-099 -> S19
-EXT4-JOURNAL-007 -> S19, S6#3
-EXT4-JOURNAL-112 -> S8#6, S10 (block types handled whatever their position)
-EXT4-JOURNAL-086 -> S11, S19
+EXT4-VAL-JOURNAL-004 -> S19, S6#3
+EXT4-VAL-JOURNAL-045 -> S8#6, S10 (block types handled whatever their position)
+EXT4-VAL-JOURNAL-037 -> S11, S19
 a removed case -> S9, S19
-EXT4-JOURNAL-057 -> S10 (`r_count` bounds)
-EXT4-JOURNAL-026 -> S8#9, S11
+EXT4-VAL-JOURNAL-026 -> S10 (`r_count` bounds)
+EXT4-VAL-JOURNAL-014 -> S8#9, S11
 a removed case -> S8, S9
 a removed case -> S8#4
-EXT4-JOURNAL-113 -> S8#5
-EXT4-JOURNAL-040 -> S11
-EXT4-JOURNAL-112 -> S10
+EXT4-VAL-JOURNAL-046 -> S8#5
+EXT4-VAL-JOURNAL-021 -> S11
+EXT4-VAL-JOURNAL-045 -> S10
 EXT4-JOURNAL-099 -> S12 (`journal_reset` head check; fast-commit area accepted)
 EXT4-CSUM-008 -> S5#4
-EXT4-JOURNAL-007 -> S5#8, S19 (`s_users[0]` not compared)
-EXT4-JOURNAL-006 -> S5#8 (no kernel code ever sets `s_nr_users`)
-EXT4-JOURNAL-109 -> S19, S4
-EXT4-JOURNAL-068 -> S4
+EXT4-VAL-JOURNAL-004 -> S5#8, S19 (`s_users[0]` not compared)
+EXT4-VAL-JOURNAL-003 -> S5#8 (no kernel code ever sets `s_nr_users`)
+EXT4-VAL-JOURNAL-042 -> S19, S4
+EXT4-VAL-JOURNAL-027 -> S4
 a removed case -> S6 (`j_total_len = s_maxlen`)
 EXT4-BIGALLOC-001 -> S4 overhead note
-EXT4-JOURNAL-071 -> S4 (64-bit `m_pblk`)
-EXT4-JOURNAL-072 -> S6#6
+EXT4-VAL-JOURNAL-028 -> S4 (64-bit `m_pblk`)
+EXT4-VAL-JOURNAL-029 -> S6#6
 
 ### ORPHAN records
-EXT4-ORPHAN-001 -> S18#6 (no directory scan; reaches inode through the chain)
-EXT4-ORPHAN-001 -> S18#6
-EXT4-ORPHAN-003 -> S18#6 (nlink > 0: `ext4_truncate`)
-EXT4-ORPHAN-035 -> S18#6
-EXT4-ORPHAN-001 -> S18#6 (fast symlink path; slow symlink `ext4_ext_check_inode` `unobserved`)
+EXT4-VAL-SUPER-004 -> S18#6 (no directory scan; reaches inode through the chain)
+EXT4-VAL-SUPER-004 -> S18#6
+EXT4-VAL-SUPER-005 -> S18#6 (nlink > 0: `ext4_truncate`)
+EXT4-VAL-SUPER-005 -> S18#6
+EXT4-VAL-SUPER-004 -> S18#6 (fast symlink path; slow symlink `ext4_ext_check_inode` `unobserved`)
 EXT4-ORPHAN-014 -> S18#6-7 (list first, file second)
 EXT4-ORPHAN-014 -> S17#1, S19
 EXT4-ORPHAN-014 -> S17#4, S4 (block map read by `ext4_bread`)
@@ -535,55 +535,55 @@ EXT4-ORPHAN-014 -> S17#6, S1 (mount fails after recovery)
 EXT4-ORPHAN-014 -> S17#6
 EXT4-ORPHAN-014 -> S18#4, S18 end (ro mount refuse; rw mount leaves entries)
 a removed case -> S18#1
-EXT4-ORPHAN-001 -> S18#6, S18#8, S2
+EXT4-VAL-SUPER-004 -> S18#6, S18#8, S2
 EXT4-ORPHAN-014 -> S17#7, S18#1
 EXT4-ORPHAN-014 -> S17#2
 EXT4-ORPHAN-014 -> S17#3, S18
-EXT4-ORPHAN-001 -> S18#6 reaches `iput`; `ext4_evict_inode` xattr release not read: not covered
-EXT4-ORPHAN-001 -> S18#6; deletion path (`ext4_evict_inode`) not read: not covered
+EXT4-VAL-SUPER-004 -> S18#6 reaches `iput`; `ext4_evict_inode` xattr release not read: not covered
+EXT4-VAL-SUPER-004 -> S18#6; deletion path (`ext4_evict_inode`) not read: not covered
 EXT4-ORPHAN-014 -> S17#4 (reads logical blocks)
 
 ### Invariant records
-EXT4-INV-FASTCOMMIT-001 -> S15 TAIL (no earlier valid TAIL: -EFSBADCRC refuse-mount; earlier valid TAIL: STOP, not-detected), S7
-EXT4-INV-FASTCOMMIT-002 -> S15 HEAD (-EOPNOTSUPP)
-EXT4-INV-FASTCOMMIT-003 -> S15 length (-ECANCELED / STOP)
-EXT4-INV-FASTCOMMIT-004 -> S15 length
-EXT4-INV-FASTCOMMIT-005 -> S16 (INODE: -EFSCORRUPTED after `ext4_error`; CREAT: `mark_inode_used` -EFSCORRUPTED; ADD_RANGE/DEL_RANGE/LINK/UNLINK/parent: skipped; `ext4_error` logged by `iget`)
+EXT4-DMG-FASTCOMMIT-042 -> S15 TAIL (no earlier valid TAIL: -EFSBADCRC refuse-mount; earlier valid TAIL: STOP, not-detected), S7
+EXT4-CHK-FASTCOMMIT-043 -> S15 HEAD (-EOPNOTSUPP)
+EXT4-GRD-FASTCOMMIT-046 -> S15 length (-ECANCELED / STOP)
+EXT4-CHK-FASTCOMMIT-044 -> S15 length
+EXT4-GRD-FASTCOMMIT-045 -> S16 (INODE: -EFSCORRUPTED after `ext4_error`; CREAT: `mark_inode_used` -EFSCORRUPTED; ADD_RANGE/DEL_RANGE/LINK/UNLINK/parent: skipped; `ext4_error` logged by `iget`)
 EXT4-INV-FASTCOMMIT-006 -> S16 (no NUL or '/' test)
 EXT4-INV-FASTCOMMIT-007 -> S16 CREAT (`mark_inode_used`, then `ext4_iget` -ESTALE -> -EINVAL)
-EXT4-INV-FASTCOMMIT-008 -> S15 loop condition
-EXT4-INV-JOURNAL-001 -> S6#1
-EXT4-INV-JOURNAL-002 -> S6#1
-EXT4-INV-JOURNAL-003 -> S6#2
-EXT4-INV-JOURNAL-004 -> S6#7 (V2), S6 journal_reset (V1 and V2, after recovery)
-EXT4-INV-JOURNAL-005 -> S6#3 (strict `>`)
+EXT4-GRD-FASTCOMMIT-046 -> S15 loop condition
+EXT4-CHK-JOURNAL-053 -> S6#1
+EXT4-GRD-JOURNAL-054 -> S6#1
+EXT4-CHK-JOURNAL-057 -> S6#2
+EXT4-GRD-JOURNAL-054, EXT4-GRD-JOURNAL-055 -> S6#7 (V2), S6 journal_reset (V1 and V2, after recovery)
+EXT4-GRD-JOURNAL-056 -> S6#3 (strict `>`)
 EXT4-INV-JOURNAL-006 -> S6#4, S6 journal_reset
-EXT4-INV-JOURNAL-007 -> S6#6
-EXT4-INV-JOURNAL-008 -> S6#6
+EXT4-CHK-JOURNAL-057 -> S6#6
+EXT4-CHK-JOURNAL-057 -> S6#6
 EXT4-INV-JOURNAL-009 -> S6#8
 EXT4-INV-JOURNAL-010 -> S6#9
 EXT4-INV-JOURNAL-011 -> S6#10
-EXT4-INV-JOURNAL-012 -> S6#11 (-EFSBADCRC)
+EXT4-CHK-JOURNAL-058 -> S6#11 (-EFSBADCRC)
 EXT4-INV-JOURNAL-013 -> S6#5, S19
-EXT4-INV-JOURNAL-014 -> S8#2 (`jread` -EFSCORRUPTED), S11 (wrap), S7
+EXT4-GRD-JOURNAL-059 -> S8#2 (`jread` -EFSCORRUPTED), S11 (wrap), S7
 EXT4-INV-JOURNAL-015 -> S3#3
-EXT4-INV-JOURNAL-016 -> S4 (iget SPECIAL failures: "no journal found"; zero link count never reaches the "deleted" test)
+EXT4-GRD-GROUP-039 -> S4 (iget SPECIAL failures: "no journal found"; zero link count never reaches the "deleted" test)
 EXT4-INV-JOURNAL-017 -> S4
-EXT4-INV-JOURNAL-018 -> S4 (block 0 -> "Cannot locate journal superblock" -EINVAL; later hole: `ext4_journal_bmap` logs and aborts but returns 0 with the logical number as physical block; abort is a no-op during recovery)
+EXT4-GRD-BLOCKMAP-016 -> S4 (block 0 -> "Cannot locate journal superblock" -EINVAL; later hole: `ext4_journal_bmap` logs and aborts but returns 0 with the logical number as physical block; abort is a no-op during recovery)
 EXT4-INV-JOURNAL-019 -> S19
-EXT4-INV-JOURNAL-020 -> S5#3
-EXT4-INV-JOURNAL-021 -> S5#4
+EXT4-CHK-SUPER-021 -> S5#3
+EXT4-CHK-CSUM-015 -> S5#4
 EXT4-INV-JOURNAL-022 -> S5#5
 EXT4-INV-JOURNAL-023 -> S3#2, S5#1
 EXT4-INV-JOURNAL-024 -> S2, S4 note (`s_journal_inum` not read without `has_journal`)
 EXT4-INV-JOURNAL-025 -> S2 (noload + rw + flag: refuse; default mount without `has_journal`: flag left)
 EXT4-INV-JOURNAL-026 -> S7 (wipe: warn and continue only if the scan is clean; scan error or `j_failed_commit` refuses)
-EXT4-INV-JOURNAL-027 -> S8#7, S9#1
-EXT4-INV-JOURNAL-028 -> S8#10, S9#1, S10
-EXT4-INV-JOURNAL-029 -> S11 (csum; other blocks replayed, mount refused after)
-EXT4-INV-JOURNAL-030 -> S9#3-5
-EXT4-INV-JOURNAL-031 -> S9#2, #5
-EXT4-INV-JOURNAL-032 -> S10 (-EINVAL in SCAN)
-EXT4-INV-JOURNAL-033 -> S5#8, S19
-EXT4-INV-JOURNAL-034 -> S11, S10 (no range test; below ext4: `unobserved`)
+EXT4-CHK-JOURNAL-060 -> S8#7, S9#1
+EXT4-CHK-JOURNAL-060 -> S8#10, S9#1, S10
+EXT4-CHK-JOURNAL-061 -> S11 (csum; other blocks replayed, mount refused after)
+EXT4-CHK-JOURNAL-062 -> S9#3-5
+EXT4-CHK-JOURNAL-063 -> S9#2, #5
+EXT4-GRD-JOURNAL-064 -> S10 (-EINVAL in SCAN)
+EXT4-GRD-JOURNAL-054 -> S5#8, S19
+EXT4-GRD-JOURNAL-065 -> S11, S10 (no range test; below ext4: `unobserved`)
 EXT4-INV-JOURNAL-035 -> S4, S19

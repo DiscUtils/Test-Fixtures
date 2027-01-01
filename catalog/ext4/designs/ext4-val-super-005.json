@@ -1,0 +1,109 @@
+{
+ "slug": "ext4-val-super-005",
+ "purpose": "Clean volume without orphan_file whose orphan list holds two linked files of five written blocks and size 5000: a truncate still pending; the first one's i_dtime names the second.",
+ "configuration": {
+  "size": "8M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "c6e86084-e5c9-5efb-a744-45b02a4c8cfb",
+   "-E",
+   "hash_seed=f956458f-a464-52f8-bcd6-cbb4b096b61a",
+   "-L",
+   "orphlive",
+   "-O",
+   "^orphan_file"
+  ],
+  "mount": []
+ },
+ "kernel_warnings_expected": false,
+ "shows": {
+  "EXT4-VAL-SUPER-005": "A reader that takes every inode on the orphan list for a deleted one hides A and B, two linked files of 5000 bytes."
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-ORPHAN-035"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-SUPER-005"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-ORPHAN-035/A",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-ORPHAN-035/A",
+    "--size",
+    "20480"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-SUPER-005"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-ORPHAN-035/B",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-ORPHAN-035/B",
+    "--size",
+    "20480"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-VAL-SUPER-005"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-val-super-005.two-linked-files-put-on-the-orphan-list.debugfs",
+    "$IMG"
+   ]
+  }
+ ],
+ "accepted": [
+  {
+   "text": "\"fact\": \"free_blocks\"",
+   "reason": "the read-only mount of a volume with an orphan list runs the cleanup on its copy (fs/ext4/orphan.c ext4_orphan_cleanup), so the view holds the truncated state and the dump the pending one"
+  },
+  {
+   "text": "\"fact\": \"blocks\"",
+   "reason": "the read-only mount of a volume with an orphan list runs the cleanup on its copy (fs/ext4/orphan.c ext4_orphan_cleanup), so the view holds the truncated state and the dump the pending one"
+  },
+  {
+   "text": "\"fact\": \"extents\"",
+   "reason": "the read-only mount of a volume with an orphan list runs the cleanup on its copy (fs/ext4/orphan.c ext4_orphan_cleanup), so the view holds the truncated state and the dump the pending one"
+  },
+  {
+   "text": "\"fact\": \"mtime\"",
+   "reason": "the read-only mount of a volume with an orphan list runs the cleanup on its copy (fs/ext4/orphan.c ext4_orphan_cleanup), so the view holds the truncated state and the dump the pending one"
+  },
+  {
+   "text": "\"fact\": \"ctime\"",
+   "reason": "the read-only mount of a volume with an orphan list runs the cleanup on its copy (fs/ext4/orphan.c ext4_orphan_cleanup), so the view holds the truncated state and the dump the pending one"
+  },
+  {
+   "text": "checker word of EXT4-VAL-SUPER-005",
+   "reason": "seen: e2fsck processes the orphan list and exits 0"
+  }
+ ]
+}

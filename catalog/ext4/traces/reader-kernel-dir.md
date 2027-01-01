@@ -287,7 +287,7 @@ With the flag set (`s_encoding_flags` bit 1) only `ERR_BAD_DX_DIR` falls back.
 | otherwise (plain, or encrypted casefolded without key) | `fscrypt_match_name` (fname.c:434-454): `de_name_len != disk_name.len` false, else `memcmp`; for a very long no-key name (no `disk_name`): the first 149 bytes and the SHA-256 of the rest must match |
 
 No tie-break between equal names: the first match in scan order wins; the readdir shows both (INV-DIR-8040).
-In an encrypted casefolded directory **without** the no-compat flag the stored hash is never compared (EXT4-DIR-028); only readdir order uses it (5.4, `htree_dirblock_to_tree` 1084-1091; linear readdir dir.c:305-307).
+In an encrypted casefolded directory **without** the no-compat flag the stored hash is never compared (EXT4-VAL-DIR-014); only readdir order uses it (5.4, `htree_dirblock_to_tree` 1084-1091; linear readdir dir.c:305-307).
 
 ### 7.3 Filename setup: `ext4_fname_setup_filename`/`prepare_lookup` (fs/ext4/crypto.c:22-57)
 
@@ -431,166 +431,166 @@ Sections named as above. "not covered" lines give the reason.
 
 | Record | Section |
 |---|---|
-| EXT4-CASEFOLD-001 | 1 (encoding init), 10 |
-| EXT4-CASEFOLD-001 | 10 (strict: add 2378, d_hash 1864, match 1944), 0.2 |
-| EXT4-CASEFOLD-001 | 7.1 (1572), 7.2 (1433-1437), 10 |
-| EXT4-CASEFOLD-007 | 10, 7.2, 8 |
-| EXT4-CASEFOLD-005 | 9 (entry 323-339), 6 #4, 10 |
-| EXT4-CASEFOLD-019 | 9, 10 (invalid names), 7.2 |
-| EXT4-CASEFOLD-007 | 10 (normalisation, Default_Ignorable, canonical forms), 7.2, 15 (EEXIST) |
-| EXT4-CASEFOLD-020 | 10 (normalisation); which code points are unassigned in the shipped table: not covered (table not read) |
-| EXT4-CASEFOLD-009 | 3 (`ext4_dir_rec_len`), 5.2, 5.4, 11 |
-| EXT4-CASEFOLD-010 | 6 #3, 9 (SIPHASH), 11 |
-| EXT4-CASEFOLD-011 | 10 (fold buffer 255, `generic_ci_match` streaming), 9 |
-| EXT4-CASEFOLD-012 | 10 (`utf8hangul`), 9 |
-| EXT4-CASEFOLD-013 | 7.1, 10 (lookup fallback), 9 |
-| EXT4-CASEFOLD-014 | 3, 11 (hash position), 5.2 |
-| EXT4-CASEFOLD-015 | 10 (fold buffer), 9 |
-| EXT4-CASEFOLD-016 | 10 |
-| EXT4-CASEFOLD-009 | 3, 11 |
+| EXT4-VAL-CASEFOLD-001 | 1 (encoding init), 10 |
+| EXT4-VAL-CASEFOLD-001 | 10 (strict: add 2378, d_hash 1864, match 1944), 0.2 |
+| EXT4-VAL-CASEFOLD-001 | 7.1 (1572), 7.2 (1433-1437), 10 |
+| EXT4-VAL-CASEFOLD-003 | 10, 7.2, 8 |
+| EXT4-VAL-CASEFOLD-002 | 9 (entry 323-339), 6 #4, 10 |
+| EXT4-VAL-CASEFOLD-011 | 9, 10 (invalid names), 7.2 |
+| EXT4-VAL-CASEFOLD-003 | 10 (normalisation, Default_Ignorable, canonical forms), 7.2, 15 (EEXIST) |
+| EXT4-VAL-CASEFOLD-012 | 10 (normalisation); which code points are unassigned in the shipped table: not covered (table not read) |
+| EXT4-VAL-CASEFOLD-004 | 3 (`ext4_dir_rec_len`), 5.2, 5.4, 11 |
+| EXT4-VAL-CASEFOLD-005 | 6 #3, 9 (SIPHASH), 11 |
+| EXT4-VAL-CASEFOLD-009 | 10 (fold buffer 255, `generic_ci_match` streaming), 9 |
+| EXT4-VAL-CASEFOLD-006 | 10 (`utf8hangul`), 9 |
+| EXT4-VAL-CASEFOLD-007 | 7.1, 10 (lookup fallback), 9 |
+| EXT4-VAL-CASEFOLD-008 | 3, 11 (hash position), 5.2 |
+| EXT4-VAL-CASEFOLD-009 | 10 (fold buffer), 9 |
+| EXT4-VAL-CASEFOLD-010 | 10 |
+| EXT4-VAL-CASEFOLD-004 | 3, 11 |
 | EXT4-SB-053 | 1 (`s_encoding_flags`) |
-| EXT4-DIR-001 | 3 (`name_len` u8, type byte), 5.3 (`get_dtype`) |
-| EXT4-DIR-002 | 5.3 |
-| EXT4-DIR-002 | 5.3 |
+| EXT4-VAL-DIR-003 | 3 (`name_len` u8, type byte), 5.3 (`get_dtype`) |
+| EXT4-VAL-DIR-004 | 5.3 |
+| EXT4-VAL-DIR-004 | 5.3 |
 | a removed case | 5.1 (one block: hash order), 5.4, 14 (`ext4_empty_dir`) |
-| EXT4-DIR-005 | 4.2, 5.2, 5.4 |
-| EXT4-DIR-009 | 5.2, 5.4, 7.2 |
-| EXT4-DIR-007 | 5.2 (walk by `rec_len`), 7.2 |
-| EXT4-DIR-007 | 5.2, 7.2 |
-| EXT4-DIR-009 | 5.2, 5.4 (inode 0 skipped) |
-| EXT4-DIR-010 | 5.2, 5.4 |
-| EXT4-DIR-007 | 5.2, 7.2 |
+| EXT4-VAL-DIR-005 | 4.2, 5.2, 5.4 |
+| EXT4-VAL-DIR-007 | 5.2, 5.4, 7.2 |
+| EXT4-VAL-DIR-006 | 5.2 (walk by `rec_len`), 7.2 |
+| EXT4-VAL-DIR-006 | 5.2, 7.2 |
+| EXT4-VAL-DIR-007 | 5.2, 5.4 (inode 0 skipped) |
+| EXT4-VAL-DIR-008 | 5.2, 5.4 |
+| EXT4-VAL-DIR-006 | 5.2, 7.2 |
 | a removed case | 5.2; the next create (15) |
-| EXT4-DIR-013 | 3 (decode), 4.1 #5 |
-| EXT4-DIR-014 | 3 (decode), 4.1 #5, 16 |
-| EXT4-DIR-015 | 5.1 (linear when more than one block and no INDEX_FL), 7.1 |
-| EXT4-CONVERT-001 | 8 (the driver never reads `lost+found`: searched `fs/ext4`, only a comment in crypto.c:140-142 and `s_lpf_ino` in ext4.h:1482); inode type checks: 2 |
+| EXT4-VAL-DIR-009 | 3 (decode), 4.1 #5 |
+| EXT4-VAL-DIR-010 | 3 (decode), 4.1 #5, 16 |
+| EXT4-VAL-HTREE-003 | 5.1 (linear when more than one block and no INDEX_FL), 7.1 |
+| EXT4-VAL-EXTENT-001 | 8 (the driver never reads `lost+found`: searched `fs/ext4`, only a comment in crypto.c:140-142 and `s_lpf_ino` in ext4.h:1482); inode type checks: 2 |
 | a removed case | 8 (VFS resolves `..` at the root, fs/namei.c:2155-2159); the stored `..` number: 16 |
-| EXT4-DIR-023 | 12 |
-| EXT4-DIR-009 | 5.2, 5.4, 6, 7.1, 7.2 |
+| EXT4-VAL-DIR-012 | 12 |
+| EXT4-VAL-DIR-007 | 5.2, 5.4, 6, 7.1, 7.2 |
 | a removed case | 8 (no `lost+found` lookup in the driver) |
-| EXT4-DIR-026 | 5.2 (readdir/lookup side, holes, mapping calls). Block-pointer resolution (`ext4_map_blocks`, `ext4_ind_map_blocks`) and `ext4_ind_check_inode` content: not covered (mapping trace; 2 #9) |
-| EXT4-DIR-030 | 5.2 (stops at `i_size`), 15 (`ext4_append` 75-81) |
-| EXT4-INV-DIR-018 | 3 (tests 1, 3 with the hash bytes), 5.2, 7.2, 15 (`ext4_find_dest_de`) |
-| EXT4-DIR-028 | 7.2, 5.4, 5.2 |
+| EXT4-VAL-DIR-013 | 5.2 (readdir/lookup side, holes, mapping calls). Block-pointer resolution (`ext4_map_blocks`, `ext4_ind_map_blocks`) and `ext4_ind_check_inode` content: not covered (mapping trace; 2 #9) |
+| EXT4-DMG-DIR-015 | 5.2 (stops at `i_size`), 15 (`ext4_append` 75-81) |
+| EXT4-GRD-DIR-016 | 3 (tests 1, 3 with the hash bytes), 5.2, 7.2, 15 (`ext4_find_dest_de`) |
+| EXT4-VAL-DIR-014 | 7.2, 5.4, 5.2 |
 | a removed case | 8 (the driver never reads `lost+found`) |
 | EXT4-NAME-003 | 3 (`name_len` u8), 5.2 |
-| EXT4-DIR-019 | 3 (decode), 4.1 #5, 4.3 |
-| EXT4-DIR-019 | 3 (decode), 4.1 #5, 4.3 |
-| EXT4-DIR-021 | 5.3 |
-| EXT4-HTREE-024 | 5.1, 5.2, 7.1, 4.2 (index blocks read as leaves fail their checksum when metadata_csum is on) |
-| EXT4-HTREE-001 | 5.1, 7.1 |
-| EXT4-HTREE-002 | 6, 7.1, 5.4 |
-| EXT4-HTREE-003 | 6 #7, #8; 15 (the split, not a read check) |
-| EXT4-HTREE-004 | 6 #6, #11, #12 |
-| EXT4-HTREE-005 | 6 #6 (`large_dir` limit, 2 without: refused, linear) |
-| EXT4-HTREE-006 | 2 #6, 16 (`ext4_isize`) |
-| EXT4-HTREE-025 | 9, 6 #2, #4 |
-| EXT4-HTREE-008 | 7.1 (`ext4_htree_next_block` 1012-1015) |
-| EXT4-HTREE-009 | 9 (input blocks) |
-| EXT4-HTREE-010 | 9 (seed) |
-| EXT4-HTREE-002 | 9 (seed) |
-| EXT4-HTREE-012 | 6 (`dx_get_block` mask) |
-| EXT4-HTREE-013 | 6 #7, 4.3, 16 |
-| EXT4-HTREE-004 | 6 #8 (count 1 accepted, count 0 refused) |
-| EXT4-HTREE-019 | 6 #8 (read side: count equal to limit passes); the split logic is write side: 15 (2514-2545) |
-| EXT4-HTREE-003 | 6 #7 (`dx_root_limit` with csum), 4.3 |
-| EXT4-HTREE-021 | 6, 5.4 (index walk), 7.1 |
-| EXT4-CSUM-016 | 4.3, 16 |
-| EXT4-HTREE-024 | 5.1, 5.2, 7.1, 4.2 |
-| EXT4-HTREE-024 | 4.2 (readdir: error and skip; lookup: `__ext4_find_entry` 1622-1632, not `ext4_read_dirblock`), 7.1 |
-| EXT4-HTREE-014 | 6 #12 |
-| EXT4-HTREE-015 | 6 #12, 6 caller table |
-| EXT4-HTREE-016 | 9 (result clamp), 7.1 |
+| EXT4-VAL-DIR-009 | 3 (decode), 4.1 #5, 4.3 |
+| EXT4-VAL-DIR-009 | 3 (decode), 4.1 #5, 4.3 |
+| EXT4-VAL-DIR-011 | 5.3 |
+| EXT4-VAL-HTREE-018 | 5.1, 5.2, 7.1, 4.2 (index blocks read as leaves fail their checksum when metadata_csum is on) |
+| EXT4-VAL-HTREE-003 | 5.1, 7.1 |
+| EXT4-VAL-HTREE-004 | 6, 7.1, 5.4 |
+| EXT4-VAL-HTREE-005 | 6 #7, #8; 15 (the split, not a read check) |
+| EXT4-VAL-HTREE-006 | 6 #6, #11, #12 |
+| EXT4-VAL-HTREE-007 | 6 #6 (`large_dir` limit, 2 without: refused, linear) |
+| EXT4-VAL-HTREE-008 | 2 #6, 16 (`ext4_isize`) |
+| EXT4-VAL-HTREE-019 | 9, 6 #2, #4 |
+| EXT4-VAL-HTREE-009 | 7.1 (`ext4_htree_next_block` 1012-1015) |
+| EXT4-VAL-HTREE-010 | 9 (input blocks) |
+| EXT4-VAL-HTREE-011 | 9 (seed) |
+| EXT4-VAL-HTREE-004 | 9 (seed) |
+| EXT4-VAL-HTREE-012 | 6 (`dx_get_block` mask) |
+| EXT4-VAL-HTREE-013 | 6 #7, 4.3, 16 |
+| EXT4-VAL-HTREE-006 | 6 #8 (count 1 accepted, count 0 refused) |
+| EXT4-VAL-HTREE-005 | 6 #8 (read side: count equal to limit passes); the split logic is write side: 15 (2514-2545) |
+| EXT4-VAL-HTREE-005 | 6 #7 (`dx_root_limit` with csum), 4.3 |
+| EXT4-DMG-HTREE-017 | 6, 5.4 (index walk), 7.1 |
+| EXT4-VAL-CSUM-010 | 4.3, 16 |
+| EXT4-VAL-HTREE-018 | 5.1, 5.2, 7.1, 4.2 |
+| EXT4-VAL-HTREE-018 | 4.2 (readdir: error and skip; lookup: `__ext4_find_entry` 1622-1632, not `ext4_read_dirblock`), 7.1 |
+| EXT4-VAL-HTREE-014 | 6 #12 |
+| EXT4-VAL-HTREE-015 | 6 #12, 6 caller table |
+| EXT4-VAL-HTREE-016 | 9 (result clamp), 7.1 |
 | EXT4-HTREE-017 | 6 #5, 16 |
 | EXT4-LINK-001 | 14 (count read), 7.2 |
-| EXT4-LINK-002 | 14 (`EXT4_LINK_MAX` only on add) |
+| EXT4-VAL-LINK-001 | 14 (`EXT4_LINK_MAX` only on add) |
 | a removed case | 14 (count read) |
-| EXT4-LINK-004 | 14 |
-| EXT4-LINK-004 | 14 (rmdir `EXT4_DIR_LINK_EMPTY` accepts 1 and 2) |
-| EXT4-LINK-004 | 14 (`dir_nlink` only on add paths) |
-| EXT4-LINK-008 | 2 #4, 8 #6, 14 |
+| EXT4-VAL-LINK-002 | 14 |
+| EXT4-VAL-LINK-002 | 14 (rmdir `EXT4_DIR_LINK_EMPTY` accepts 1 and 2) |
+| EXT4-VAL-LINK-002 | 14 (`dir_nlink` only on add paths) |
+| EXT4-VAL-LINK-003 | 2 #4, 8 #6, 14 |
 | a removed case | 8 (`ext4_get_parent`), 14 (rename dir prepare, 3607-3608) |
-| EXT4-NAME-002 | 7.2, 5.2 |
-| EXT4-NAME-002 | 7.2, 3 (`name_len` u8); `statfs` `f_namelen`: not covered (statfs not read) |
+| EXT4-VAL-NAME-001 | 7.2, 5.2 |
+| EXT4-VAL-NAME-001 | 7.2, 3 (`name_len` u8); `statfs` `f_namelen`: not covered (statfs not read) |
 | EXT4-NAME-003 | 3, 5.2 |
-| EXT4-NAME-004 | 7.2 (byte compare, no casefold) |
-| EXT4-NAME-005 | 7.2, 5.3 |
-| EXT4-NAME-006 | 7.2 |
-| EXT4-NAME-007 | 5.3, 7.2 |
-| EXT4-NAME-008 | 7.2, 7.1 (`.`/`..` test needs `name[1]` of `'.'` or NUL: `...` and `. ` and `.a` are not it) |
+| EXT4-VAL-NAME-002 | 7.2 (byte compare, no casefold) |
+| EXT4-VAL-NAME-003 | 7.2, 5.3 |
+| EXT4-VAL-NAME-004 | 7.2 |
+| EXT4-VAL-NAME-005 | 5.3, 7.2 |
+| EXT4-VAL-NAME-006 | 7.2, 7.1 (`.`/`..` test needs `name[1]` of `'.'` or NUL: `...` and `. ` and `.a` are not it) |
 | a removed case | 8 (VFS resolves `.`), 5.2, 16 |
 | a removed case | 8, 5.2, 16 |
-| EXT4-NAME-011 | 11, 5.3 |
+| EXT4-VAL-NAME-007 | 11, 5.3 |
 | EXT4-NAME-012 | 11 |
-| EXT4-NAME-013 | 11 |
-| EXT4-SYMLINK-001 | 13 (fast), 2 #11 |
-| EXT4-SYMLINK-002 | 13 (fast, 59), 2 #11 |
-| EXT4-SYMLINK-003 | 13 (slow) |
-| EXT4-SYMLINK-003 | 13 (slow read); extent mapping: not covered |
-| EXT4-SYMLINK-005 | 13 (slow read); block map: not covered |
-| EXT4-SYMLINK-006 | 13 (`nd_terminate_link`, blocksize - 1) |
-| EXT4-SYMLINK-007 | 13 (fast with xattr block) |
-| EXT4-SYMLINK-008 | 13 (`ea_inode` test) |
-| EXT4-SYMLINK-009 | 13 (inline), 12 |
-| EXT4-SYMLINK-003 | 13 (slow) |
-| EXT4-SYMLINK-011 | 13 (bytes) |
-| EXT4-SYMLINK-012 | 13 (`i_size == blocksize`) |
-| EXT4-SYMLINK-013 | 13 (inline flag without `system.data`), 12 |
-| EXT4-SYMLINK-014 | 13 (inline plus xattr block) |
-| EXT4-INV-DIR-001 | 3 tests 1-3, 5.2, 7.2, 15 |
-| EXT4-INV-DIR-002 | 3 test 4, 5.2, 5.4, 7.2 |
-| EXT4-INV-DIR-003 | 3 test 5, 5.2 (264-273), 5.4 |
-| EXT4-INV-DIR-004 | 3 test 6, 8 #3, #5, 2 #1 |
+| EXT4-VAL-NAME-008 | 11 |
+| EXT4-VAL-SYMLINK-001 | 13 (fast), 2 #11 |
+| EXT4-VAL-SYMLINK-002 | 13 (fast, 59), 2 #11 |
+| EXT4-VAL-SYMLINK-003 | 13 (slow) |
+| EXT4-VAL-SYMLINK-003 | 13 (slow read); extent mapping: not covered |
+| EXT4-VAL-SYMLINK-004 | 13 (slow read); block map: not covered |
+| EXT4-VAL-SYMLINK-005 | 13 (`nd_terminate_link`, blocksize - 1) |
+| EXT4-VAL-SYMLINK-006 | 13 (fast with xattr block) |
+| EXT4-VAL-SYMLINK-007 | 13 (`ea_inode` test) |
+| EXT4-VAL-SYMLINK-008 | 13 (inline), 12 |
+| EXT4-VAL-SYMLINK-003 | 13 (slow) |
+| EXT4-VAL-SYMLINK-009 | 13 (bytes) |
+| EXT4-VAL-SYMLINK-010 | 13 (`i_size == blocksize`) |
+| EXT4-VAL-SYMLINK-011 | 13 (inline flag without `system.data`), 12 |
+| EXT4-VAL-SYMLINK-012 | 13 (inline plus xattr block) |
+| EXT4-GRD-DIR-016 | 3 tests 1-3, 5.2, 7.2, 15 |
+| EXT4-GRD-DIR-017 | 3 test 4, 5.2, 5.4, 7.2 |
+| EXT4-GRD-DIR-017 | 3 test 5, 5.2 (264-273), 5.4 |
+| EXT4-GRD-DIR-018 | 3 test 6, 8 #3, #5, 2 #1 |
 | EXT4-INV-DIR-005 | 3 test 7 (readdir, rmdir), 14 |
-| EXT4-INV-DIR-006 | 5.2, 5.1 (htree takes the first entry as `.`), 14 (`ext4_empty_dir`, `ext4_get_first_dir_block`) |
-| EXT4-INV-DIR-007 | 16 (`name[1]` of `.`, enc+cf case), 3 (`fake`) |
-| EXT4-INV-DIR-008 | 5.2, 14 |
+| EXT4-GRD-LINK-006 | 5.2, 5.1 (htree takes the first entry as `.`), 14 (`ext4_empty_dir`, `ext4_get_first_dir_block`) |
+| EXT4-VAL-DIR-019 | 16 (`name[1]` of `.`, enc+cf case), 3 (`fake`) |
+| EXT4-GRD-LINK-006 | 5.2, 14 |
 | EXT4-INV-DIR-009 | 8 (`ext4_get_parent`), 14 (rename 3607), 3 test 6 |
 | EXT4-INV-DIR-010 | 5.2, 16 |
 | EXT4-INV-DIR-011 | 5.3 |
-| EXT4-INV-DIR-012 | 5.3 |
-| EXT4-INV-DIR-013 | 5.3, 14 (`ext4_setent`) |
+| EXT4-GRD-DIR-020 | 5.3 |
+| EXT4-VAL-DIR-021 | 5.3, 14 (`ext4_setent`) |
 | EXT4-INV-DIR-014 | 4.1, 4.2, 15 |
-| EXT4-INV-DIR-015 | 4.2 |
-| EXT4-INV-DIR-016 | 3 (decode), 16 |
+| EXT4-CHK-DIR-022 | 4.2 |
+| EXT4-VAL-DIR-023 | 3 (decode), 16 |
 | EXT4-INV-DIR-017 | 2 #10 |
-| EXT4-INV-DIR-018 | 3 tests 1 and 3, 5.2, 7.2, 15 |
+| EXT4-GRD-DIR-016 | 3 tests 1 and 3, 5.2, 7.2, 15 |
 | EXT4-INV-DIR-019 | 7.2 (1433-1437), 7.1 (1572), 15 |
 | EXT4-INV-DIR-020 | 7.2, 5.2, 15 (`ext4_find_dest_de`) |
-| EXT4-INV-DIR-021 | 5.2 (holes and negative mapping returns), 7.1 (hole skipped), 4.1 #3, 15 |
-| EXT4-INV-HTREE-001 | 2 #7 |
+| EXT4-DMG-DIR-024 | 5.2 (holes and negative mapping returns), 7.1 (hole skipped), 4.1 #3, 15 |
+| EXT4-VAL-HTREE-023 | 2 #7 |
 | EXT4-INV-HTREE-002 | 2 #7, 16 |
 | EXT4-INV-HTREE-003 | 4.3, 6 #7, 16, 6 caller table |
-| EXT4-INV-HTREE-004 | 6 #2, caller table |
-| EXT4-INV-HTREE-005 | 6 #3, caller table |
-| EXT4-INV-HTREE-006 | 6 #5, caller table |
-| EXT4-INV-HTREE-007 | 6 #6, caller table |
-| EXT4-INV-HTREE-008 | 16 (`ext4_isize`), 2 #6 |
-| EXT4-INV-HTREE-009 | 6 #7, #12, 4.3 |
-| EXT4-INV-HTREE-010 | 6 #8, 4.3 (count past the limit and the checksum) |
-| EXT4-INV-HTREE-011 | 4.3, 4.1 #8, caller table |
-| EXT4-INV-HTREE-012 | 4.1 #1, 6 #11, 7.1 |
+| EXT4-CHK-HTREE-024 | 6 #2, caller table |
+| EXT4-CHK-HTREE-024 | 6 #3, caller table |
+| EXT4-CHK-HTREE-024 | 6 #5, caller table |
+| EXT4-GRD-HTREE-025 | 6 #6, caller table |
+| EXT4-GRD-INODE-033 | 16 (`ext4_isize`), 2 #6 |
+| EXT4-GRD-HTREE-026 | 6 #7, #12, 4.3 |
+| EXT4-GRD-HTREE-026 | 6 #8, 4.3 (count past the limit and the checksum) |
+| EXT4-CHK-HTREE-027 | 4.3, 4.1 #8, caller table |
+| EXT4-GRD-HTREE-028 | 4.1 #1, 6 #11, 7.1 |
 | EXT4-INV-HTREE-013 | 6 #9, 16 |
 | EXT4-INV-HTREE-014 | 6, 16 |
 | EXT4-INV-HTREE-015 | 5.4, 6, 16 |
-| EXT4-INV-HTREE-016 | 6 #10, caller table |
+| EXT4-GRD-HTREE-029 | 6 #10, caller table |
 | EXT4-INV-HTREE-017 | 4.1 #6, 6 #11, 7.2 |
-| EXT4-INV-HTREE-018 | 1 (hash signedness) |
+| EXT4-VAL-HTREE-020 | 1 (hash signedness) |
 | EXT4-INV-HTREE-019 | 1 (`s_def_hash_version`) |
 | EXT4-INV-HTREE-020 | 2 #12, 16 |
 | EXT4-INV-HTREE-021 | 2 #12 |
-| EXT4-INV-HTREE-022 | 1 (`s_encoding`) |
-| EXT4-INV-HTREE-023 | 6, 4.3, 14 (rename dir prepare), 16 |
-| EXT4-INV-HTREE-024 | 4.1 #3, 6 #11, 7.1 (linear skips holes), 15 |
-| EXT4-INV-LINKS-001 | 13, 2 #11 |
+| EXT4-CHK-SUPER-022 | 1 (`s_encoding`) |
+| EXT4-GRD-HTREE-030, EXT4-DMG-HTREE-031 | 6, 4.3, 14 (rename dir prepare), 16 |
+| EXT4-GRD-HTREE-032 | 4.1 #3, 6 #11, 7.1 (linear skips holes), 15 |
+| EXT4-GRD-SYMLINK-018 | 13, 2 #11 |
 | EXT4-INV-LINKS-002 | 13 (slow read, hole); block inside the volume: not covered (mapping trace) |
-| EXT4-INV-LINKS-003 | 2 #9, #11 |
+| EXT4-VAL-SYMLINK-019 | 2 #9, #11 |
 | EXT4-INV-LINKS-004 | 2 #11 |
-| EXT4-INV-LINKS-005 | 8 #6, 14 (`unlink`, rename) |
+| EXT4-DMG-LINK-004 | 8 #6, 14 (`unlink`, rename) |
 | EXT4-INV-LINKS-006 | 14 |
 | EXT4-INV-LINKS-007 | 8 (inodes are reached by number from an entry, a handle, the orphan list, fixed numbers); orphan list and fast-commit replay readers: not covered |
-| EXT4-INV-LINKS-008 | 8 #4, #8 |
-| EXT4-INV-LINKS-009 | 8 #8 |
+| EXT4-DMG-LINK-005 | 8 #4, #8 |
+| EXT4-GRD-LINK-006 | 8 #8 |
 | EXT4-INV-LINKS-010 | 2 #4, 14 |
 | EXT4-INV-LINKS-011 | 13 (slow read) |

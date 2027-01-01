@@ -1,0 +1,71 @@
+{
+ "slug": "ext4-val-4k-jcsum-v1-crash",
+ "purpose": "A journal to replay whose commit blocks hold the version 1 checksum: crc32 over the transaction (mount option journal_checksum, no metadata_csum).",
+ "configuration": {
+  "size": "8M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-O",
+   "^metadata_csum,^metadata_csum_seed",
+   "-U",
+   "9164cb84-7db8-5c07-bfc5-c86a0cbdc464",
+   "-E",
+   "hash_seed=3f0c63b6-f4bf-5ab4-a681-1e58e6ef81d0",
+   "-L",
+   "jcsumv1"
+  ],
+  "mount": [
+   "journal_checksum",
+   "commit=600"
+  ]
+ },
+ "shows": {
+  "EXT4-VAL-JOURNAL-008": "A reader that sums the wrong bytes, or with the little-endian crc32, takes the transaction for torn and drops it: `subject` is missing after the replay."
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-JOURNAL-014"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "checkpoint",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-JOURNAL-008"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/EXT4-JOURNAL-014/subject"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-JOURNAL-008"
+   ],
+   "argv": [
+    "sync",
+    "$MOUNT/cases/EXT4-JOURNAL-014/subject"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-JOURNAL-008"
+   ],
+   "crash": "poweroff"
+  }
+ ]
+}

@@ -1,0 +1,181 @@
+{
+ "slug": "ext4-val-1k-blockmap-64bit",
+ "purpose": "Block-mapped files in 1 KiB blocks (256 pointers per indirect block) on a volume that got 64bit after they were written: a dense file into the double-indirect range, written blocks on both sides of the double and triple boundaries, and a linked indirect block that is all zero.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "1024",
+   "-O",
+   "^extent,^64bit",
+   "-I",
+   "256",
+   "-U",
+   "9d3b7a10-6c52-4e8f-b1a4-000000000001",
+   "-E",
+   "hash_seed=9d3b7a10-6c52-4e8f-b1a4-100000000001",
+   "-L",
+   "blockmap1k64"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-VAL-BLOCKMAP-007",
+    "EXT4-VAL-BLOCKMAP-008"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-BLOCKMAP-011",
+    "$MOUNT/cases/EXT4-SPARSE-015",
+    "$MOUNT/cases/EXT4-BLOCKMAP-012"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-BLOCKMAP-007"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-BLOCKMAP-011/dense",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-BLOCKMAP-011/dense",
+    "--size",
+    "307200"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-BLOCKMAP-007"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-BLOCKMAP-011/sparse",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-BLOCKMAP-011/sparse",
+    "--ranges",
+    "273408:2048,67382272:2048"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-BLOCKMAP-008"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-BLOCKMAP-012/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-BLOCKMAP-012/subject",
+    "--size",
+    "102400"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-SPARSE-015/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-SPARSE-015/subject",
+    "--ranges",
+    "12288:9216,307200:1024"
+   ]
+  },
+  {
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "argv": [
+    "fallocate",
+    "-p",
+    "-o",
+    "12288",
+    "-l",
+    "9216",
+    "$MOUNT/cases/EXT4-SPARSE-015/subject"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-VAL-BLOCKMAP-008"
+   ],
+   "argv": [
+    "e2fsck",
+    "-f",
+    "-y",
+    "$IMG"
+   ],
+   "may_fail": true
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-VAL-BLOCKMAP-008"
+   ],
+   "argv": [
+    "tune2fs",
+    "-O",
+    "extent",
+    "$IMG"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-VAL-BLOCKMAP-008"
+   ],
+   "argv": [
+    "e2fsck",
+    "-f",
+    "-y",
+    "$IMG"
+   ],
+   "may_fail": true
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-VAL-BLOCKMAP-008"
+   ],
+   "argv": [
+    "resize2fs",
+    "-b",
+    "$IMG"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-VAL-BLOCKMAP-008"
+   ],
+   "argv": [
+    "e2fsck",
+    "-f",
+    "-y",
+    "$IMG"
+   ],
+   "may_fail": true
+  }
+ ],
+ "shows": {
+  "EXT4-VAL-BLOCKMAP-007": "A reader that takes 1024 pointers per indirect block returns zeros or other blocks from file block 268 on in dense and sparse.",
+  "EXT4-VAL-BLOCKMAP-008": "A reader that reads 8-byte indirect entries because of 64bit returns other blocks or zeros from file block 12 on."
+ }
+}

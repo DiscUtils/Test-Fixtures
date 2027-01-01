@@ -89,7 +89,7 @@ At v5.19 the same group is written with `memset(gdp, 0)`, `bg_flags` = BLOCK_UNI
 - INODE-038 era window: the route text says v2.6.29 or older: traced as **v2.6.28 and v2.6.29 only** (ext4), **v2.6.28 only** (ext3); v2.6.30 and v2.6.29 (ext3) already mask.
 - INODE-041 path: `chattr +P` -> `FS_IOC_SETFLAGS`: `flags & ~EXT4_FL_USER_VISIBLE` -> -EOPNOTSUPP; `flags &= EXT4_FL_USER_MODIFIABLE` (0x604BC0FF includes 0x20000000); `ext4_mask_flags(mode, flags) != flags` -> -EOPNOTSUPP; at v5.2 REG_FLMASK keeps PROJINHERIT so the call succeeds on a regular file (`ioctl.c:752-766`, `:1117-1130` fsxattr form). New file in a +P directory: `i_flags` inherits PROJINHERIT; `i_projid = dir->i_projid` only when `ext4_has_feature_project` (`ialloc.c:850-854`, `:1096-1098` @v5.2). With the `project` feature off: the flag is inherited, `i_projid = EXT4_DEF_PROJID` (0) traced. v7.3 `ioctl.c:1001-1002` clears `FS_PROJINHERIT_FL` on regular files for SETFLAGS (traced).
 
-## 3. `i_extra_isize` written by the driver: EXT4-INODE-003 (<= v4.3), EXT4-INODE-026 (ext3)
+## 3. `i_extra_isize` written by the driver: EXT4-VAL-INODE-014 (<= v4.3), EXT4-VAL-INODE-014 (ext3)
 
 | Driver @tag | Value of `i_extra_isize` on a new inode | Written to disk when | Pointer | Mark |
 |---|---|---|---|---|
@@ -98,9 +98,9 @@ At v5.19 the same group is written with `memset(gdp, 0)`, `bg_flags` = BLOCK_UNI
 | ext3 v4.2 | for a new inode with `ino >= EXT3_FIRST_INO + 1` and `s_inode_size > 128`: `sizeof(struct ext3_inode) - 128` = **4** (struct ends with `i_extra_isize`, `i_pad1`); else 0; written only if non-zero | `fs/ext3/ialloc.c:516-522`; `inode.c:3150-3151`; struct `ext3.h:312-313` | traced |
 | reads | ext3: `i_extra_isize == 0` is replaced by 4; `128 + extra > inode size` rejects the inode | `fs/ext3/inode.c:2969-2988` | traced |
 
-Rule: an `i_extra_isize` of 28 on a 256-byte inode (INODE-003) is what the driver itself writes up to v4.3 whatever `s_want_extra_isize` mke2fs stored (the kernel takes the larger of its own 28 and the superblock value, `super.c:4176-4183` @v4.3). traced. The ext3 driver writes **no** `i_ctime_extra`, `i_crtime` etc. (it writes only the three 32-bit times `inode.c:3089-3093`), traced.
+Rule: an `i_extra_isize` of 28 on a 256-byte inode (EXT4-VAL-INODE-014) is what the driver itself writes up to v4.3 whatever `s_want_extra_isize` mke2fs stored (the kernel takes the larger of its own 28 and the superblock value, `super.c:4176-4183` @v4.3). traced. The ext3 driver writes **no** `i_ctime_extra`, `i_crtime` etc. (it writes only the three 32-bit times `inode.c:3089-3093`), traced.
 
-## 4. Timestamps: EXT4-TIME-018, TIME-021, TIME-600
+## 4. Timestamps: EXT4-VAL-TIME-007, TIME-021, TIME-600
 
 | Driver @tag | Encoding of a time for a 256-byte inode | For a pre-1970 date (tv_sec < 0) | Pointer | Mark |
 |---|---|---|---|---|
@@ -113,7 +113,7 @@ Rule: an `i_extra_isize` of 28 on a 256-byte inode (INODE-003) is what the drive
 The 64-bit requirement of TIME-020/TIME-600 is `sizeof(tv_sec) > 4` (`ext4.h:728` @v4.3); on a 32-bit kernel the epoch bits are 0 (documented by that expression, traced).
 `i_crtime` is written only by `EXT4_EINODE_SET_XTIME` when `i_crtime` fits `i_extra_isize` (`inode.c:4440` @v4.3, `ext4.h:749-756`), traced. `touch -d` sets atime and mtime; `i_ctime` becomes now (current time, post-1970).
 
-## 5. Owner 16-bit: EXT4-OWNER-002 (ext3 `-o nouid32` / `tune2fs -o uid16`)
+## 5. Owner 16-bit: EXT4-VAL-INODE-023 (ext3 `-o nouid32` / `tune2fs -o uid16`)
 
 | Item | Value | Pointer | Mark |
 |---|---|---|---|
@@ -124,7 +124,7 @@ The 64-bit requirement of TIME-020/TIME-600 is `sizeof(tv_sec) > 4` (`ext4.h:728
 
 A `chown` to 70000 then stores low = 65534 with `NO_UID32`; "create a new file as that uid": `i_uid` in the VFS is 70000 (the process creds), written the same way. traced (path via `ext3_do_update_inode`).
 
-## 6. Hurd osd1 written by the Linux driver: a removed case, HURD-005 (ext4 v3.14 and earlier)
+## 6. Hurd osd1 written by the Linux driver: a removed case, EXT4-VAL-INODE-010 (ext4 v3.14 and earlier)
 
 | Item | Value | Pointer | Mark |
 |---|---|---|---|
@@ -134,9 +134,9 @@ A `chown` to 70000 then stores low = 65534 with `NO_UID32`; "create a new file a
 | increments | directory modification: `dir->i_version++` in `add_dirent_to_buf` / delete, `inode->i_version++` (link), rename `new_dir->i_version++`; with `-o i_version` also `inode_inc_iversion` | `namei.c:1741, 2130, 2740, 3101` @v3.14 | traced |
 | last tag with this behaviour | **v3.14**: from v3.15 `if (likely(!test_opt2(sb, HURD_COMPAT)))` guards both read and write, set when `s_creator_os == EXT4_OS_HURD` (and a Hurd + 64bit volume is refused) | `inode.c:4178-4185, 4399-4408` @v3.15; `super.c:3583-3591` @v3.15 | traced |
 
-Earliest tag of the behaviour (route text says v2.6.25): v2.6.28 has the write (`inode.c:4333`), the earlier tags were not read: unobserved. HURD-005: `h_i_translator` set by an external edit to an allocated block is overwritten with the in-memory `i_version` at the next inode write of that inode (traced), unless the inode is not written.
+Earliest tag of the behaviour (route text says v2.6.25): v2.6.28 has the write (`inode.c:4333`), the earlier tags were not read: unobserved. EXT4-VAL-INODE-010: `h_i_translator` set by an external edit to an allocated block is overwritten with the in-memory `i_version` at the next inode write of that inode (traced), unless the inode is not written.
 
-## 7. Directory entry deletion: EXT4-DIR-007, DIR-015 (ext4 <= v5.12, ext3)
+## 7. Directory entry deletion: EXT4-VAL-DIR-006, DIR-015 (ext4 <= v5.12, ext3)
 
 | Driver @tag | Behaviour | Pointer | Mark |
 |---|---|---|---|
@@ -147,7 +147,7 @@ Earliest tag of the behaviour (route text says v2.6.25): v2.6.28 has the write (
 
 DIR-015's "entry at offset 0 of a block that is not the first block" is the `pde == NULL` branch: only `inode` becomes 0 (rec_len and name stay). The route text names `debugfs unlink` as the means: debugfs is not a writer (rules section 3); the kernel route is `unlink(2)` -> `ext4_unlink` -> `ext4_delete_entry` (path not re-read; the function above is the write). An entry at offset 0 of block 0 is `.`, never deleted.
 
-## 8. 64 KiB blocks and the ext3 driver: EXT4-DIR-013, DIR-940
+## 8. 64 KiB blocks and the ext3 driver: EXT4-VAL-DIR-009, DIR-940
 
 | Item | Value | Pointer | Mark |
 |---|---|---|---|
@@ -157,7 +157,7 @@ DIR-015's "entry at offset 0 of a block that is not the first block" is the `pde
 | htree second level | created by `ext3_dx_add_entry` when the root index is full: `icount == limit` and `levels == 0` -> new node via `ext3_append`, copies the entries, root count 1, **`indirect_levels = 1`**; refused with "Directory index full!" (-ENOSPC) if the root and the node are both full; `dx_probe` refuses `indirect_levels > 1`. No `largedir`. Limits at 64 KiB: root `(65536 - 12 - 12 - 8)/8` = **8188**, node `(65536 - 8)/8` = **8191** | `namei.c:1520-1602`, `:372`, `:223-234` | traced |
 | dir_index | a compat bit: tolerated by the ext3 driver; `ext3_add_entry` indexes a directory when it grows past one block and `dir_index` is set | `namei.c:1469` | traced |
 
-## 9. Journal creation and format update: EXT4-JOURNAL-109, JOURNAL-012
+## 9. Journal creation and format update: EXT4-VAL-JOURNAL-042, EXT4-CHK-JOURNAL-058
 
 ### 9.1 `-o journal=<inum>` (ext4 @v2.6.28, ext3 @v4.2)
 
@@ -189,7 +189,7 @@ Trap: the volume must already have the file (the route text writes it with `debu
 
 Only a **version-1 journal superblock** gets changed; current mke2fs always writes V2, so the V1 start state needs an older mke2fs or a field edit of `h_blocktype` (3) on the journal superblock. The kernel never writes V1. traced (no V1 writer in jbd2: `jbd2_journal_create` sets `JBD2_SUPERBLOCK_V2`, `:1217`).
 
-### 9.3 Resulting journal superblock after one mount + clean unmount (JOURNAL-012 bases)
+### 9.3 Resulting journal superblock after one mount + clean unmount (EXT4-CHK-JOURNAL-058 bases)
 
 `jbd2_journal_destroy` at unmount: commit, checkpoint, then `j_tail = 0`, `j_tail_sequence = ++j_transaction_sequence`, `jbd2_journal_update_superblock(wait)`; the update is skipped when `s_start == 0` and `j_tail_sequence == j_transaction_sequence` (true right after the increment unless a commit left `s_start` non-zero in the buffer): `journal.c:1458-1507, 1239-1258` @v2.6.28 traced. The exact final `s_sequence` after real traffic depends on `commit.c`: **unobserved** (commit path not read). ext3 `journal_destroy` (`fs/jbd/journal.c`) not read: unobserved.
 
@@ -202,9 +202,9 @@ Only a **version-1 journal superblock** gets changed; current mke2fs always writ
 | revoke record size | 8 bytes per block number with 64BIT, else 4 | | `jbd2/revoke.c:620` @v3.4 | traced |
 | tag size | 12 with 64BIT, 8 without (`JBD2_TAG_SIZE64/32`); with CSUM_V2 +2 | | `journal_tag_bytes` `journal.c:2166-2178`, `jbd2.h:190-191` @v3.16 | traced |
 
-So at v3.4 a 64bit filesystem **below 2^32 blocks gets no journal 64bit flag**; the flag appears for such a volume from v3.5 (EXT4-JOURNAL-013's route text says "kernel up to v3.4": the code read says the reverse; not judged here, reported). EXT4-JOURNAL-019 (above 2^32 blocks) sets it on both sides of v3.5. EXT4-JOURNAL-019 / JOURNAL-032 (64bit journal, v3.4): a volume above 2^32 blocks. 2^32 blocks at 4 KiB = 16 TiB; the builder needs a sparse image of that apparent size (**not a size choice the volume can avoid for the v3.4 condition**), traced.
+So at v3.4 a 64bit filesystem **below 2^32 blocks gets no journal 64bit flag**; the flag appears for such a volume from v3.5 (EXT4-VAL-JOURNAL-007's route text says "kernel up to v3.4": the code read says the reverse; not judged here, reported). EXT4-VAL-JOURNAL-011 (above 2^32 blocks) sets it on both sides of v3.5. EXT4-VAL-JOURNAL-011 / JOURNAL-032 (64bit journal, v3.4): a volume above 2^32 blocks. 2^32 blocks at 4 KiB = 16 TiB; the builder needs a sparse image of that apparent size (**not a size choice the volume can avoid for the v3.4 condition**), traced.
 
-### 10.1 Checksum features (v3.16, EXT4-JOURNAL-016 / 023 / 024)
+### 10.1 Checksum features (v3.16, EXT4-VAL-JOURNAL-009 / 023 / 024)
 
 | Item | Value | Pointer | Mark |
 |---|---|---|---|
@@ -213,7 +213,7 @@ So at v3.4 a 64bit filesystem **below 2^32 blocks gets no journal 64bit flag**; 
 | `-o journal_checksum` | sets the csum feature, clears `ASYNC_COMMIT` | `:3202-3207` | traced |
 | **neither option** | **clears `COMPAT_CHECKSUM`, `ASYNC_COMMIT` and `CSUM_V2`** | `:3208-3213` | traced |
 
-So a plain read-write mount of a metadata_csum volume at v3.16 does **not** make a csum-v2 journal; one of the two options is required (the route text for JOURNAL-019 lists a plain mount as sufficient). traced. The feature-set exclusion `JOURNAL-020` / `JOURNAL-017` of the route cannot arise at v3.16 (CSUM_V3 does not exist at v3.16: `jbd2.h:281-294`), traced.
+So a plain read-write mount of a metadata_csum volume at v3.16 does **not** make a csum-v2 journal; one of the two options is required (the route text for JOURNAL-019 lists a plain mount as sufficient). traced. The feature-set exclusion `EXT4-CHK-SUPER-021` / `JOURNAL-017` of the route cannot arise at v3.16 (CSUM_V3 does not exist at v3.16: `jbd2.h:281-294`), traced.
 
 `jbd2_journal_set_features` (v3.16): returns 1 if already used; 0 if unavailable (`j_format_version != 2`, unknown bit); **v2 requested together with v1 -> v1 dropped**; enabling V2: `s_checksum_type = JBD2_CRC32C_CHKSUM (4)`, clears `COMPAT_CHECKSUM` from the superblock, loads crc32c, `j_csum_seed = crc32c(~0, s_uuid[16])`; enabling v1 clears `CSUM_V2`. `journal.c:1801-1861` traced.
 
@@ -222,9 +222,9 @@ Checksum placements written at commit (v2): descriptor block tail `t_checksum` (
 
 ## 11. `EXT4_IOC_CHECKPOINT` (a removed case route 2, v6.4)
 
-`ext4_ioctl_checkpoint` (`ioctl.c:1041-1081` @v6.4): copy `u32 flags` (EFAULT); `CAP_SYS_ADMIN` (EPERM); invalid bits, or DISCARD together with ZEROOUT: EINVAL; no journal: **-ENODEV**; DISCARD without `bdev_max_discard_sectors`: -EOPNOTSUPP; DRY_RUN returns 0 without acting; then `jbd2_journal_lock_updates` + `jbd2_journal_flush(journal, flush_flags)` (+ unlock). Result on disk: journal emptied (`s_start = 0`), the flags may zero or discard the journal blocks. traced. `jbd2_journal_flush` body at v6.4 (what ZEROOUT writes into the journal area, the sequence update): unobserved (not read). Routes 0 and 1 of JOURNAL-040 (mount, write, unmount; v6.4 and ext3 v4.2): see 9.3, unobserved beyond the v2.6.28 destroy path.
+`ext4_ioctl_checkpoint` (`ioctl.c:1041-1081` @v6.4): copy `u32 flags` (EFAULT); `CAP_SYS_ADMIN` (EPERM); invalid bits, or DISCARD together with ZEROOUT: EINVAL; no journal: **-ENODEV**; DISCARD without `bdev_max_discard_sectors`: -EOPNOTSUPP; DRY_RUN returns 0 without acting; then `jbd2_journal_lock_updates` + `jbd2_journal_flush(journal, flush_flags)` (+ unlock). Result on disk: journal emptied (`s_start = 0`), the flags may zero or discard the journal blocks. traced. `jbd2_journal_flush` body at v6.4 (what ZEROOUT writes into the journal area, the sequence update): unobserved (not read). Routes 0 and 1 of EXT4-VAL-JOURNAL-021 (mount, write, unmount; v6.4 and ext3 v4.2): see 9.3, unobserved beyond the v2.6.28 destroy path.
 
-## 12. Fast commit (EXT4-FC-013, FC-019, FC-028, FC-8200; ext4 v5.10 .. v6.1)
+## 12. Fast commit (EXT4-VAL-FASTCOMMIT-004, FC-019, FC-028, FC-8200; ext4 v5.10 .. v6.1)
 
 | Item | Value | Pointer | Mark |
 |---|---|---|---|
@@ -240,7 +240,7 @@ Checksum placements written at commit (v2): descriptor block tail `t_checksum` (
 
 Parameter rules: `fast_commit` needs `has_journal` (jbd2 feature set on the journal) and a journal of at least 1024 + 256 blocks; `data=journal` excludes it (the exclusion the records carry). For FC-028 the volume also needs `inline_data` (v5.15 accepts it: SUPP lists not read at v5.15; **unobserved**).
 
-## 13. Encryption: EXT4-CRYPT-012 (`test_dummy_encryption`, v5.7), EXT4-CRYPT-031 (v1 policy, v4.19), FC-8200 (v6.1)
+## 13. Encryption: EXT4-VAL-CRYPT-007 (`test_dummy_encryption`, v5.7), EXT4-VAL-CRYPT-021 (v1 policy, v4.19), FC-8200 (v6.1)
 
 ### 13.1 `-o test_dummy_encryption` at v5.7
 
@@ -258,7 +258,7 @@ Parameter rules: `fast_commit` needs `has_journal` (jbd2 feature set on the jour
 
 ### 13.3 Fast commit + encrypted directory at v6.1 (FC-8200): see section 12 (dentry tag carries `d_name`); the encrypted-name case of `__track_dentry_update` is quoted from the route text: documented.
 
-## 14. Extents: EXT4-EXTENTS-025 (v2.6.39), EXTENTS-600 (v3.6), EXTENTS-611 (v3.1, v3.9), EXT4-INODE-020 (v5.6)
+## 14. Extents: EXT4-VAL-EXTENT-013 (v2.6.39), EXTENTS-600 (v3.6), EXTENTS-611 (v3.1, v3.9), EXT4-INODE-020 (v5.6)
 
 | Operation | Behaviour | Pointer | Mark |
 |---|---|---|---|
@@ -274,7 +274,7 @@ Parameter rules: `fast_commit` needs `has_journal` (jbd2 feature set on the jour
 
 For EXTENTS-600 the write must land in an unwritten extent of at most 14 blocks that lies inside `i_size` (or inside the written range): `fallocate -n` leaves `i_size` below the extent (`MAY_ZEROOUT` clear: split instead); plain `fallocate` (no KEEP_SIZE) raises `i_size` first. traced (derived from the eof_block rule).
 
-## 15. MMP (EXT4-MMP-011, MMP-012)
+## 15. MMP (EXT4-VAL-SUPER-003, MMP-012)
 
 | Item | v3.1 | v4.17 | Pointer | Mark |
 |---|---|---|---|---|
@@ -298,7 +298,7 @@ MMP-012 (v3.0-v3.1, mount rw then unmount): `kthread_stop` -> CLEAN written with
 
 Platform trap: `char` signedness is the kernel build's (x86 signed, arm unsigned): the same name gives two hashes (unobserved which the builder's machine has; **kernel config**). At v6.2+ the hash uses `unsigned char` (route text; not read).
 
-## 17. Inline-data symlink (EXT4-SYMLINK-009, v5.18) and truncate-up on an inline file (EXT4-INLINE-016, v6.19)
+## 17. Inline-data symlink (EXT4-VAL-SYMLINK-008, v5.18) and truncate-up on an inline file (EXT4-VAL-INLINE-007, v6.19)
 
 | Item | Behaviour | Pointer | Mark |
 |---|---|---|---|
@@ -308,15 +308,15 @@ Platform trap: `char` signedness is the kernel build's (x86 signed, arm unsigned
 | fast-symlink test on read | `ext4_inode_is_fast_symlink`: with inline data -> not fast; else `i_blocks - ea_blocks == 0` | `inode.c:147-160` @v6.19 | traced |
 | truncate up @v6.19 | `ext4_setattr` with `ATTR_SIZE`, growing: `i_disksize = ia_size`, `i_size_write`, `ext4_mark_inode_dirty`; **no inline conversion and no capacity test**; the on-disk `i_size` (from `i_disksize`) becomes 4096 while `INLINE_DATA_FL`, the 10 bytes in `i_block` and `system.data` are untouched | `inode.c:5884-5990` @v6.19 | traced |
 
-## 18. Casefold hash at v6.12 (EXT4-CASEFOLD-013)
+## 18. Casefold hash at v6.12 (EXT4-VAL-CASEFOLD-007)
 
 `ext4fs_dirhash`: for a casefolded directory (and, if encrypted, with the key present) the hash input is `utf8_casefold(um, name)`; an invalid sequence falls to the opaque path (hash of the raw name); the result feeds `__ext4fs_dirhash` with the directory's hash version and seed. `fs/ext4/hash.c:294-323` @v6.12 traced. The fold itself (`fs/unicode/utf8-norm.c`, comment at `:171` on Default_Ignorable_Code_Point; the behaviour change of commit 5c26d2f1d3f5 and its revert 231825b2e1ff): **documented** by the route text, not followed. Which v6.12 kernels contain the first and not the revert: route text. unobserved.
 
 ## Base layouts
 
-Only three bases have this unit's writer as the last writer (`bases.jsonl`): EXT4-JOURNAL-010 (ext4 driver `journal=<inum>`; ext4 driver `-o journal=update`; ext3 driver `-o journal=update`), EXT4-XATTR-015 (ext3 driver), EXT4-CRYPT-012 (ext4 driver, `-o test_dummy_encryption[=v1]`). The structures that the older driver does not touch have the mke2fs layout: **use `catalog/ext4/traces/mke2fs.md` section 12 (12.1 offsets, formulas, G1 and G2 worked numbers)** with the feature restrictions of 0.1; do not repeat it. This section gives only what the driver adds or changes.
+Only three bases have this unit's writer as the last writer (`bases.jsonl`): EXT4-VAL-JOURNAL-006 (ext4 driver `journal=<inum>`; ext4 driver `-o journal=update`; ext3 driver `-o journal=update`), EXT4-XATTR-015 (ext3 driver), EXT4-VAL-CRYPT-007 (ext4 driver, `-o test_dummy_encryption[=v1]`). The structures that the older driver does not touch have the mke2fs layout: **use `catalog/ext4/traces/mke2fs.md` section 12 (12.1 offsets, formulas, G1 and G2 worked numbers)** with the feature restrictions of 0.1; do not repeat it. This section gives only what the driver adds or changes.
 
-### B1. JOURNAL-012 via `journal=<inum>` (ext4 @v2.6.28 and ext3 @v4.2) and `journal=update`
+### B1. EXT4-CHK-JOURNAL-058 via `journal=<inum>` (ext4 @v2.6.28 and ext3 @v4.2) and `journal=update`
 
 | Structure | Offset (blocks of BS) | Size | Content the driver leaves | Checksum | Mark |
 |---|---|---|---|---|---|

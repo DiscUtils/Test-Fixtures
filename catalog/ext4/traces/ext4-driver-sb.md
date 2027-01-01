@@ -79,7 +79,7 @@ Time past 2106-02-07: `s_mtime` low word wraps and `s_mtime_hi` becomes 1 (and `
   and `@v5.19 ioctl.c:1602`); online resize writes it from v6.0-rc1 (de394a86658f primary; 827891a38acc backups, RESIZE_FS only). Before v5.18 neither mount nor resize touches the field. traced.
   `EXT4_IOC_GROUP_EXTEND` and `EXT4_IOC_GROUP_ADD` call `ext4_resize_end(sb, false)` (IO:1633, IO:989): they never write it; but the **mount** that precedes them on v5.18 or later may (rw mount, S:5886).
 
-### 1.4 `s_last_mounted` (EXT4-SB-064, EXT4-SB-064)
+### 1.4 `s_last_mounted` (EXT4-VAL-SUPER-016, EXT4-VAL-SUPER-016)
 
 - Written by the **first `open` of a regular file** (and anything using `ext4_file_operations.open`, F:962-973) after a rw mount, not by the mount: `ext4_sample_last_mounted` F:911.
 - Guards: already sampled (flag `EXT4_MF_MNTDIR_SAMPLED`), emergency state, read-only, or `sb_start_intwrite_trylock` failing -> return, nothing written. The flag is set **before** `d_path`, so a failed `d_path` is never retried. F:920-927. traced.
@@ -87,7 +87,7 @@ Time past 2106-02-07: `s_mtime` low word wraps and `s_mtime_hi` becomes 1 (and `
 - Written inside a one-credit journal handle with `ext4_superblock_csum_set`, dirtied as metadata (not the synchronous commit path): F:941-954. traced.
 - Directory opens use the directory open op, not this one (F:962 is `ext4_file_open` only): **traced for the function, unobserved for which `file_operations` a directory uses** (not followed).
 
-### 1.5 MMP block (a removed case, EXT4-MMP-011)
+### 1.5 MMP block (a removed case, EXT4-VAL-SUPER-003)
 
 `ext4_multi_mount_protect` MM:274-403, called from mount (S:5530) and ro->rw remount (S:6815); stopped by `ext4_stop_mmpd` (MM:253; at unmount S:1382, at rw->ro remount S:6873).
 
@@ -272,11 +272,11 @@ Trap: the zeroing writes real zeros over inode-table bytes that a **field edit m
 - Refuses with EBUSY while an online resize runs (`EXT4_FLAGS_RESIZING`). Updates the primary (`ext4_update_primary_sb`, IO:59-96: journalled, `sync_dirty_buffer`), then walks the **backup groups** from group 0 with `ext4_list_backups` (1, 3, 5, 7, 9, 25, 27, 49, ... for `sparse_super`; every group without it; `s_backup_bgs[]` for `sparse_super2`, R:732-769), skipping the primary's own group. Each backup is read, **its checksum verified when `metadata_csum` (bad backup: message, skipped)**, the callback applied, checksum recomputed, `sync_dirty_buffer`. Only the primary and the first two backups are journalled; the rest are plain synchronous writes. traced.
 - The callback receives the on-disk copy `es`; the in-memory `sbi` is not updated by label/UUID/overhead (tune updates `s_def_hash_version` after). traced.
 
-### 7.2 `FS_IOC_SETFSLABEL` (EXT4-SB-010/023/024/4000)
+### 7.2 `FS_IOC_SETFSLABEL` (EXT4-VAL-SUPER-008/023/024/4000)
 
 `ext4_ioctl_setlabel` IO:1117-1152: `CAP_SYS_ADMIN`; copies **17 bytes** from user space (`EXT4_LABEL_MAX + 1`, so the user buffer must have 17 readable bytes); `strnlen > 16` -> EINVAL; pads the rest with zeros; `mnt_want_write_file`; callback `memcpy(es->s_volume_name, label, 16)` (IO:39-46), all 16 bytes, **no NUL terminator when the label has 16 bytes, no character validation**. An empty string zeroes the field. All superblock copies (7.1). traced.
 
-### 7.3 `EXT4_IOC_SET_TUNE_SB_PARAM` (v6.18+; EXT4-SB-025/062/067/068/069/094, EXT4-CSUM-026, EXT4-SB-070)
+### 7.3 `EXT4_IOC_SET_TUNE_SB_PARAM` (v6.18+; EXT4-SB-025/062/067/068/069/094, EXT4-VAL-CSUM-014, EXT4-VAL-SUPER-017)
 
 Checks (IO:1390-1536): `CAP_SYS_ADMIN`; `mount_opts` must contain a NUL (E2BIG otherwise); `set_flags & ~TUNE_OPS_SUPPORTED` -> EOPNOTSUPP; `errors_behavior > 3` -> EINVAL; `reserved_blocks > blocks_count/2` -> EINVAL; `def_hash_alg > DX_HASH_LAST` or SIPHASH -> EINVAL; `FL_FEATURES` and `FL_EDIT_FEATURES` together -> EINVAL; `FL_FEATURES` is converted to set/clear masks against the current words; masks outside `EXT4_TUNE_SET_*_SUPP` -> EOPNOTSUPP (**clear masks must be empty**: all three `CLEAR_*_SUPP` are 0): set-able compat `dir_index`, `stable_inodes`; incompat `extents`, `ea_inode`, `encrypt`, `csum_seed`, `largedir`, `casefold`; ro_compat `large_file`, `dir_nlink`, `extra_isize`, `project`, `verity` (IO:1257-1276). Bits already set are filtered out; `casefold` requires/defaults `s_encoding` 1 (utf8-12.1) and flags; `FL_ENCODING*` without enabling casefold -> EINVAL. traced.
 
@@ -300,7 +300,7 @@ Checks (IO:1390-1536): `CAP_SYS_ADMIN`; `mount_opts` must contain a NUL (E2BIG o
 
 After the callback: every superblock copy gets the new checksum (7.1). Traced for v7.3 only. The records say the ioctl exists "from v6.18" (documented in the record text); the code of v6.18 to v7.2 and of earlier kernels was not read, so any difference there is **unobserved**.
 
-### 7.4 `EXT4_IOC_SETFSUUID` (EXT4-SB-013, EXT4-CSUM-011)
+### 7.4 `EXT4_IOC_SETFSUUID` (EXT4-SB-013, EXT4-VAL-CSUM-006)
 
 IO:1205-1243: `CAP_SYS_ADMIN`; **EOPNOTSUPP when (`gdt_csum` or `metadata_csum`) and not `csum_seed`, or `stable_inodes`**; `fsu_len == 16`, `fsu_flags == 0`; callback `memcpy(es->s_uuid, uuid, 16)` into primary + all backups (7.1). `s_checksum_seed` unchanged; no descriptor or bitmap checksum is recomputed (none depends on the UUID with `csum_seed`); the `ea_inode` feature, which derives the seed from the UUID when `csum_seed` is off, is not tested (E-guard gap: **unobserved** effect). The journal superblock's UUID is not touched. traced.
 
@@ -338,10 +338,10 @@ traced. The final size can therefore be **smaller than requested** (steps 2 and 
 - Per group: `blocks_count = blocks_per_group`; `free_clusters = clusters_per_group - overhead`, `overhead = ext4_group_overhead_blocks` = `ext4_bg_num_gdb(group)` + (`1 + s_reserved_gdt_blocks` if the group carries a backup) (R:107-115; `ext4_bg_num_gdb` uses the **old** `s_gdb_count`, B:893-925).
 - Flags: with `ext4_has_group_desc_csum`: `BLOCK_UNINIT | INODE_UNINIT`, plus **`INODE_ZEROED` only if the mount has `noinit_itable`**; without it: `INODE_ZEROED` only. The last group: `BLOCK_UNINIT` cleared (csum fs) so its bitmap is written. A partial last group: `blocks_count = last + 1` blocks, `free_clusters` reduced by the missing clusters. R:1665-1682. traced. (EXT4-ALLOC-001's "only without a group descriptor checksum" is true for the default mount options; `-o noinit_itable` adds `INODE_ZEROED` with a checksum too.)
 
-### 8.4 Where the tables of new groups go (`ext4_alloc_group_tables`, R:303-420; EXT4-BG-008, EXT4-ALLOC-031)
+### 8.4 Where the tables of new groups go (`ext4_alloc_group_tables`, R:303-420; EXT4-VAL-GROUP-008, EXT4-VAL-GROUP-002)
 
 - Start at the first new group of the flex-gd: `start = first block of src_group + overhead(src_group)`, `last = start + blocks` of that group; following groups **with zero overhead** (no backup) extend the region; a group that has overhead ends it (R:331-346).
-- Inside one region, **back to back with no gaps**: `block_bitmap[0..n-1]` at `start .. start+n-1`, then `inode_bitmap[0..n-1]`, then `inode_table[i]` at `start + i*itb`, each `itb = s_itb_per_group`; a table that crosses the end of a group is **split across the group boundary** (the next group's metadata count grows, R:382-390, EXT4-ALLOC-031). When the region is too small the next backup-free region is used (`goto next_group`, R:350-351, 361-362, 375-376). This differs from mke2fs, which spaces each kind by the flex size (mke2fs trace section 4): after a resize the first new flex group has **no unused gaps**. traced.
+- Inside one region, **back to back with no gaps**: `block_bitmap[0..n-1]` at `start .. start+n-1`, then `inode_bitmap[0..n-1]`, then `inode_table[i]` at `start + i*itb`, each `itb = s_itb_per_group`; a table that crosses the end of a group is **split across the group boundary** (the next group's metadata count grows, R:382-390, EXT4-VAL-GROUP-002). When the region is too small the next backup-free region is used (`goto next_group`, R:350-351, 361-362, 375-376). This differs from mke2fs, which spaces each kind by the flex size (mke2fs trace section 4): after a resize the first new flex group has **no unused gaps**. traced.
 - `flexbg_size > 1`: every group that received a bitmap or table has `BLOCK_UNINIT` cleared (R:317, 356, 367, 383, 390). Without `flex_bg` (`flexbg_size == 1`) the mask is a no-op and all new groups stay `BLOCK_UNINIT` with their tables inside the group (R:317). traced.
 - Free-cluster count of each group is reduced by `mdata_blocks` (R:395-399). traced.
 
@@ -368,8 +368,8 @@ For a csum fs with default options this means: **no inode-table zeroing, no inod
 |---|---|
 | EXT4-ALLOC-001, ALLOC-012, EXT4-BG-001, SB-1049, SB-087, SB-091, SB-901, SB-7100, SB-7101, BG-014 | grow with `RESIZE_FS`; **step 4 may shorten the target**; the partial last group has `blocks_count = last+1`, free count reduced, `BLOCK_UNINIT` cleared, padding of its bitmap marked (R:1674-1682, R:652-653). A backup in group 78125 (= 5^7; `test_root`, B:837-879) needs 78126 groups: with 64-byte descriptors that is 1221 descriptor blocks at 4096-byte blocks (4883 at 1024) against a reserved-GDT cap of `BS/4` (mke2fs trace section 3: 1024 and 256), so a volume made by mke2fs reaches it only through the online `meta_bg` conversion (8.5) or with a smaller descriptor (derived) |
 | EXT4-ALLOC-001, BG-014, BG-017, ALLOC-049 | new-group flags and counters 8.3-8.5 |
-| EXT4-BG-008, BG-1001 | table placement 8.4 |
-| EXT4-BG-005, BG-921, EXT4-SB-054 (resize) | `meta_bg` volumes: new groups' descriptor blocks are at `group_start + has_super` of the first, second and last group of each metagroup (`ext4_bg_num_gdb_meta`, B:881-891; `descriptor_loc`, S:3576-3602); `ext4_bg_num_gdb` returns 1 for those groups and 0 for the others; no reserved GDT in a metagroup group (`ext4_num_base_meta_blocks`, B:931-951) |
+| EXT4-VAL-GROUP-008, BG-1001 | table placement 8.4 |
+| EXT4-VAL-GROUP-005, BG-921, EXT4-VAL-SUPER-014 (resize) | `meta_bg` volumes: new groups' descriptor blocks are at `group_start + has_super` of the first, second and last group of each metagroup (`ext4_bg_num_gdb_meta`, B:881-891; `descriptor_loc`, S:3576-3602); `ext4_bg_num_gdb` returns 1 for those groups and 0 for the others; no reserved GDT in a metagroup group (`ext4_num_base_meta_blocks`, B:931-951) |
 | EXT4-RESIZE-001 | bigalloc + `resize_inode`: `RESIZE_FS` is allowed (no bigalloc refusal), target rounded to clusters, `s_overhead` handled by `ext4_add_overhead` (R:1400-1409, 1516-1518); `GROUP_ADD`/`GROUP_EXTEND` refuse |
 | EXT4-ALLOC-013 routes 1, 2, 5 | 1.3 |
 | EXT4-ALLOC-001 | online `resize2fs` of a `flex_bg,uninit_bg` volume: 8.3-8.4; the tool uses `EXT4_IOC_RESIZE_FS` (tool code: other unit) |
@@ -412,15 +412,15 @@ Rule: the base image is the mke2fs image (layouts in mke2fs trace section 12, fo
 
 | Class | Bases (`bases.jsonl`, writer `ext4 driver`) | Image before the driver | Driver-specific delta |
 |---|---|---|---|
-| A. default ext4 profile | ALLOC-001/011/018/022, CSUM-008, DIR-002/003, EXTENTS-001..004/007, FILESIZE-006/007, INODE-002/029, LINK-001/004, NAME-001/006/007/010/011, SPECIALFILE-001, SYMLINK-001, TIME-015, ORPHAN-933, SB-072, JOURNAL-012/014/027/041/042/043/757 | `mkfs.ext4` (journal, extents, flex_bg, metadata_csum, metadata_csum_seed, 64bit, huge_file, dir_nlink, extra_isize, orphan_file) | 10.1; `JOURNAL-*` rows: journal superblock features at mount (1.7: `CSUM_V3` + `64BIT`) |
-| B. csum variants | ALLOC-006/007/014 (`uninit_bg`), CSUM-001 (`^uninit_bg,^metadata_csum`), CSUM-009 (`^metadata_csum_seed`), CSUM-012 (`-I 128`), CSUM-015, CSUM-017, DIR-010/011/021, HTREE-002/003/004/010, EXTENTS-013/029 | as named | `uninit_bg` without `metadata_csum`: crc16 descriptor checksum, **no bitmap checksums**, `bg_checksum` over uuid+group+desc; `^uninit_bg,^metadata_csum`: descriptors carry no flags in use, `bg_itable_unused` unmaintained (4.1); `-I 128`: inode checksum low 16 bits only |
-| C. block-mapped | BLOCKMAP-001/002, FILESIZE-001, SYMLINK-005, EXTENTS-983 (extent flag set after) | `-O ^extent` (and `^64bit`, mke2fs trace sec. 2) | no `s_resv_clusters` (5.4); indirect blocks come from the same allocator (section 5) |
-| D. xattr / ea_inode | XATTR-001/003/004/005/011/012/014/016/018/019/020/021/028, ACL-001 | `-I 256` unless noted; `ea_inode` ones `-O ea_inode` | `ea_inode`: `s_csum_seed` derived from the UUID even without `metadata_csum` (S:4731-4734) |
+| A. default ext4 profile | ALLOC-001/011/018/022, CSUM-008, DIR-002/003, EXT4-CHK-EXTENT-022..004/007, EXT4-VAL-INODE-004/007, INODE-002/029, LINK-001/004, NAME-001/006/007/010/011, EXT4-VAL-SPECIAL-001, EXT4-VAL-SYMLINK-001, TIME-015, ORPHAN-933, SB-072, EXT4-CHK-JOURNAL-058/014/027/041/042/043/757 | `mkfs.ext4` (journal, extents, flex_bg, metadata_csum, metadata_csum_seed, 64bit, huge_file, dir_nlink, extra_isize, orphan_file) | 10.1; `JOURNAL-*` rows: journal superblock features at mount (1.7: `CSUM_V3` + `64BIT`) |
+| B. csum variants | ALLOC-006/007/014 (`uninit_bg`), CSUM-001 (`^uninit_bg,^metadata_csum`), EXT4-VAL-CSUM-005 (`^metadata_csum_seed`), EXT4-VAL-CSUM-007 (`-I 128`), CSUM-015, EXT4-VAL-CSUM-011, DIR-010/011/021, HTREE-002/003/004/010, EXTENTS-013/029 | as named | `uninit_bg` without `metadata_csum`: crc16 descriptor checksum, **no bitmap checksums**, `bg_checksum` over uuid+group+desc; `^uninit_bg,^metadata_csum`: descriptors carry no flags in use, `bg_itable_unused` unmaintained (4.1); `-I 128`: inode checksum low 16 bits only |
+| C. block-mapped | BLOCKMAP-001/002, EXT4-VAL-INODE-001, EXT4-VAL-SYMLINK-004, EXTENTS-983 (extent flag set after) | `-O ^extent` (and `^64bit`, mke2fs trace sec. 2) | no `s_resv_clusters` (5.4); indirect blocks come from the same allocator (section 5) |
+| D. xattr / ea_inode | XATTR-001/003/004/005/011/012/014/016/018/019/020/021/028, EXT4-VAL-ACL-001 | `-I 256` unless noted; `ea_inode` ones `-O ea_inode` | `ea_inode`: `s_csum_seed` derived from the UUID even without `metadata_csum` (S:4731-4734) |
 | E. inline_data | INLINE-001/003/005/010/011 | `-O inline_data -I 256` | none beyond 10.1 |
 | F. crypt/casefold/verity | CRYPT-005/007/009/011/012/015/030/032, CASEFOLD-004/012, VERITY-001/002/010/039 | `-O encrypt` / `casefold` / `verity` (+ `extent`) | `test_dummy_encryption` mount (section 9) |
-| G. journal/orphan/fast-commit | FC-012/014/020/024/025/030/046/070, ORPHAN-001/002/003/006/018, JOURNAL-017/020/021/025/031/033, MMP-014 | has_journal (+ fast_commit / orphan_file / `^orphan_file` / mmp) | `RECOVER` and `ORPHAN_PRESENT` stay set if the image is taken without unmount (1.2) |
+| G. journal/orphan/fast-commit | FC-012/014/020/024/025/030/046/070, EXT4-VAL-SUPER-004/002/003/006/018, JOURNAL-017/020/021/025/031/033, MMP-014 | has_journal (+ fast_commit / orphan_file / `^orphan_file` / mmp) | `RECOVER` and `ORPHAN_PRESENT` stay set if the image is taken without unmount (1.2) |
 | H. quota | QUOTA-001/020/022/027/028/029 | `-O quota` | see `ext4-driver-quota.md` |
-| I. grown by online resize | BG-008, BG-014, BG-017 | `mkfs.ext4` small image | 10.3 |
+| I. grown by online resize | EXT4-VAL-GROUP-008, BG-014, BG-017 | `mkfs.ext4` small image | 10.3 |
 
 (Directory block, htree, xattr block, extent block and inline-data layouts are written by the other areas' code; only their checksum rules are in 4.5.)
 

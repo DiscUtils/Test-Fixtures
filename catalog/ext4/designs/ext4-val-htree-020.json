@@ -1,0 +1,90 @@
+{
+ "slug": "ext4-val-htree-020",
+ "purpose": "A volume whose s_flags say unsigned directory hash, with an indexed folder of ASCII and UTF-8 names.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-U",
+   "4d9e2c7a-1f85-4b36-a0c9-8e5d3b7f6a12",
+   "-E",
+   "hash_seed=f08c5a3e-7b21-49d6-8e4a-1d9b6c2f4a87",
+   "-L",
+   "unsignedhash"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "where": "host",
+   "argv": [
+    "debugfs",
+    "-w",
+    "-R",
+    "ssv flags 2",
+    "$IMG"
+   ],
+   "case": [
+    "EXT4-VAL-HTREE-020"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-HTREE-026/subject"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/cases/EXT4-HTREE-026/subject",
+    "--count",
+    "150",
+    "--seed",
+    "$SEED",
+    "--prefix",
+    "plain-name-",
+    "--identity-root",
+    "/cases/EXT4-HTREE-026/subject",
+    "--size",
+    "100",
+    "--name-len",
+    "40"
+   ],
+   "case": [
+    "EXT4-VAL-HTREE-020"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/cases/EXT4-HTREE-026/subject",
+    "--count",
+    "150",
+    "--seed",
+    "$SEED",
+    "--prefix",
+    "n\u00e4me-\u00fc\u00f1\u00ee-",
+    "--identity-root",
+    "/cases/EXT4-HTREE-026/subject",
+    "--size",
+    "100",
+    "--name-len",
+    "40"
+   ],
+   "case": [
+    "EXT4-VAL-HTREE-020"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-VAL-HTREE-020": "a reader that always hashes bytes as signed looks in the wrong leaf: the UTF-8 names are listed but not found"
+ }
+}

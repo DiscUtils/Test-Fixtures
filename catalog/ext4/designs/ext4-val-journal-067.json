@@ -1,0 +1,90 @@
+{
+ "slug": "ext4-val-journal-067",
+ "purpose": "EXT4-VAL-JOURNAL-067: a dirty journal whose second transaction revokes a block the first one wrote, with the revoke incompat bit cleared in the journal superblock.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "7c1e5a20-0906-4b7e-9a51-000000000011",
+   "-E",
+   "hash_seed=7c1e5a20-0906-4b7e-9a51-000000000012",
+   "-L",
+   "jrevoke",
+   "-O",
+   "^metadata_csum"
+  ],
+  "mount": []
+ },
+ "accepted": [],
+ "shows": {
+  "EXT4-VAL-JOURNAL-067": "jbd2 handles a revoke block whatever the revoke incompat bit says (fs/jbd2/recovery.c:880-900): the block the first transaction logged is revoked by the second, so it is not replayed and the file keeps its content; a reader that takes revoke blocks only with the bit set, replays the logged block, or refuses the log."
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-VAL-JOURNAL-067"
+   ],
+   "case": [
+    "EXT4-VAL-JOURNAL-067"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-VAL-JOURNAL-067/v",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-VAL-JOURNAL-067/v",
+    "--size",
+    "4096"
+   ],
+   "case": [
+    "EXT4-VAL-JOURNAL-067"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-VAL-JOURNAL-067"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-val-journal-067.block-written-then-revoked-in-a-second-transaction.debugfs",
+    "$IMG"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-VAL-JOURNAL-067"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-val-journal-067.journal-superblock-revoke-incompat-bit-cleared.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

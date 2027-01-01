@@ -1,0 +1,135 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ext4-grd-verity-018",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-grd-verity-018-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "9be20ab4bdc0d76c76b69ec2c74a1f7a49545f95b11cca3309693da1c229f665",
+      "published": {
+        "path": "ext4-4/ext4-grd-verity-018-img0.vhdx.zst",
+        "bytes": 1025995,
+        "sha256": "3bb388f797f0795098b24f732a1e0c302d4680614b0ebf7b9f52b3de4a3adff6"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-grd-verity-018.view.jsonl",
+      "bytes": 30799,
+      "sha256": "93a004d00faeca91588c9026b2d8e0dd828ca2921bf4e58a7a471e9e4ce216ca",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "noload"
+      ],
+      "published": {
+        "path": "ext4-4/ext4-grd-verity-018.view.jsonl.zst",
+        "bytes": 2928,
+        "sha256": "3740bbf603ecbdd87d446e4516ba84d2a2ef5bcf6914943c8c66234c53600d10"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-grd-verity-018.dump.txt",
+      "bytes": 27853,
+      "sha256": "3c54b1db94692c82a912300b13be08fd5fe49dac9c9a1584985a81e6fb2f7cb5",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-4/ext4-grd-verity-018.dump.txt.zst",
+        "bytes": 3839,
+        "sha256": "27f6c379abcdb019e62eb776d0c050d0b3475d4f3ceb6f72880f91f719517261"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-grd-verity-018.tally.json",
+      "bytes": 75858,
+      "sha256": "694697051c77312543f94fd4d8b0a36e539213181fa6aedf240f7c0b0e452963",
+      "published": {
+        "path": "ext4-4/ext4-grd-verity-018.tally.json.zst",
+        "bytes": 5489,
+        "sha256": "1111116b7df67626d80feda111382d94fe0a56667126ddca21e3c9ecb7c97a83"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "cases": [
+      {
+        "id": "EXT4-GRD-VERITY-018",
+        "class": "GRD",
+        "paths": [
+          "/cases/EXT4-VERITY-002/subject"
+        ],
+        "edit": "the descriptor size trailer (last 4 bytes of file block 17 of inode 29, /cases/EXT4-VERITY-002/subject) set to 0xffffffff.",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/cases/EXT4-VERITY-002/subject",
+            "field": "content",
+            "value": {
+              "sha256": "37eae35440521d9a03f9b8ec945d45444ca3147844bb8c41cf3991a92a3868a6",
+              "holes": []
+            }
+          },
+          {
+            "path": "/cases/EXT4-VERITY-002/subject",
+            "field": "errors",
+            "value": null
+          }
+        ],
+        "basis": "defined",
+        "fails": "the reference reader (Linux 7.3, ro) gets an error at /cases/EXT4-VERITY-002/subject (seek EUCLEAN, open EUCLEAN)",
+        "still_reads": "every other path of the view (32 of 33 paths answer without an error)",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "A reader that meets the impossible size of the descriptor returns zeros without an error, or trusts it and reads before the metadata area or allocates up to 4 GiB.",
+        "proven": true
+      }
+    ]
+  }
+}

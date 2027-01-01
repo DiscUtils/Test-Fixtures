@@ -1,0 +1,63 @@
+{
+ "slug": "ext4-val-group-043",
+ "purpose": "EXT4-VAL-GROUP-043: s_inodes_per_group 8192 = 8 x the 1 KiB block size, and the inode table filled with empty files so inode 8192, the last bit of the bitmap block, is a named file (rebuilt from EXT4-VAL-GROUP-025).",
+ "configuration": {
+  "size": "8M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "1024",
+   "-I",
+   "128",
+   "-i",
+   "1024",
+   "-U",
+   "3b7c2e51-8f04-4d6a-9e13-5a0c7d2f4043",
+   "-E",
+   "hash_seed=6e1f0a93-27b4-4c58-a1d6-0f3e8b5c9043",
+   "-L",
+   "maxipg"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-VAL-GROUP-043"
+   ],
+   "case": [
+    "EXT4-VAL-GROUP-043"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/cases/EXT4-VAL-GROUP-043",
+    "--count",
+    "8179",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/cases/EXT4-VAL-GROUP-043",
+    "--size",
+    "0",
+    "--prefix",
+    "f"
+   ],
+   "case": [
+    "EXT4-VAL-GROUP-043"
+   ]
+  },
+  {
+   "argv": [
+    "sync"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-VAL-GROUP-043": "A reader that sizes the inode bitmap by ipg / 8 bytes minus one, or clips inode numbers at ipg - 1, misses or misreads the last file of /cases/EXT4-VAL-GROUP-043 (inode 8192); the kernel lists every file."
+ }
+}

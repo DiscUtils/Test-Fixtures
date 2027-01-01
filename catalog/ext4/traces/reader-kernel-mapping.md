@@ -102,7 +102,7 @@ Called with `eh`, expected `depth`, `pblk`, parent `lblk`. Root: `ext4_ext_check
 
 | Rule (record) | Test | Moment | Outcome |
 |---|---|---|---|
-| magic (INV-EXTENTS-001) | 1 | root: iget; child: first lookup through the block | `-EFSCORRUPTED`; root of a regular file/dir: iget fails (open/lookup error; root dir: mount refused) |
+| magic (EXT4-CHK-EXTENT-022) | 1 | root: iget; child: first lookup through the block | `-EFSCORRUPTED`; root of a regular file/dir: iget fails (open/lookup error; root dir: mount refused) |
 | depth (002) | 2; root cannot fail it. A child whose `eh_depth` differs from parent-1 fails at first read of that child | first lookup | `-EFSCORRUPTED` |
 | depth > 5 (003, 8061) | root passes 1-9 for depth 6..32 (tests 7 reads entries as index entries); `ext4_find_extent` then refuses | first `ext4_find_extent` (section 5.1) | iget ok; `-EFSCORRUPTED` on first mapping access. `eh_depth > 32`: test 8 at iget |
 | `eh_max` 0 / above capacity (004) | 3, 4 | as 001 | `-EFSCORRUPTED` |
@@ -182,7 +182,7 @@ The kernel reads only what the inode root reaches. 3250: an unreferenced leaf bl
 ### 8.1 Lengths
 Initialized max 32768 (`ee_len == 0x8000`), unwritten max 32767 (`ee_len == 0xFFFF`); both pass 4.1 and map normally. Longer runs are several extents, each checked and found separately; the mpage reader merges contiguous mapped ones. EXTENTS-017, 018, 020, 021. traced.
 
-### 8.2 Unwritten (EXTENTS-019, 020, 021, 022, 024)
+### 8.2 Unwritten (EXT4-GRD-EXTENT-036, 020, 021, 022, 024)
 Read as zeros through 6.3 / 7.1; in a directory read raw (7.2).
 
 ### 8.3 Reserved bytes (EXTENTS-6050)
@@ -213,14 +213,14 @@ No test compares ownership between inodes or against bitmaps on read; each inode
 
 ### 10.1 At iget: direct pointers only (`ext4_ind_check_inode`)
 `ext4_check_blockref` over `i_data[0..11]` (`EXT4_NDIR_BLOCKS`, `ext4.h:3752-3755`), for regular files, directories and slow symlinks without inline data, not in fast-commit replay. A non-zero pointer failing section 9 test 1 or 2 -> `ext4_error_inode`, `-EFSCORRUPTED`, iget fails (mount refused for root/journal inode). `i_data[12..14]` are not tested here. Versions: @v2.6.30 `__ext4_check_blockref` tested only `pointer >= blocks_count`, `ext4_error` + `-EIO` (`inode.c:374-391`); @v2.6.31 `ext4_data_block_valid` (`block_validity.c:224-238`) adds `start <= first_data_block` and the system zone. traced both tags.
-- Which test fires first on an extent header read as pointers (INV-BLOCKMAP-004 first build, INV-INLINE-003): `i_data[0]`, `[1]`, ... are tested in order; the first non-zero invalid pointer reports. The header words (127754, 4, 0, 0, 1) fail only if 127754 is at or above `blocks_count`, or any of 127754, 4, 1 lies in the system zone or at or below `s_first_data_block`; which of these holds is layout-dependent: `unobserved` (image geometry).
+- Which test fires first on an extent header read as pointers (EXT4-GRD-BLOCKMAP-017 first build, INV-INLINE-003): `i_data[0]`, `[1]`, ... are tested in order; the first non-zero invalid pointer reports. The header words (127754, 4, 0, 0, 1) fail only if 127754 is at or above `blocks_count`, or any of 127754, 4, 1 lies in the system zone or at or below `s_first_data_block`; which of these holds is layout-dependent: `unobserved` (image geometry).
 
 ### 10.2 Read walk (`ext4_ind_map_blocks`, `indirect.c:530-673`; `ext4_get_branch`, `144-195`)
-1. `ext4_block_to_path` (74-112): offsets for direct (`< 12`), single (`< p`), double (`< p*p`), triple (`< p` after the previous subtractions) with `p = blocksize/4`; beyond the triple range -> `ext4_warning` and depth 0 -> `ext4_ind_map_blocks` returns `err` still `-EIO` (`err = -EIO` initial, `goto out`, `551-552`); not reachable by `read(2)` because `i_size <= s_bitmap_maxbytes` (3 row 5). BLOCKMAP-007: the last mappable block is the last pointer of the last indirect block of the triple range; "one further": warning and `-EIO`. traced.
+1. `ext4_block_to_path` (74-112): offsets for direct (`< 12`), single (`< p`), double (`< p*p`), triple (`< p` after the previous subtractions) with `p = blocksize/4`; beyond the triple range -> `ext4_warning` and depth 0 -> `ext4_ind_map_blocks` returns `err` still `-EIO` (`err = -EIO` initial, `goto out`, `551-552`); not reachable by `read(2)` because `i_size <= s_bitmap_maxbytes` (3 row 5). EXT4-VAL-BLOCKMAP-005: the last mappable block is the last pointer of the last indirect block of the triple range; "one further": warning and `-EIO`. traced.
 2. `ext4_get_branch`: `chain[0]` = `i_data[offsets[0]]`; zero key -> no block. For each indirect level the key (pointer to the indirect block) must satisfy `key > blocks_count` false, else `ret = -EFSCORRUPTED`, `goto failure`, **no `ext4_error`**; equal to `blocks_count` passes this test and `sb_getblk(sb, key)` (block layer; beyond the device usually fails -> `-ENOMEM`, or reads the block when the device is larger: `unobserved`). The indirect buffer is read; `ext4_check_indirect_blockref` (section 9 test 3 over all `blocksize/4` entries) runs only when the buffer was not already up to date (172-182): once cached the entries are not re-checked. A read error or a failed entry check leaves `ret = -EIO` (`failure`, error already logged by `ext4_check_blockref`). Zero key at any level: `no_block`, `*err = 0`. traced. v6.2 and earlier: `sb_getblk` failure `-ENOMEM` for the same pointer: the input record's statement, not traced (`unobserved`).
 3. Found: `first_block` = final key as `u64` (so 0xFFFFFFFF stays positive); the run extends while `blk == first_block + count` up to the boundary and `m_len` (561-570). `m_pblk = first_block`, `MAPPED`. The final data pointer is **not** range-tested in `ext4_get_branch`; the test is `__check_block_validity` on the run (section 9 test 4). traced.
 4. Not found, no CREATE (read): `m_pblk = 0`, `m_len = min(m_len, count)` where `count` is the number of blocks in the empty subtree below the zero pointer (574-593), `goto cleanup`, **returns `err`** which is 0 for a plain hole and the negative value left by `ext4_get_branch` for a failure: a bad IND/DIND/TIND key returns `-EFSCORRUPTED`, an indirect block that failed entry validation returns `-EIO`. traced. (With CREATE, `-EIO` returns at 596-597 but `-EFSCORRUPTED` falls through to allocation: lead.)
-5. No `bigalloc` test on the read path (the test is at 602, after the CREATE branch): a block-mapped inode on a bigalloc volume with valid pointers reads normally (INV-BLOCKMAP-004 second build, read: `not-detected`). traced.
+5. No `bigalloc` test on the read path (the test is at 602, after the CREATE branch): a block-mapped inode on a bigalloc volume with valid pointers reads normally (EXT4-GRD-BLOCKMAP-017 second build, read: `not-detected`). traced.
 
 ### 10.3 Outcomes by input rule
 | Rule | Moment | Outcome |
@@ -231,11 +231,11 @@ No test compares ownership between inodes or against bitmaps on read; each inode
 | mapped data run invalid (#4) | `ext4_map_blocks` | `-EFSCORRUPTED`, logged, errors= applies; the run (not only its first block) is tested; also against the system zone with `block_validity` |
 | block pointer 0xFFFFFFFF on a 2^32-block volume (BLOCKMAP-3200) | data pointer | `start + 1 = 2^32` is not `> blocks_count` (2^32): valid; read from block 4294967295 (`first_block` is `u64`, sector `first_block << (blkbits-9)` in `sector_t`). Must not be in the system zone. traced |
 | pointer >= 2^31 (BLOCKMAP-927) | any | all comparisons are unsigned (`unsigned int key/blk`, `u64` counts); valid if below `blocks_count` (`indirect.c:160-161`) |
-| holes (SPARSE-001..007, BLOCKMAP-006) | lookup | zero pointer at any level -> hole of the computed length (10.2 step 4); mpage zero-fills. A zero pointer inside an allocated indirect block gives a hole of one block; a zero IND/DIND/TIND slot a hole of the whole subtree. An allocated block full of zeros is data (BLOCKMAP-006 note, SPARSE-012). traced |
+| holes (EXT4-VAL-BLOCKMAP-010..007, EXT4-VAL-BLOCKMAP-004) | lookup | zero pointer at any level -> hole of the computed length (10.2 step 4); mpage zero-fills. A zero pointer inside an allocated indirect block gives a hole of one block; a zero IND/DIND/TIND slot a hole of the whole subtree. An allocated block full of zeros is data (EXT4-VAL-BLOCKMAP-004 note, SPARSE-012). traced |
 | `i_blocks` counting metadata blocks (BLOCKMAP-937) | iget | `i_blocks = ext4_inode_blocks()`: `i_blocks_lo` (and `i_blocks_high` with `huge_file`; shifted by `blkbits-9` when `EXT4_HUGE_FILE_FL`) (`inode.c:5176-5196`); never compared with the map, never used for reading. `stat` reports it (plus delalloc reservation, `inode.c:6335-6365`). traced |
 | i_blocks too small/large vs. owned blocks (INV-BLOCKMAP-005) | read | `not-detected`: no code on the read path counts blocks owned |
 | self-referencing indirect block (INV-BLOCKMAP-007) | read | `not-detected`: reading follows keys level by level to a depth fixed by the offset; the self-reference is just a data block at the leaf level |
-| bigalloc volume (INV-BLOCKMAP-004) | read | first build (extent header words as pointers): 10.1; second build: no test on read (10.2 step 5) |
+| bigalloc volume (EXT4-GRD-BLOCKMAP-017) | read | first build (extent header words as pointers): 10.1; second build: no test on read (10.2 step 5) |
 
 ## 11. Truncate, unlink, punch (write rows)
 
@@ -246,7 +246,7 @@ No test compares ownership between inodes or against bitmaps on read; each inode
 - Self-referencing indirect block: the block is freed as data in the run and forgotten; the buffer then has no journal head; `ext4_free_data` finds `EXT4_JOURNAL(inode) != NULL && !bh2jh(this_bh)` -> `EXT4_ERROR_INODE` "circular indirect block detected"; without a journal (`EXT4_JOURNAL == NULL`) the test is skipped and the freed buffer is dirtied. traced 977-983.
 
 ### 11.2 Extents (`extents.c:2845-3099`, `4551-4580`)
-- `ext4_ext_truncate` always calls `ext4_ext_remove_space(last_block, EXT_MAX_BLOCKS - 1)` (4574), so unlink and truncate use `end == EXT_MAX_BLOCKS - 1` and **skip** the `ext4_find_extent` at 2879-2889 (taken only when `end < EXT_MAX_BLOCKS - 1`, e.g. punch hole). They test the root with `ext4_ext_check` (2977, `-EFSCORRUPTED`), allocate `depth + 1` path entries, and read children with `read_extent_tree_block(depth - i - 1)` (3022): each child passes section 4 (expected depth strictly decreasing). The depth > 5 refusal (5.1) is therefore not met by unlink/truncate-to-any-size; a punch or a write meets it. A root claiming depth 6 over fewer real levels fails at the first child whose `eh_depth` differs or is not a valid node: `-EFSCORRUPTED`, truncate aborts (INV-EXTENTS-003 write: the error is a child check, not the depth constant). traced.
+- `ext4_ext_truncate` always calls `ext4_ext_remove_space(last_block, EXT_MAX_BLOCKS - 1)` (4574), so unlink and truncate use `end == EXT_MAX_BLOCKS - 1` and **skip** the `ext4_find_extent` at 2879-2889 (taken only when `end < EXT_MAX_BLOCKS - 1`, e.g. punch hole). They test the root with `ext4_ext_check` (2977, `-EFSCORRUPTED`), allocate `depth + 1` path entries, and read children with `read_extent_tree_block(depth - i - 1)` (3022): each child passes section 4 (expected depth strictly decreasing). The depth > 5 refusal (5.1) is therefore not met by unlink/truncate-to-any-size; a punch or a write meets it. A root claiming depth 6 over fewer real levels fails at the first child whose `eh_depth` differs or is not a valid node: `-EFSCORRUPTED`, truncate aborts (EXT4-GRD-EXTENT-023 write: the error is a child check, not the depth constant). traced.
 - Empty root after removal: `eh_depth` reset to 0, `eh_max` to 4 (3078-3090). traced.
 
 ## 12. Inline data files
@@ -270,7 +270,7 @@ iget: section 3 (flag pair test, i_size cap, extra inode scan 3.2); no block che
 ### 12.4 INLINE_DATA_FL without `system.data` (INLINE-050, lead form)
 `i_inline_off == 0` -> `ext4_has_inline_data()` false -> the inode is a block-mapped (EXTENTS_FL clear) regular file: iget runs `ext4_ind_check_inode` on `i_block[0..11]` (3 row 9). With `i_block` zero it passes; `i_size 0` reads as an empty file (no mapping call). A non-zero `i_block` is tested as block pointers (10.1). The kernel never "treats it as inline". traced; e2fsck statements of the record are not this reader's.
 
-### 12.5 Volume with `inline_data` and no inline inode (INLINE-018)
+### 12.5 Volume with `inline_data` and no inline inode (EXT4-VAL-INLINE-008)
 Only feature-level tests: `INLINE_DATA` is in `EXT4_FEATURE_INCOMPAT_SUPP` (`ext4.h:2361`), so mount proceeds; `dax=always` with the feature is refused (`super.c:4820-4825`). Nothing in the mapping path reads the feature bit when a flagged inode is read. traced.
 
 ### 12.6 Interrupted conversion (INLINE-4001)
@@ -306,10 +306,10 @@ Both: the entry error is `ext4_error_file` (errors= applies) and the listing end
 ### 13.3 `__ext4_check_dir_entry` (`dir.c:79-128`), tests in order
 `rlen < ext4_dir_rec_len(1)` (12; for fake `.`/`..`/csum entries the no-hash length); `rlen % 4`; `rlen < ext4_dir_rec_len(name_len)`; `next_offset > size` (overrun); `next_offset > size - rec_len(1) && next_offset != size` ("too close to block end"); `de->inode > s_inodes_count` ("inode out of bounds", `>` so equal passes); `next_offset == size && name == "."`. Failure -> `ext4_error_file` (file given) or `ext4_error_inode`, returns 1. `rlen` is read with `s_blocksize`. traced.
 
-### 13.4 Size not a multiple of 4 or 61..71 (INLINE-6009, INV-INLINE-007)
+### 13.4 Size not a multiple of 4 or 61..71 (INLINE-6009, EXT4-GRD-INLINE-013)
 - readdir: `size = 60 + value length`. An entry in the `i_block` part ending at offset 60 with `size` in 61..71: `next_offset (60) > size - 12 && 60 != size` -> "directory entry too close to block end": `ext4_error_file`, listing stops after `.` and `..`. With `size == 60` (empty value) or `size >= 72` this test passes for that entry. So in this reader readdir does report sizes 61..71 as an entry error (errors= applies); the record's "does not test the total size... lists as empty" holds for the listing but not for `not-detected`. traced for the entry layout described; entry layout of the built image `unobserved`.
 - lookup: `ext4_find_inline_entry` searches `i_block + 4` (56 bytes) then the value region separately: `ext4_search_dir` loops `while (de < dlimit - 8)`, so a value region shorter than 9 bytes is not searched; no total-size test and no error (`namei.c:1456-1490`, `inline.c:1610-1671`). traced.
-- `i_size` is never read by readdir or lookup (INV-INLINE-007 read: `not-detected`). traced.
+- `i_size` is never read by readdir or lookup (EXT4-GRD-INLINE-013 read: `not-detected`). traced.
 
 ### 13.5 Directory content rules
 | Form | Result |
@@ -320,7 +320,7 @@ Both: the entry error is `ext4_error_file` (errors= applies) and the listing end
 | `metadata_csum` (015) | no dirent tail test on inline directories: neither readdir variant nor the search verifies a directory checksum; the inode checksum is checked at iget (3 row 2) |
 | casefold (016) | iget refuses `CASEFOLD_FL` without the feature (`inode.c:5668-5673`); names hashed with `ext4fs_dirhash` (casefold aware) for the dx path; lookup uses `generic_ci_match` (`namei.c:1420-1447`) only with `CONFIG_UNICODE`; folding tables `unobserved` |
 | entry bytes bad (INV-INLINE-009) | readdir: 13.2 (`ext4_error_file`, short listing). Lookup: `ext4_search_dir` on a name match runs `ext4_check_dir_entry`; `-EFSCORRUPTED`; `de_len <= 0` -> `-EFSCORRUPTED`. Conversion to a block directory (`ext4_convert_inline_data_nolock`) runs `ext4_check_all_de` over the data after the parent number first and fails `-EFSCORRUPTED` before changing anything (`inline.c:1124-1130`); delete path `ext4_delete_inline_entry` -> `ext4_generic_delete_entry`, `ext4_std_error` on error (`inline.c:1711-1723`). Rmdir: `empty_inline_dir`: `ext4_check_dir_entry` failure -> `ext4_error_inode` (inside the check) then `ext4_warning` "bad inline directory", returns false -> `-ENOTEMPTY` (`inline.c:1794-1805`, `namei.c:3172-3174`) |
-| parent number 0 (INV-INLINE-006) | rmdir: `empty_inline_dir` `ext4_warning` "no `..'" (warning only), false -> `-ENOTEMPTY`. readdir: 13.2 |
+| parent number 0 (EXT4-GRD-DIR-018) | rmdir: `empty_inline_dir` `ext4_warning` "no `..'" (warning only), false -> `-ENOTEMPTY`. readdir: 13.2 |
 | `EXT4_INDEX_FL` on an inline directory (INV-INLINE-7003) | lookup: inline search first, flag irrelevant (`not-detected`). **readdir with `dir_index` on: `ext4_htree_fill_tree` takes the `dx_probe` branch because the flag is set** (`namei.c:1167`, `1195`); `dx_probe` calls `ext4_read_dirblock(dir, 0, INDEX)` whose first test `block >= i_size >> blkbits` is true for an inline `i_size` below one block: `ext4_error_inode` "Attempting to read directory block (0) that is past i_size", `-EFSCORRUPTED` (`namei.c:134-139`, `791-793`), returned by `ext4_readdir` (`err != ERR_BAD_DX_DIR`, `dir.c:147-150`). With `dir_index` off: `is_dx_dir` false, plain inline path, no error; with `dir_index` off and `metadata_csum`: iget refuses (3 row 6). Write: overflow converts to a block (`ext4_convert_inline_data_nolock`, `inline.c:1099-1191`, INDEX flag not cleared there) then `ext4_add_entry` goes to `ext4_dx_add_entry` (`namei.c:2395-2411`): `ERR_BAD_DX_DIR` -> `-EFSCORRUPTED` with `metadata_csum`, otherwise the flag is cleared and the add continues. traced up to `ext4_dx_add_entry`; its internals (`dx_probe` on the new block) `unobserved` |
 
 ### 13.6 `lost+found` as inline directory (INLINE-6010)
@@ -355,78 +355,78 @@ Case-insensitive grep of `s_lpf_ino|lost\+found|lpf` over `fs/ext4` (v7.3) finds
 
 | Record | Sections | Note |
 |---|---|---|
-| EXT4-BLOCKMAP-001 | 10.1, 10.2, 7.1 | |
-| EXT4-BLOCKMAP-002, 003, 004, 005 | 10.2 step 1-3 | positions follow `ext4_block_to_path` offsets |
-| EXT4-BLOCKMAP-006 | 10.2, 10.3 | holes; the debugfs-write remark is a writer fact, not covered |
-| EXT4-BLOCKMAP-007 | 10.2 step 1, 3 | |
-| EXT4-BLOCKMAP-010 | 10.3, 9 | |
-| EXT4-BLOCKMAP-008 | 10.3, 9 | |
-| EXT4-BLOCKMAP-002 | 10.3 | |
-| EXT4-FILESIZE-008 | 4 (tests 3-6), 6.2 | empty root |
+| EXT4-VAL-BLOCKMAP-001 | 10.1, 10.2, 7.1 | |
+| EXT4-VAL-BLOCKMAP-002, 003, 004, 005 | 10.2 step 1-3 | positions follow `ext4_block_to_path` offsets |
+| EXT4-VAL-BLOCKMAP-004 | 10.2, 10.3 | holes; the debugfs-write remark is a writer fact, not covered |
+| EXT4-VAL-BLOCKMAP-005 | 10.2 step 1, 3 | |
+| EXT4-VAL-BLOCKMAP-006 | 10.3, 9 | |
+| EXT4-VAL-BLOCKMAP-006 | 10.3, 9 | |
+| EXT4-VAL-BLOCKMAP-002 | 10.3 | |
+| EXT4-VAL-INODE-006 | 4 (tests 3-6), 6.2 | empty root |
 | EXT4-EXTENTS-002 | 6.2, 4.1 | |
 | EXT4-EXTENTS-003 | 4 (test 5 equality passes), 6.2 | |
-| EXT4-EXTENTS-004, 005, 006, 007 | 4.1, 5.2, 6.2 | |
-| EXT4-EXTENTS-009, 010 | 5.1, 5.2 | reader part only; the e2fsck statements are not this reader's |
+| EXT4-VAL-EXTENT-002, 005, 006, 007 | 4.1, 5.2, 6.2 | |
+| EXT4-VAL-EXTENT-005, 010 | 5.1, 5.2 | reader part only; the e2fsck statements are not this reader's |
 | EXT4-EXTENTS-003, 012 | 4 | |
-| EXT4-CSUM-001 | 4.3 | |
-| EXT4-EXTENTS-013, 016 | 4.1, 8.3, 9 | 48-bit block numbers (`ext4_extents.h:219-239`); need `64bit` for a block count above 2^32 |
-| EXT4-EXTENTS-015, 018 | 8.1 | |
-| EXT4-EXTENTS-017, 020, 021, 022, 024 | 6.3, 8.2, 7.1 | |
+| EXT4-VAL-CSUM-001 | 4.3 | |
+| EXT4-VAL-EXTENT-006, 016 | 4.1, 8.3, 9 | 48-bit block numbers (`ext4_extents.h:219-239`); need `64bit` for a block count above 2^32 |
+| EXT4-VAL-EXTENT-008, 018 | 8.1 | |
+| EXT4-VAL-EXTENT-009, 020, 021, 022, 024 | 6.3, 8.2, 7.1 | |
 | a removed case, 026 | 5.2, 6.2 | reader part only (e2fsck statements not covered) |
-| EXT4-EXTENTS-024, 030 | 8.4 | |
+| EXT4-VAL-EXTENT-012, 030 | 8.4 | |
 | EXT4-BIGALLOC-001, 032 | 8.5 | |
-| EXT4-SB-048 | 8.6 | |
+| EXT4-VAL-SUPER-010 | 8.6 | |
 | a removed case, 3251 | 6.5, 4 | |
 | a removed case, 983 | 3 (row 3), 10.2 | iget of the leaked inode (`nlink 0`) is `-ESTALE` unless orphan cleanup passes it (3 row 3); no directory reaches it (`unobserved`: not traced over every lookup route; nfs handle route `ext4_iget(EXT4_IGET_HANDLE)` reaches row 3); the original reads through its map (10.2) with no cross-owner test (section 16) |
 | a removed case, 611, 651 | 8.7, 3.1 | |
-| EXT4-EXTENTS-040 | 8.3 | |
-| EXT4-EXTENTS-033 | 4 (test 4) | writer-side statement (tree grows at 3 entries) not covered |
-| EXT4-EXTENTS-033 | 4.3 | |
+| EXT4-VAL-EXTENT-016 | 8.3 | |
+| EXT4-VAL-EXTENT-014 | 4 (test 4) | writer-side statement (tree grows at 3 entries) not covered |
+| EXT4-VAL-EXTENT-014 | 4.3 | |
 | a removed case | 6.4 | |
-| EXT4-EXTENTS-035 | 4.1, 6.2 | |
-| EXT4-INLINE-001, 002, 003, 004, 005 | 12.1-12.3 | |
-| EXT4-INLINE-021, 009 | 12.3 | |
-| EXT4-INLINE-008, 011, 012, 013, 015, 016 | 13.2, 13.5 | |
-| EXT4-INLINE-001 | 12.5 | |
-| EXT4-INLINE-015 | 12.4 | |
-| EXT4-INLINE-016 | 12.3 | |
-| EXT4-SPARSE-011 | 12.6 | |
-| EXT4-INLINE-018 | 13.4 | the traced layout contradicts "not-detected" for readdir |
-| EXT4-INLINE-009 | 13.6 | partly `unobserved` |
-| EXT4-INLINE-020 | 12.1, 12.3 | |
-| EXT4-SPARSE-001 .. 007 | 10.2 step 4, 10.3, 7.1 | |
-| EXT4-SPARSE-008, 009, 010, 011 | 6.2, 7.1 | |
+| EXT4-VAL-EXTENT-015 | 4.1, 6.2 | |
+| EXT4-VAL-INLINE-001, 002, 003, 004, 005 | 12.1-12.3 | |
+| EXT4-VAL-INLINE-010, 009 | 12.3 | |
+| EXT4-VAL-INLINE-004, 011, 012, 013, 015, 016 | 13.2, 13.5 | |
+| EXT4-VAL-INLINE-001 | 12.5 | |
+| EXT4-VAL-INLINE-006 | 12.4 | |
+| EXT4-VAL-INLINE-007 | 12.3 | |
+| EXT4-VAL-EXTENT-021 | 12.6 | |
+| EXT4-VAL-INLINE-008 | 13.4 | the traced layout contradicts "not-detected" for readdir |
+| EXT4-VAL-INLINE-005 | 13.6 | partly `unobserved` |
+| EXT4-VAL-INLINE-009 | 12.1, 12.3 | |
+| EXT4-VAL-BLOCKMAP-010 .. 007 | 10.2 step 4, 10.3, 7.1 | |
+| EXT4-VAL-EXTENT-018, 009, 010, 011 | 6.2, 7.1 | |
 | a removed case | 7.1, 10.3 | SEEK_DATA/SEEK_HOLE `unobserved` |
-| EXT4-EXTENTS-005 | 6.2 | |
+| EXT4-VAL-EXTENT-003 | 6.2 | |
 | EXT4-BIGALLOC-001 | 8.5 | |
-| EXT4-INV-BLOCKMAP-001 | 10.1, 10.2, 10.3, 9, 11.1 | six outcomes of the record: iget, indirect entry, key, mapped run, truncate/unlink, free |
+| EXT4-GRD-BLOCKMAP-015, EXT4-GRD-BLOCKMAP-016 | 10.1, 10.2, 10.3, 9, 11.1 | six outcomes of the record: iget, indirect entry, key, mapped run, truncate/unlink, free |
 | EXT4-INV-BLOCKMAP-002 | 10.1, 10.2 step 5, 10.3 | write row (allocation refusal `indirect.c:602-606`): `-EFSCORRUPTED` via `EXT4_ERROR_INODE`, only on the create branch after `err != -EIO`; traced at that line only |
-| EXT4-INV-BLOCKMAP-003 | 10.3, 16 | write row `unobserved` (`inode.c:4762` store path not traced) |
-| EXT4-INV-BLOCKMAP-004 | 10.3, 11.1 | |
-| EXT4-INV-EXTENTS-001 .. 002 | 4, 4.2 | |
-| EXT4-INV-EXTENTS-003 | 4.2, 5.1, 11.2 | write rows: map/create path meets 5.1; truncate/unlink do not (11.2) |
-| EXT4-INV-EXTENTS-004, 005, 006, 007, 008, 009 | 4, 4.2 | 007: refusal is at the lookup, not at the node check |
-| EXT4-INV-EXTENTS-010 | 4.1, 9, 14 | |
-| EXT4-INV-EXTENTS-011 | 4.1, 9 | |
+| EXT4-GRD-BLOCKMAP-017 | 10.3, 16 | write row `unobserved` (`inode.c:4762` store path not traced) |
+| EXT4-GRD-BLOCKMAP-017 | 10.3, 11.1 | |
+| EXT4-CHK-EXTENT-022 .. 002 | 4, 4.2 | |
+| EXT4-GRD-EXTENT-023 | 4.2, 5.1, 11.2 | write rows: map/create path meets 5.1; truncate/unlink do not (11.2) |
+| EXT4-GRD-EXTENT-024, 005, 006, 007, 008, 009 | 4, 4.2 | 007: refusal is at the lookup, not at the node check |
+| EXT4-GRD-EXTENT-030, EXT4-GRD-EXTENT-031, EXT4-GRD-EXTENT-032 | 4.1, 9, 14 | |
+| EXT4-GRD-EXTENT-033 | 4.1, 9 | |
 | EXT4-INV-EXTENTS-012, 014 | 4.1, 4.2 | |
 | EXT4-INV-EXTENTS-014 | 4.2, 5.2 | |
-| EXT4-INV-EXTENTS-015 | 4.3 | |
-| EXT4-INV-EXTENTS-016 | 7.2 | |
+| EXT4-CHK-EXTENT-034 | 4.3 | |
+| EXT4-VAL-EXTENT-035 | 7.2 | |
 | EXT4-INV-EXTENTS-017 | 7.2 | |
-| EXT4-INV-EXTENTS-018 | 3 (row 9), 3.1 | variant (b): iget fails on test 1 of section 4 |
-| EXT4-INV-EXTENTS-019 | 4.2, 5.3 | |
-| EXT4-INV-EXTENTS-020 | 4 (test 4), 4.3 | |
+| EXT4-VAL-GROUP-034 | 3 (row 9), 3.1 | variant (b): iget fails on test 1 of section 4 |
+| EXT4-GRD-EXTENT-036 | 4.2, 5.3 | |
+| EXT4-VAL-EXTENT-037 | 4 (test 4), 4.3 | |
 | EXT4-INV-EXTENTS-021 | 5.1, 11.2 | |
 | EXT4-INV-EXTENTS-022 | 6.3, 16 | |
 | EXT4-INV-EXTENTS-023 | 2 (mount rows), 5.1, 9 | journal inode read at mount through `ext4_iget(SPECIAL)` and again by `ext4_protect_reserved_inode` and `ext4_journal_bmap`; depth 5 accepted at every block size; depth 6 would refuse the system-zone setup and so the mount |
 | EXT4-INV-INLINE-001 | 3 (row 4), 12.7 | |
-| EXT4-INV-INLINE-002 | 12.7 | |
+| EXT4-VAL-INLINE-012 | 12.7 | |
 | EXT4-INV-INLINE-003 | 3.2, 12.7 | |
 | EXT4-INV-INLINE-004 | 3.2, 12.7 | |
 | EXT4-INV-INLINE-005 | 12.7 | |
-| EXT4-INV-INLINE-006 | 13.5 | |
-| EXT4-INV-INLINE-007 | 13.4 | |
-| EXT4-INV-INLINE-008 | 13.2, 13.3, 13.5 | |
+| EXT4-GRD-DIR-018 | 13.5 | |
+| EXT4-GRD-INLINE-013 | 13.4 | |
+| EXT4-VAL-DIR-023 | 13.2, 13.3, 13.5 | |
 | EXT4-INV-INLINE-009 | 13.1, 13.5 | the traced readdir differs from the record's "never reach the index code" |
 
 Records not settled by the code read: none is `not covered` as a whole; parts marked `unobserved` above (block-layer behaviour for a pointer equal to `blocks_count`, page size, kernel config, buffer-cache state, image geometry, tags other than v7.3/v2.6.28/v2.6.30/v2.6.31/v6.12/v7.0).

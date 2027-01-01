@@ -9,7 +9,7 @@ Inputs read: `.corpus-work/ext4/trace-pilot/inputs-e2fsck.jsonl` (18 lines, all 
 
 | record | e2fsck operation | section |
 |---|---|---|
-| EXT4-EXTENTS-015 | `-f -E bmap2extent` (extent rebuild, split at 32768) | 4, 5 |
+| EXT4-VAL-EXTENT-008 | `-f -E bmap2extent` (extent rebuild, split at 32768) | 4, 5 |
 | EXT4-QUOTA-001 | hide a visible quota inode (inode to 3 / 4) | 3.2 |
 | EXT4-QUOTA-001, -017 | rewrite of an existing project quota file | 3.3, 3.5, 3.6 |
 | EXT4-QUOTA-001, -009 | quota file rewrite with / without `extent` | 3.4, 3.5 |
@@ -236,7 +236,7 @@ Mount-state precondition recorded as `{"mount": "user_xattr"}` for 7062: e2fsck 
 
 Nothing in e2fsck's quota code depends on `orphan_file` except: the orphan file inode is not charged (`pass1.c:3599`, `mkquota.c:513`, `rehash.c:1106`), and `unix.c:374-376` forces a check when `orphan_present` is set. With `orphan_file` and a non-empty file, `release_orphan_inodes` (route B, 3.4) runs and rewrites every quota file. traced.
 
-## 4. Extent rebuild: `-E bmap2extent` and `fixes_only` (EXT4-EXTENTS-015)
+## 4. Extent rebuild: `-E bmap2extent` and `fixes_only` (EXT4-VAL-EXTENT-008)
 
 ### 4.1 Option parsing and global effects
 
@@ -284,7 +284,7 @@ Rebuild frees indirect/extent-tree blocks and allocates new tree blocks: `quota_
 - the shape optimisation (no `bmap2extent`) asks `PR_1E_CAN_COLLAPSE_EXTENT_TREE`/`PR_1E_CAN_NARROW_EXTENT_TREE` (`PROMPT_OPTIMIZE`, flags `NO_OK|PREEN_NO|PREEN_OK|NOT_A_FIX`, `problem.c:1458-1465`): under `-p` the default is no (`PR_PREEN_NO`, `problem.c:2560-2563`), under `-y` yes, under `-n` not asked (`e2fsck_rebuild_extents_later` refuses under `-n`). So an optimisation rebuild needs `-y` or interactive; `bmap2extent` works under `-p` too.
 - "rebuild" decision rule when not converting (`e2fsck_should_rebuild_extents`, `extents.c:569-618`): rebuild when the tree can lose a level (`num_extents` of level i < `max_extents` of a shallower level j < i) or a level has more than one block's worth of free entry slots (`max_extents - num_extents > (blocksize - 12) / 12`), or `max_depth > 4` (`MAX_EXTENT_DEPTH_COUNT`: assumed 5, defined in `e2fsck.h`, not followed). A tree already minimal (inline, 4 extents or fewer, depth 0) is never rewritten. A file with depth 0 and 2 extents is not touched. traced.
 
-### 4.6 Does EXT4-EXTENTS-015 produce its form from the build in the record?
+### 4.6 Does EXT4-VAL-EXTENT-008 produce its form from the build in the record?
 
 - Premise "run longer than the limit" exists only in memory: on disk an initialized extent is at most 32768 blocks, so the pre-state never contains an over-limit entry; the rebuild re-splits what `load_extents` merged. The on-disk result of the rebuild equals the kernel's usual split (32768 + remainder). A reader test of "extent of exactly 32768 initialized blocks" is produced by any writer; what only e2fsck adds is the re-merge and re-split. traced.
 - A block-mapped input needs a physically contiguous data run across the indirect blocks, which an indirect-mapped file normally lacks (4.3 step 1). With `-E bmap2extent` on such a file the result is many extents of at most one indirect-block span (about 12, then 256 or 1024 per piece for 1 KiB/4 KiB blocks) and does not reach 32768. Build the premise from an extent file (the kernel or an `fs->now` writer wrote 32768-block extents; e2fsck merges and re-splits them to the same shape) or with a non-extent file whose run was created contiguous by direct block writes (debugfs/field edits). unobserved.
@@ -329,18 +329,18 @@ Inputs: `.corpus-work/ext4/trace-round/inputs/e2fsck.jsonl` (48 lines), `e2fsck.
 
 | record(s) | e2fsck operation | section |
 |---|---|---|
-| EXT4-HTREE-002/-003/-004/-006/-010/-015/-016/-959/-2000/-2001/-2300/-941, EXT4-CSUM-016 r1, EXT4-DIR-019, EXT4-CASEFOLD-005/-007/-012/-013/-024/-2000 | `-D` and automatic directory rehash (pass 3A) | R2-R6 |
-| EXT4-CSUM-016 r4 | `ext2fs_link` into an htree directory | R7 |
-| EXT4-CONVERT-001, EXT4-INODE-002 | pass 3 `/lost+found` creation | R8 |
-| EXT4-LINK-004 | pass 4 link count of a directory | R9 |
+| EXT4-VAL-HTREE-004/-003/-004/-006/-010/-015/-016/-959/-2000/-2001/-2300/-941, EXT4-VAL-CSUM-010 r1, EXT4-VAL-DIR-009, EXT4-VAL-CASEFOLD-002/-007/-012/-013/-024/-2000 | `-D` and automatic directory rehash (pass 3A) | R2-R6 |
+| EXT4-VAL-CSUM-010 r4 | `ext2fs_link` into an htree directory | R7 |
+| EXT4-VAL-EXTENT-001, EXT4-INODE-002 | pass 3 `/lost+found` creation | R8 |
+| EXT4-VAL-LINK-002 | pass 4 link count of a directory | R9 |
 | a removed case | `e2fsck_clear_inode` / `deallocate_inode` | R10 |
-| EXT4-JOURNAL-004, EXT4-ORPHAN-001 base | journal checks, `-E journal_only`, journal recreation | R11 |
-| EXT4-FC-053, EXT4-STATE-003 | fast-commit replay state | R12 |
-| EXT4-MMP-011, EXT4-MMP-011 | MMP start/stop/repair | R13 |
+| EXT4-VAL-JOURNAL-002, EXT4-VAL-SUPER-004 base | journal checks, `-E journal_only`, journal recreation | R11 |
+| EXT4-VAL-FASTCOMMIT-024, EXT4-VAL-SUPER-020 | fast-commit replay state | R12 |
+| EXT4-VAL-SUPER-003, EXT4-VAL-SUPER-003 | MMP start/stop/repair | R13 |
 | EXT4-SPECIAL-002, EXT4-SPECIAL-002/-7101 | `-c`, `-l`, `-L` (bad blocks inode) | R14 |
 | EXT4-ALLOC-009, EXT4-ALLOC-009 | `-E discard`, `ext2fs_set_gdt_csum`, bitmap writing | R15 |
 | EXT4-SB-025/-040/-041/-046/-081/-085/-086/-089/-092, a removed case | final superblock state, backups | R16 |
-| EXT4-CSUM-018 | EA block rewrite | R17 |
+| EXT4-VAL-CSUM-012 | EA block rewrite | R17 |
 | `-f`, `-y` rows of the options file | invocation order, skip path | R1, Corrections |
 | `-E` (`discard`), `-c`, `-l`, `-L`, `e2fsck.conf indexed_dir_slack_percentage` | options | R15, R14, R5 |
 | `mkfs.ext4:*`, `tune2fs:*` rows of the options file | mke2fs/tune2fs options named by e2fsck routes; not e2fsck options | mke2fs and tune2fs traces |
@@ -398,8 +398,8 @@ Inputs: `.corpus-work/ext4/trace-round/inputs/e2fsck.jsonl` (48 lines), `e2fsck.
 ## R3. Reading and sorting (what survives a rebuild)
 
 - Entries with `inode == 0` are dropped (`fill_dir_block:183-184`). In a hashed run `.` and `..` are not entries: `..`'s inode is remembered as `fd.parent`, which feeds the new root's `..` (`189-196`, `set_root_node:677`); `.` is rewritten with `ino` itself. If there was no `..`, `parent` is 0. traced.
-- Hash per entry: `hash_alg = s_def_hash_version`, `+3` (the unsigned variant) when `s_flags & EXT2_FLAGS_UNSIGNED_HASH` and the version is 0..2 (`fill_dir_block:160-163`). `ext2fs_dirhash2(hash_alg, name, len, fs->encoding, EXT4_CASEFOLD_FL of the inode, s_hash_seed, &hash, &minor)`. The seed: used only when not all four words are zero, else the built-in MD4 constants (`dirhash.c:211-225`). The returned hash is `hash & ~1` (`dirhash.c:266`); the minor hash is unmasked. No remapping of `0xFFFFFFFE`: the kernel's `0xFFFFFFFC` remap does not exist here (EXT4-HTREE-016). traced.
-- Legacy hash: `dx_hack_hash` (`dirhash.c:126-146`); half_md4: 32-byte chunks, `hash = buf[1]`, `minor = buf[2]` (`237-247`); tea: 16-byte chunks, `hash = buf[0]`, `minor = buf[1]` (`251-261`). `str2hashbuf` computes its pad word from the length of the REMAINING string (`pad = len | len<<8 | ...`, `148-179`) before clamping to `num*4`, so name lengths 15/16/17 (tea) and 31/32/33 (half_md4) cross the chunk boundary at `while (len > 0)` (EXT4-HTREE-009). traced.
+- Hash per entry: `hash_alg = s_def_hash_version`, `+3` (the unsigned variant) when `s_flags & EXT2_FLAGS_UNSIGNED_HASH` and the version is 0..2 (`fill_dir_block:160-163`). `ext2fs_dirhash2(hash_alg, name, len, fs->encoding, EXT4_CASEFOLD_FL of the inode, s_hash_seed, &hash, &minor)`. The seed: used only when not all four words are zero, else the built-in MD4 constants (`dirhash.c:211-225`). The returned hash is `hash & ~1` (`dirhash.c:266`); the minor hash is unmasked. No remapping of `0xFFFFFFFE`: the kernel's `0xFFFFFFFC` remap does not exist here (EXT4-VAL-HTREE-016). traced.
+- Legacy hash: `dx_hack_hash` (`dirhash.c:126-146`); half_md4: 32-byte chunks, `hash = buf[1]`, `minor = buf[2]` (`237-247`); tea: 16-byte chunks, `hash = buf[0]`, `minor = buf[1]` (`251-261`). `str2hashbuf` computes its pad word from the length of the REMAINING string (`pad = len | len<<8 | ...`, `148-179`) before clamping to `num*4`, so name lengths 15/16/17 (tea) and 31/32/33 (half_md4) cross the chunk boundary at `while (len > 0)` (EXT4-VAL-HTREE-010). traced.
 - Casefold: when the inode has `CASEFOLD_FL` and `fs->encoding` is loaded, the name is passed through the table's `casefold` (NFD + full casefold); `-EINVAL` (invalid UTF-8, e.g. `0xC3 0x28`) falls to the raw name (`dirhash.c:287-306`, `nls_utf8.c:892-921`); any other negative return aborts the rebuild of that directory with that error. The `strict` flag (`s_encoding_flags`) is NOT read by rehash (only pass 2 reads it, `pass2.c:1084-1087`). If the feature is set but the table did not load, `unix.c:1853-1857` stops before any of this. traced.
 - Sort key: `(hash, minor_hash, then name)`; name compare is `memcmp` over the shorter length, then length, then inode DESCENDING (`rehash.c:260-283`); casefold directories compare with `ext2fs_casefold_cmp` first (`285-308`). A `compress` run sorts by hash from index 2 up (assuming `.` and `..` are the first two entries read), then re-sorts those by inode number (`1058-1064,1078-1080`): a linear rewrite is ordered by inode number, not by creation order. traced.
 - Duplicates: adjacent same name (casefold-aware) -> `PR_2_DUPLICATE_DIRENT` (`PROMPT_CLEAR`, flags 0, not `PREEN_OK`) when the inode is the same; otherwise for an encrypted directory `PR_2_NON_UNIQUE_FILE_NO_RENAME` drops the later entry; otherwise the later name is mutated (`mutate_name`: append `~0`, increment the digit run) and `PR_2_NON_UNIQUE_FILE` (`PROMPT_NULL`, flags 0) renames it and recomputes its hash (`455-535,399-453`). Under `-p` these halt. traced.
@@ -452,13 +452,13 @@ Worked, 1 KiB blocks (limits: root 124 / 123 with csum; interior 127 / 126 with 
 
 | case | names | leaves L | tree | pointer |
 |---|---|---|---|---|
-| EXT4-HTREE-003 (csum, 255-byte names) | 369 | 123 (3 per leaf) | root only, `count = limit = 123`, `indirect_levels 0`, `i_size = 124 * 1024`. 370 names give 124 leaves and two levels | `793` |
-| EXT4-HTREE-019 (no csum, 255-byte names) | 400 | 134 (3 per leaf, last has 1) | two levels: interior 1 holds leaves 1-127 (`count = limit = 127`), interior 2 holds leaves 128-134 (`count 7`), root `count 2`, root entry 1 hash = hash of leaf 128; blocks 0, leaves 1-134, interior 135 and 136, `i_size = 137 * 1024` | `804-827` |
-| EXT4-HTREE-005 (three levels) | `L > c1 * interior_limit` = 124*127 = 15748 leaves (no csum) / 123*126 = 15498 (csum) | >= 15749 / 15499 | `indirect_levels 2` (the route text "more than 124 * 127 = 15748 leaf blocks" is the same bound, no csum) | `828-833` |
+| EXT4-VAL-HTREE-005 (csum, 255-byte names) | 369 | 123 (3 per leaf) | root only, `count = limit = 123`, `indirect_levels 0`, `i_size = 124 * 1024`. 370 names give 124 leaves and two levels | `793` |
+| EXT4-VAL-HTREE-005 (no csum, 255-byte names) | 400 | 134 (3 per leaf, last has 1) | two levels: interior 1 holds leaves 1-127 (`count = limit = 127`), interior 2 holds leaves 128-134 (`count 7`), root `count 2`, root entry 1 hash = hash of leaf 128; blocks 0, leaves 1-134, interior 135 and 136, `i_size = 137 * 1024` | `804-827` |
+| EXT4-VAL-HTREE-007 (three levels) | `L > c1 * interior_limit` = 124*127 = 15748 leaves (no csum) / 123*126 = 15498 (csum) | >= 15749 / 15499 | `indirect_levels 2` (the route text "more than 124 * 127 = 15748 leaf blocks" is the same bound, no csum) | `828-833` |
 | 4 KiB limits | root 508 / 507, interior 511 / 510 | two levels above 508 (507) leaves; three above 508*511 = 259588 (507*510 = 258570) | | |
-| 64 KiB limits (EXT4-DIR-019) | root 8188 / 8187, interior 8191 / 8190 | two levels above 8188 (8187) leaves = 512 MiB of 64 KiB leaf blocks | | |
+| 64 KiB limits (EXT4-VAL-DIR-009) | root 8188 / 8187, interior 8191 / 8190 | two levels above 8188 (8187) leaves = 512 MiB of 64 KiB leaf blocks | | |
 
-Parameter rules: the leaf slack percentage is the only knob; `-D` has no option for the hash version (it takes `s_def_hash_version`; EXT4-HTREE-025's route sets that field with `tune2fs -E hash_alg=` or `mke2fs.conf hash_alg`, `mke2fs.c:3402-3407`, default `half_md4`).
+Parameter rules: the leaf slack percentage is the only knob; `-D` has no option for the hash version (it takes `s_def_hash_version`; EXT4-VAL-HTREE-019's route sets that field with `tune2fs -E hash_alg=` or `mke2fs.conf hash_alg`, `mke2fs.c:3402-3407`, default `half_md4`).
 
 ## R6. Writing the directory (`write_directory`, `write_dir_block`, `rehash.c:894-983`)
 
@@ -469,13 +469,13 @@ Parameter rules: the leaf slack percentage is the only knob; `-D` has no option 
 5. Quota: `quota_data_sub` of the freed bytes when `osize > new size` (`1104-1111`). Extents: `e2fsck_rebuild_extents_later` / `e2fsck_check_rebuild_extents` (`1113-1117`). traced.
 6. Group descriptors and superblock: only through block alloc/free statistics and the final `ext2fs_set_gdt_csum` (R15). traced.
 
-## R7. `ext2fs_link` into an htree directory (EXT4-CSUM-016 route 4; e2fsck uses it for lost+found links and `.journal` moves)
+## R7. `ext2fs_link` into an htree directory (EXT4-VAL-CSUM-010 route 4; e2fsck uses it for lost+found links and `.journal` moves)
 
 - `ext2fs_link` -> `INDEX_FL` set -> `dx_link` (`lib/link.c:609-626,557-600`). `dx_lookup` accepts only root `hash_version` 0, 1 or 2 (siphash from R5 gives `EXT2_ET_DIRHASH_UNSUPP`), adds 3 for `s_flags UNSIGNED_HASH`, refuses `indirect_levels >= ext2_dir_htree_level(fs)` (`91-169`). A leaf with room takes the entry via `link_proc` (the entry that follows an empty one is absorbed; a used entry is split when its `rec_len` exceeds its need by the new `rec_len`).
 - No room: `dx_grow_tree`. It appends one block (`ext2fs_fallocate` with `FORCE_INIT|ZERO_BLOCKS`, size + 1 block). If the lowest tree level that has a free slot is the leaf level, `dx_split_leaf` splits the leaf by sorted hash: from the highest hash downwards entries move to the new block while `move_size + size/2 <= blocksize/2`; the new index entry's hash is the first moved hash, `+1` when it equals the previous hash. A full interior node is split in two halves (`count/2`); a full root grows the tree by one level (root count 1, `indirect_levels + 1`). `dx_move_dirents` repacks both leaves (entries at `EXT2_DIR_REC_LEN`, last entry stretched to the block end minus the tail). `lib/link.c:374-555`. traced.
 - Unlike pass 3A there is no slack: a split leaf is about half full; leaves from `-D` are filled to `100 - slack` percent. traced.
 
-## R8. Pass 3: creating `/lost+found` (EXT4-CONVERT-001, EXT4-INODE-002)
+## R8. Pass 3: creating `/lost+found` (EXT4-VAL-EXTENT-001, EXT4-INODE-002)
 
 Path: `e2fsck_pass3` -> `e2fsck_get_lost_and_found(ctx, 1)` (`pass3.c:116-117,391-595`).
 - Skipped when `-n` (`READONLY`, `pass3.c:116`). Found: `ext2fs_lookup(ROOT, "lost+found")`; kept when it is a directory (not inline, not encrypted); a non-directory, an inline-data or an encrypted entry is unlinked after a prompt (`PR_3_LPF_NOTDIR`, `PR_3_LPF_INLINE_DATA`, `PR_3_LPF_ENCRYPTED`, all `PROMPT_*` with flags 0), which restarts the run if it was a directory (`E2F_FLAG_RESTART`). traced.
@@ -487,7 +487,7 @@ Path: `e2fsck_pass3` -> `e2fsck_get_lost_and_found(ctx, 1)` (`pass3.c:116-117,39
 - Link: `ext2fs_link(ROOT, "lost+found", ino, EXT2_FT_DIR | EXT2FS_LINK_EXPAND)` (R7 when root is indexed; else the first entry that fits, expanding the root directory by one block if full). `e2fsck_adjust_inode_count(ROOT, +1)` rewrites root's `i_links_count + 1` on disk (`pass3.c:651-690`). Quota: `quota_data_add(cluster size)`, `+1` inode. traced.
 - Size: one block. It grows only when `e2fsck_reconnect_file` needs room (`pass3.c:628`). A `mke2fs` lost+found is larger (`misc/mke2fs.c:550-586`: expand until 16 KiB, at least 2 blocks, at most 11 expansions: 12 blocks at 1 KiB, 8 at 2 KiB, 4 at 4 KiB, 2 at 64 KiB). traced.
 
-## R9. Pass 4: directory link counts (EXT4-LINK-004)
+## R9. Pass 4: directory link counts (EXT4-VAL-LINK-002)
 
 `e2fsck_pass4`, `pass4.c:153-309`:
 - skipped inodes: the project quota inode, the orphan file, the bad blocks inode, and `2 < ino < s_first_ino` (`212-215`).
@@ -507,25 +507,25 @@ Defaults: none from `mke2fs.conf`. traced.
 ## R11. Journal: checks, `-E journal_only`, backup, recreation
 
 `e2fsck_check_ext3_journal` (`journal.c:1503-1628`):
-- Nothing to do when there is no `has_journal`, no `needs_recovery`, `s_journal_inum == 0`, `s_journal_dev == 0` and a null `s_journal_uuid` (`1514-1517`): a volume after `tune2fs -O ^has_journal` is left alone by this function (EXT4-JOURNAL-004's tune2fs form is not touched or repaired by e2fsck). traced.
+- Nothing to do when there is no `has_journal`, no `needs_recovery`, `s_journal_inum == 0`, `s_journal_dev == 0` and a null `s_journal_uuid` (`1514-1517`): a volume after `tune2fs -O ^has_journal` is left alone by this function (EXT4-VAL-JOURNAL-002's tune2fs form is not touched or repaired by e2fsck). traced.
 - `e2fsck_get_journal` (`959-1226`): the journal inode must exist, be a regular file with links, not encrypted, at least `JBD2_MIN_JOURNAL_BLOCKS` (1024) long, all blocks mapped (`process_journal_block`); on `EXT2_ET_BAD_INODE_NUM|BAD_BLOCK_NUM|JOURNAL_TOO_SMALL|NO_JOURNAL` -> `e2fsck_journal_fix_bad_inode`. If `s_jnl_backup_type == EXT3_JNL_BACKUP_BLOCKS` the backup in `s_jnl_blocks` is tried first (`1025-1060`), and if it works and the volume is writable the journal inode is rewritten from it (`1061-1066`). traced.
-- `e2fsck_journal_fix_bad_inode` (`1228-1258`): when `has_journal` or `s_journal_inum != 0`, `PR_0_JOURNAL_BAD_INODE` (`PROMPT_CLEAR`, `PREEN_OK`): clears feature `has_journal`, `s_journal_inum = 0`, zeroes `s_jnl_blocks[17]`, sets `E2F_FLAG_JOURNAL_INODE`, clears `MASTER_SB_ONLY`, calls `e2fsck_clear_recover(ctx, 1)` (clears `needs_recovery`, sets `s_state` not valid). **Not touched: `s_jnl_backup_type`, `s_journal_dev`, `s_journal_uuid`.** The result is the EXT4-JOURNAL-004 form (`has_journal` clear, inum 0, blocks zero, `s_jnl_backup_type` still 1) if the journal is then not recreated. traced.
+- `e2fsck_journal_fix_bad_inode` (`1228-1258`): when `has_journal` or `s_journal_inum != 0`, `PR_0_JOURNAL_BAD_INODE` (`PROMPT_CLEAR`, `PREEN_OK`): clears feature `has_journal`, `s_journal_inum = 0`, zeroes `s_jnl_blocks[17]`, sets `E2F_FLAG_JOURNAL_INODE`, clears `MASTER_SB_ONLY`, calls `e2fsck_clear_recover(ctx, 1)` (clears `needs_recovery`, sets `s_state` not valid). **Not touched: `s_jnl_backup_type`, `s_journal_dev`, `s_journal_uuid`.** The result is the EXT4-VAL-JOURNAL-002 form (`has_journal` clear, inum 0, blocks zero, `s_jnl_backup_type` still 1) if the journal is then not recreated. traced.
 - Recreation: `unix.c:1941-1963`: after the passes, if `E2F_FLAG_JOURNAL_INODE` and not `invalid_bitmaps`, `PR_6_RECREATE_JOURNAL` (`PROMPT_NULL`, `PREEN_OK|NO_OK`, `problem.c:2283-2285`); on yes: size from `journal_size` computed BEFORE the passes from the backup (`unix.c:1921-1926`: `(s_jnl_blocks[15] << 12) | (s_jnl_blocks[16] >> 20)`, which is in MiB; it is 0 after the zeroing above), `jparams.num_journal_blocks = journal_size` when `>= 1024` (a MiB count used as a block count), else `ext2fs_get_journal_params` default (`ext2fs_default_journal_size`: 1024 blocks below 32768 fs blocks, 4096 below 262144, then 8192, 16384, ...; fast_commit adds `/64`), then `ext2fs_add_journal_inode3(fs, &jparams, ~0ULL, 0)`: goal = start of the group with the most free blocks among the middle group and its neighbours (`lib/mkjournal.c:248-272`), extents flag when feature `extent`, `i_mode 0100600`, `i_links_count 1`, `i_mtime = i_ctime = now`, size = blocks * blocksize, new journal superblock written, `s_jnl_blocks[0..14] = i_block`, `[15] = i_size_high`, `[16] = i_size`, `s_jnl_backup_type = 1` (`write_journal_inode:277-350`). The run with `-n` or answer no leaves the 1058 form. traced; the physical journal location is unobserved (allocator state).
-- `-E journal_only` (`unix.c:720-725`): `check_if_skip` goes to `skip` right after replay and the journal checks (`371-372`): nothing after the journal is checked, `s_last_orphan`, orphans and the free counts are left (the EXT4-ORPHAN-001 route), the superblock and group descriptors written by recovery/`flush` stay. traced.
+- `-E journal_only` (`unix.c:720-725`): `check_if_skip` goes to `skip` right after replay and the journal checks (`371-372`): nothing after the journal is checked, `s_last_orphan`, orphans and the free counts are left (the EXT4-VAL-SUPER-004 route), the superblock and group descriptors written by recovery/`flush` stay. traced.
 - `e2fsck_move_ext3_journal` (`1756-1870`): if `s_jnl_backup_type == 0` or `s_jnl_blocks` differs from the inode's `i_block` (when the type is 1), `PR_0_BACKUP_JNL` (`PROMPT_NONE`, flags 0) copies `i_block` and size into `s_jnl_blocks` and sets type 1, marks the superblock dirty and clears `MASTER_SB_ONLY` (`1788-1800`): an old volume with no backup gets one from e2fsck, without `-f`. A visible journal file (`.journal`, `journal`, `.journal.dat`, `journal.dat` in root, link count 1, inode not 8) is moved to inode 8 (`1805-1870`, rest not followed). traced for the backup part.
 - `needs_recovery` with `-n`: warning only (`unix.c:1789-1793`).
 
-## R12. Fast-commit replay state (EXT4-FC-053, EXT4-STATE-003)
+## R12. Fast-commit replay state (EXT4-VAL-FASTCOMMIT-024, EXT4-VAL-SUPER-020)
 
 - The replay callback is installed only when the volume has feature `fast_commit` (`journal.c:1203-1206`). Replay: `ext4_fc_replay` (`860-957`). At the start of the replay pass (`fc_current_pass != pass`, `874-898`) it sets `IGNORE_CSUM_ERRORS`, reads the bitmaps, saves `s_state`, sets `s_state |= EXT2_ERROR_FS | EXT4_FC_REPLAY` (0x0002 | 0x0020) and calls `ext2fs_flush`. Primary superblock only (`MASTER_SB_ONLY` is set from open): the flush writes `s_state` as it is in memory (`closefs.c:427-428`), with `VALID_FS` as the saved state had it. At `replay_done` (`943-956`): summary stats recomputed (`ext2fs_calculate_summary_stats(fs, 0)`), bitmaps and super written, `ext2fs_set_gdt_csum`, `s_state = fc_super_state`, `ext2fs_flush`. A handler returning a negative value (`default: -ECANCELED`, `934-936`; the other handlers' errors) leaves the flushed `ERROR_FS|FC_REPLAY` state on disk and stops the run's replay. traced.
 - What survives a stop in between (killed process): the journal superblock is cleaned only in `e2fsck_journal_release(reset=1)` after replay (`1685`); so a stop before it leaves `needs_recovery` set, journal `s_start != 0`, the superblock with `ERROR_FS|FC_REPLAY` and the tag effects already applied on disk (each handler writes as it goes). Timing dependent: unobserved.
 - After a replay error: `e2fsck_run_ext3_journal` reopens the volume, so `s_state` comes from disk with `FC_REPLAY` still in it, re-adds `ERROR_FS` (`journal.c:1719,1736`) and calls `e2fsck_clear_recover(ctx, 1)` (the volume is marked not valid). If the run then completes with a valid result, the cleanup assignment `sb->s_state = EXT2_VALID_FS` (`unix.c:2084`) clears `FC_REPLAY`. Whether the later passes leave the volume valid: unobserved.
 
-## R13. MMP (EXT4-MMP-011, EXT4-MMP-011)
+## R13. MMP (EXT4-VAL-SUPER-003, EXT4-VAL-SUPER-003)
 
 - First open uses `EXT2_FLAG_SKIP_MMP`; with feature `mmp`, `e2fsck_check_mmp` (`unix.c:1223-1311,1753-1764`) reads the MMP block and checks `mmp_seq`: `EXT4_MMP_SEQ_CLEAN` ok; `EXT4_MMP_SEQ_FSCK` -> `EXT2_ET_MMP_FSCK_ON` (message, fatal); above `EXT4_MMP_SEQ_MAX` -> `UNKNOWN_SEQ` (fatal); wrong magic -> `PR_0_MMP_INVALID_MAGIC` (`PROMPT_FIX`, `PREEN_OK|NO_OK`) -> `ext2fs_mmp_clear` (rewrites the block with `mmp_magic`, `mmp_seq = CLEAN`, `mmp_time 0`, `nodename = gethostname`, `bdevname = device name`, `check_interval = max(s_mmp_update_interval, 5)`); bad checksum -> `PR_0_MMP_CSUM_INVALID` likewise; `s_mmp_block <= s_first_data_block` or `>= blocks_count` -> `PR_0_MMP_INVALID_BLK` (`PROMPT_CLEAR`, `PREEN_OK`) -> `s_mmp_block = 0`, `mark_super_dirty`, returns 0 (`lib/mmp.c:44-124`). traced.
 - Then the fs is closed (flushing the repaired superblock) and reopened without `SKIP_MMP`: `ext2fs_open2` runs `ext2fs_mmp_start` for `RW|EXCLUSIVE` opens (`lib/openfs.c:516-525`). `ext2fs_mmp_start` (`mmp.c:296-391`): reads the block; if clean: writes a fresh random `mmp_seq` (`<= EXT4_MMP_SEQ_MAX`) + nodename + bdevname + `mmp_time`, sleeps `min(2*interval+1, interval+60)` seconds (interval = `max(s_mmp_update_interval, 5)`; or the MMP block's `mmp_check_interval` if larger), reads again, requires the seq unchanged, then writes `mmp_seq = EXT4_MMP_SEQ_FSCK` (0xE24D4D50). A run that dies while the fs is open leaves that value. `ext2fs_mmp_stop` (from `ext2fs_close2`) writes `CLEAN` back only if the block is unchanged (`399-439`); `ext2fs_mmp_update2` refreshes `mmp_time` at most every 60 s (`446-485`). All MMP writes use the checksum of `ext2fs_mmp_csum_set` (metadata_csum) and set `mmp_time = now()` (`126-163`). traced; the delay is real wall time: unobserved for the time stamps.
-- After `PR_0_MMP_INVALID_BLK` the reopen runs `ext2fs_mmp_start` on `s_mmp_block == 0`, which fails with `EXT2_ET_MMP_BAD_BLOCK` (`mmp.c:50-52`): the open fails (`openfs.c:519-523`) and e2fsck exits with "while trying to open" (`unix.c:1596-1599`). The superblock with `s_mmp_block 0`, feature `mmp` kept, `s_mmp_update_interval` unchanged is on disk (flushed by the close before the reopen). A second run repeats the same. traced for the path; the exit code and message text: unobserved. The EXT4-MMP-011 record states the on-disk effect; it does not say the run ends in an open error.
+- After `PR_0_MMP_INVALID_BLK` the reopen runs `ext2fs_mmp_start` on `s_mmp_block == 0`, which fails with `EXT2_ET_MMP_BAD_BLOCK` (`mmp.c:50-52`): the open fails (`openfs.c:519-523`) and e2fsck exits with "while trying to open" (`unix.c:1596-1599`). The superblock with `s_mmp_block 0`, feature `mmp` kept, `s_mmp_update_interval` unchanged is on disk (flushed by the close before the reopen). A second run repeats the same. traced for the path; the exit code and message text: unobserved. The EXT4-VAL-SUPER-003 record states the on-disk effect; it does not say the run ends in an open error.
 - The MMP block position is `s_mmp_block`, allocated by `ext2fs_mmp_init` (`ext2fs_alloc_block2(fs, 0, ...)`, first free block) at mke2fs; e2fsck never moves it. traced.
 
 ## R14. `-c`, `-l <file>`, `-L <file>` (EXT4-SPECIAL-002, EXT4-SPECIAL-002/-7101)
@@ -565,7 +565,7 @@ All at `unix.c:2074-2117` on a writable run whose `ext2fs_test_valid(fs)` holds 
 
 All traced. Observation traps: a run that writes only the primary leaves older backups (EXT4-BG-001's "backups keep an older feature set" holds after e2fsck unless the listed fields differ).
 
-## R17. EA block rewrites (EXT4-CSUM-018)
+## R17. EA block rewrites (EXT4-VAL-CSUM-012)
 
 e2fsck rewrites an extended attribute block only for a refcount repair (`PR_1_EXTATTR_REFCOUNT`, `PROMPT_FIX`, flags 0; `pass1.c:2476-2486`) or when only the checksum fails (`PR_1_EA_BLOCK_ONLY_CSUM_INVALID`, `PROMPT_FIX`, flags 0; `2717-2723`), both through `ext2fs_write_ext_attr3` (which recomputes the checksum with the block number, `lib/csum.c ext2fs_ext_attr_block_csum`). It never creates an EA block or a value: the record's route ("set an extended attribute too large for the inode body") is a driver or `debugfs ea_set` build, e2fsck only repairs a given block. traced for pass 1; other paths that write EA blocks (pass 2 deallocate's refcount decrement `ext2fs_adjust_ea_refcount3`, `pass2.c:1901-1918`) also rewrite the header and checksum. traced.
 
@@ -609,7 +609,7 @@ Worked, two sizes (derived with the formulas; block numbers of the data-area obj
 
 (The 16 MiB column: `alloc_tables.c` with `flexbg_size 16`, `last_grp = 1 = groups - 1`, `table_offset = 2`. The 64 MiB column: one group, `table_offset = 16` because `last_grp & 15 == 0`.) traced for the arithmetic; the file sizes follow from the image size.
 
-**Group R2/R4/R5: directory bases built by `-D`** (EXT4-HTREE-002/-003/-004/-010, EXT4-CSUM-016 route 1, EXT4-CASEFOLD-009). Share writer `e2fsck`, option `-D` (CASEFOLD-012 adds `casefold` + `encrypt`); layout = the common volume above plus the rebuilt directory:
+**Group R2/R4/R5: directory bases built by `-D`** (EXT4-VAL-HTREE-004/-003/-004/-010, EXT4-VAL-CSUM-010 route 1, EXT4-VAL-CASEFOLD-004). Share writer `e2fsck`, option `-D` (EXT4-VAL-CASEFOLD-006 adds `casefold` + `encrypt`); layout = the common volume above plus the rebuilt directory:
 
 | structure | offset | size | content |
 |---|---|---|---|
@@ -619,9 +619,9 @@ Worked, two sizes (derived with the formulas; block numbers of the data-area obj
 | leaves | lblk `1..L` | bs | entries sorted by `(hash, minor, name)` across leaves; the last entry of a leaf stretched to the block end (minus the 12-byte tail `{0, 12, 0, 0xDE, crc}` at `bs - 12` with csum); no entry past the tail |
 | superblock / group descriptors | R16 / R15 | | `s_state`, `s_lastcheck`, `s_wtime`, `s_mnt_count`, group flags/unused/checksums rewritten; backups unchanged |
 | file length | `blocks * bs` | | image length is unchanged by e2fsck |
-For CASEFOLD-012 (encrypted + casefolded directory, `hash_in_entry`): root `hash_version 6`; every non-dot entry has `rec_len = ((name_len + 8 + 3) & ~3) + 8` with `{hash, minor_hash}` (little-endian u32 each) at `name + ((name_len + 3) & ~3)`; hashes are copied from the existing entries, never computed (e2fsck has no key); leaf entries are placed with `min_rec_len 20` as the slack floor. A linear (compress) rewrite of such a directory writes `.` and `..` through the same loop with hashes as well (`rehash.c:590-632` has no exception for the two dot entries when they are array members): unobserved whether pass 2 accepts that form. traced.
+For EXT4-VAL-CASEFOLD-006 (encrypted + casefolded directory, `hash_in_entry`): root `hash_version 6`; every non-dot entry has `rec_len = ((name_len + 8 + 3) & ~3) + 8` with `{hash, minor_hash}` (little-endian u32 each) at `name + ((name_len + 3) & ~3)`; hashes are copied from the existing entries, never computed (e2fsck has no key); leaf entries are placed with `min_rec_len 20` as the slack floor. A linear (compress) rewrite of such a directory writes `.` and `..` through the same loop with hashes as well (`rehash.c:590-632` has no exception for the two dot entries when they are array members): unobserved whether pass 2 accepts that form. traced.
 
-**Group R7 base** (EXT4-CSUM-016 route 4, last writer `ext2fs_link`/`dx_link`): same structures, leaves about half full, interior growth by `dx_grow_tree`; no slack rule. traced (R7).
+**Group R7 base** (EXT4-VAL-CSUM-010 route 4, last writer `ext2fs_link`/`dx_link`): same structures, leaves about half full, interior growth by `dx_grow_tree`; no slack rule. traced (R7).
 
 **Group quota bases** (EXT4-QUOTA-001/-008/-016/-020/-022/-027, writer e2fsck, options none or `-f -y`): volume as above with `quota` (+ `extent` for -008); quota inodes 3 (user), 4 (group), project = the number in `s_prj_quota_inum`; inode record per existing trace 3.5 (`i_mode 0100600`, `i_links_count 1`, `IMMUTABLE_FL`, `EXTENTS_FL` iff `extent`, `i_size 6144` for one id); file content per 3.5; `EXT4-QUOTA-001` additionally moves the inode per 3.2. Block numbers of the quota data: unobserved.
 
@@ -633,8 +633,8 @@ For CASEFOLD-012 (encrypted + casefolded directory, `hash_in_entry`): root `hash
 
 1. **A full check can happen without `-f`, a "skipped" run still writes** (Corrections 1, 2). To keep a volume byte-identical, use `-n` (and then nothing is repaired).
 2. **Any e2fsck run on a `dir_index` volume turns linear directories of 3 or more blocks into htrees** (R2, `pass1.c:3717-3721`), and `-D` rewrites every directory (compacting `.`/`..`, sorting by inode number, dropping deleted entries and tail blocks). Builds that need a linear multi-block directory must not pass through a full e2fsck run on a `dir_index` volume.
-3. **`-D` rewrites a directory of 2+ blocks as an index only if its live entries total `>= blocksize - 24`**; a smaller one becomes one packed linear block (EXT4-HTREE-004's claim holds only for that threshold, R2).
-4. **Leaf fill is a percentage, default 20 % slack**, set by `e2fsck.conf` (`indexed_dir_slack_percentage`), not by an option; per-leaf counts follow the table in R4: 3 names of 255 bytes at 1 KiB, 69 four-byte names at 1 KiB without csum (the "68 per leaf" in the EXT4-HTREE-019 route holds only with `metadata_csum`).
+3. **`-D` rewrites a directory of 2+ blocks as an index only if its live entries total `>= blocksize - 24`**; a smaller one becomes one packed linear block (EXT4-VAL-HTREE-006's claim holds only for that threshold, R2).
+4. **Leaf fill is a percentage, default 20 % slack**, set by `e2fsck.conf` (`indexed_dir_slack_percentage`), not by an option; per-leaf counts follow the table in R4: 3 names of 255 bytes at 1 KiB, 69 four-byte names at 1 KiB without csum (the "68 per leaf" in the EXT4-VAL-HTREE-005 route holds only with `metadata_csum`).
 5. **The three-level tree needs no `large_dir`**; a root of `limit` entries is the largest single-level tree (R5).
 6. **`s_def_hash_version` goes into the root unchanged**; the unsigned variant is chosen at hash time from `s_flags`, not stored. `0xFFFFFFFE` is not remapped; entries' hash low bit is cleared and the `| 1` mark goes only into the interior entry.
 7. **Encrypted + casefolded directories** are rebuilt with the hashes found in the entries; a directory made without them (e.g. by `debugfs write`) gets garbage hashes from the 8 bytes after the name; the root gets `hash_version 6`.

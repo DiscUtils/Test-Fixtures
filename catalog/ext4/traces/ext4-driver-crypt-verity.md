@@ -54,7 +54,7 @@ Profile defaults the driver inherits (`mke2fs.conf.in` v1.47.4): `[defaults]` bl
 
 ---
 
-## 2. `EXT4_IOC_SET_TUNE_SB_PARAM` (feature bits set on a mounted volume: CRYPT-002, CRYPT-004 route 2, VERITY-001 route 2)
+## 2. `EXT4_IOC_SET_TUNE_SB_PARAM` (feature bits set on a mounted volume: EXT4-CHK-CRYPT-027, EXT4-CHK-CRYPT-027 route 2, VERITY-001 route 2)
 
 **Path:** `__ext4_ioctl` -> `ext4_ioctl_set_tune_sb` (IO:1390) -> `ext4_update_superblocks_fn` (IO:187) -> `ext4_update_primary_sb` + `ext4_update_backup_sb` per group -> callback `ext4_sb_setparams` (IO:1319).
 
@@ -80,7 +80,7 @@ Profile defaults the driver inherits (`mke2fs.conf.in` v1.47.4): `[defaults]` bl
 - Primary sb (`sbi->s_sbh`, byte 1024): `s_feature_compat/incompat/ro_compat |= masks` (sb offsets 0x5C/0x60/0x64, `super.rst`), `s_checksum` recomputed (`ext4_superblock_csum_set`), journaled in one transaction (3 credits) and `sync_dirty_buffer` (IO:59-96, 215-222). Bits: `STABLE_INODES` 0x0800 (E:2195), `ENCRYPT` 0x10000 (E:2234), `VERITY` 0x8000 (E:2216).
 - Every backup sb (loop from group 0 over `ext4_list_backups`, skipping the group of the primary sb, so groups 1, 3, 5, 7, 9, 25, 27, 49... with `sparse_super`; the sb sits at the group's first block): same masks, `s_checksum` recomputed when `metadata_csum` (IO:157-158), `sync_dirty_buffer` each. **Only the primary and the first two backups are journaled**, the rest are written unjournaled (IO:178-186, 254-262).
 - **Side effect:** `strscpy_pad(es->s_mount_opts, params->mount_opts)` runs unconditionally, not only with `EXT4_TUNE_FL_MOUNT_OPTS` (IO:1365): a caller that leaves `mount_opts` zero wipes the 64 bytes `s_mount_opts` (sb 0x200) in the primary and all backups. traced.
-- `s_encrypt_algos` (sb 0x254, 4 bytes) is **not** set by the kernel anywhere (grep of fs/: only `s_encrypt_pw_salt` is touched, C:93-121); mke2fs sets `[0]=1 (AES_256_XTS), [1]=4 (AES_256_CTS)` at creation (MK:3481-3486), tune2fs at its own enable (`tune2fs.md`). So CRYPT-002 route 0 leaves `s_encrypt_algos` = 00 00 00 00 and `s_encrypt_pw_salt` zero.
+- `s_encrypt_algos` (sb 0x254, 4 bytes) is **not** set by the kernel anywhere (grep of fs/: only `s_encrypt_pw_salt` is touched, C:93-121); mke2fs sets `[0]=1 (AES_256_XTS), [1]=4 (AES_256_CTS)` at creation (MK:3481-3486), tune2fs at its own enable (`tune2fs.md`). So EXT4-CHK-CRYPT-027 route 0 leaves `s_encrypt_algos` = 00 00 00 00 and `s_encrypt_pw_salt` zero.
 - No inode, bitmap, descriptor, journal change besides the transaction itself. `s_state`, `s_wtime`, counters untouched by the callback (they change by the normal mount/commit path, `unobserved`).
 
 **Parameter rules:** one ioctl may carry several bits (e.g. ENCRYPT|STABLE_INODES). `verity` + `encrypt` + `stable_inodes` can all be set at runtime on a volume mounted without them. After `ENCRYPT` is set at runtime the crypto ioctls work at once (the ops pointer is unconditional, S:5498) but the mount-time guards are skipped: a block size larger than PAGE_SIZE, which mount would refuse for `encrypt`, is accepted (traced: the check is only in `ext4_check_large_folio`, called from the mount path, S:5430).
@@ -88,7 +88,7 @@ Profile defaults the driver inherits (`mke2fs.conf.in` v1.47.4): `[defaults]` bl
 
 ---
 
-## 3. `FS_IOC_GET_ENCRYPTION_PWSALT` (CRYPT-003)
+## 3. `FS_IOC_GET_ENCRYPTION_PWSALT` (EXT4-CHK-CRYPT-027)
 
 **Path:** `ext4_ioctl_get_encryption_pwsalt` (C:83-124).
 **Guards:** no `encrypt` -> `-EOPNOTSUPP` (C:90); read-only mount -> `-EROFS` when the salt is zero (the write path takes `mnt_want_write_file`, C:94); `copy_to_user` fault -> `-EFAULT`.
@@ -190,7 +190,7 @@ Where the context lands (traced, XA:2230-2304, 1633-1857; XH:27, 107-111, 139):
 | data mode | an encrypted regular file is never in data=journal (falls to ordered) | ext4_jbd2.c:15-22 |
 | per-file key | v1: AES-128-ECB(nonce as key) of the master key; v2 default: HKDF ctx 2 over the nonce; `DIRECT_KEY`: per-mode key, nonce in the IV; `IV_INO_LBLK_*`: per-mode key from (mode, fs UUID), inode number in the IV | FK1:207-266, FK:354-410 |
 
-### 6.2 `-o test_dummy_encryption[=v1|v2]` (CRYPT-012 r2, CRYPT-015 r1)
+### 6.2 `-o test_dummy_encryption[=v1|v2]` (CRYPT-012 r2, EXT4-VAL-CRYPT-010 r1)
 | step | result | pointer |
 |---|---|---|
 | parse | `-EINVAL` if `CONFIG_FS_ENCRYPTION` off; the argument defaults to **`v2`** when the option is bare; `v1` and `v2` are the only values | S:2141-2162, FP:813-839 |
@@ -198,7 +198,7 @@ Where the context lands (traced, XA:2230-2304, 1633-1857; XH:27, 107-111, 139):
 | mount check | volume needs `encrypt` (else `-EINVAL`); a remount may not change it; conflicting values `-EINVAL` | S:2745-2783 |
 | effect | every new regular file, dir, symlink made in an unencrypted dir is encrypted with it; the dir tree below inherits the same policy; context written as 5.4 | section 6.1 |
 
-**The base record `EXT4-CRYPT-012` route entry `-o test_dummy_encryption` (bare) says "the bare option selects the v1 form": in v7.3 the bare option selects v2 (FP:813).** v1 needs `=v1`. (The older kernels' bare form was v1: `unobserved`, v5.2 tree absent.)
+**The base record `EXT4-VAL-CRYPT-007` route entry `-o test_dummy_encryption` (bare) says "the bare option selects the v1 form": in v7.3 the bare option selects v2 (FP:813).** v1 needs `=v1`. (The older kernels' bare form was v1: `unobserved`, v5.2 tree absent.)
 The dummy master key is random per boot, so the identifier in a v2 dummy context, and every ciphertext byte, differs between runs: only structure is reproducible. traced.
 
 ---
@@ -215,7 +215,7 @@ Names in a directory entry of an encrypted dir are ciphertext; `.` and `..` are 
 | cipher | the **directory's** key; mode = filenames mode (CTS-CBC, HCTR2, Adiantum) | FK:86-95 |
 | `.`/`..` | stored plain | FN:351 |
 
-Worked table (PAD_4 unless stated): len 1 -> 16; 15 -> 16; 17 -> 20; 20 -> 20; 33 -> 36; PAD_8/16 len 1, 2, 15 -> 16 (PAD_16 len 17 -> 32); **PAD_32: len 1 -> 32, len 250 -> 255 (round_up 256 clamped), len 255 -> 255** (CRYPT-025: the pad is silently clamped, the name is not rejected). traced.
+Worked table (PAD_4 unless stated): len 1 -> 16; 15 -> 16; 17 -> 20; 20 -> 20; 33 -> 36; PAD_8/16 len 1, 2, 15 -> 16 (PAD_16 len 17 -> 32); **PAD_32: len 1 -> 32, len 250 -> 255 (round_up 256 clamped), len 255 -> 255** (EXT4-VAL-CRYPT-018: the pad is silently clamped, the name is not rejected). traced.
 
 ### 7.2 Where the length matters to layout
 dirent `rec_len` = `8 + ct` rounded up to 4 (plus the `metadata_csum` tail in the block; `ext4_dir_rec_len` not re-read here: `unobserved`). A name of 32+ bytes costs 40+ bytes per entry.
@@ -258,13 +258,13 @@ Worked (PAD_4): target 20 -> ct 20, len 23, i_size 22, fast. Target 53..56 -> ct
 | DAX | refused: encrypted inode is excluded from DAX | I:5129-5130, IO:576-586 |
 | tail of an encrypted file whose key is absent | orphan cleanup skips the tail zeroing | I:4228-4230 |
 
-`log2_data_unit_size` 9 on a 4096 volume (CRYPT-030): 8 data units per block, `data unit size` passed to blk-crypto `1 << 9`, DUN = byte offset / 512; the context byte 4 = 9. Value 12 (CRYPT-031) is valid and distinct from 0 in the context (a later `set_policy` with 0 on that dir is `-EEXIST`, FP:560-564 via `memcmp`). traced.
+`log2_data_unit_size` 9 on a 4096 volume (EXT4-VAL-CRYPT-020): 8 data units per block, `data unit size` passed to blk-crypto `1 << 9`, DUN = byte offset / 512; the context byte 4 = 9. Value 12 (EXT4-VAL-CRYPT-021) is valid and distinct from 0 in the context (a later `set_policy` with 0 on that dir is `-EEXIST`, FP:560-564 via `memcmp`). traced.
 CRYPT-026/027 (modes 9,9 + `DIRECT_KEY` 0x04): accepted for v1 and v2 (FP:102-120, 291-294); v1 uses the descriptor key directly (FK1:208-219). traced.
 CRYPT-1029 (holes, unwritten extent past EOF with KEEP_SIZE): unwritten extents carry no ciphertext, holes none; the `ftruncate` extension zeroes the EOF block tail through the cache (the write goes encrypted). Key removal before reading the image: `sync_filesystem` first (FR:989-995), so the image is clean. `unobserved`: exact allocation.
 
 ---
 
-## 10. `IV_INO_LBLK_64/32`, `stable_inodes`, `-o inlinecrypt` (CRYPT-004, 028)
+## 10. `IV_INO_LBLK_64/32`, `stable_inodes`, `-o inlinecrypt` (EXT4-CHK-CRYPT-027, 028)
 
 - `stable_inodes` set at mkfs or by the section-2 ioctl only flips sb compat 0x0800 (and the `setuuid` refusal). It writes nothing per inode.
 - Policy `flags 0x08` (v2, contents 1): guards in 5.3; with the profile and 4096 blocks accepted (`du_bits 12`, 44-12 = 32). On the volume **without** `stable_inodes` it is `-EINVAL` (warning text: "doesn't have stable inode numbers").
@@ -328,8 +328,8 @@ Data blocks are read through `__kernel_read` in `bs_t` chunks up to `i_size` (VE
 | descriptor size field | le32 at `Q - 4` where `Q = round_up(P + desc_size + 4, fs_block)` (so the field is the last 4 bytes of the block holding the descriptor end, or of the next block when fewer than 4 bytes remain) | V:177-181, 183-188 |
 | last allocated block | `Q / fs_block - 1`; the reader finds the descriptor through the **last extent's end** | V:271-339 |
 
-`desc_size_pos` falls into a new block exactly when `(P + desc_size) mod fs_block` is `0` or `fs_block - 3 .. fs_block - 1` (i.e. descriptor end within 3 bytes before a block boundary, or on it), the VERITY-016 case; the size field leaves the first descriptor block when `256 + sig + 4 > fs_block`, i.e. a signature of more than 3836 bytes at 4096 or 764 bytes at 1024 (VERITY-017); the descriptor itself spans two blocks from 3841 / 769 bytes. Maximum: `desc_size = 16384` (sig 16128, VERITY-039) is accepted (`res > 16384` is the refusal, VO:326).
-Descriptor bytes (`struct fsverity_descriptor` as the kernel stores it, UV:47-64): `[0]` version 1, `[1]` hash_algorithm, `[2]` log_blocksize, `[3]` salt_size, `[4..7]` **sig_size le32** (kernel layout; not reserved), `[8..15]` data_size le64 = `i_size`, `[16..79]` root_hash (digest then zeros), `[80..111]` salt (zeros beyond `salt_size`), `[112..255]` reserved zero, `[256..]` signature. Salt size 16 and 32 (VERITY-013/014) fill 16 and 32 bytes at 80. traced.
+`desc_size_pos` falls into a new block exactly when `(P + desc_size) mod fs_block` is `0` or `fs_block - 3 .. fs_block - 1` (i.e. descriptor end within 3 bytes before a block boundary, or on it), the EXT4-VAL-VERITY-010 case; the size field leaves the first descriptor block when `256 + sig + 4 > fs_block`, i.e. a signature of more than 3836 bytes at 4096 or 764 bytes at 1024 (EXT4-VAL-VERITY-011); the descriptor itself spans two blocks from 3841 / 769 bytes. Maximum: `desc_size = 16384` (sig 16128, VERITY-039) is accepted (`res > 16384` is the refusal, VO:326).
+Descriptor bytes (`struct fsverity_descriptor` as the kernel stores it, UV:47-64): `[0]` version 1, `[1]` hash_algorithm, `[2]` log_blocksize, `[3]` salt_size, `[4..7]` **sig_size le32** (kernel layout; not reserved), `[8..15]` data_size le64 = `i_size`, `[16..79]` root_hash (digest then zeros), `[80..111]` salt (zeros beyond `salt_size`), `[112..255]` reserved zero, `[256..]` signature. Salt size 16 and 32 (EXT4-VAL-VERITY-008/014) fill 16 and 32 bytes at 80. traced.
 
 ### 11.5 Writes and states (traced unless marked)
 1. `ext4_truncate(inode)` at begin: frees blocks past EOF (incl. KEEP_SIZE fallocate and preallocation), zeroes the tail of the EOF block (re-encrypting for an encrypted file), **sets mtime = ctime = now** and marks the inode dirty (I:4625-4724, esp. 4656-4665, 4720). So verity changes the file's mtime/ctime.
@@ -338,7 +338,7 @@ Descriptor bytes (`struct fsverity_descriptor` as the kernel stores it, UV:47-64
 4. Delalloc **data** of the file that was not flushed before the ioctl is allocated only at `filemap_write_and_wait` (step 5), i.e. **after** the tree/descriptor blocks, so physical order is tree, descriptor, then data. Flush the data (`fsync`) before enabling if data-before-tree is wanted. `unobserved`: allocator goals.
 5. `ext4_end_enable_verity`: descriptor written, `filemap_write_and_wait` of data and metadata, then one transaction: `ext4_fc_mark_ineligible` (fast commit), `ext4_orphan_del`, `EXT4_INODE_VERITY` (0x100000) set in `i_flags`, inode marked dirty (V:228-252). Resulting `i_flags` of a verity file: EXTENTS 0x80000 | VERITY 0x100000 = 0x180000 (plus ENCRYPT 0x800).
 6. Failure/rollback (`desc == NULL`): `truncate_inode_pages`, `ext4_truncate` again (mtime/ctime updated again), orphan removed, state cleared; **the file keeps its original blocks** (V:257-268).
-7. **Crash state** (VERITY-021): between steps 2 and 5: inode on the orphan list/orphan file, `EXT4_VERITY_FL` clear, blocks allocated past `i_size` (partially written), tree/descriptor possibly incomplete; recovery's orphan cleanup truncates them (`ext4_orphan_cleanup`: `unobserved`, not read). Only a crash after the final transaction leaves a verity file. After the ioctl returns, the image holds either a complete verity file or the original file.
+7. **Crash state** (EXT4-VAL-VERITY-014): between steps 2 and 5: inode on the orphan list/orphan file, `EXT4_VERITY_FL` clear, blocks allocated past `i_size` (partially written), tree/descriptor possibly incomplete; recovery's orphan cleanup truncates them (`ext4_orphan_cleanup`: `unobserved`, not read). Only a crash after the final transaction leaves a verity file. After the ioctl returns, the image holds either a complete verity file or the original file.
 8. Superblock: unchanged except the orphan list head during steps 2-5 (back to the previous head after step 5) and `s_last_mounted` (section 12).
 
 ### 11.6 Worked layouts (4096-byte fs blocks, SHA-256, `block_size` 4096 unless stated)
@@ -404,7 +404,7 @@ Per base: 005 route 0 = a file, a directory and a symlink under `d` (CRYPT-005; 
 |---|---|---|
 | **VERITY-001** (driver route: feature set by `EXT4_IOC_SET_TUNE_SB_PARAM`) | primary sb and **all** backup sbs: `s_feature_ro_compat |= 0x8000`, `s_checksum` recomputed, **`s_mount_opts` zeroed**; no inode touched; the rest as mke2fs + mount fields | traced |
 | **VERITY-002** (40960 bytes) | table 11.6 row 002: inode `i_flags` 0x180000, `i_size` 40960 (`i_size_lo` 0x0000A000), `i_disksize` the same, `i_blocks` 96, extents `[0,10)` and `[16,2)`, mtime = ctime = time of the `ext4_truncate` in begin; Merkle block at lblk 16 (10 digests = 320 bytes then zeros), descriptor at lblk 17 (256 bytes: `01 01 0C 00 00 00 00 00` + data_size 40960 + root hash 32 bytes + zeros), size field `00 01 00 00` at byte 4092 of lblk 17; hole lblk 10..15; orphan list back to its previous head (empty: `s_last_orphan` 0, or the orphan file slot zero) | traced |
-| **VERITY-010** (20480 bytes, `block_size` 1024) | rows 010 of 11.6 (1 KiB-fs and 4 KiB-fs variants); descriptor `log_blocksize` 10; root hash = digest of the 1024-byte tree block | traced |
+| **EXT4-VAL-VERITY-005** (20480 bytes, `block_size` 1024) | rows 010 of 11.6 (1 KiB-fs and 4 KiB-fs variants); descriptor `log_blocksize` 10; root hash = digest of the 1024-byte tree block | traced |
 | **VERITY-039** (signature 16128) | row 039: descriptor 16384 bytes at lblk 16..19 (header 256 + signature DER 16128), size field `00 40 00 00` at byte 4092 of lblk 20; needs the same signing cert in `.fs-verity` for any later open (`fsverity_create_info` re-verifies, VO:215) | traced |
 Common to every verity base: no checksum covers the tree or descriptor (the file digest is the integrity value), the inode carries `i_checksum` only; `EXT4_VERITY_FL` is the only inode marker; `s_feature_ro_compat` 0x8000 from mkfs. File length of the image: unchanged. Journal: clean after unmount. The blocks written through the cache may exist as **unwritten** extents only transiently (11.5 step 3).
 
@@ -431,4 +431,4 @@ Common to every verity base: no checksum covers the tree or descriptor (the file
 17. **A signed file cannot be written without a trusted key and cannot be reopened without it**; an arbitrary signature blob is accepted only on a kernel without builtin signature support (stub), in which case it is stored unchecked.
 18. **Crash/interrupt forms**: before the final transaction the inode is on the orphan list (list or orphan file), no VERITY_FL, blocks past EOF; for the encrypted-inode window (`ENCRYPT_FL` without context) there is no kernel path: the context is created in the creating transaction (C:171-191); a form without the context needs no-journal and a lost write (`unobserved`, CRYPT-6013).
 19. **Encrypted + verity**: tree and descriptor are encrypted with the file's key at DUN = their logical block number; data hashes are over plaintext. A file with `ENCRYPT_FL` loses data=journal (always ordered).
-20. **Records vs code**: VERITY-008 is 18 blocks (not 17); VERITY-4000's descriptor is at lblk 4129, not "the next block"; the CRYPT-012 bare-option entry (v1) contradicts FP:813.
+20. **Records vs code**: EXT4-GRD-VERITY-021 is 18 blocks (not 17); VERITY-4000's descriptor is at lblk 4129, not "the next block"; the CRYPT-012 bare-option entry (v1) contradicts FP:813.

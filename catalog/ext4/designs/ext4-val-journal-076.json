@@ -1,0 +1,76 @@
+{
+ "slug": "ext4-val-journal-076",
+ "purpose": "A checksum v3 journal with one unreplayed transaction over a whose commit block is torn: bytes 512 to the end hold filler, h_chksum[0] covers the header-only block.",
+ "configuration": {
+  "size": "8M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "6a1f0c2e-5b7d-4c11-9e3a-130000000761",
+   "-E",
+   "hash_seed=6a1f0c2e-5b7d-4c11-9e3a-130000000762",
+   "-L",
+   "torn-76",
+   "-O",
+   "has_journal"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "EXT4-VAL-JOURNAL-076": "A reader without the partial commit checksum test drops or refuses the transaction: a keeps its old bytes."
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-VAL-JOURNAL-076"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-JOURNAL-076"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-JOURNAL-076"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-076/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-076/a",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-VAL-JOURNAL-076"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-val-journal-076.one-v3-transaction-for-a-then-commit-tail-from-byte-512-overwritten.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

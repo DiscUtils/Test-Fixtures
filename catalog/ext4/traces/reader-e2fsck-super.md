@@ -163,7 +163,7 @@ legal bigalloc (ratio 1; `cluster_ratio_bits` 0); `s_clusters_per_group > min(8 
 Not checked in these files (`traced (search)` of openfs.c, super.c, rw_bitmaps.c for `% 8`, `& 7`): `s_clusters_per_group` and `s_inodes_per_group` multiple of 8, `s_inodes_per_group`
 multiple of inodes per block; the `inode_blocks_per_group` rounding (openfs.c:359-362) absorbs both. A non-multiple `s_inodes_per_group` still trips open row 19 / table #13 when `s_inodes_count`
 was not changed with it.
-Last-group shortness (GEOM-004): bitmap padding is a pass-5 test (`check_block_end`, PR_5_BLOCK_BMAP_PADDING; function bodies only grepped): `unobserved` for its result.
+Last-group shortness (EXT4-VAL-GROUP-020): bitmap padding is a pass-5 test (`check_block_end`, PR_5_BLOCK_BMAP_PADDING; function bodies only grepped): `unobserved` for its result.
 
 ### 4.3 Flex group size
 
@@ -178,18 +178,18 @@ With `64bit`: `s_desc_size` 0 -> open row 13 (not ignorable: first try prints op
 32 with `64bit` is refused by row 13 on the first try (`< 64`), passes row 13 on the second (ignore), passes #11, and `ext2fs_check_desc` accepts it (power of 2): descriptor hi fields are then read past the 32-byte
 descriptor (`unobserved` outcome). `s_desc_size` 1024 with 1 KiB blocks: `EXT2_DESC_PER_BLOCK` 1, accepted; the descriptor checksum covers all 1024 bytes (csum.c:720,737-757).
 
-### 4.5 Device size (GEOM-014, LAYOUT-012)
+### 4.5 Device size (EXT4-VAL-GROUP-025, EXT4-DMG-GROUP-032)
 
 Table #17 above. Device longer than the volume: no test; the group count comes from `s_blocks_count` (openfs.c:403-410).
 
-### 4.6 Extra isize (GEOM-046, SB-074/075/076, INV-SUPERBLOCK-009)
+### 4.6 Extra isize (GEOM-046, EXT4-VAL-SUPER-019/075/076, EXT4-VAL-SUPER-011)
 
 Only when `EXT2_INODE_SIZE > 128` (super.c:1029): `min = 4` (i_extra_isize + i_checksum_hi), `max = inode_size - 128`. For `s_min_extra_isize` and `s_want_extra_isize` each:
 non-zero and (`< 4` or `> max` or `& 3`) -> `PR_0_BAD_MIN_EXTRA_ISIZE` / `PR_0_BAD_WANT_EXTRA_ISIZE` (`PROMPT_FIX`, flags 0, so -p halts); fix sets
 `sizeof(struct ext2_inode_large) - 128` = 32 (`i_projid` at 0x9c, ext2_fs.h:503). 0 is accepted; 28 and 32 are accepted when inode size >= 160; on 128-byte inodes the test is skipped (SB-076, GEOM-046 fields read by
 nothing else except pass1.c:654, `i_extra_isize = s_want_extra_isize` for inodes e2fsck expands: only that line seen). The `extra_isize` ro_compat feature is not consulted by the test (`traced`).
 
-### 4.7 Revision (SB-002/003/072, INV-SUPERBLOCK-002/4000, SB-8220)
+### 4.7 Revision (SB-002/003/072, EXT4-CHK-SUPER-022/4000, SB-8220)
 
 `s_rev_level > 1`: §1 row 5; `main` then prints "filesystem revision is apparently too high", `PR_0_SB_CORRUPT`, `fatal_error` (no backup tried, no IGNORE retry): exit 8 (unix.c:1601-1607,1659).
 Rev 0: inode size 128 and first inode 11 are constants; `s_first_ino`/`s_inode_size` are not tested for rev 0 (super.c:990). Rev 1: #14 and #15. Feature words with rev 0: §3 last-but-two row. `s_minor_rev_level`: not read (`traced (search)`).
@@ -205,7 +205,7 @@ superblock-level test. `HURD_COMPAT` of the kernel does not exist in e2fsck: no 
 (`!READONLY` guard). With `metadata_csum` and a null UUID the branch is skipped (checksums seeded from the null UUID keep working). Reading a UUID never fails (super.c:1228-1244).
 The UUID seeds `fs->csum_seed` when `metadata_csum` or `ea_inode` is set and no `csum_seed` feature (csum.c:33-41).
 
-### 4.10 Test_fs flag (SB-064)
+### 4.10 Test_fs flag (EXT4-VAL-SUPER-016)
 
 RW, `clear_test_fs_flag` (default 1), `EXT2_FLAGS_TEST_FILESYS` set and (`/proc/filesystems` lists `ext4` or `check_for_modules("ext4")`): `PR_0_CLEAR_TESTFS_FLAG` (`PROMPT_CLEAR`, `PREEN_OK`): clear, `MASTER_SB_ONLY` cleared.
 Whether the host kernel has ext4 is `unobserved` (runtime). super.c:1246-1261; util.c:680-717 (not read).
@@ -226,7 +226,7 @@ Other `s_flags` bits (0x10 snapshot, 0x20, 0x40): not read (SB-805; `traced (sea
 Checksum: `ext2fs_group_desc_csum` covers the full `EXT2_DESC_SIZE` bytes (little-endian build): `metadata_csum`: low 16 bits of crc32c(`csum_seed`, group number LE32, descriptor with `bg_checksum` zeroed); `gdt_csum`: crc16 over uuid, group, bytes before `bg_checksum`, then the rest to `desc_size`
 (csum.c:716-784). Undefined `bg_flags` bits and padding are inside the covered range (BG-6205, BG-801, BG-984).
 
-### 5.2 Where descriptor blocks are read (BG-005/006/007/920/921/989/991/992, GEOM-008, BIGALLOC-920)
+### 5.2 Where descriptor blocks are read (EXT4-VAL-GROUP-005/006/007/920/921/989/991/992, GEOM-008, BIGALLOC-920)
 
 | Case | Rule in code | Pointer |
 |---|---|---|
@@ -234,7 +234,7 @@ Checksum: `ext2fs_group_desc_csum` covers the full `EXT2_DESC_SIZE` bytes (littl
 | classic block `i` | `group_block + i + 1 (+1 if i == 0, blocksize 1024, ratio > 1)`; primary `group_block = s_first_data_block`; `group_zero_adjust = 1` when `group_block == 0 && blocksize == 1024` (1 KiB bigalloc, first data block 0): descriptors start at block 2 | openfs.c:35-52,431-445,457-460 |
 | meta_bg block `i >= first_meta_bg` | `bg = descs_per_block * i`; block = first block of group `bg` + (1 if `bg_has_super(bg)`); a metablock group therefore spans `blocksize / desc_size` groups (BG-921); when reading from a backup (`group_block != s_first_data_block`) and the next group still fits, the copy in group `bg + 1` is read | openfs.c:53-80 |
 | first_meta_bg | clipped to `desc_blocks` for reading; `s_first_meta_bg == desc_blocks` is accepted (`>` tests); `>` -> open row 20 (ignorable) / `PR_0_FIRST_META_BG_TOO_BIG` (`PROMPT_CLEAR`, flags 0, -p halts): clears `meta_bg`, `s_first_meta_bg = 0`; -n unmarks valid | openfs.c:419-424,450-456; super.c:1091-1100 |
-| 1 KiB, `s_first_data_block` 0 with `meta_bg`, descriptor 0 | `i == 0 && blocksize == 1024 && ratio > 1` adds 1 (BG-007 / BIGALLOC-920: block 0 + has_super 1 + adjust 1 = 2) | openfs.c:46-47,80 |
+| 1 KiB, `s_first_data_block` 0 with `meta_bg`, descriptor 0 | `i == 0 && blocksize == 1024 && ratio > 1` adds 1 (EXT4-VAL-GROUP-007 / BIGALLOC-920: block 0 + has_super 1 + adjust 1 = 2) | openfs.c:46-47,80 |
 | partial last metablock group (BG-991) | only the primary copy is read by open; the second and last copies are never read or compared by the files read (`unobserved` whether anything else reads them); writing (`ext2fs_flush2`) loops existing groups only, so the absent third copy is never written | closefs.c:382-413; `ext2fs_super_and_bgd_loc2` closefs.c:103-118 |
 | `meta_bg` + `flex_bg` (BG-992) | descriptors located as above; bitmap/table locations come from each descriptor and are only range tested (5.4) | check_super_block 1105-1147 |
 
@@ -245,7 +245,7 @@ otherwise `g <= 1 || !sparse_super` -> 1; even -> 0; odd -> power of 3, 5 or 7. 
 (alloc_sb.c:44-80) from `mark_table_blocks` (pass1.c:4296-4300) and `ext2fs_check_desc` (check_desc.c:52-53); `check_backup_super_block` (§6); the resize inode check (§7). No code compares the actual on-disk backups' presence with these rules.
 Effect on pass 5: the expected block map is built from the rule; any on-disk bitmap bit set for a block the rule does not reserve is `PR_5_BLOCK_UNUSED` (13.4).
 
-### 5.4 Bitmap and inode-table locations (BG-008..012, BG-922, BG-1001, GEOM-128, CONVERT-018, RESIZE-937, LAYOUT-019)
+### 5.4 Bitmap and inode-table locations (EXT4-VAL-GROUP-008..012, BG-922, BG-1001, GEOM-128, EXT4-VAL-HTREE-002, RESIZE-937, EXT4-CHK-GROUP-036)
 
 `check_super_block` per group (super.c:1105-1147): range `first_block..last_block` = the whole volume `[s_first_data_block, blocks_count - 1]` with `flex_bg`, else the group's own range (`ext2fs_group_first_block2`..`last_block2`).
 
@@ -335,7 +335,7 @@ Never compared: times, counters, free counts, `s_state`, `s_block_group_nr`, `s_
 Not checked here: `i_size`, `i_blocks`, `EXTENTS_FL`, entries after the first quarter, `s_reserved_gdt_blocks` vs the number of mapped entries, cluster accounting (RESIZE-313/314/921, RESIZE-001 sizes): pass 1 inode 7 branch (pass1.c:1886-1888 mode test) and `check_blocks` marks only the DIND block (pass1.c:3938-3948);
 `check_blocks` size/blocks tests for inode 7 are `unobserved` (not read). Entries are indexed modulo pointers-per-block (RESIZE-951: slot `(desc_blocks + i) % (blocksize/4)`). `sparse_super2` (RESIZE-920): step 8 uses `bg_has_super`, so only the backup groups of §5.3 are expected.
 `s_reserved_gdt_blocks == 0` with `resize_inode` (RESIZE-927): steps 7 and 8 do not iterate; step 5 still requires a DIND block. At the maximum `blocksize/4` (RESIZE-925) accepted by §4.1 #10.
-CONVERT-946: `resize_inode` cleared but `s_reserved_gdt_blocks != 0`: step 2 (`PR_0_NONZERO_RESERVED_GDT_BLOCKS`, any state of `VALID_FS`; the record's "on a volume marked valid" qualifier is not in the code) then step 4 clears inode 7 if it still has pointers. LAYOUT-033 and CONVERT-946 `traced`.
+CONVERT-946: `resize_inode` cleared but `s_reserved_gdt_blocks != 0`: step 2 (`PR_0_NONZERO_RESERVED_GDT_BLOCKS`, any state of `VALID_FS`; the record's "on a volume marked valid" qualifier is not in the code) then step 4 clears inode 7 if it still has pointers. EXT4-GRD-GROUP-039 and CONVERT-946 `traced`.
 RESIZE-004 (reserved blocks repeated in backup groups): the layout is established by `ext2fs_reserve_super_and_bgd` (`old_desc_blocks = desc_blocks + s_reserved_gdt_blocks` without `meta_bg`, `s_first_meta_bg` with it; alloc_sb.c:54-58) for `mark_table_blocks`. RESIZE-958/003/937: §5.4, §9.
 RESIZE-003 (no feature, 0 reserved): steps 2 and 4 pass.
 
@@ -479,10 +479,10 @@ Journal superblock and replay details (jbd2 checks, `PR_0_JOURNAL_*` beyond thes
 |---|---|---|---|
 | `s_errors` | not used (only `initialize.c:183` default, `swapfs.c:46`) | none | SB-018, SB-021 |
 | `s_volume_name`, `s_last_mounted` | `s_volume_name` copied (bounded by `sizeof`) to the display name with whitespace/':' replaced by '_' (unix.c:1724-1732) and printed with `EXT2_LEN_STR` (1744-1746); `s_last_mounted` unused | none | SB-022..024, 029..031, 4000 |
-| `s_default_mount_opts`, `s_mount_opts` | unused | none | SB-048, 060, 061, 062, INV-SUPERBLOCK-013 |
+| `s_default_mount_opts`, `s_mount_opts` | unused | none | EXT4-VAL-SUPER-010, 060, 061, 062, INV-SUPERBLOCK-013 |
 | `s_flags` | hash bits (4.11), test_fs (4.10); other bits unused | none | SB-805, 1009, 064 |
 | `s_r_blocks_count`, `s_def_resuid/gid` | reserved count tested (#9); resuid/gid unused | only #9 | SB-065/067/068/069 |
-| `s_min_extra_isize`, `s_want_extra_isize` | 4.6 | as 4.6 | SB-074..076, GEOM-046 |
+| `s_min_extra_isize`, `s_want_extra_isize` | 4.6 | as 4.6 | EXT4-VAL-SUPER-019..076, GEOM-046 |
 | `s_kbytes_written` | adjusted at journal replay and close | none | SB-078 |
 | `s_raid_stride`, `s_raid_stripe_width` | `fs->stride` only (openfs.c:495) | none | SB-094 |
 | `s_block_group_nr` | never read | none | SB-086/087 |
@@ -490,7 +490,7 @@ Journal superblock and replay details (jbd2 checks, `PR_0_JOURNAL_*` beyond thes
 | `s_prealloc_dir_blocks` | pass 1 `check_blocks`: number of blocks a directory may have beyond `i_size` before `bad_size 2` (pass1.c:3645-3648, lines not read in full) | none at superblock level | SB-986 |
 | `s_def_hash_version` | rehash only (4.11) | none | SB-1145 |
 | `s_log_groups_per_flex` | open row 9; relocation sizing | `> 31` | BG-997 |
-| `s_first_meta_bg` | §5.2 | `>` desc_blocks | BG-006/989 |
+| `s_first_meta_bg` | §5.2 | `>` desc_blocks | EXT4-VAL-GROUP-006/989 |
 | `s_overhead_clusters` (GEOM-010) | **not read** in e2fsck or openfs/closefs/csum/blknum (`traced (search)`) | none | GEOM-010, BG-922 |
 | `s_backup_bgs` | §5.3 | none | BG-003/004/6208, SB-1055 |
 | `s_checksum_seed`, `s_checksum_type` | seed used if `csum_seed`; type tested at open row 2 | row 2 | CSUM (other trace) |
@@ -505,7 +505,7 @@ Journal superblock and replay details (jbd2 checks, `PR_0_JOURNAL_*` beyond thes
 
 ## 13. Problems from later passes that the inputs name
 
-### 13.1 CONVERT-013 (INDEX_FL without `dir_index`)
+### 13.1 EXT4-VAL-HTREE-001 (INDEX_FL without `dir_index`)
 pass 1 `handle_htree`: `!ext2fs_has_feature_dir_index` and `fix_problem(PR_1_HTREE_SET)` (`PROMPT_CLEAR_HTREE`, `PREEN_OK`) -> returns 1 (pass1.c:2781-2785). That the caller clears `EXT2_INDEX_FL` and marks the directory for pass 2 is `unobserved` (caller not read); entries are not removed by this problem.
 
 ### 13.2 CONVERT-944 (filetype byte without `filetype`)
@@ -526,10 +526,10 @@ pass 2 `check_filetype`: feature clear: `filetype == 0` or not fixed -> return 0
 `process_bad_block` (pass1.c:3995-4152) runs for the blocks of inode 1 (pass1.c:1725-1757, not read in full) after `mark_table_blocks`: a listed block not yet in the found map is simply marked (`fs_badblocks_count++`); a block already claimed by metadata:
 primary superblock (group 0, `blk == s_first_data_block`) -> `PR_1_BAD_PRIMARY_SUPERBLOCK` -> `PR_1_BAD_PRIMARY_BLOCK` -> `PR_1_BAD_PRIMARY_BLOCK_PROMPT` (`PROMPT_CLEAR`, `PREEN_NOMSG`, so -p halts): yes removes the block from the list; primary descriptor block (`first_block < blk <= first_block + desc_blocks`, group 0) -> same chain with `PR_1_BAD_PRIMARY_GROUP_DESCRIPTOR`;
 a backup superblock (group >= 1) -> `PR_1_BAD_SUPERBLOCK`, a backup descriptor copy -> `PR_1_BAD_GROUP_DESCRIPTORS` (both `PROMPT_NONE`, `PREEN_OK|PREEN_NOMSG`): message only, return 0, nothing changed (GEOM-8200 `traced`); block bitmap -> `PR_1_BB_BAD_BLOCK` (`PROMPT_RELOCATE`, flags 0), inode bitmap -> `PR_1_IB_BAD_BLOCK`: `invalid_*_flag`, relocated by `handle_fs_bad_blocks`; inside an inode table: no message (inode scan copes).
-The record INV-LAYOUT-035 names only `PR_1_BB_BAD_BLOCK`; the other branches above exist (`traced`). Reserved inode 1 itself: pass 1 reserved-inode branch (pass1.c:1879-1905): mode must be 0 for inodes other than 2, 5, 7, 8..: `PR_1_RESERVED_BAD_MODE` (`PROMPT_CLEAR`, `PREEN_OK`) sets `i_mode = 0`; inode 5 (boot loader, SPECIAL-007): only a directory mode is refused; inode 7: non-zero mode must be regular; inode 6-10 as listed in the same branch.
+The record INV-LAYOUT-035 names only `PR_1_BB_BAD_BLOCK`; the other branches above exist (`traced`). Reserved inode 1 itself: pass 1 reserved-inode branch (pass1.c:1879-1905): mode must be 0 for inodes other than 2, 5, 7, 8..: `PR_1_RESERVED_BAD_MODE` (`PROMPT_CLEAR`, `PREEN_OK`) sets `i_mode = 0`; inode 5 (boot loader, EXT4-VAL-INODE-028): only a directory mode is refused; inode 7: non-zero mode must be regular; inode 6-10 as listed in the same branch.
 SPECIAL-003 (root): pass1.c:1770-1799 (root not a directory `PR_1_ROOT_NO_DIR`; `dtime` set with links -> `PR_1_ROOT_DTIME`): ownership and mode 0755 are not tested in the lines read.
 
-### 13.6 Cluster alignment (LAYOUT-018)
+### 13.6 Cluster alignment (EXT4-GRD-GROUP-035)
 pass1.c:3949-3964 (block map) and 3272-3283 (extents): a block that shares a cluster with the previous block but whose offset in the cluster differs from the logical offset: `PR_1_MISALIGNED_CLUSTER` (`PROMPT_NONE`, "Will fix in pass 1B") and the block is marked used **twice** so it appears as a duplicate; pass 1B/1C/1D handling (clone prompts) was not read: `unobserved` for the final result.
 
 ## 14. Index: record ID -> section
@@ -539,52 +539,52 @@ Sections: covered records name the section that settles the checker result. `not
 | Section | Record IDs |
 |---|---|
 | §5.3 | EXT4-BG-001, EXT4-BG-001, EXT4-BG-001, EXT4-BG-001, EXT4-BG-001, EXT4-SB-053 |
-| §5.2 | EXT4-INV-LAYOUT-014, EXT4-BG-005, EXT4-BG-006, EXT4-BG-007, EXT4-BG-005, EXT4-BG-005, EXT4-BG-025, EXT4-BG-005, EXT4-BG-005, EXT4-GEOM-007, EXT4-BIGALLOC-003 |
-| §5.4 | EXT4-BG-008, EXT4-ALLOC-031, EXT4-ALLOC-031, EXT4-ALLOC-031, EXT4-ALLOC-031, EXT4-BIGALLOC-001, EXT4-ALLOC-031, EXT4-ALLOC-031, a removed case, a removed case, EXT4-BIGALLOC-001, EXT4-INV-LAYOUT-018 |
-| §5.5 | EXT4-ALLOC-001, EXT4-BG-033, EXT4-BG-020, EXT4-BG-024, a removed case, EXT4-INV-LAYOUT-019, EXT4-INV-LAYOUT-020, EXT4-INV-LAYOUT-021, EXT4-INV-LAYOUT-022, EXT4-INV-LAYOUT-025 |
+| §5.2 | EXT4-INV-LAYOUT-014, EXT4-VAL-GROUP-005, EXT4-VAL-GROUP-006, EXT4-VAL-GROUP-007, EXT4-VAL-GROUP-005, EXT4-VAL-GROUP-005, EXT4-VAL-GROUP-010, EXT4-VAL-GROUP-005, EXT4-VAL-GROUP-005, EXT4-VAL-GROUP-022, EXT4-VAL-GROUP-015 |
+| §5.4 | EXT4-VAL-GROUP-008, EXT4-VAL-GROUP-002, EXT4-VAL-GROUP-002, EXT4-VAL-GROUP-002, EXT4-VAL-GROUP-002, EXT4-BIGALLOC-001, EXT4-VAL-GROUP-002, EXT4-VAL-GROUP-002, a removed case, a removed case, EXT4-BIGALLOC-001, EXT4-GRD-GROUP-035 |
+| §5.5 | EXT4-ALLOC-001, EXT4-BG-033, EXT4-BG-020, EXT4-VAL-GROUP-009, a removed case, EXT4-CHK-GROUP-036, EXT4-INV-LAYOUT-020, EXT4-GRD-GROUP-037, EXT4-INV-LAYOUT-022, EXT4-INV-LAYOUT-025 |
 | §5.6 | EXT4-ALLOC-009, EXT4-ALLOC-001, EXT4-ALLOC-001, EXT4-ALLOC-009, EXT4-ALLOC-001 |
-| §5.1 | EXT4-BG-031, EXT4-BG-032, EXT4-GEOM-005, EXT4-GEOM-006, EXT4-INV-LAYOUT-006 |
+| §5.1 | EXT4-VAL-GROUP-011, EXT4-VAL-GROUP-012, EXT4-VAL-GROUP-021, EXT4-GEOM-006, EXT4-GRD-GROUP-030 |
 | §13.4, §9.1 | EXT4-ALLOC-013, a removed case, EXT4-INV-CONVERT-001, EXT4-INV-LAYOUT-023, EXT4-INV-LAYOUT-024, EXT4-INV-MMP-005 |
-| §7 | EXT4-BG-005, EXT4-RESIZE-001, EXT4-RESIZE-001, EXT4-RESIZE-001, EXT4-RESIZE-001, EXT4-RESIZE-001, EXT4-RESIZE-001, EXT4-RESIZE-001, EXT4-RESIZE-001, EXT4-RESIZE-001, EXT4-RESIZE-001, EXT4-RESIZE-001, EXT4-INV-LAYOUT-010, EXT4-INV-LAYOUT-027, EXT4-INV-LAYOUT-028, EXT4-INV-LAYOUT-029 |
+| §7 | EXT4-VAL-GROUP-005, EXT4-RESIZE-001, EXT4-RESIZE-001, EXT4-RESIZE-001, EXT4-RESIZE-001, EXT4-RESIZE-001, EXT4-RESIZE-001, EXT4-RESIZE-001, EXT4-RESIZE-001, EXT4-RESIZE-001, EXT4-RESIZE-001, EXT4-RESIZE-001, EXT4-INV-LAYOUT-010, EXT4-INV-LAYOUT-027, EXT4-INV-LAYOUT-028, EXT4-INV-LAYOUT-029 |
 | §4.3 | EXT4-BG-028, EXT4-INV-LAYOUT-026 |
-| §4.2 | EXT4-BIGALLOC-001, EXT4-BIGALLOC-005, EXT4-BIGALLOC-004, EXT4-BIGALLOC-005, EXT4-BIGALLOC-005, EXT4-GEOM-003, EXT4-GEOM-004, EXT4-GEOM-002, EXT4-GEOM-014, EXT4-GEOM-003, a removed case, EXT4-INV-LAYOUT-001, EXT4-INV-LAYOUT-002, EXT4-INV-LAYOUT-003, EXT4-INV-LAYOUT-004, EXT4-INV-LAYOUT-005, EXT4-INV-LAYOUT-007, EXT4-INV-LAYOUT-008, EXT4-INV-LAYOUT-009, EXT4-INV-LAYOUT-031, EXT4-INV-LAYOUT-032 |
-| §3 | EXT4-BIGALLOC-001, EXT4-SB-048, EXT4-SB-048, EXT4-SB-050, EXT4-SB-053, EXT4-INV-SUPERBLOCK-003, EXT4-INV-SUPERBLOCK-004, EXT4-INV-SUPERBLOCK-009, EXT4-INV-LAYOUT-015, EXT4-INV-LAYOUT-016 |
-| §4.1 | EXT4-GEOM-001, EXT4-GEOM-002, EXT4-GEOM-012, EXT4-SB-046, EXT4-SB-046, EXT4-INV-LAYOUT-011, EXT4-INV-LAYOUT-013, EXT4-INV-SUPERBLOCK-007, EXT4-INV-SUPERBLOCK-011 |
-| §4.4 | EXT4-SB-046, EXT4-SB-051, EXT4-SB-052, EXT4-SB-054 |
-| §4.5 | EXT4-GEOM-009, EXT4-INV-LAYOUT-012 |
-| §4.6 | EXT4-GEOM-010, EXT4-INODE-004, EXT4-INODE-003, EXT4-INODE-001, EXT4-INV-SUPERBLOCK-006 |
-| §4.7 | EXT4-SB-002, EXT4-SB-003, EXT4-SB-002, EXT4-SB-070, EXT4-INV-SUPERBLOCK-002, EXT4-INV-SUPERBLOCK-005 |
-| §4.8 | a removed case, EXT4-SB-005, EXT4-CSUM-022, EXT4-SB-005 |
+| §4.2 | EXT4-BIGALLOC-001, EXT4-VAL-GROUP-017, EXT4-VAL-GROUP-016, EXT4-VAL-GROUP-017, EXT4-VAL-GROUP-017, EXT4-GEOM-003, EXT4-VAL-GROUP-020, EXT4-VAL-GROUP-019, EXT4-VAL-GROUP-025, EXT4-GEOM-003, a removed case, EXT4-INV-LAYOUT-001, EXT4-INV-LAYOUT-002, EXT4-INV-LAYOUT-003, EXT4-GRD-GROUP-031, EXT4-GRD-GROUP-031, EXT4-GRD-GROUP-031, EXT4-INV-LAYOUT-008, EXT4-GRD-GROUP-033, EXT4-GRD-GROUP-031, EXT4-VAL-GROUP-038 |
+| §3 | EXT4-BIGALLOC-001, EXT4-VAL-SUPER-010, EXT4-VAL-SUPER-010, EXT4-VAL-SUPER-011, EXT4-SB-053, EXT4-CHK-SUPER-022, EXT4-CHK-SUPER-022, EXT4-VAL-SUPER-011, EXT4-VAL-GROUP-034, EXT4-VAL-GROUP-034 |
+| §4.1 | EXT4-VAL-GROUP-018, EXT4-VAL-GROUP-019, EXT4-VAL-GROUP-024, EXT4-SB-046, EXT4-SB-046, EXT4-INV-LAYOUT-011, EXT4-GRD-GROUP-033, EXT4-INV-SUPERBLOCK-007, EXT4-INV-SUPERBLOCK-011 |
+| §4.4 | EXT4-SB-046, EXT4-VAL-SUPER-012, EXT4-VAL-SUPER-013, EXT4-VAL-SUPER-014 |
+| §4.5 | EXT4-VAL-GROUP-023, EXT4-DMG-GROUP-032 |
+| §4.6 | EXT4-GEOM-010, EXT4-VAL-INODE-014, EXT4-VAL-INODE-014, EXT4-VAL-INODE-013, EXT4-INV-SUPERBLOCK-006 |
+| §4.7 | EXT4-SB-002, EXT4-VAL-SUPER-006, EXT4-SB-002, EXT4-VAL-SUPER-017, EXT4-CHK-SUPER-022, EXT4-GRD-GROUP-031 |
+| §4.8 | a removed case, EXT4-VAL-SUPER-007, EXT4-CSUM-022, EXT4-VAL-SUPER-007 |
 | §4.9 | EXT4-SB-013, EXT4-SB-014 |
 | §4.10 | EXT4-SB-053 |
-| §4.11 | EXT4-SB-058, EXT4-SB-062 |
-| §1 | a removed case, EXT4-INV-SUPERBLOCK-001 (with §2) |
+| §4.11 | EXT4-VAL-SUPER-015, EXT4-SB-062 |
+| §1 | a removed case, EXT4-CHK-SUPER-021 (with §2) |
 | §6 | EXT4-BG-001, EXT4-BG-001, EXT4-BG-001, EXT4-BG-001, EXT4-BG-001, EXT4-SB-056, EXT4-BG-001, a removed case, a removed case, EXT4-INV-SUPERBLOCK-010 |
-| §8 | EXT4-MMP-001, a removed case, a removed case, a removed case, a removed case, EXT4-MMP-011, a removed case, a removed case, a removed case, EXT4-MMP-011, EXT4-MMP-011, a removed case, a removed case, a removed case, a removed case, a removed case, a removed case, a removed case, a removed case, EXT4-MMP-011, a removed case, a removed case, a removed case, EXT4-MMP-001, a removed case, a removed case, EXT4-MMP-011, EXT4-INV-MMP-001, EXT4-INV-MMP-002, EXT4-INV-MMP-003, EXT4-INV-MMP-004 |
+| §8 | EXT4-MMP-001, a removed case, a removed case, a removed case, a removed case, EXT4-VAL-SUPER-003, a removed case, a removed case, a removed case, EXT4-VAL-SUPER-003, EXT4-VAL-SUPER-003, a removed case, a removed case, a removed case, a removed case, a removed case, a removed case, a removed case, a removed case, EXT4-VAL-SUPER-003, a removed case, a removed case, a removed case, EXT4-MMP-001, a removed case, a removed case, EXT4-VAL-SUPER-003, EXT4-INV-MMP-001, EXT4-INV-MMP-002, EXT4-INV-MMP-003, EXT4-INV-MMP-004 |
 | §9.1, §9.2 | EXT4-SB-025, EXT4-SB-025, EXT4-SB-025, EXT4-SB-025, EXT4-SB-025, a removed case |
 | §9.3 | a removed case, a removed case, a removed case, a removed case |
-| §9.4 | EXT4-STATE-003, EXT4-SB-053, a removed case, EXT4-STATE-003, EXT4-STATE-006, EXT4-STATE-006, EXT4-STATE-003, a removed case, a removed case, EXT4-ALLOC-031 |
+| §9.4 | EXT4-VAL-SUPER-020, EXT4-SB-053, a removed case, EXT4-VAL-SUPER-020, EXT4-STATE-006, EXT4-STATE-006, EXT4-VAL-SUPER-020, a removed case, a removed case, EXT4-VAL-GROUP-002 |
 | §9.5 | a removed case, EXT4-STATE-006, EXT4-STATE-006, a removed case, a removed case, EXT4-STATE-006, a removed case, a removed case |
-| §9.6, §10 | EXT4-JOURNAL-039, a removed case, EXT4-ORPHAN-001 |
+| §9.6, §10 | EXT4-VAL-JOURNAL-021, a removed case, EXT4-VAL-SUPER-004 |
 | §10 | EXT4-INV-STATE-001, EXT4-INV-STATE-002, EXT4-INV-STATE-003, EXT4-INV-STATE-004, EXT4-INV-STATE-005, EXT4-INV-STATE-006, EXT4-INV-STATE-007, EXT4-INV-STATE-008, EXT4-INV-STATE-009, EXT4-INV-STATE-010, EXT4-INV-ALLOC-002, EXT4-INV-STATE-011, EXT4-INV-STATE-012, EXT4-INV-STATE-013, EXT4-INV-STATE-014 |
-| §11 | EXT4-JOURNAL-004, EXT4-JOURNAL-109, a removed case, EXT4-CONVERT-014, EXT4-JOURNAL-007 |
-| §12 | EXT4-SB-025, EXT4-SB-025, EXT4-SB-010, EXT4-SB-011, EXT4-SB-010, a removed case, EXT4-SB-064, EXT4-SB-011, EXT4-SB-025, EXT4-SB-025, EXT4-SB-025, EXT4-SB-025, EXT4-SB-046, EXT4-STATE-006, EXT4-SB-046, EXT4-SB-053, EXT4-SB-053, EXT4-SB-064, EXT4-ALLOC-013, EXT4-INV-SUPERBLOCK-008 |
-| §13.1 | EXT4-CONVERT-018 (caller of `handle_htree` not read) |
-| §13.2 | EXT4-CONVERT-010 (pass-2 caller not read) |
-| §13.5 | EXT4-SPECIAL-002, EXT4-INV-LAYOUT-030, EXT4-SPECIAL-002, EXT4-SPECIAL-002, EXT4-SPECIAL-007, a removed case, a removed case, a removed case |
+| §11 | EXT4-VAL-JOURNAL-002, EXT4-VAL-JOURNAL-042, a removed case, EXT4-VAL-SUPER-001, EXT4-VAL-JOURNAL-004 |
+| §12 | EXT4-SB-025, EXT4-SB-025, EXT4-VAL-SUPER-008, EXT4-VAL-SUPER-009, EXT4-VAL-SUPER-008, a removed case, EXT4-VAL-SUPER-016, EXT4-VAL-SUPER-009, EXT4-SB-025, EXT4-SB-025, EXT4-SB-025, EXT4-SB-025, EXT4-SB-046, EXT4-STATE-006, EXT4-SB-046, EXT4-SB-053, EXT4-SB-053, EXT4-VAL-SUPER-016, EXT4-ALLOC-013, EXT4-INV-SUPERBLOCK-008 |
+| §13.1 | EXT4-VAL-HTREE-002 (caller of `handle_htree` not read) |
+| §13.2 | EXT4-VAL-DIR-001 (pass-2 caller not read) |
+| §13.5 | EXT4-SPECIAL-002, EXT4-INV-LAYOUT-030, EXT4-SPECIAL-002, EXT4-SPECIAL-002, EXT4-VAL-INODE-028, a removed case, a removed case, a removed case |
 | §13.6 | EXT4-INV-LAYOUT-017 |
 
 `not covered` (the code read does not settle the checker result):
 
 | Record | Why |
 |---|---|
-| EXT4-CONVERT-001 | per-inode `EXTENTS_FL` with the volume feature: pass 1 inode/extent handling not read (§3 shows only that `extents` is supported) |
-| EXT4-CONVERT-013 | the pass-2 `PR_2_HTREE_BAD_LIMIT` test was not read (only the problem table entry, §13.3) |
-| EXT4-CONVERT-016 | metadata_csum enable interrupted: inode, extent and dirent checksum handling in pass 1/2 not read |
+| EXT4-VAL-EXTENT-001 | per-inode `EXTENTS_FL` with the volume feature: pass 1 inode/extent handling not read (§3 shows only that `extents` is supported) |
+| EXT4-VAL-HTREE-001 | the pass-2 `PR_2_HTREE_BAD_LIMIT` test was not read (only the problem table entry, §13.3) |
+| EXT4-VAL-SUPER-002 | metadata_csum enable interrupted: inode, extent and dirent checksum handling in pass 1/2 not read |
 | a removed case, a removed case | interrupted inode resize: old `s_inode_size` with mixed inode-table strides; pass 1 inode scan and the interpretation of those tables not read (§9.4 only says the state is VALID) |
-| EXT4-EXTENTS-017 | extent length 40000 stored in `ee_len`: extent parsing (`lib/ext2fs/extent.c`, pass 1 `scan_extent_node`) not read |
+| EXT4-VAL-EXTENT-009 | extent length 40000 stored in `ee_len`: extent parsing (`lib/ext2fs/extent.c`, pass 1 `scan_extent_node`) not read |
 | a removed case | extent inode with former indirect blocks allocated and counted in `i_blocks`: pass 1 `check_blocks` (blocks accounting, `PR_1_BAD_I_BLOCKS`) not read; pass 5 only shows how unowned blocks are freed (§13.4) |
 | EXT4-SPECIAL-002/002/003/005/006/007 | listed under §13.5 for the lines read; bad-block inode block-iteration setup (pass1.c:1725-1757), root ownership/mode, reserved inode checksum handling are not read: only the mode tests of pass1.c:1879-1905 and the problems above are traced |
 | a removed case, a removed case | interrupted `tune2fs -I` / offline resize: only the state-bit consequences are traced (§9.4); what a forced check finds in the damaged tables is not read |
 
-Counts: 271 input lines; each ID appears once above (a record may be listed in a second section in the text: BG-1024 §9.1; INV-LAYOUT-005 §1 row 9 and §2; INV-LAYOUT-006 §4.4).
+Counts: 271 input lines; each ID appears once above (a record may be listed in a second section in the text: BG-1024 §9.1; EXT4-GRD-GROUP-031 §1 row 9 and §2; EXT4-GRD-GROUP-030 §4.4).

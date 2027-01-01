@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Run the driver's queue by script: hand out ready units, run each as a headless worker, record done or fail, close the wave.
-No model session runs the loop (SI-104 item 4); an orchestrator session is needed only when this stops on an exception.
+No model session runs the loop; an orchestrator session is needed only when this stops on an exception.
 
 Usage, from the repository root:
     python tools/corpus/common/dispatch.py --fs <fs> [--work .corpus-work/<fs>] [--runner claude|work|command] [--limit 0.95]
@@ -16,7 +16,7 @@ Loop: `driver.py next --reclaim` (units an earlier run was handed and never star
 Model aliases (`sonnet`, `opus`) are pinned to a version for every worker by MODEL_ENV below, passed as environment variables.
 The prompt starts "Invoke the corpus-unit skill first, then read your brief.", names the unit's brief and folder and passes the driver's
 JSON line (packets, records, batch, sample). A unit the driver queued without a brief (a re-review, settle, fix, xref, repair) gets, in
-order, <work>/briefs/<step>-<kind>.md, <work>/kinds/<kind>.md, then .claude/skills/corpus-unit/kinds/<kind>.md (relative to the repository root); with none
+order, <work>/briefs/<step>-<kind>.md, <work>/kinds/<kind>.md, then the kind's file in .claude/skills/corpus-unit/kinds/ (driver.py `KIND_FILES`: re-review and settle read review.md, xref elaborate.md, repair fix.md); with none
 of them the unit fails and is not run. Dispute units
 (`run` in their line) run their set-open.py command instead. When a worker exits: with a `DONE` file and exit 0, `driver.py done`
 (a re-review with `--errors-file <folder>/errors.tsv`, and `--disputes-file <folder>/disputes.tsv` when it exists); otherwise
@@ -31,7 +31,7 @@ blocked and the run stops `blocked by budget` (a step's units/hours spent), `pau
 `dependencies`, before wave.py runs. Each wave appends its own PROGRESS.md line (wave.py).
 A unit whose line carries `packets_error` (the packet builder refused an anchor list, a column layout, duplicate keys) is not started: it
 fails with that message, which names the list file and line, and the run stops as for any failed unit; triage.md repeats the message.
-A worker unit (not a dispute `run` unit) needs <work>/run-facts.md (template: .claude/skills/corpus-unit/run-facts-template.md); without
+A worker unit (not a dispute `run` unit) needs <work>/run-facts.md (what it holds: .claude/skills/corpus-unit/SKILL.md, "Run facts"); without
 it the run stops before starting the unit.
 Prints one line: `dispatch: <d> done, <f> failed[, <w> wave(s)][, stopped: <reason>][; at budget: <step> (<n> waiting), ...][; <last wave.py line>][; <triage.py line>]`
 (`<w> wave(s)` with --step-loop); when it stops, triage.py
@@ -49,6 +49,8 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from driver import kind_file  # noqa: E402
 WORK_CLAUDE = Path.home() / ".claude" / "skills" / "work-delegate" / "scripts" / "work_claude.py"
 # Windows: no console window. A child started with this flag gets a hidden console, and everything it starts inherits that one.
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -78,8 +80,12 @@ def transcript_turns(sid):
     return None
 
 
+# The source cache's clones have no file contents of old commits: git would fetch them from upstream without this.
+GIT_ENV = {"GIT_NO_LAZY_FETCH": "1"}
+
+
 def worker_env():
-    return {**MODEL_ENV, **CACHE_ENV, **os.environ}
+    return {**MODEL_ENV, **CACHE_ENV, **os.environ, **GIT_ENV}
 
 
 class Dispatch:
@@ -88,7 +94,6 @@ class Dispatch:
         self.drv = [sys.executable, str(HERE / "driver.py"), "--fs", a.fs, "--work", str(self.work)]
         self.logf = self.work / "dispatch.log"
         self.running, self.done, self.failed, self.started, self.stop, self.nexted = {}, 0, 0, 0, None, False
-        self.kinds = Path.cwd() / ".claude" / "skills" / "corpus-unit" / "kinds"   # shipped generic kind files (repository root)
 
     def log(self, text):
         with open(self.logf, "a", encoding="utf-8") as fh:
@@ -121,7 +126,7 @@ class Dispatch:
             self.log(f"run {u['id']}: {u['run']} -> {p.returncode}")
             return self.finish(u, 0 if p.returncode == 0 else p.returncode, {}, need_done_file=False)
         if not (self.work / "run-facts.md").is_file():   # every worker reads the run's facts first
-            return self.halt(f"{self.work / 'run-facts.md'} is missing: copy .claude/skills/corpus-unit/run-facts-template.md there and fill it in")
+            return self.halt(f"{self.work / 'run-facts.md'} is missing: write it as .claude/skills/corpus-unit/SKILL.md, 'Run facts', says")
         if u.get("packets_error"):             # the driver could not build the unit's packets: a worker would write blind, so it never runs
             why = u["packets_error"]
             self.driver("start", u["id"])
@@ -131,15 +136,15 @@ class Dispatch:
         brief = u.get("brief")
         dflt = self.work / "briefs" / f"{u['id'].split('/')[0]}-{u.get('kind')}.md"
         run_kind = self.work / "kinds" / f"{u.get('kind')}.md"   # a run's own kind for a fan-out the skill does not ship
-        kind_file = self.kinds / f"{u.get('kind')}.md"
+        shipped = kind_file(u.get("kind"))
         if not brief and dflt.is_file():
             brief = str(dflt)
         if not brief and run_kind.is_file():
             brief = str(run_kind)
-        if not brief and kind_file.is_file():
-            brief = str(kind_file)
+        if not brief and shipped.is_file():
+            brief = shipped.as_posix()
         if not brief:                          # never launch a worker without a brief
-            why = f"no brief: write {dflt} (or add {kind_file}) and queue the unit again"
+            why = f"no brief: write {dflt} (or add {shipped.as_posix()}) and queue the unit again"
             self.driver("start", u["id"])
             self.driver("fail", u["id"], "--reason", why)
             self.failed += 1

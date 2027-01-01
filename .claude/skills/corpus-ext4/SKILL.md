@@ -1,6 +1,6 @@
 ---
 name: corpus-ext4
-description: The ext4 catalog's own scripts and guidance for the disk format conformance corpus - the plug-in the common tools load, the source fetch, the anchor and invariant extractors, the keys and locators tables, and the Phase 2 plug-in and tally part. Use this with corpus-discover, corpus-invariants or corpus-build whenever the format is ext4 - to fetch ext4 sources, rerun an ext4 extractor, build, observe, tally or regenerate an ext4 fixture, read or change an ext4 case rule or fact, or read an ext4 view, tally or dump (debugfs, dumpe2fs). The machine itself is set up by corpus-base-setup.
+description: The ext4 catalog's own scripts and guidance for the disk format conformance corpus - the plug-ins the common and engine tools load, the source fetch, the extractors of anchors and checks, the keys and locators tables, and the tally part. Use this with corpus-discover or corpus-build whenever the format is ext4 - to fetch ext4 sources, rerun an ext4 extractor, build, observe, tally or regenerate an ext4 fixture, read or change an ext4 tally rule or fact, or read an ext4 view, tally or dump (debugfs, dumpe2fs). The machine itself is set up by corpus-base-setup.
 ---
 
 # ext4: the catalog's scripts and guidance
@@ -16,11 +16,14 @@ kernel, `/opt/corpus`) is set up by **corpus-base-setup**; run it and its smoke 
 | `plugin.py` | What the common tools need to know about ext4's git trees: `TREES` (linux, e2fsprogs; release tags and cut-offs), `BLOCK_IO`, `WRITER_COMMAND`, `LIBRARY_API`, `SAMPLE_FILE`, `INCLUDE_ROOTS`, `derived_names`. `tools/corpus/common/gitrel.py` loads it from `.claude/skills/corpus-ext4/scripts/plugin.py` |
 | `tools/corpus/common/fetch-sources.sh --fs ext4` | Fetches every git source of `catalog/ext4/sources.json` into `${CORPUS_SRC:-$HOME/.cache/corpus-src}/<name>/<tag>` (blobless, sparse), writes the resolved commits back; `--tag TAG` for the version survey's older releases |
 | `anchors/` | The on-disk and recipe anchor extractors (struct fields of ext4, jbd2 and the shared headers with libclang; feature and inode flags, enums, ioctls, mount options; mke2fs and the other tools' options) into `.corpus-work/ext4/lists/` |
-| `invariants/` | The invariant list extractors: check sites, checksums, e2fsck problem codes, the e2fsprogs test images |
+| `invariants/` | Extractors of the lists that give candidates (case-rules F): check sites, checksums, e2fsck problem codes, the e2fsprogs test images; into `.corpus-work/ext4/lists/invariant/` |
 | `make-keys.py`, `make-locators.py` | Write `catalog/ext4/keys.tsv` and `locators.tsv` from the recipe and on-disk lists |
-| `phase2.py` | ext4's part of the Phase 2 engine (`tools/corpus/phase2/`, corpus-build "The engine and a format's plug-in"): the environment file `/opt/corpus/env.tsv` with the pinned e2fsprogs and its `MKE2FS_CONFIG`, the format time, the external journal device as `-img1`, the host tools and the words `$JIMG`, `$TUNE2FS`, `$FUSE2FS`, `$OLDVM`, the `ro,noload` view with the ext4 inode values and sysfs files, the dump, the second oracle, e2fsck's exit codes, the registry texts |
-| `fc-tail/` | `fc.py IMG` checks every tail checksum of a fast-commit area. An edit inside a fast commit needs its tail's checksum right, or the replay stops before the edit, and the value differs in every build: build ext4-4k-inv-fastcommit-005 to -008 and -004-valid-crc with `fc-tail/bin` first on PATH, whose `python3` writes their edit files (`catalog/ext4/designs/*.debugfs`, so git shows them changed) from the image just built. A plain build and `replay.py` use the last such file, whose checksum is wrong for them |
+| `phase2.py` | ext4's part of the engine (`tools/corpus/phase2/`, corpus-build "The engine and a format's plug-in"): the environment file `/opt/corpus/env.tsv` with the pinned e2fsprogs and its `MKE2FS_CONFIG`, the format time, the external journal device as `-img1`, the host tools and the words `$JIMG`, `$TUNE2FS`, `$FUSE2FS`, `$OLDVM`, the `ro,noload` view with the ext4 inode values and sysfs files, the dump, the second oracle, e2fsck's exit codes, the registry texts |
+| `fc-tail/` | `fc.py IMG` checks every tail checksum of a fast-commit area. An edit inside a fast commit needs its tail's checksum right, or the replay stops before the edit, and the value differs in every build: build `ext4-chk-fastcommit-043` and `ext4-chk-fastcommit-044` with `fc-tail/bin` first on PATH, whose `python3` writes their edit files (`catalog/ext4/designs/*.debugfs`, so git shows them changed) from the image just built. A plain build and `replay.py` use the last such file, whose checksum is wrong for them |
 | `tests/test_logdump.py` | A `debugfs logdump` that never ends is stopped |
+| `ext4read.py` | A strict reader of whole ext4 volumes in Python: journal and fast-commit replay, checksums, encryption with keys, casefolding, verity, inline data. It gives the lines of a listing, and is the right reader that the proofs start from |
+| `mistakes.py` | The careless readers: each mistake is a few replacements in `ext4read.py`'s source, and `case()` says which cases it is for. `hand()` is for a case that no run can settle, with the reason |
+| `proofs.py` | Runs each mistake over the disks of its cases (in WSL; `EXT4_RAW` is the folder of raw images) and judges what it returns as `expect.py` does. `--right` holds the strict reader against every answer: run it after a change to an answer or to the reader, and expect no line. `--held` looks for the bytes that the answers name and the listing has not, and ties the answers to the image in `answers-of.tsv` (lint-fixture's `expect-stale`): run it after a disk is built again or a lenient answer changes, look at each disk that it prints with `debugfs cat`, then `--accept`. `--only REGEX` takes "slug CASE", `--write` makes `catalog/ext4/proof-kinds.tsv`, from which `expect.py` sets `proven` and `unproven`. A mistake that returns other data is a proof, one that only fails is `refuses`. The `mistake` of a case names the one that is proven |
 | `tests/test_observe.py` | The parts that run without WSL: the content generator, the second oracle over the tally's facts, flag names. `python .claude/skills/corpus-ext4/scripts/tests/test_observe.py` |
 
 The tally part is `tools/corpus/common/tally_ext4.py`: the only code that turns `dumpe2fs` and `debugfs` output into facts (observe
@@ -28,8 +31,8 @@ takes every dump value its oracle needs from these facts). Paths in a script's h
 
 ## Building a fixture
 
-Each fixture has a design file `catalog/ext4/designs/<slug>.json` (corpus-build section 2; the plan is `catalog/ext4/fixture-plan.tsv`
-and `fixture-plan.md`, the base fixture made with `mkfs.ext4`'s defaults beside the fixed label, UUID and hash seed). One command
+A fixture built from a design has a design file `catalog/ext4/designs/<slug>.json` (corpus-build section 2; the base fixture is made with `mkfs.ext4`'s
+defaults beside the fixed label, UUID and hash seed). One command
 does the whole build flow, in WSL as root from the repository root:
 
 ```sh
@@ -56,7 +59,7 @@ the stored VHDX's size and the disk's. Its work folders are under `$CORPUS_WORK_
   file of the fixture) is written into the image store (env `CORPUS_IMAGE_STORE`, default `images/ext4` of the main checkout; never
   git) as a dynamic VHDX with 1 MiB blocks, `<slug>-img<N>.vhdx` (`fixturelib.store_image`), without the logger.
 - **Image size** (corpus-build section 1): any apparent size, sparse throughout, at most about 1 GiB of real data per fixture
-  (`ext4-4k-largedir-huge`, `ext4-4k-verity-deep-tree` and the VERITY-021 fixture are accepted with more). prepare's
+  (`ext4-val-htree-008`, `ext4-val-verity-014` and `ext4-val-verity-015` are accepted with more). prepare's
   doubling stops at 4 GiB (`envlib.MAX_SIZE`); a design gives a larger size explicitly. The work images are raw files on WSL's ext4,
   which keeps holes and stops at 16 TiB per file: a larger disk is built with `CORPUS_WORK_ROOT` on an XFS mount (a sparse XFS image
   on WSL's ext4, loop-mounted), and the tally's and replay's work goes there too. Never a full-size write.
@@ -65,7 +68,7 @@ the stored VHDX's size and the disk's. Its work folders are under `$CORPUS_WORK_
   hash block of some tree level fills up and the next begins (data blocks H^k - 1 and H^k, H the hashes per tree block, for every
   H^k below the block count). The Merkle tree is then almost all repeated zero-block digests, so the stored image compresses
   well, while a reader that indexes the tree wrongly at one of those points still reads a mismatching digest. Never fill such a
-  file with generated data throughout (`ext4-4k-verity-1k-max`, `ext4-4k-verity-4k-max`: a `$CONTENT write --ranges` of the
+  file with generated data throughout (`ext4-val-verity-014`: a `$CONTENT write --ranges` of the
   marked blocks, then `truncate -s` to the size, then `$FSOP verity`).
 - **Reading a stored image.** Every tool that reads a disk unpacks it sparsely from its VHDX into a raw work file
   (`fixturelib.unpack_image`, `qemu-img convert -O raw`; `tally.py` into a temporary folder under `$CORPUS_UNPACK_DIR`): `observe.py`
@@ -88,10 +91,10 @@ the stored VHDX's size and the disk's. Its work folders are under `$CORPUS_WORK_
     `may_fail`); `"hostname": "NAME"` (a UTS namespace of its own, so e2fsck's MMP block holds no machine name); `$JIMG` (the
     journal device), `$IMG2` (a second volume `<slug>-img2.dd`, role `volume`), `$OTHER` (a throwaway work file);
     `$POKE $JIMG OFFSET HEX [ELSE_HEX]` (bytes written into the journal device at OFFSET, a sum such as `1024+56`, checksums left
-    stale: `tools/corpus/common/poke.py`; debugfs will not open a journal device, EXT4-INV-JOURNAL-020 and -021);
+    stale: `tools/corpus/common/poke.py`, since debugfs will not open a journal device);
     `$LOOPDEV FILE -- TOOL ...` (TOOL with FILE on a loop device as `@LOOP@`; mke2fs may then attach another file than `$IMG` to
     the journal device); `mke2fs`/`mkfs.ext4` only with `-S`, or in a step with `"reformat": true` (a format over the volume the
-    earlier steps made, ext4-1k-stale-inode-table; the design's `content` says `null` for each former file);
+    earlier steps made, ext4-val-1k-stale-inode-table; the design's `content` says `null` for each former file);
     `truncate --size SIZE $IMG` to grow the image before an online resize, or to cut it in a step with `"cut": true`
     (`-s` is the format's truncate, where replay starts).
   - VM steps: `$TUNE2FS ... $DEV` (the design's writer's tune2fs, by default the pinned one, on `/dev/vda`, no other path); `quotacheck`, `quotaon`, `quotaoff`,
@@ -100,11 +103,6 @@ the stored VHDX's size and the disk's. Its work folders are under `$CORPUS_WORK_
   - crash steps may be followed by host steps (nothing mounts the image again), and may carry `"during_verity": "$MOUNT/<file>",
     "after_blocks": N` (the crash lands while FS_IOC_ENABLE_VERITY builds that file's tree).
   - `"writers": {"linux": "7.3-debug"}`: the CONFIG_EXT4_DEBUG kernel (`setup-vm-kernel.sh --debug 7.3`; `fc_debug_force`).
-    Other variant writer rows: `linux@7.3-qfmtv1` (CONFIG_QFMT_V1, the old vfsold quota format; `--qfmt-v1`) and
-    `e2fsprogs@1.47.4-nofortify` (no _FORTIFY_SOURCE: the 49th journal-device user, which the pinned build aborts on).
-    `e2fsprogs@1.47.4-gdtspill` (mke2fs laying out a descriptor run longer than its group: no overhead refusal, no meta_bg
-    switch, `-g` down to 8; EXT4-INV-LAYOUT-025, with `sparse_super2` and `-E num_backup_sb=0` so no backup superblock collides
-    with the spill, and `"exact_size": true`, since the 1 GiB reference of such a `-g` does not fit).
   - a VM step's `"kernel": "<version>"` boots that kernel for its step group (groups split where the kernel changes; logged as
     vm-run.sh `--kernel`, so replay boots it again): two writer kernels in one design.
   - a host step's `"user": N` runs it as that user (`setpriv`, logged); as the design's first step a whole mke2fs format of `$IMG`
@@ -116,14 +114,11 @@ the stored VHDX's size and the disk's. Its work folders are under `$CORPUS_WORK_
     only userspace is the static `oldinit` running the job's lines (mount, umount, sync, mkdir, create, fill, pwrite,
     fallocate, setflags, utime, groupadd, verity, stat; see the head of `vm/oldinit.c`); a word `@INO:/PATH` is put in place by
     oldvm.sh with the inode number of /PATH on the image. It is for writers WSL's userspace cannot run under: the v2.6.28 driver
-    (`ext4-4k-kernel-2-6-28`, `-journal`) and the arm64 guest with 64 KiB pages (`ext4-16k-verity-64k-pages`). Prepare's boot and
+    (`ext4-val-4k-kernel-2-6-28`) and the arm64 guest with 64 KiB pages. Prepare's boot and
     every VM step stay on the pinned v7.3, so a design writes its files there and leaves only the old writer's own operation to
     the job. The v2.6.28 driver mounts no volume without a journal unless given `journal=<inode>`, and refuses
     metadata_csum read-write. The boot's lines are the host step's logged output; replay runs it again.
   - fsop `read` (the whole file, so the driver knows its holes), `freeze` (FIFREEZE, before a crash step) and `swap-boot` (EXT4_IOC_SWAP_BOOT).
-  - Quota pitfalls: vfsold files need the `7.3-qfmtv1` kernel; `usrjquota=` names a file in the root folder (link the subject
-    there before quotaon); quotacheck needs `usrquota`/`grpquota` or `usrjquota=` among the mount options; tune2fs 1.42.4 reads
-    only vfsv1 files.
 - Every command is logged by `fixture-log.py` (`--on linux-host`); the VM logs into `/job` with `--on build-vm` and its record is
   merged on the host. The logger writes `$REPO`, `$WORK` (`/root/corpus-build-<slug>/<slug>`), `$TOOLS` (`/opt/corpus`) and, in
   the VM, `$MOUNT` (`/run/m`) for the real paths.
@@ -134,8 +129,8 @@ the stored VHDX's size and the disk's. Its work folders are under `$CORPUS_WORK_
   with its own `mke2fs.conf` (passed as `env MKE2FS_CONFIG=` in the logged argv, so the log replays with it), host steps of
   `HOST_TOOLS` too; every VM boot uses the older kernel (`vm-run.sh --kernel`), and `replay.py` boots the kernel each logged
   call named. The build record's dependencies name the version and commit. Observe never selects a writer: the view, the dump,
-  the tally and the checker run use the pinned v7.3 and e2fsprogs 1.47.4. Slugs: `ext4-<bs>-e2fsprogs-1-43`,
-  `ext4-<bs>-kernel-3-6` (no dots: new-fixture refuses them). A format the older kernel refuses must drop the feature
+  the tally and the checker run use the pinned v7.3 and e2fsprogs 1.47.4. Slugs: `ext4-val-<bs>-e2fsprogs-1-43`,
+  `ext4-val-<bs>-kernel-<major>-<minor>` (no dots: new-fixture refuses them). A format the older kernel refuses must drop the feature
   (`^metadata_csum_seed` before v4.4, `^metadata_csum` before v3.5).
 - Points to know:
   - Write the readme's purpose after the first build: `regen-fixture.py` writes the facts paragraph and keeps the purpose.
@@ -159,8 +154,8 @@ journal and the checksums over them vary per build. Byte identity is not a goal.
 
 ## Unlocked fixtures
 
-`ext4-4k-crypt`, `ext4-4k-max`, `ext4-1k-dense` and `ext4-4k-inline-1k-inode` hold encrypted directories and are observed without the
-keys; each has an `<slug>-unlocked` fixture that shares its image (fixture.md section 9):
+A fixture with encrypted directories is observed without the keys, and an `<slug>-unlocked` fixture that shares its image
+(`images/ext4/*-unlocked.manifest.json`; fixture.md section 9) with them:
 
 ```sh
 python3 tools/corpus/common/unlock-fixture.py ext4 <slug>      # manifest naming <slug>-img0.vhdx, keys file, build record (no steps)
@@ -192,10 +187,10 @@ generated from `VOCABULARY` in `tally_ext4.py` (`tally.py facts-md --fs ext4`; `
   shapes), `journal` (logdump counts), `mmp` (`dump_mmp`), `inode` (each `debugfs stat` field once: `ext4:inode.flag.*` tags,
   times in seconds with their `_extra` words, the xattr listing, the block map; unparsed lines in `ext4:inode.unparsed`), `extent`
   (`ext4:extent.tree` from `debugfs ex`, its depth and leaves), `blockmap`, `symlink`, `xattr`, `acl` and `dir` (`ls -p`,
-  `htree_dump`). Each is marked `read` or `computed` in `facts.md`; a computed fact exists only where a case rule uses it. No driver
+  `htree_dump`). Each is marked `read` or `computed` in `facts.md`; a computed fact exists only where a tally rule uses it. No driver
   interface gives the extent tree's index levels, so those are dump-only; FIEMAP gives the leaves, which the oracle compares.
   debugfs prints `block_dump` and `id` offsets in octal.
-- **The case rules** are `catalog/ext4/case-rules.tsv`. Volume atoms are those starting with `ext4:sb.`, `ext4:jsb.`, `ext4:bg.`,
+- **The tally rules** are `catalog/ext4/tally-rules.tsv` (which cases an image holds). Volume atoms are those starting with `ext4:sb.`, `ext4:jsb.`, `ext4:bg.`,
   `ext4:vol.`, `ext4:journal.` or `ext4:mmp.` (`VOLUME_PREFIXES`); all other atoms of a conjunction hold on one inode.
 - **The second oracle** compares every value both report (object, type, mode, owner, size, nlink, xattrs, blocks, user-visible
   flags, generation, project ID, FIEMAP against the extent leaves, symlink target, the four times; label, UUID, block size, inode
@@ -216,19 +211,16 @@ generated from `VOCABULARY` in `tally_ext4.py` (`tally.py facts-md --fs ext4`; `
   folder at unmount. A proc file has size 0, so `test -s` says empty: read it with `cat`, while the volume is mounted.
 - **The VM's `/job` is deleted when the command exits 0.** What the host needs comes back on stdout: `vmjob.py` prints one
   `@@CORPUS-RESULT@@ <json>` line. `vm-run.sh --keep-job DIR` copies `/job` back whatever the outcome.
-- **Words in a packed fixture** are fixture-wide (one reader mount, one `e2fsck -f -y`); a word that differs from Phase 1's is
-  diagnosed on an isolated scratch fixture first (corpus-build section 3).
+- **`emergency_ro`** (ext4's own read-only state, which leaves the mount's flag alone) counts as `goes-read-only`.
 - **Running from Windows:** `wsl.exe -- bash -c '...'` expands `$` in the Windows shell first; put commands in a script file and run
   the file. From Git Bash set `MSYS_NO_PATHCONV=1`. Scripts copied from a Windows checkout may need CRLF stripped.
-- **Every e2fsprogs here is built with _FORTIFY_SOURCE**: a 49th user of a journal device (EXT4-JOURNAL-083 has the 48 that fit) aborts mke2fs ("buffer
+- **Every e2fsprogs here is built with _FORTIFY_SOURCE**: a 49th user of a journal device (48 fit) aborts mke2fs ("buffer
   overflow detected") before anything is written.
 
-## Existing triggers and proofs
+## Old triggers
 
-`catalog/ext4/triggers/<CASE-ID>.sh` (with `.post.sh` host steps) and `catalog/ext4/proofs/<CASE-ID>.sh` are data of the fixtures
-built per case (the pilot and the first fixtures); `packing.json` and `packing-pilot.json` are their packing. The observe script runs
-a fixture's proofs where its build had them and copies each proof's `# view-fields:` line into the tally entry's `proof.fields`.
-No new trigger or proof is written.
+`catalog/ext4/triggers/` and `catalog/ext4/packing-*.json` are data of fixtures built per case. Write no new trigger or proof
+(corpus-build section 5).
 
 ## The view of a disk with a log
 
@@ -240,8 +232,8 @@ tally, word or image.
   journal's superblock is no fact of the tally: the needs_recovery feature decides there). A disk with an empty log is read `ro,noload`:
   jbd2 replays nothing with `s_start` 0, fast-commit tags included, and on a writable copy the driver clears the orphans in that mount too
   (`orphan cleanup on readonly fs`), so the view shows them gone.
-- **A log that is broken** (INV-JOURNAL): the driver's own mount refuses the disk, and so does the strict answer. Where the facts show a log to replay, the view is that refusal
-  and `lenient` carries every line. Only for a log that the driver would not get to replay (18 disks, INV-JOURNAL-001 and others) is the view read `ro,noload`, since the lenient
+- **A log that is broken** (a damaged journal): the driver's own mount refuses the disk, and so does the strict answer. Where the facts show a log to replay, the view is that refusal
+  and `lenient` carries every line. Only for a log that the driver would not get to replay (such as `ext4-chk-journal-053`) is the view read `ro,noload`, since the lenient
   answer is based on that listing (`"open": "refuses"`, `"linux": "ok"`).
 - **Mount**: `ro`; `rw,noatime` on a volume whose journal superblock has fast commits (with an external journal: the volume's
   `fast_commit`), since v7.3 cannot replay a link or a range on a read-only mount

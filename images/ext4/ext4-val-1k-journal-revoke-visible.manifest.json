@@ -1,0 +1,137 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ext4-val-1k-journal-revoke-visible",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-val-1k-journal-revoke-visible-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "40d0297daa56b366d218f902632ee9612f2983045e83b26eaf1e350df8014702",
+      "published": {
+        "path": "ext4-4/ext4-val-1k-journal-revoke-visible-img0.vhdx.zst",
+        "bytes": 17131,
+        "sha256": "bccf0d1b74b1630c13e5353f45a7c0254a03f968e2d18b69e8fbc7f896e2ed0c"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-val-1k-journal-revoke-visible.view.jsonl",
+      "bytes": 10811,
+      "sha256": "d318c4f2f8e0b78977508f308d645dc5e56c494ae567a4b4e0bd05f756e85469",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "ext4-4/ext4-val-1k-journal-revoke-visible.view.jsonl.zst",
+        "bytes": 1488,
+        "sha256": "3bb82e55accb2e65d354f8ab4a749f7a43cf75ceacaee3484de51e33cfe7c1c0"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-val-1k-journal-revoke-visible.dump.txt",
+      "bytes": 9732,
+      "sha256": "08b3c33f36daf0b8e1e8dc7571c382df3739c8d577ec472d166c12d8cb3a69b9",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-4/ext4-val-1k-journal-revoke-visible.dump.txt.zst",
+        "bytes": 1824,
+        "sha256": "bf112a12388f6c21d24bfd3dd8ce6ad3e130fa54956428a928d4a33e8e1de178"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-val-1k-journal-revoke-visible.tally.json",
+      "bytes": 27217,
+      "sha256": "67f6a10caade4e5b5448bba9bf75ee173504f565bf83ee70b96c265cd1ebf5fa",
+      "published": {
+        "path": "ext4-4/ext4-val-1k-journal-revoke-visible.tally.json.zst",
+        "bytes": 2796,
+        "sha256": "dedcdc28f50db7ef791154f8e31b5ee8d1b3e3401371734d0a5a1fa203903df5"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "cases": [
+      {
+        "id": "EXT4-VAL-JOURNAL-010",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-JOURNAL-103"
+        ],
+        "form": "Descriptor of 8-byte tags with five tags for file blocks whose home bytes differ from the logged ones",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that steps by 12 bytes in this log of 8-byte tags replays the first tag only and leaves c, d, e, f with their old bytes.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-JOURNAL-039",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-JOURNAL-102"
+        ],
+        "form": "Revoke records that change what a reader returns, both directions: a logged block revoked one transaction later, and a block revoked and logged again one tra...",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that ignores revokes or reads 4-byte revoke records as 8 shows old bytes in a; one that lets a revoke cancel later copies shows old bytes in b.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-JOURNAL-040",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-JOURNAL-104"
+        ],
+        "form": "A revoked tag followed in the same descriptor by tags that must be replayed",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that skips a revoked tag without stepping over its log block writes a's copy into c and c's into d.",
+        "proven": true
+      }
+    ]
+  }
+}

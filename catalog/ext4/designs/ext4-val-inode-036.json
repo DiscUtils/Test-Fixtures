@@ -1,0 +1,69 @@
+{
+ "slug": "ext4-val-inode-036",
+ "purpose": "The high half of the block count of a file is 1, on a volume without the feature huge_file.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "a8dcc3e9-b7ab-5b90-b0b9-50ff933ae213",
+   "-E",
+   "hash_seed=53c5d7f5-57b0-5522-a15a-e0d328f07c13,lazy_itable_init=0",
+   "-L",
+   "highblocks",
+   "-O",
+   "^huge_file"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INODE-033"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INODE-033/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INODE-033/subject",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-VAL-INODE-036"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-val-inode-036.block-count-high-half-1.debugfs",
+    "$IMG"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-VAL-INODE-036": "shows 2 TiB on disk for a file of one block"
+ },
+ "accepted": [
+  {
+   "text": "\"fact\": \"blocks\"",
+   "reason": "debugfs prints both halves of the block count; Linux takes the low half alone without huge_file"
+  }
+ ]
+}

@@ -1,0 +1,76 @@
+{
+ "slug": "ext4-val-journal-074",
+ "purpose": "A 64bit journal (8-byte revoke records, 510 to a block) of two transactions: the first logs an old copy of a, the second revokes 600 other blocks and then a, whose record lies in the second revoke block.",
+ "configuration": {
+  "size": "8M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "6a1f0c2e-5b7d-4c11-9e3a-130000000741",
+   "-E",
+   "hash_seed=6a1f0c2e-5b7d-4c11-9e3a-130000000742",
+   "-L",
+   "jrev2-74",
+   "-O",
+   "has_journal,64bit,^metadata_csum,^metadata_csum_seed"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "EXT4-VAL-JOURNAL-074": "A reader that reads only the first revoke block of a transaction replays the logged copy over a."
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-VAL-JOURNAL-074"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-JOURNAL-031"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-JOURNAL-074"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-031/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-031/a",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-VAL-JOURNAL-074"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-val-journal-074.a-logged-then-revoked-in-the-second-revoke-block.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

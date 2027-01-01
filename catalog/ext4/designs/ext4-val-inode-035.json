@@ -1,0 +1,93 @@
+{
+ "slug": "ext4-val-inode-035",
+ "purpose": "The high half of the size of a folder is 2, on a volume without the feature large_dir.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "936d6ef8-a91d-50d1-8357-8d06b129542e",
+   "-E",
+   "hash_seed=c65adc99-e0f2-57b8-96cc-42f5e31ae73f,lazy_itable_init=0",
+   "-L",
+   "highsize"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-INODES-020/subject"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-INODES-020/subject/n0",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-INODES-020/subject/n0",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-INODES-020/subject/n1",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-INODES-020/subject/n1",
+    "--size",
+    "600"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-INODES-020/subject/n2",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-INODES-020/subject/n2",
+    "--size",
+    "1100"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-VAL-INODE-035"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-val-inode-035.folder-high-size-2.debugfs",
+    "$IMG"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-VAL-INODE-035": "takes the folder for 8 GiB and shows that size, or walks millions of blocks that are not there"
+ },
+ "accepted": [
+  {
+   "text": "\"fact\": \"size\"",
+   "reason": "debugfs prints both halves of the size; Linux takes the low half alone without large_dir"
+  }
+ ]
+}

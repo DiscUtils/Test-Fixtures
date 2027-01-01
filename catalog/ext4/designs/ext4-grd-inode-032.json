@@ -1,0 +1,77 @@
+{
+ "slug": "ext4-grd-inode-032",
+ "purpose": "The size of a sparse file without a block is 2^50 bytes, more than an extent map can address at a block size of 4 KiB.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "d4e7be51-ccca-5ced-9eec-7caee46be3fc",
+   "-E",
+   "hash_seed=7fd627e8-32eb-51ee-b358-47a3ef0557fd,lazy_itable_init=0",
+   "-L",
+   "hugesize",
+   "-O",
+   "has_journal,orphan_file,extent,64bit,flex_bg,^uninit_bg,^metadata_csum,^metadata_csum_seed,huge_file,dir_nlink,ext_attr,dir_index"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-INODES-017"
+   ]
+  },
+  {
+   "argv": [
+    "truncate",
+    "-s",
+    "2147483648",
+    "$MOUNT/cases/EXT4-INV-INODES-017/subject"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-INODES-017/other",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-INODES-017/other",
+    "--size",
+    "20000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-GRD-INODE-032"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-grd-inode-032.size-2-to-the-50.debugfs",
+    "$IMG"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-GRD-INODE-032": "allocates or gives out a petabyte of zeros for a file without one block"
+ },
+ "accepted": [
+  {
+   "text": "/cases/EXT4-INV-INODES-017/subject",
+   "reason": "debugfs cannot stat the broken inode"
+  }
+ ]
+}

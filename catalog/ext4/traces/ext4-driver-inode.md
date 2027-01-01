@@ -80,7 +80,7 @@ The first 4 bytes after the extra part are the in-inode xattr magic (`IHDR`, XH:
 
 ## 1. Creating an inode (`ext4_create`, `ext4_mknod`, `ext4_symlink`, `ext4_mkdir`, xattr inode)
 
-Records: INODE-001/002/003/010/011/012/017/018/019/020/042/1023, OWNER-001, TIME-010/013, SPECIALFILE-001/002/004/912, FILESIZE-008, bases of NAME/LINK/ALLOC/SB.
+Records: EXT4-VAL-INODE-013/002/003/010/011/012/017/018/019/020/042/1023, OWNER-001, TIME-010/013, EXT4-VAL-SPECIAL-001/002/004/912, EXT4-VAL-INODE-006, bases of NAME/LINK/ALLOC/SB.
 
 **Path:** `ext4_create` (N:2815-2848) / `ext4_mknod` (N:2850-2882) / `ext4_symlink` (N:3363-3455) -> `__ext4_new_inode` (A:933-1375) -> `ext4_mark_inode_dirty` (A:1353) -> `ext4_do_update_inode` (I:5770) -> raw inode buffer.
 
@@ -130,7 +130,7 @@ Directory creation, `.`/`..` and inline directories belong to the directory area
 
 ## 2. `i_extra_isize`: new inodes, growth, the mount option
 
-Records: INODE-003, INODE-018, INODE-019, INODE-851..856, TIME-001/014, XATTR-002.
+Records: EXT4-VAL-INODE-014, INODE-018, INODE-019, INODE-851..856, EXT4-VAL-TIME-001/014, XATTR-002.
 
 - New inode: `i_extra_isize = sbi->s_want_extra_isize` (A:1308); with a 128-byte inode it stays 0 and nothing of section 0.1 past offset 128 is written (I:4870).
 - **`-o debug_want_extra_isize=n`**: parsed `fsparam_u32`; refused when `n` is odd or below 4 (S:2291-2296); refused when `n > s_inode_size - 128` (S:2816-2822); applied in `ext4_apply_options` **after** `ext4_inode_info_init` has set the default, so it wins (S:5413 before 5428; APPLY at S:2896). **`n` need not be a multiple of 4** (6, 10, ...): such an inode is created with an odd-quad extra size and `ext4_iget` then refuses it (`i_extra_isize & 3`, I:5388-5398). `n` less than 32 makes every new inode carry that smaller extra part (section 0.1 table decides which fields exist).
@@ -139,7 +139,7 @@ Records: INODE-003, INODE-018, INODE-019, INODE-851..856, TIME-001/014, XATTR-00
   - With in-inode xattrs: `ext4_expand_extra_isize_ea` (X:2765-2867): free space in the inode body (`ifree`) >= the difference -> shift the entries and lower every in-inode value offset by the difference (X:2582-2602, 2849-2855); otherwise entries (never `system.data`) are moved to the xattr block, smallest that fits first (X:2696-2759, `ext4_xattr_move_to_block` X:2607-2694); if still no room and `s_min_extra_isize != 0` it retries once with that smaller target (X:2824-2828, 2840-2846); failure sets `STATE_NO_EXPAND` and logs once per mount.
   - Quota not initialized -> `-EAGAIN` (I:6569-6570).
 - A stored `i_extra_isize == 0` on a >128-byte inode is read as 32 and written back as 32 on the next update (I:5546-5551, 4857-4862): the old bytes 128..159 are not cleared. In-inode xattrs are then **not** parsed on that read (`ext4_iget_extra_inode` runs only for a non-zero stored value, I:5547-5556).
-- Era: until v4.x (tag not in the sources; `E@3.16` ends the struct at `i_version_hi`, `E@5.2` has `i_projid`) the kernel's extra size is 28: `sizeof(ext4_inode) - 128` (E@3.16:690-697; E@5.2:740-748). mke2fs v1.42.13 and earlier wrote 28 as well (EXT4-INODE-003; mke2fs trace). The tag where it became 32 is `unobserved`.
+- Era: until v4.x (tag not in the sources; `E@3.16` ends the struct at `i_version_hi`, `E@5.2` has `i_projid`) the kernel's extra size is 28: `sizeof(ext4_inode) - 128` (E@3.16:690-697; E@5.2:740-748). mke2fs v1.42.13 and earlier wrote 28 as well (EXT4-VAL-INODE-014; mke2fs trace). The tag where it became 32 is `unobserved`.
 
 **Hurd (HURD_COMPAT) writes:** `ext4_fill_raw_inode` skips `i_file_acl_high`, `i_disk_version`, `i_version_hi` **and `i_extra_isize`** when the superblock creator OS is Hurd (I:4830-4832, 4853-4864). A new inode on a Hurd volume with 256-byte inodes therefore has on-disk `i_extra_isize 0` while in-inode xattrs are laid out after byte 160; on reread the inode is taken as extra 32 and its in-inode xattrs are not parsed (previous bullet). `i_uid_high`/`i_gid_high` and `i_projid` are written as for Linux; the inode checksum is not written when creator OS is not Linux (I:116-119). Traced. Behaviour on the Hurd side is `unobserved`.
 
@@ -147,7 +147,7 @@ Records: INODE-003, INODE-018, INODE-019, INODE-851..856, TIME-001/014, XATTR-00
 
 ## 3. Timestamps and extra epoch bits
 
-Records: TIME-001..019, INODE-852/853, XATTR-1002 (cluster), A:1263.
+Records: EXT4-VAL-TIME-001..019, INODE-852/853, XATTR-1002 (cluster), A:1263.
 
 **Path:** `touch`/`utimensat` -> VFS `setattr_copy` -> `timestamp_truncate` (`linux:fs/inode.c:2849-2852`: clamp to `sb->s_time_min..s_time_max`, truncate to `s_time_gran`) -> `ext4_do_update_inode` -> `EXT4_INODE_SET_*` (E:896-934).
 
@@ -211,7 +211,7 @@ Letter to bit (documented from `chattr`, bits traced in E:481-513): s SECRM 0x1,
 
 ## 6. `i_blocks`, `i_size`/`i_disksize`, `huge_file`, `large_file`, size limits
 
-Records: INODE-010/011/012, FILESIZE-001..010, 694, HURD-951, SPARSE-*.
+Records: EXT4-VAL-INODE-017/011/012, EXT4-VAL-INODE-001..010, 694, HURD-951, SPARSE-*.
 
 - **i_blocks unit** (`ext4_inode_blocks_set`, I:4739-4781): value in 512-byte sectors, `i_blocks_lo` (28) + `i_blocks_high` (116, 16 bits). Up to 2^32 - 1: low word only, `HUGE_FILE_FL` cleared. Above, **requires `huge_file`** (else the update fails `EFSCORRUPTED`, I:4762-4763): up to 2^48 - 1 sectors stored the same way, flag cleared; **above 2^48 - 1 sectors: `HUGE_FILE_FL` (0x40000) set and the count stored in file-system blocks** (`i_blocks >> (blkbits - 9)`). Without `huge_file` the largest allocation is therefore 2^32 - 1 sectors (a little under 2 TiB). Read back at I:5180-5195.
 - i_blocks content: data blocks + indirect/extent-tree blocks + one xattr block (a cluster for bigalloc: `EXT4_C2B(1)`, MB:6271-6284 with ar.len 1) in sectors; EA-inode data blocks count to the EA inode, not the parent (section 9.6). Bigalloc: whole clusters (extents trace section 8).
@@ -235,7 +235,7 @@ Records: INODE-010/011/012, FILESIZE-001..010, 694, HURD-951, SPARSE-*.
 
 ## 7. Block-mapped files (`^extent`, special types, EA inodes on `^extent`)
 
-Records: BLOCKMAP-001..007/927/937, FILESIZE-001/002, SPARSE-001..007, XATTR-026, INODE-1069 (variant).
+Records: BLOCKMAP-001..007/927/937, EXT4-VAL-INODE-001/002, EXT4-VAL-BLOCKMAP-010..007, XATTR-026, INODE-1069 (variant).
 
 **Path:** buffered write -> `ext4_da_write_begin` -> writeback / `ext4_map_blocks` (I:700) -> `ext4_ind_map_blocks` (IND:530-670) -> `ext4_alloc_branch` (IND:328-412) -> `ext4_splice_branch` (IND:425-500).
 
@@ -250,9 +250,9 @@ Records: BLOCKMAP-001..007/927/937, FILESIZE-001/002, SPARSE-001..007, XATTR-026
 | unmap / truncate | `ext4_ind_truncate` / `ext4_ind_remove_space`: not followed (`unobserved` for stale pointer bytes) | |
 | allocation count in `i_blocks` | data blocks plus every indirect/double/triple block, each x (bs/512) | traced |
 
-Worked i_blocks (EXT4-BLOCKMAP-002, `-b 1024`, 4 data blocks at 0, 12, 268, 65804): metadata = IND 1; DIND 1 + IND 1; TIND 1 + DIND 1 + IND 1 = 6; i_blocks = (4 + 6) * 2 = 20 sectors (record agrees; traced).
-Sparse single block at the first TIND position (BLOCKMAP-006 at 1024): file block 12+256+65536 = 65804: chain TIND(1) + DIND(1) + IND(1) + data(1) = 4 blocks, i_blocks 8 sectors; i_size = 65805 * 1024 = 67384320 when the write is a full block (the write extends i_size to offset + length).
-Largest file (BLOCKMAP-007, FILESIZE-001/002): last block number = `bitmap_maxbytes/bs - 1`: 1024: 16843019; 4096 with `huge_file`: 1074791435; without `huge_file`, the last block is lower: 4096 -> 536346109 (traced from S:3502-3574).
+Worked i_blocks (EXT4-VAL-BLOCKMAP-002, `-b 1024`, 4 data blocks at 0, 12, 268, 65804): metadata = IND 1; DIND 1 + IND 1; TIND 1 + DIND 1 + IND 1 = 6; i_blocks = (4 + 6) * 2 = 20 sectors (record agrees; traced).
+Sparse single block at the first TIND position (EXT4-VAL-BLOCKMAP-004 at 1024): file block 12+256+65536 = 65804: chain TIND(1) + DIND(1) + IND(1) + data(1) = 4 blocks, i_blocks 8 sectors; i_size = 65805 * 1024 = 67384320 when the write is a full block (the write extends i_size to offset + length).
+Largest file (EXT4-VAL-BLOCKMAP-005, EXT4-VAL-INODE-001/002): last block number = `bitmap_maxbytes/bs - 1`: 1024: 16843019; 4096 with `huge_file`: 1074791435; without `huge_file`, the last block is lower: 4096 -> 536346109 (traced from S:3502-3574).
 Dense file length: the numbers of data blocks listed in the records (12, 13, 12+p, 13+p, 12+p+p^2): exactly the ones at which the next pointer level is entered (traced from IND:86-103).
 
 **Interplay:** `^extent` volume: **every** regular file, directory and non-fast symlink is block-mapped; `fallocate`, `zero_range`, collapse/insert are `EOPNOTSUPP` on them (extents trace 5.1). `chattr +e` migrates (extents trace 7).
@@ -261,7 +261,7 @@ Dense file length: the numbers of data blocks listed in the records (12, 13, 12+
 
 ## 8. Special files and device numbers
 
-Records: SPECIALFILE-001/002/004/912, INODE-1023.
+Records: EXT4-VAL-SPECIAL-001/002/004/912, INODE-1023.
 
 - `init_special_inode` sets `i_rdev`; the raw encoding is written by `ext4_fill_raw_inode` at I:4837-4847:
   - `old_valid_dev` (major < 256 and minor < 256): `i_block[0] = (major << 8) | minor` (u16 range), `i_block[1] = 0`. Example 255:255 -> 0x0000FFFF.
@@ -275,7 +275,7 @@ Records: SPECIALFILE-001/002/004/912, INODE-1023.
 
 ## 9. Extended attributes
 
-Records: XATTR-001..038, 950/951/970/990, 1002/1004/1079/1088/1089, 3301, 4001, 4204, 7061, HURD-008, INLINE-008/009, ACL-*.
+Records: XATTR-001..038, 950/951/970/990, 1002/1004/1079/1088/1089, 3301, 4001, 4204, 7061, EXT4-VAL-INODE-012, INLINE-008/009, ACL-*.
 
 ### 9.1 Path and placement algorithm (`setxattr(2)` -> handler -> `ext4_xattr_set` / `ext4_xattr_set_handle`)
 
@@ -313,7 +313,7 @@ Capacity (`avail = s_inode_size - 128 - extra - 4`; one entry of name length 1-4
 | 1024 / 32 | 164 | 860 | 836 | 832 | 896 |
 | 8192 / 32 | 164 | 8028 | 8004 | 8000 | 8064 |
 
-Value limits are `avail - 4 - LEN(name_len)`; (computed from the traced formulas). EXT4-XATTR-010 (every byte used, 256/32): `user.a` with a value of 65..68 bytes: entry 164..183, terminator 184..187, value 188..255, `e_value_offs` 24 (traced).
+Value limits are `avail - 4 - LEN(name_len)`; (computed from the traced formulas). EXT4-VAL-XATTR-008 (every byte used, 256/32): `user.a` with a value of 65..68 bytes: entry 164..183, terminator 184..187, value 188..255, `e_value_offs` 24 (traced).
 Worked example (256/32): `user.abc` = "hello": magic `00 00 02 EA` at 160..163; entry at 164: `03 01 | e_value_offs = 84 (0x54, 0x00) | e_value_inum 0 | e_value_size 5 | e_hash 0 | "abc"` + 1 pad byte (entry 164..183); terminator 184..187; value "hello\0\0\0" at 248..255.
 
 ### 9.3 Block (traced X:1903-2228, 3037-3221)
@@ -359,13 +359,13 @@ Block sizes above PAGE_SIZE (XATTR-1004, 65536 blocks): mount allowed except wit
 
 ## 10. POSIX ACLs
 
-Records: ACL-001/004/005/006/010/011.
+Records: EXT4-VAL-ACL-001/004/005/006/010/011.
 
 - **Mount gating**: `acl` default on when built with `CONFIG_EXT4_FS_POSIX_ACL` (S:4428-4430), `noacl` clears; sets `SB_POSIXACL` (S:5442).
 - On disk: xattr **name index 2 (access) or 3 (default), name empty (length 0)**: entry `LEN(0) = 16` bytes; value (ACLH:10-37, ACL:90-137): u32 `a_version = 1` then entries in the order the kernel list has them (`USER_OBJ`, named `USER`s, `GROUP_OBJ`, named `GROUP`s, `MASK`, `OTHER`); the four tags `USER_OBJ, GROUP_OBJ, MASK, OTHER` take 4 bytes (u16 tag, u16 perm), `USER`/`GROUP` 8 bytes (+ u32 id). Size = `4 + 4*min(n,4) + 8*max(n-4, 0)`. Tags: USER_OBJ 1, USER 2, GROUP_OBJ 4, GROUP 8, MASK 0x10, OTHER 0x20 (documented from posix_acl.h; not read here). Perm bits 4/2/1.
 - `setfacl -m u:1000:r f`: USER_OBJ, USER 1000, GROUP_OBJ, MASK, OTHER = 5 entries, 28 bytes. The mask replaces the group permission bits in `i_mode` (`posix_acl_update_mode`, ACL:251-257; VFS part: documented). **An ACL equal to the mode bits is dropped and only the mode changes** (the `acl` becomes NULL; no xattr is written).
 - **Default ACL on a non-directory** -> `EACCES` (ACL:204-205). Directories: `setfacl -d` stores index 3; `ext4_init_acl` copies the parent's default ACL to a new inode (default ACL for subdirectories, access ACL for all) with `XATTR_CREATE` before the first inode write (ACL:278-304).
-- Placement by the section 9.1 algorithm: in-inode when it fits (256/32: access ACL with up to 6 named entries: value 68, `16 + 68 = 84 <= 88`; 7 named entries -> 76, `92 > 88` -> block; ACL-010), else block; EA inode only above `MIN_LARGE_EA_SIZE`: ACL value `4 + 16 + 8n > 4040` -> n >= 503 at 4096, `> 968` -> n >= 119 at 1024, with `ea_inode` (ACL-011). The maximum entry count the VFS accepts is not followed: `unobserved`.
+- Placement by the section 9.1 algorithm: in-inode when it fits (256/32: access ACL with up to 6 named entries: value 68, `16 + 68 = 84 <= 88`; 7 named entries -> 76, `92 > 88` -> block; ACL-010), else block; EA inode only above `MIN_LARGE_EA_SIZE`: ACL value `4 + 16 + 8n > 4040` -> n >= 503 at 4096, `> 968` -> n >= 119 at 1024, with `ea_inode` (EXT4-VAL-ACL-005). The maximum entry count the VFS accepts is not followed: `unobserved`.
 - In-inode ACL entries have `e_hash` 0; in a block, computed.
 
 ---
@@ -439,20 +439,20 @@ A file still open stays on the orphan list; it is removed only at the last close
 
 | records | sections |
 |---|---|
-| ACL-001/004/005/006/010/011 | 10, 9.1, 9.2, 9.6 |
-| BLOCKMAP-001..007/927/937, FILESIZE-001/002, SPARSE-001..007 | 7, 6 |
-| FILESIZE-003/004/010/694, SPARSE-008..011/031/050 | 6 here; tree/bigalloc in the extents trace |
-| FILESIZE-005..009, INODE-010..012 | 6 |
+| EXT4-VAL-ACL-001/004/005/006/010/011 | 10, 9.1, 9.2, 9.6 |
+| BLOCKMAP-001..007/927/937, EXT4-VAL-INODE-001/002, EXT4-VAL-BLOCKMAP-010..007 | 7, 6 |
+| EXT4-VAL-INODE-002/004/010/694, EXT4-VAL-EXTENT-018..011/031/050 | 6 here; tree/bigalloc in the extents trace |
+| FILESIZE-005..009, EXT4-VAL-INODE-017..012 | 6 |
 | HURD-002/004/008/950/951/7060 | 2 (Hurd), 4, 9.1 (gnu.), 5 |
 | INLINE-001..016/6010/8220 | 11 (directories 011-013/015/016: directory area) |
-| INODE-001/002/003/851..856/018/019, TIME-001/014 | 0.1, 2, 3 |
+| EXT4-VAL-INODE-013/002/003/851..856/018/019, EXT4-VAL-TIME-001/014 | 0.1, 2, 3 |
 | INODE-015/017/020/025/029/042/1083 | 4, 5 |
 | INODE-1023, SPECIALFILE-* | 1, 8 |
 | INODE-1069, TIME-015, OWNER-008, INODE-8220 | 12 |
 | OWNER-001/002/003 | 4 |
-| TIME-002..013/017/018/019 | 3 |
+| EXT4-VAL-TIME-002..013/017/018/019 | 3 |
 | XATTR-001..038, 1002/1004/1088/1089/4001/970/7061/990 | 9 |
-| XATTR-018..026/950/951/1079/3301/4204 | 9.6 |
+| EXT4-CHK-XATTR-040..026/950/951/1079/3301/4204 | 9.6 |
 
 ---
 
@@ -497,15 +497,15 @@ Checksum: `crc32c(i_csum_seed, inode bytes with 124..125 and (if the extra part 
 
 | group (writer, options, size) | bases | layout the driver leaves (beyond 15.1) |
 |---|---|---|
-| **G-A: default ext4, no extra option** (no mount option; G1 or G2) | ALLOC-001/011/018/022, EXT4-FILESIZE-006/007 (ext4 profile), INODE-002, INODE-029, LINK-001/004, NAME-001/006/007/010/011, SB-072, SPECIALFILE-001, SYMLINK-001, TIME-015, ORPHAN-933 | new files / directories as 15.1: inode numbers 13, 14, ... (free bit order; deleted numbers are reused; no-journal: not within 60 s of a delete); data blocks first-fit after the last block mke2fs used in group 0 (the goal group is the second group of the flexgroup, which does not exist in G2 and is clamped to the first block, MB:5904-5906): `unobserved` exact numbers. Directories: block bitmap and used_dirs updates. Symlink 10 bytes: i_block holds `target\0`, size 10, no data block. `FILESIZE-006`: a 2^31-byte file sets `large_file` only on volumes lacking it (not in the ext4 profile). `FILESIZE-007`: extent file `truncate` to 4 GiB: `i_size` 4294967296 (lo 0, hi 1), no blocks, empty extent root, `i_blocks 0`. |
-| **G-B: `-I 128`** (INODE-001, XATTR-002 base, TIME-001/019, CSUM-012) | | 128-byte slots: no extra part, 32-bit seconds, `s_time_gran` 1 s; xattrs all in a block (9.3) |
-| **G-C: `-I 256`** (INODE-002, XATTR-001/004, TIME-002..) | | 15.1 |
-| **G-D: `-O ^extent` and `-O ^extent -O huge_file`** (BLOCKMAP-001/002, FILESIZE-001, SYMLINK-005) | | 7; `SYMLINK-005`: a 100-byte symlink has `i_block[0]` = a data block holding target + NUL, i_size 100, i_blocks bs/512 |
+| **G-A: default ext4, no extra option** (no mount option; G1 or G2) | ALLOC-001/011/018/022, EXT4-VAL-INODE-004/007 (ext4 profile), INODE-002, INODE-029, LINK-001/004, NAME-001/006/007/010/011, SB-072, EXT4-VAL-SPECIAL-001, EXT4-VAL-SYMLINK-001, TIME-015, ORPHAN-933 | new files / directories as 15.1: inode numbers 13, 14, ... (free bit order; deleted numbers are reused; no-journal: not within 60 s of a delete); data blocks first-fit after the last block mke2fs used in group 0 (the goal group is the second group of the flexgroup, which does not exist in G2 and is clamped to the first block, MB:5904-5906): `unobserved` exact numbers. Directories: block bitmap and used_dirs updates. Symlink 10 bytes: i_block holds `target\0`, size 10, no data block. `EXT4-VAL-INODE-004`: a 2^31-byte file sets `large_file` only on volumes lacking it (not in the ext4 profile). `EXT4-VAL-INODE-005`: extent file `truncate` to 4 GiB: `i_size` 4294967296 (lo 0, hi 1), no blocks, empty extent root, `i_blocks 0`. |
+| **G-B: `-I 128`** (EXT4-VAL-INODE-013, XATTR-002 base, EXT4-VAL-TIME-001/019, EXT4-VAL-CSUM-007) | | 128-byte slots: no extra part, 32-bit seconds, `s_time_gran` 1 s; xattrs all in a block (9.3) |
+| **G-C: `-I 256`** (INODE-002, XATTR-001/004, EXT4-VAL-TIME-002..) | | 15.1 |
+| **G-D: `-O ^extent` and `-O ^extent -O huge_file`** (BLOCKMAP-001/002, EXT4-VAL-INODE-001, EXT4-VAL-SYMLINK-004) | | 7; `EXT4-VAL-SYMLINK-004`: a 100-byte symlink has `i_block[0]` = a data block holding target + NUL, i_size 100, i_blocks bs/512 |
 | **G-E: `inline_data` -I 256** (INLINE-001/003/005/010/011, others) | | 11; INLINE-001: 20 bytes -> `i_block[0..19]` data, rest 0, flags 0x10000000, `system.data` entry at 164 (index 7, name `data`, 20 bytes, value empty), magic at 160, i_size 20, i_blocks 0 |
 | **G-F: `user_xattr` bases** (XATTR-003/005/011/012/014/016/028, 001/004 with -I 256) | | one in-inode or block xattr set per 9.1-9.5; block: header 32 bytes, entries sorted, values from the end; `i_file_acl` set, `i_blocks += bs/512`; first block allocation `unobserved` number; with `metadata_csum` the block checksum (9.3) |
-| **G-G: `ea_inode` bases** (XATTR-018/019/020/021, with -I 256) | | EA inode(s) next to the parent: inode number = first free bit at/after `parent + 1` in the parent's group (goal), mode 0x8180, flags 0x280000 (EA_INODE + EXTENTS) or 0x200000 (`^extent`), links 1, ctime sec 0, atime sec = crc32c(seed, value), i_version 1, i_size = value length, data blocks zero padded, parent entry `e_value_inum` (9.6). XATTR-021: two files, same value: one EA inode with ref count 2 (version low word 2), both entries point to it (cache state: both written in one mount) |
-| **G-H: `acl` base** (ACL-001) | | access ACL (index 2, empty name) 28-byte value in the body (256/32), `i_mode` group bits = mask; `ctime` updated |
-| G-I: bases whose structure is another unit's (journal, fast commit, jbd2, quota, htree/DIR/NAME dir blocks, fscrypt, verity, orphan lists, mmp, online resize, uninit_bg/flex_bg group tables, casefold) | CRYPT-*, FC-*, JOURNAL-*, QUOTA-*, VERITY-*, HTREE-*, DIR-*, CASEFOLD-*, CSUM-*(non-inode), ORPHAN-0xx, MMP-014, BG-*, ALLOC-006/007/012/014/020, EXTENTS-* (extents trace), GEOM-007 | **not traced in this unit.** Only the inode-side part is covered by 15.1; the driver's journal, quota, orphan, verity, htree, crypt and resize writes belong to their own traces. |
+| **G-G: `ea_inode` bases** (EXT4-CHK-XATTR-040/019/020/021, with -I 256) | | EA inode(s) next to the parent: inode number = first free bit at/after `parent + 1` in the parent's group (goal), mode 0x8180, flags 0x280000 (EA_INODE + EXTENTS) or 0x200000 (`^extent`), links 1, ctime sec 0, atime sec = crc32c(seed, value), i_version 1, i_size = value length, data blocks zero padded, parent entry `e_value_inum` (9.6). XATTR-021: two files, same value: one EA inode with ref count 2 (version low word 2), both entries point to it (cache state: both written in one mount) |
+| **G-H: `acl` base** (EXT4-VAL-ACL-001) | | access ACL (index 2, empty name) 28-byte value in the body (256/32), `i_mode` group bits = mask; `ctime` updated |
+| G-I: bases whose structure is another unit's (journal, fast commit, jbd2, quota, htree/DIR/NAME dir blocks, fscrypt, verity, orphan lists, mmp, online resize, uninit_bg/flex_bg group tables, casefold) | CRYPT-*, FC-*, JOURNAL-*, QUOTA-*, VERITY-*, HTREE-*, DIR-*, CASEFOLD-*, CSUM-*(non-inode), ORPHAN-0xx, MMP-014, BG-*, ALLOC-006/007/012/014/020, EXTENTS-* (extents trace), EXT4-VAL-GROUP-022 | **not traced in this unit.** Only the inode-side part is covered by 15.1; the driver's journal, quota, orphan, verity, htree, crypt and resize writes belong to their own traces. |
 
 (The count of bases in `bases.jsonl` with writer `ext4 driver` is 141 lines; the table lists them by group; G-I contains about half.)
 

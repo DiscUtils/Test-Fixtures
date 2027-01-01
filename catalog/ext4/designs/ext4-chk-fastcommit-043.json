@@ -1,0 +1,138 @@
+{
+ "slug": "ext4-chk-fastcommit-043",
+ "purpose": "The first tag of the fast commit area has bit 0 of fc_features set, a feature that no version of the format defines; the checksum of the commit is right.",
+ "configuration": {
+  "size": "16M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "e20c3c87-8f2c-59de-8c73-2982ad2d49ec",
+   "-E",
+   "hash_seed=3b8735ce-24c6-501e-8819-7f75b72f5e7c",
+   "-L",
+   "fcfeature",
+   "-O",
+   "has_journal,fast_commit"
+  ],
+  "mount": [
+   "commit=600"
+  ]
+ },
+ "kernel_warnings_expected": false,
+ "shows": {
+  "EXT4-CHK-FASTCOMMIT-043": "applies the commit that it does not understand and shows the file subject"
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-CHK-FASTCOMMIT-043"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-FASTCOMMIT-002"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-CHK-FASTCOMMIT-043"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-FASTCOMMIT-002/gone",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-FASTCOMMIT-002/gone",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-CHK-FASTCOMMIT-043"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-FASTCOMMIT-002/keep",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-FASTCOMMIT-002/keep",
+    "--size",
+    "4000"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-CHK-FASTCOMMIT-043"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-CHK-FASTCOMMIT-043"
+   ],
+   "argv": [
+    "rm",
+    "$MOUNT/cases/EXT4-INV-FASTCOMMIT-002/gone"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-CHK-FASTCOMMIT-043"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-FASTCOMMIT-002/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-FASTCOMMIT-002/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-CHK-FASTCOMMIT-043"
+   ],
+   "argv": [
+    "sync",
+    "$MOUNT/cases/EXT4-INV-FASTCOMMIT-002/subject"
+   ]
+  },
+  {
+   "crash": "poweroff",
+   "case": [
+    "EXT4-CHK-FASTCOMMIT-043"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-CHK-FASTCOMMIT-043"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-chk-fastcommit-043.unknown-feature-bit-with-tail-crc-recomputed.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,80 @@
+{
+ "slug": "ext4-val-journal-027",
+ "purpose": "A volume made without a journal, filled with 128 KiB files of which every other one was deleted, then given a 4 MiB journal by tune2fs, so that the journal is in many extents below an index block; its log has one unreplayed transaction over the first block of f000.",
+ "configuration": {
+  "size": "16M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "6a1f0c2e-5b7d-4c11-9e3a-0f0000004021",
+   "-E",
+   "hash_seed=6a1f0c2e-5b7d-4c11-9e3a-0f0000004022",
+   "-L",
+   "jreadd4k",
+   "-O",
+   "^has_journal"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-VAL-JOURNAL-027"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-JOURNAL-068"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-VAL-JOURNAL-027"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-val-journal-027.fill-the-volume-with-128-kib-files-and-delete-every-other-one.debugfs",
+    "$IMG"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-VAL-JOURNAL-027"
+   ],
+   "argv": [
+    "tune2fs",
+    "-O",
+    "has_journal",
+    "-J",
+    "size=4",
+    "$IMG"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-VAL-JOURNAL-027"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-val-journal-027.one-transaction-over-the-first-block-of-f000.debugfs",
+    "$IMG"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-VAL-JOURNAL-027": "A reader that takes the index entry in the inode for an extent, or has the journal from the copy in the superblock alone, finds no log: f000 keeps the bytes that the log replaces."
+ }
+}

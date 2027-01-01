@@ -162,7 +162,7 @@ Statistics (`scan_extent_node` `2953-2970`, only when **not** `E2F_OPT_FIXES_ONL
 3. `extents_per_block = (blocksize - 12) / 12` (no checksum-tail adjustment).
 4. `info->max_depth > 7` (`MAX_EXTENT_DEPTH_COUNT - 1`, `e2fsck.h:236`) -> `PR_1E_CAN_COLLAPSE_EXTENT_TREE`. (Depth 5 is **not** forced: the condition is `> 7`.)
 5. For `i = 0 .. max_depth` (levels of the **pre-scan** `top_info`): if `ei->max_extents - ei->num_extents > extents_per_block` -> `PR_1E_CAN_NARROW_EXTENT_TREE` (level `i`); else for each `j < i` if `ei->num_extents < ext_info[j].max_extents` -> `PR_1E_CAN_COLLAPSE_EXTENT_TREE` (level `i`).
-   - Single-leaf depth-1: `leaf entries < 4` -> collapse; exactly 4 -> nothing (EXTENTS-026). Two non-full leaves: counted capacity `2*(eh_max-1)`; with `eh_max = 340`: narrow when `678 - n > 340`, i.e. `n < 338` (EXTENTS-025); collapse still wins earlier when `n < 4`.
+   - Single-leaf depth-1: `leaf entries < 4` -> collapse; exactly 4 -> nothing (EXTENTS-026). Two non-full leaves: counted capacity `2*(eh_max-1)`; with `eh_max = 340`: narrow when `678 - n > 340`, i.e. `n < 338` (EXT4-VAL-EXTENT-013); collapse still wins earlier when `n < 4`.
    - Depth-5 chain, one entry per level (EXTENTS-010): level 1: `1 < 4` -> collapse at level 1.
 6. Prompt: `fix_problem(op)`; yes -> `e2fsck_rebuild_extents_later` (`extents.c:28-51`): returns 0 (nothing done, silently) unless `extents` feature on, not `-n`, and (`ino == root` or `ino >= s_first_ino`). **So journal and other reserved inodes are offered but never rebuilt.** Before `E2F_FLAG_ALLOC_OK` (set at end of pass 1, `pass1.c:2184`) it only sets a bit in `inodes_to_rebuild`.
    - `-n`: answer 0, message printed, `PR_NO_OK` keeps the run valid, nothing scheduled: **report-only**. `-p`: `PR_PREEN_NO` makes the answer 0: **report-only**. `-y` / interactive yes: scheduled.
@@ -239,88 +239,88 @@ Result column is what the trace settles for `checker`; "no-change" = pass 1 rais
 
 | ID | Section | Pass 1 result |
 |---|---|---|
-| EXT4-BLOCKMAP-001..005 | 2, 8 | no-change (valid pointers marked once, `i_blocks` = (data+IND/DIND/TIND) x bs/512; `i_size` within `ext2_max_sizes`) |
-| EXT4-BLOCKMAP-006 | 2, 8 | no-change; `i_size >= last_block*bs` needed (bad_size 3). Whether the writer left mapped zero blocks: not covered (writer) |
-| EXT4-BLOCKMAP-007 | 2, 8 | no-change when owned blocks < `max_blocks` (2^29 at 4 KiB, 2^31 at 1 KiB; a file owning that many triggers `PR_1_TOOBIG_REG`, an `i_size` above `ext2_max_sizes` triggers bad_size 4) |
-| EXT4-BLOCKMAP-010 | 2 | no-change (`0xFFFFFFFF < 2^32` blocks, unsigned compare, `process_block` 3861); bitmap width for block 2^32-1: U (`ext2fs_allocate_*bitmap` not read) |
-| EXT4-BLOCKMAP-008 | 2 | no-change when `P < blocks_count` (unsigned) |
-| EXT4-BLOCKMAP-002 | 2, 8 | no-change (`3955-3956` counts IND/DIND/TIND); a short `i_blocks` -> PR_1_BAD_I_BLOCKS |
-| EXT4-FILESIZE-008 | 3, 5 | no-change for a valid empty header (`eh_entries 0`, `eh_max 2..4`); an all-zero `i_block` with EXTENTS_FL -> PR_1_MISSING_EXTENT_HEADER; empty extent directory -> PR_1_ZERO_LENGTH_DIR |
+| EXT4-VAL-BLOCKMAP-001..005 | 2, 8 | no-change (valid pointers marked once, `i_blocks` = (data+IND/DIND/TIND) x bs/512; `i_size` within `ext2_max_sizes`) |
+| EXT4-VAL-BLOCKMAP-004 | 2, 8 | no-change; `i_size >= last_block*bs` needed (bad_size 3). Whether the writer left mapped zero blocks: not covered (writer) |
+| EXT4-VAL-BLOCKMAP-005 | 2, 8 | no-change when owned blocks < `max_blocks` (2^29 at 4 KiB, 2^31 at 1 KiB; a file owning that many triggers `PR_1_TOOBIG_REG`, an `i_size` above `ext2_max_sizes` triggers bad_size 4) |
+| EXT4-VAL-BLOCKMAP-006 | 2 | no-change (`0xFFFFFFFF < 2^32` blocks, unsigned compare, `process_block` 3861); bitmap width for block 2^32-1: U (`ext2fs_allocate_*bitmap` not read) |
+| EXT4-VAL-BLOCKMAP-006 | 2 | no-change when `P < blocks_count` (unsigned) |
+| EXT4-VAL-BLOCKMAP-002 | 2, 8 | no-change (`3955-3956` counts IND/DIND/TIND); a short `i_blocks` -> PR_1_BAD_I_BLOCKS |
+| EXT4-VAL-INODE-006 | 3, 5 | no-change for a valid empty header (`eh_entries 0`, `eh_max 2..4`); an all-zero `i_block` with EXTENTS_FL -> PR_1_MISSING_EXTENT_HEADER; empty extent directory -> PR_1_ZERO_LENGTH_DIR |
 | EXT4-EXTENTS-002, -003 | 3, 4 | no-change |
-| EXT4-EXTENTS-004 | 5, 6 | leaf with fewer than 4 entries: PR_1E_CAN_COLLAPSE_EXTENT_TREE offer; 4 or more: no-change |
-| EXT4-EXTENTS-005, -006, -007 | 5, 6 | no-change unless a level meets the narrow/collapse tests of section 6 (U: depends on entry counts) |
-| EXT4-EXTENTS-009 | 3, 6 | no PR_1_EXTENT_BAD_MAX_DEPTH at any block size (limit 5 at 1K/2K, 4 at 4K/8K; depth 4 is not above either, strict `<` at `pass1.c:3378`). Narrow/collapse offers depend on node fill (section 6); the claim about libext2fs-built trees: U |
-| EXT4-EXTENTS-009 | 3, 6 | depth 5: no BAD_MAX_DEPTH at 1K/2K (limit 5); **PR_1_EXTENT_BAD_MAX_DEPTH at 4K/8K** (5 > 4); one entry per level -> PR_1E_CAN_COLLAPSE_EXTENT_TREE at level 1 (`extents.c:604-609`) |
+| EXT4-VAL-EXTENT-002 | 5, 6 | leaf with fewer than 4 entries: PR_1E_CAN_COLLAPSE_EXTENT_TREE offer; 4 or more: no-change |
+| EXT4-VAL-EXTENT-003, -006, -007 | 5, 6 | no-change unless a level meets the narrow/collapse tests of section 6 (U: depends on entry counts) |
+| EXT4-VAL-EXTENT-005 | 3, 6 | no PR_1_EXTENT_BAD_MAX_DEPTH at any block size (limit 5 at 1K/2K, 4 at 4K/8K; depth 4 is not above either, strict `<` at `pass1.c:3378`). Narrow/collapse offers depend on node fill (section 6); the claim about libext2fs-built trees: U |
+| EXT4-VAL-EXTENT-005 | 3, 6 | depth 5: no BAD_MAX_DEPTH at 1K/2K (limit 5); **PR_1_EXTENT_BAD_MAX_DEPTH at 4K/8K** (5 > 4); one entry per level -> PR_1E_CAN_COLLAPSE_EXTENT_TREE at level 1 (`extents.c:604-609`) |
 | EXT4-EXTENTS-003, -012 | 6 | no-change, stats: a non-root block below `eh_max` counts `eh_max-1` |
-| EXT4-CSUM-001 | 5 | no-change (`csum.c:513-514`) |
-| EXT4-EXTENTS-013, -016 | 4 | no-change when `e_pblk` / `ei_leaf` (+ hi<<32) is below `blocks_count`; else PR_1_EXTENT_BAD_START_BLK |
-| EXT4-EXTENTS-015 | 4 | no-change (`ee_len 0x8000` = initialized, 32768) |
-| EXT4-EXTENTS-015, -021 | 4, 6 | no-change in pass 1 (no adjacency test); a rebuild merges and re-splits (`extents.c:98-103, 231-254`) |
-| EXT4-EXTENTS-017, -020 | 4, 8 | no-change for a regular file (UNINIT flag, `last_init_lblock` unmoved); a directory: PR_1_UNINIT_DBLOCK |
-| EXT4-EXTENTS-020 | 4, 8 | no-change (unwritten past EOF exempt, `2995-2996`; root end test off) |
-| EXT4-EXTENTS-041 | 4 | no-change |
+| EXT4-VAL-CSUM-001 | 5 | no-change (`csum.c:513-514`) |
+| EXT4-VAL-EXTENT-006, -016 | 4 | no-change when `e_pblk` / `ei_leaf` (+ hi<<32) is below `blocks_count`; else PR_1_EXTENT_BAD_START_BLK |
+| EXT4-VAL-EXTENT-008 | 4 | no-change (`ee_len 0x8000` = initialized, 32768) |
+| EXT4-VAL-EXTENT-008, -021 | 4, 6 | no-change in pass 1 (no adjacency test); a rebuild merges and re-splits (`extents.c:98-103, 231-254`) |
+| EXT4-VAL-EXTENT-009, -020 | 4, 8 | no-change for a regular file (UNINIT flag, `last_init_lblock` unmoved); a directory: PR_1_UNINIT_DBLOCK |
+| EXT4-VAL-EXTENT-011 | 4, 8 | no-change (unwritten past EOF exempt, `2995-2996`; root end test off) |
+| EXT4-VAL-EXTENT-017 | 4 | no-change |
 | a removed case | 6 | PR_1E_CAN_NARROW_EXTENT_TREE when `n < 338` (4 KiB, `eh_max` 340 each) else none; collapse first when `n < 4`; fix-no-loss under `-y`, report-only under `-n`/`-p` |
-| EXT4-EXTENTS-004 | 6 | PR_1E_CAN_COLLAPSE_EXTENT_TREE when the leaf holds `< 4`, none at exactly 4; same mapping of answers |
-| EXT4-EXTENTS-024, -030 | 8 | no-change only when `i_size` is in the one-block window `[last*bs, 2^(32+bits)-1]`; otherwise PR_1_BAD_I_SIZE |
+| EXT4-VAL-EXTENT-002 | 6 | PR_1E_CAN_COLLAPSE_EXTENT_TREE when the leaf holds `< 4`, none at exactly 4; same mapping of answers |
+| EXT4-VAL-EXTENT-012, -030 | 8 | no-change only when `i_size` is in the one-block window `[last*bs, 2^(32+bits)-1]`; otherwise PR_1_BAD_I_SIZE |
 | EXT4-BIGALLOC-001 | 4 | no-change (aligned) |
 | EXT4-BIGALLOC-001 | 4 | no-change (cluster counted once, `3288-3307`) |
-| EXT4-SB-048 | 9 | no-change with `shared_blocks`; without it: PR_1D_CLONE_QUESTION |
+| EXT4-VAL-SUPER-010 | 9 | no-change with `shared_blocks`; without it: PR_1D_CLONE_QUESTION |
 | a removed case | 1, 8 | pass 1 sees only reachable nodes; first stage no-change in pass 1 (orphan leaf is a pass 5 matter, not covered); second stage PR_1_BAD_I_BLOCKS when `i_blocks` still counts the moved blocks |
-| EXT4-EXTENTS-004 | 5 | PR_1_EXTENT_HEADER_INVALID (`HEADER_BAD`), index entry deleted, root becomes empty leaf (`extent.c:1705-1708`), then PR_1_BAD_I_BLOCKS and the PR_1E collapse offer; fix-discards-data. Leaf block bit in the bitmap: pass 5, not covered |
+| EXT4-VAL-EXTENT-002 | 5 | PR_1_EXTENT_HEADER_INVALID (`HEADER_BAD`), index entry deleted, root becomes empty leaf (`extent.c:1705-1708`), then PR_1_BAD_I_BLOCKS and the PR_1E collapse offer; fix-discards-data. Leaf block bit in the bitmap: pass 5, not covered |
 | a removed case, -983 | 1 | linked count 0 and `ino >= first_ino`: PR_1_ZERO_DTIME only if `i_dtime == 0 && i_mode`, then skipped; its leaf block and blocks never counted; pass 5/4 effects not covered; vocabulary: fix-no-loss |
 | a removed case, -611 | 4 | not covered (kernel policy); the forms are ordinary extents to pass 1 |
-| EXT4-CONVERT-001 | 1, 2 | block map read unless `i_block` parses as an extent header (PR_1_UNSET_EXTENT_FL); otherwise no-change |
-| EXT4-EXTENTS-040 | 3, 4 | no-change: `ei_unused`, `eh_generation` never read (`extent.c:166-189, 541-569`) |
-| EXT4-EXTENTS-033 | 3 | no-change (`eh_max` 2 or 3 passes `eh_max >= cap-2`) |
-| EXT4-EXTENTS-033 | 5 | no-change: tail located by `eh_max` (`csum.c:468-475`) |
+| EXT4-VAL-EXTENT-001 | 1, 2 | block map read unless `i_block` parses as an extent header (PR_1_UNSET_EXTENT_FL); otherwise no-change |
+| EXT4-VAL-EXTENT-016 | 3, 4 | no-change: `ei_unused`, `eh_generation` never read (`extent.c:166-189, 541-569`) |
+| EXT4-VAL-EXTENT-014 | 3 | no-change (`eh_max` 2 or 3 passes `eh_max >= cap-2`) |
+| EXT4-VAL-EXTENT-014 | 5 | no-change: tail located by `eh_max` (`csum.c:468-475`) |
 | a removed case | 4, 6 | no-change (no adjacency test) |
-| EXT4-EXTENTS-035 | 5 | no-change (child's first `e_lblk == ei_block`) |
-| EXT4-INLINE-001..005 | 7 | no-change (`system.data` found, regular file: no size test; `i_size` within `ext2_max_sizes`) |
-| EXT4-INLINE-021, -009 | 7 | no-change for the inline tests; EA block internals (`check_ext_attr`): not covered |
-| EXT4-INLINE-008..013, -015, -016 | 7 | pass 1: no-change, blocks 0 (and 1) registered; dirent checks in pass 2: not covered |
-| EXT4-INLINE-001 | 7 | no-change (block directories) |
-| EXT4-INLINE-015 | 7 | PR_1_INLINE_DATA_NO_ATTR (TRUNCATE, not PREEN_OK) when `system.data` is absent: size 0, flag cleared, `i_block` zeroed; no loss when already empty |
-| EXT4-INLINE-016 | 7, 8 | no-change unless `i_size > ext2_max_sizes` (then bad_size 4 and the fix empties the file) |
-| EXT4-SPARSE-011 | 3, 8 | empty valid root: no-change; one-extent root: marked and counted, PR_1_BAD_I_BLOCKS if `i_blocks` lags; stale-bytes root without a valid header: PR_1_MISSING_EXTENT_HEADER (lead) |
-| EXT4-INLINE-018 | 7 | pass 1: PR_1_BAD_I_SIZE (bad_size 7) if `i_size != 60 + len`; PR_2_BAD_INLINE_DIR_SIZE: not covered (pass 2) |
-| EXT4-INLINE-009 | 7 | pass 1: no-change; PR_3_LPF_INLINE_DATA: not covered (pass 3) |
-| EXT4-INLINE-020 | 7 | no-change (no inline size test for regular files) |
-| EXT4-SPARSE-001..007 | 2 | no-change (zero pointers and zero IND entries skipped) |
-| EXT4-SPARSE-008..011 | 4, 8 | no-change (holes are not tested; an empty extent root with a size is valid) |
+| EXT4-VAL-EXTENT-015 | 5 | no-change (child's first `e_lblk == ei_block`) |
+| EXT4-VAL-INLINE-001..005 | 7 | no-change (`system.data` found, regular file: no size test; `i_size` within `ext2_max_sizes`) |
+| EXT4-VAL-INLINE-010, -009 | 7 | no-change for the inline tests; EA block internals (`check_ext_attr`): not covered |
+| EXT4-VAL-INLINE-004..013, -015, -016 | 7 | pass 1: no-change, blocks 0 (and 1) registered; dirent checks in pass 2: not covered |
+| EXT4-VAL-INLINE-001 | 7 | no-change (block directories) |
+| EXT4-VAL-INLINE-006 | 7 | PR_1_INLINE_DATA_NO_ATTR (TRUNCATE, not PREEN_OK) when `system.data` is absent: size 0, flag cleared, `i_block` zeroed; no loss when already empty |
+| EXT4-VAL-INLINE-007 | 7, 8 | no-change unless `i_size > ext2_max_sizes` (then bad_size 4 and the fix empties the file) |
+| EXT4-VAL-EXTENT-021 | 3, 8 | empty valid root: no-change; one-extent root: marked and counted, PR_1_BAD_I_BLOCKS if `i_blocks` lags; stale-bytes root without a valid header: PR_1_MISSING_EXTENT_HEADER (lead) |
+| EXT4-VAL-INLINE-008 | 7 | pass 1: PR_1_BAD_I_SIZE (bad_size 7) if `i_size != 60 + len`; PR_2_BAD_INLINE_DIR_SIZE: not covered (pass 2) |
+| EXT4-VAL-INLINE-005 | 7 | pass 1: no-change; PR_3_LPF_INLINE_DATA: not covered (pass 3) |
+| EXT4-VAL-INLINE-009 | 7 | no-change (no inline size test for regular files) |
+| EXT4-VAL-BLOCKMAP-010..007 | 2 | no-change (zero pointers and zero IND entries skipped) |
+| EXT4-VAL-EXTENT-018..011 | 4, 8 | no-change (holes are not tested; an empty extent root with a size is valid) |
 | a removed case | 4 | no-change (zero-filled data is not inspected) |
-| EXT4-EXTENTS-005 | 4 | no-change (the gap lies inside the first leaf's index range) |
+| EXT4-VAL-EXTENT-003 | 4 | no-change (the gap lies inside the first leaf's index range) |
 | EXT4-BIGALLOC-001 | 4, 8 | no-change (cluster counted whole, `3301-3307`) |
-| EXT4-INV-BLOCKMAP-001 | 2, 9 | direct illegal pointer: PR_1_ILLEGAL_BLOCK_NUM (latch question PR_1_INODE_BLOCK_LATCH), fix-discards-data; 12th: PR_1_TOO_MANY_BAD_BLOCKS clear inode; illegal IND/DIND/TIND under `-n`: PR_1_BLOCK_ITERATE abort; `-p`: abort. A pointer equal to `s_first_data_block` raises nothing in pass 1 and is caught in pass 1B (metadata share, clone) |
+| EXT4-GRD-BLOCKMAP-015, EXT4-GRD-BLOCKMAP-016 | 2, 9 | direct illegal pointer: PR_1_ILLEGAL_BLOCK_NUM (latch question PR_1_INODE_BLOCK_LATCH), fix-discards-data; 12th: PR_1_TOO_MANY_BAD_BLOCKS clear inode; illegal IND/DIND/TIND under `-n`: PR_1_BLOCK_ITERATE abort; `-p`: abort. A pointer equal to `s_first_data_block` raises nothing in pass 1 and is caught in pass 1B (metadata share, clone) |
 | EXT4-INV-BLOCKMAP-002 | 8 | PR_1_NO_BIGALLOC_BLOCKMAP_FILES (fix-no-loss, pass 1E); PR_1_ILLEGAL_BLOCK_NUM only if a pointer is out of range: no bigalloc-specific path produces it (not covered) |
-| EXT4-INV-BLOCKMAP-003 | 2 | PR_1_TOOBIG_REG (latch question PR_1_INODE_TOOBIG), fix-discards-data: pointers from that block on are zeroed; threshold section 2 item 2 |
-| EXT4-INV-BLOCKMAP-004 | 2, 9 | self-referencing IND: no abort; second claim -> `block_dup_map`; 1D: `num_bad = 2` -> PR_1D_CLONE_QUESTION, fix-no-loss (clone), `-n` report-only |
-| EXT4-INV-EXTENTS-001 | 3, 5 | root: PR_1_MISSING_EXTENT_HEADER (clear inode); non-root: PR_1_EXTENT_HEADER_INVALID (delete index entry); fix-discards-data |
+| EXT4-GRD-BLOCKMAP-017 | 2 | PR_1_TOOBIG_REG (latch question PR_1_INODE_TOOBIG), fix-discards-data: pointers from that block on are zeroed; threshold section 2 item 2 |
+| EXT4-GRD-BLOCKMAP-017 | 2, 9 | self-referencing IND: no abort; second claim -> `block_dup_map`; 1D: `num_bad = 2` -> PR_1D_CLONE_QUESTION, fix-no-loss (clone), `-n` report-only |
+| EXT4-CHK-EXTENT-022 | 3, 5 | root: PR_1_MISSING_EXTENT_HEADER (clear inode); non-root: PR_1_EXTENT_HEADER_INVALID (delete index entry); fix-discards-data |
 | EXT4-INV-EXTENTS-002 | 4, 5 | child `eh_depth` never read: not-detected when the root depth matches the real depth; a wrong **root** `eh_depth` is detected indirectly (leaf parsed as index: PR_1_EXTENT_BAD_START_BLK or header errors) |
-| EXT4-INV-EXTENTS-003 | 3, 5, 6 | root depth above the limit: PR_1_EXTENT_BAD_MAX_DEPTH (fix-no-loss: force rebuild, only for `ino >= first_ino`); mismatched real tree: PR_1_EXTENT_BAD_START_BLK / header errors, fix-discards-data |
-| EXT4-INV-EXTENTS-004, -005, -5000 | 3, 5 | `eh_entries > eh_max`, or `eh_max` outside `[cap-2, cap]` (root `[2,4]`): same as -001 |
-| EXT4-INV-EXTENTS-006 | 5, 6 | non-root index with 0 entries: PR_1_EXTENT_ITERATE_FAILURE (clear inode, restart); **root** index with 0 entries: only PR_1E_CAN_COLLAPSE_EXTENT_TREE (fix-no-loss under `-y`, rebuilt as an empty extent file) |
-| EXT4-INV-EXTENTS-007 | 5 | leaf block with 0 entries: PR_1_EXTENT_ITERATE_FAILURE |
-| EXT4-INV-EXTENTS-008 | 4 | PR_1_EXTENT_LENGTH_ZERO (check 4), delete extent, fix-discards-data |
-| EXT4-INV-EXTENTS-009 | 8 | no wrap test; an initialized extent whose end exceeds `0xFFFFFFFF` is caught only as PR_1_BAD_I_SIZE (regular file) or PR_1_TOOBIG_DIR (directory); unwritten: not-detected |
-| EXT4-INV-EXTENTS-010 | 4 | start: PR_1_EXTENT_BAD_START_BLK (accepts `== s_first_data_block`, rejects 0); end: PR_1_EXTENT_ENDS_BEYOND (`> blocks_count`); fix-discards-data |
-| EXT4-INV-EXTENTS-011 | 4 | index `ei_leaf`: PR_1_EXTENT_BAD_START_BLK, fix-discards-data (subtree) |
+| EXT4-GRD-EXTENT-023 | 3, 5, 6 | root depth above the limit: PR_1_EXTENT_BAD_MAX_DEPTH (fix-no-loss: force rebuild, only for `ino >= first_ino`); mismatched real tree: PR_1_EXTENT_BAD_START_BLK / header errors, fix-discards-data |
+| EXT4-GRD-EXTENT-024, -005, -5000 | 3, 5 | `eh_entries > eh_max`, or `eh_max` outside `[cap-2, cap]` (root `[2,4]`): same as -001 |
+| EXT4-GRD-EXTENT-026 | 5, 6 | non-root index with 0 entries: PR_1_EXTENT_ITERATE_FAILURE (clear inode, restart); **root** index with 0 entries: only PR_1E_CAN_COLLAPSE_EXTENT_TREE (fix-no-loss under `-y`, rebuilt as an empty extent file) |
+| EXT4-GRD-EXTENT-027 | 5 | leaf block with 0 entries: PR_1_EXTENT_ITERATE_FAILURE |
+| EXT4-GRD-EXTENT-028 | 4 | PR_1_EXTENT_LENGTH_ZERO (check 4), delete extent, fix-discards-data |
+| EXT4-GRD-EXTENT-029 | 8 | no wrap test; an initialized extent whose end exceeds `0xFFFFFFFF` is caught only as PR_1_BAD_I_SIZE (regular file) or PR_1_TOOBIG_DIR (directory); unwritten: not-detected |
+| EXT4-GRD-EXTENT-030, EXT4-GRD-EXTENT-031, EXT4-GRD-EXTENT-032 | 4 | start: PR_1_EXTENT_BAD_START_BLK (accepts `== s_first_data_block`, rejects 0); end: PR_1_EXTENT_ENDS_BEYOND (`> blocks_count`); fix-discards-data |
+| EXT4-GRD-EXTENT-033 | 4 | index `ei_leaf`: PR_1_EXTENT_BAD_START_BLK, fix-discards-data (subtree) |
 | EXT4-INV-EXTENTS-012 | 4 | leaf overlap: PR_1_OUT_OF_ORDER_EXTENTS (start before the previous last block) or PR_1_EXTENT_COLLISION (start equal to the previous last block); sibling index order: no direct test (U) |
 | EXT4-INV-EXTENTS-013 | 5 | PR_1_EXTENT_INDEX_START_INVALID (FIX via `ext2fs_extent_fix_parents`, not read), fix-no-loss |
 | EXT4-INV-EXTENTS-014 | 4 | PR_1_EXTENT_END_OUT_OF_BOUNDS (not at the root level); exemptions as chain check 3 |
-| EXT4-INV-EXTENTS-015 | 5 | PR_1_EXTENT_ONLY_CSUM_INVALID, fix-no-loss; needs `metadata_csum` |
-| EXT4-INV-EXTENTS-016 | 4 | PR_1_UNINIT_DBLOCK, fix-no-loss |
+| EXT4-CHK-EXTENT-034 | 5 | PR_1_EXTENT_ONLY_CSUM_INVALID, fix-no-loss; needs `metadata_csum` |
+| EXT4-VAL-EXTENT-035 | 4 | PR_1_UNINIT_DBLOCK, fix-no-loss |
 | EXT4-INV-EXTENTS-017 | 4 | PR_1_TOOBIG_DIR (check 6; latch question first), fix-discards-data |
-| EXT4-INV-EXTENTS-018 | 1 | PR_1_EXTENT_FEATURE (fix-no-loss, sets feature) if the header verifies, else PR_1_EXTENTS_SET (clear inode, fix-discards-data) |
-| EXT4-INV-EXTENTS-019 | 5 | loop to the node's own block or an ancestor at level >= 1: `EXT2_ET_EXTENT_CYCLE` -> PR_1_EXTENT_ITERATE_FAILURE (clear inode); a loop through the root index is not matched (root has no block) |
+| EXT4-VAL-GROUP-034 | 1 | PR_1_EXTENT_FEATURE (fix-no-loss, sets feature) if the header verifies, else PR_1_EXTENTS_SET (clear inode, fix-discards-data) |
+| EXT4-GRD-EXTENT-036 | 5 | loop to the node's own block or an ancestor at level >= 1: `EXT2_ET_EXTENT_CYCLE` -> PR_1_EXTENT_ITERATE_FAILURE (clear inode); a loop through the root index is not matched (root has no block) |
 | EXT4-INV-EXTENTS-021 | 3, 6 | PR_1_EXTENT_BAD_MAX_DEPTH, fix-no-loss, rebuild only for `ino >= first_ino` |
 | EXT4-INV-EXTENTS-022 | 8 | depth 0: PR_1_BAD_I_SIZE (bad_size 3), fix-no-loss; in a tree of depth >= 1 and inside the last index range: PR_1_EXTENT_END_OUT_OF_BOUNDS first |
 | EXT4-INV-EXTENTS-023 | 3, 6 | PR_1_EXTENT_BAD_MAX_DEPTH, report-only for `ino < first_ino` (the journal inode is never rebuilt, `extents.c:34`); fix-no-loss for ordinary inodes |
 | EXT4-INV-INLINE-001 | 7 | four outcomes of section 7 (three fix-no-loss, one fix-discards-data), preen aborts |
-| EXT4-INV-INLINE-002 | 7 | PR_1_INLINE_DATA_FEATURE (fix-no-loss) or PR_1_INLINE_DATA_SET (fix-discards-data); `ino >= first_ino` only |
+| EXT4-VAL-INLINE-012 | 7 | PR_1_INLINE_DATA_FEATURE (fix-no-loss) or PR_1_INLINE_DATA_SET (fix-discards-data); `ino >= first_ino` only |
 | EXT4-INV-INLINE-003 | 7 | PR_1_INLINE_DATA_NO_ATTR (truncate), fix-discards-data |
 | EXT4-INV-INLINE-004 | 7 | not-detected when `ea_inode` is on and the EA inode is valid; without `ea_inode`: PR_1_INLINE_DATA_NO_ATTR through `EXT2_ET_BAD_EA_BLOCK_NUM` |
 | EXT4-INV-INLINE-005 | 7 | not-detected in this path |
-| EXT4-INV-INLINE-006 | 7 | pass 1 registers block 0 only; PR_2_MISSING_DOT_DOT: not covered (pass 2) |
-| EXT4-INV-INLINE-007 | 7, 8 | PR_1_BAD_I_SIZE (bad_size 7), fix-no-loss, size := `60 + len` |
-| EXT4-INV-INLINE-008 | 7 | not covered (pass 2 `PR_2_DIR_CORRUPTED`, `PR_2_BAD_INO`, `PR_2_FINAL_RECLEN`; only their prompts are in `problem.c:1481, 1568, 1621`) |
+| EXT4-GRD-DIR-018 | 7 | pass 1 registers block 0 only; PR_2_MISSING_DOT_DOT: not covered (pass 2) |
+| EXT4-GRD-INLINE-013 | 7, 8 | PR_1_BAD_I_SIZE (bad_size 7), fix-no-loss, size := `60 + len` |
+| EXT4-VAL-DIR-023 | 7 | not covered (pass 2 `PR_2_DIR_CORRUPTED`, `PR_2_BAD_INO`, `PR_2_FINAL_RECLEN`; only their prompts are in `problem.c:1481, 1568, 1621`) |
 | EXT4-INV-INLINE-009 | 7 | PR_1_HTREE_BADROOT via `ext2fs_bmap2` -> `INLINE_DATA_NO_BLOCK`; clears `EXT2_INDEX_FL`, fix-no-loss |

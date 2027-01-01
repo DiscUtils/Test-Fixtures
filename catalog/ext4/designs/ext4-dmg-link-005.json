@@ -1,0 +1,67 @@
+{
+ "slug": "ext4-dmg-link-005",
+ "purpose": "A folder has two names in one folder: the entry dup names the same inode as d1, as a rename leaves it that was cut short on a volume without a journal.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "91bd89f9-4aef-530c-aaab-2381c5fcf4e9",
+   "-E",
+   "hash_seed=6d3ca230-14f3-5a76-9d11-41d4c712d4d2,lazy_itable_init=0",
+   "-L",
+   "twonames",
+   "-O",
+   "^has_journal,^orphan_file,extent,64bit,flex_bg,^uninit_bg,^metadata_csum,^metadata_csum_seed,huge_file,dir_nlink,ext_attr,dir_index"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-LINKS-008/subject/d1",
+    "$MOUNT/cases/EXT4-INV-LINKS-008/subject/d2",
+    "$MOUNT/cases/EXT4-INV-LINKS-008/subject/d3",
+    "$MOUNT/cases/EXT4-INV-LINKS-008/subject/d4",
+    "$MOUNT/cases/EXT4-INV-LINKS-008/subject/d5"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-LINKS-008/subject/d1/file",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-LINKS-008/subject/d1/file",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-DMG-LINK-005"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-dmg-link-005.folder-with-two-names.debugfs",
+    "$IMG"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-DMG-LINK-005": "remembers the folders that it has seen, passes over the second name and leaves dup and what is in it out"
+ }
+}

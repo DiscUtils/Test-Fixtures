@@ -1,0 +1,138 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ext4-val-4k-casefold-htree",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-val-4k-casefold-htree-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "7d37a493361a97d9a1694980b17a7e31dda9aba3aefb863f238c24e290eba59c",
+      "published": {
+        "path": "ext4-4/ext4-val-4k-casefold-htree-img0.vhdx.zst",
+        "bytes": 99041,
+        "sha256": "d9bf852efe94d774998a3df8f375dcda63e800ae27a1e13aef577ec663c25a4e"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-val-4k-casefold-htree.view.jsonl",
+      "bytes": 573374,
+      "sha256": "c59e48d09bc9ff3eaad1c22e491fbd9049bff4cbbe6695649e16b55257778ab2",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "noload"
+      ],
+      "published": {
+        "path": "ext4-4/ext4-val-4k-casefold-htree.view.jsonl.zst",
+        "bytes": 43875,
+        "sha256": "5f03b67f8dc39006cc20f74b9c2cf2141e0538f469abe5a702a1b857d9d2a4f6"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-val-4k-casefold-htree.dump.txt",
+      "bytes": 438282,
+      "sha256": "46cee35d263c9a344e9af75c8cd86c4d38404d1646eff9cc44f65101c96ff0ba",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-4/ext4-val-4k-casefold-htree.dump.txt.zst",
+        "bytes": 25886,
+        "sha256": "48150ae5464771c9f446b2fdcf9984695912cd0df96f5120f9ba7b9b0c57bc99"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-val-4k-casefold-htree.tally.json",
+      "bytes": 957669,
+      "sha256": "6674bd34a6900a9bf2af82d1b2c58920f5ff9bc46027afdde16b4fa70b15fd36",
+      "published": {
+        "path": "ext4-4/ext4-val-4k-casefold-htree.tally.json.zst",
+        "bytes": 30655,
+        "sha256": "7665c53e8bef8ea05bef94d35e53e2e32132aad76ffad7943cfab5bdbe21487a"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "cases": [
+      {
+        "id": "EXT4-VAL-CASEFOLD-011",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-CASEFOLD-019"
+        ],
+        "holds": "ext4:sb.feature.casefold & ext4:inode.type=dir & ext4:inode.flag.casefold & ext4:dir.htree & !ext4:inode.flag.encrypt & ext4:dir.name.invalid_utf8",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that folds what it can or decodes with U+FFFD before hashing looks in the wrong leaf for some of the eight invalid names: listed but not found",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-CASEFOLD-012",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-CASEFOLD-020"
+        ],
+        "form": "Two names that are a case pair only since Unicode 13.0 (U+A7C7, U+A7C8) in one casefolded directory",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader folding with newer Unicode tables takes Pair-U+A7C7 and Pair-U+A7C8 for one name: one of the two files is not reachable",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-CASEFOLD-013",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-CASEFOLD-021"
+        ],
+        "holds": "ext4:sb.feature.casefold & ext4:inode.type=dir & ext4:inode.flag.casefold & ext4:dir.htree & !ext4:inode.flag.encrypt & ext4:dir.name.non_ascii & ext4:dir.name_len_max>=40",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader hashing a lower-cased name without NFD and mark reordering looks in the wrong leaf: listed names are not found",
+        "proven": true
+      }
+    ]
+  }
+}

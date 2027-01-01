@@ -1,0 +1,186 @@
+{
+ "slug": "ext4-val-fastcommit-048",
+ "purpose": "EXT4-VAL-FASTCOMMIT-048: fast_commit volume left dirty by a power cut: the replay applies an INODE tag to a file whose inode on disk already has the new mode with a stale checksum (a replay stopped halfway).",
+ "configuration": {
+  "size": "16M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "d5d61007-0ae1-5877-8d1c-4b8f6ddd5aba",
+   "-E",
+   "hash_seed=7be6da57-de4c-5ac2-a217-a0ab75cf84b6",
+   "-L",
+   "fcown",
+   "-O",
+   "has_journal,fast_commit"
+  ],
+  "mount": [
+   "commit=600"
+  ]
+ },
+ "kernel_warnings_expected": false,
+ "accepted": [
+  {
+   "text": "\"path\": \"/cases/EXT4-VAL-FASTCOMMIT-048/subject\", \"fact\": \"stat\"",
+   "reason": "meant: without the replay the inode's checksum is wrong"
+  },
+  {
+   "text": "iget: checksum invalid",
+   "reason": "meant: the volume as it lies, which observe reads first, has the inode before its replay"
+  }
+ ],
+ "shows": {
+  "EXT4-VAL-FASTCOMMIT-048": "A program that verifies the inode's checksum on disk before it applies the INODE tag rejects a file the log repairs."
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-048"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-VAL-FASTCOMMIT-048"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-048"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/warmup"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-048"
+   ],
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/cases/EXT4-VAL-FASTCOMMIT-048",
+    "--count",
+    "40",
+    "--seed",
+    "$SEED",
+    "--prefix",
+    "fill",
+    "--identity-root",
+    "/cases/EXT4-VAL-FASTCOMMIT-048"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-048"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-VAL-FASTCOMMIT-048/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-VAL-FASTCOMMIT-048/subject",
+    "--size",
+    "700"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-048"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-048"
+   ],
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-048"
+   ],
+   "argv": [
+    "mount",
+    "-t",
+    "ext4",
+    "-o",
+    "commit=600",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-048"
+   ],
+   "argv": [
+    "chmod",
+    "0600",
+    "$MOUNT/cases/warmup"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-048"
+   ],
+   "argv": [
+    "sync",
+    "$MOUNT/cases/warmup"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-048"
+   ],
+   "argv": [
+    "chmod",
+    "0600",
+    "$MOUNT/cases/EXT4-VAL-FASTCOMMIT-048/subject"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-048"
+   ],
+   "argv": [
+    "sync",
+    "$MOUNT/cases/EXT4-VAL-FASTCOMMIT-048/subject"
+   ]
+  },
+  {
+   "crash": "poweroff",
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-048"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-VAL-FASTCOMMIT-048"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-val-fastcommit-048.new-mode-written-into-the-inode-on-disk-with-the-checksum-left-stale.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

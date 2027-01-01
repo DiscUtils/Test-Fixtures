@@ -1,0 +1,176 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ext4-val-4k-casefold",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-val-4k-casefold-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "d7ca1df6403e3e1e5794eaeff2b0f1b50e288ba2e1e76610731e0bf07efec18c",
+      "published": {
+        "path": "ext4-4/ext4-val-4k-casefold-img0.vhdx.zst",
+        "bytes": 10122,
+        "sha256": "91ce8a0a0f132ee5fcc40bda4db49fa0910fcc45bc78259c543d01c282aceedb"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-val-4k-casefold.view.jsonl",
+      "bytes": 279153,
+      "sha256": "6af3b1d35b9386519e2909f280cdf8691f57c34e260f8a8dc054b13c6882d120",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "noload"
+      ],
+      "published": {
+        "path": "ext4-4/ext4-val-4k-casefold.view.jsonl.zst",
+        "bytes": 5966,
+        "sha256": "cae46d33ae1dd6268639edde0c25b99587ca97be6db9724bb3b7a09f2dec2ef8"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-val-4k-casefold.dump.txt",
+      "bytes": 221682,
+      "sha256": "9e9b528c1dfe206c8c741eac2428ec73f7094e2ea26ff814dbf7c0584a679bd1",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-4/ext4-val-4k-casefold.dump.txt.zst",
+        "bytes": 9334,
+        "sha256": "ce400c72d0d1119ed676dd2711d802b54b9e630872a16dd24d970f9f2b7f593d"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-val-4k-casefold.tally.json",
+      "bytes": 434531,
+      "sha256": "957f89a8ed7faa3cfc5bb9f59d7639d7ea1d81e65ff94bc5792ad614b9eb2380",
+      "published": {
+        "path": "ext4-4/ext4-val-4k-casefold.tally.json.zst",
+        "bytes": 10914,
+        "sha256": "281dfc482d1f0e5b8e05e0cd8370b5f51117546e8f300923f1ebd9b793a91504"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "cases": [
+      {
+        "id": "EXT4-VAL-CASEFOLD-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-CASEFOLD-005/subject"
+        ],
+        "holds": "ext4:sb.feature.casefold & ext4:sb.character_encoding=utf8-12.1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that gives the folded form of a name as the name shows names that are not stored: the folder keeps each name as it was written, and folds only to compare.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-CASEFOLD-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-CASEFOLD-005"
+        ],
+        "holds": "ext4:sb.feature.casefold & ext4:sb.feature.dir_index & ext4:inode.type=dir & ext4:inode.flag.casefold & ext4:dir.htree",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that hashes the raw name instead of the casefolded name in a casefold htree directory searches the wrong leaf and misses the entry.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-CASEFOLD-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-CASEFOLD-007",
+          "/cases/EXT4-CASEFOLD-004"
+        ],
+        "holds": "ext4:sb.feature.casefold & ext4:inode.type=dir & ext4:inode.flag.casefold",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that gives the folded form of a name as the name shows U+00E9 as two code points, and every name in lower case, instead of the stored bytes.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-CASEFOLD-006",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-CASEFOLD-012"
+        ],
+        "holds": "ext4:sb.feature.casefold & ext4:inode.type=dir & ext4:inode.flag.casefold & ext4:dir.name.non_ascii",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that gives the folded form of a name as the name shows a Hangul syllable as its jamo instead of the stored syllable.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-CASEFOLD-009",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-CASEFOLD-015",
+          "/cases/EXT4-CASEFOLD-011"
+        ],
+        "holds": "ext4:sb.feature.casefold & ext4:inode.type=dir & ext4:inode.flag.casefold & ext4:dir.name.non_ascii",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that gives the folded form of a name as the name shows ss for U+00DF, fi for U+FB01 and i U+0307 for U+0130 instead of the stored characters.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-CASEFOLD-010",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-CASEFOLD-016"
+        ],
+        "holds": "ext4:sb.feature.casefold & ext4:inode.type=dir & ext4:inode.flag.casefold & ext4:dir.name.non_ascii",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that gives the folded form of a name as the name shows U+10428 for U+10400 instead of the stored character.",
+        "proven": true
+      }
+    ]
+  }
+}

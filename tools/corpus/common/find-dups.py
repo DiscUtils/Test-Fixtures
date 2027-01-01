@@ -1,34 +1,36 @@
 #!/usr/bin/env python3
-"""Duplicate candidates (SI-066): pairs of records that may describe one scenario, for a settler to merge or keep apart.
+"""Possible duplicates: pairs of cases and candidates that may describe one form or make one mistake, for a judge to merge or keep apart.
 
 Usage:
-    python tools/corpus/common/find-dups.py catalog/<fs>/cases.jsonl [more.jsonl ...] [--text-ratio 0.80] [--pointer-overlap 0.5]
-           [--all-areas] [--include-retired] [--decisions catalog/<fs>/dups-decided.tsv] [--done] [--new FILE] [--exhaustive]
+    python tools/corpus/common/find-dups.py catalog/<fs>/cases.jsonl [more.jsonl | candidates.tsv | classes.tsv ...]
+           [--text-ratio 0.80] [--pointer-overlap 0.5] [--all-areas] [--sentences] [--decisions catalog/<fs>/dups-decided.tsv] [--done] [--new FILE] [--exhaustive]
            [--out FILE] [--verbose]
 
-The text of a record is its `scenario` (cases) or `rule` (invariants); a record with no text gets no text signal. Two signals,
-either one makes a candidate:
+A record of cases.jsonl goes by its `id`, a candidate line by its `key`, since the ids of two areas repeat; so does a row of candidates.tsv
+or of the judges' classes.tsv, but for those that are `removed`, or `wanted` with a name that a given record has. The text is the
+`scenario` or `form`; with --sentences the `mistake`. Without text there is no text signal. Two signals, either one makes a pair:
   text      the texts are similar: difflib ratio of the lower-cased texts >= --text-ratio, or the word sets (words of 3+ characters)
             share at least 70% of the smaller one (2 words or more)
   pointers  the `pointers` overlap: a file pointer (`[source:]path:line[-line][@tag]`) into the same path within 3 lines, or the
             same commit (a commit pointed to by 5 or more records does not count), shared at least twice and by at least
             --pointer-overlap of the record with fewer pointers
-By default only pairs from different areas (`feature`, else `area`, else the ID without its number) are listed; --all-areas lists
-pairs inside an area too. Retired records are left out unless --include-retired.
---decisions FILE (header `a<TAB>b<TAB>decision`, decision free text such as `keep-apart` or `merged into <ID>`): decided pairs, in
-either order, are left out of the output; a file that does not exist yet holds no decisions, and the summary line says so. --done exits 1 while any candidate is undecided.
---new FILE (SI-095): only pairs with at least one record of FILE (a unit's output) against the files given and each other, for a
+By default only pairs from different areas (`area`) are listed; --all-areas lists pairs inside an area too. The rows of a .tsv have no
+area, so their pairs are always listed.
+--decisions FILE (header `a<TAB>b<TAB>decision`, decision free text such as `keep-apart` or `merged into <name>`): decided pairs, in
+either order, are left out of the output; a file that does not exist yet holds no decisions, and the summary line says so. --done exits 1 while
+any pair is undecided.
+--new FILE: only pairs with at least one record of FILE (a unit's output) against the files given and each other, for a
 per-unit gate; a record of FILE replaces a record with its ID in the files.
-Speed (SI-095): pairs of one area are skipped before scoring (unless --all-areas), and only candidate pairs are scored. The word test
+Speed: pairs of one area are skipped before scoring (unless --all-areas), and only likely pairs are scored. The word test
 is exact (prefix filtering on an inverted index); the text ratio is scored for pairs sharing half the smaller word set, or a rare
 word (in at most max(25, n/20) records) up to a one-letter edit, or where either record has no rare word. That is not provably
 lossless (a pair can reach the ratio while every rare word differs by more than one letter); --exhaustive scores every pair.
 Output, tab separated with a header: id_a, id_b, signals, text_ratio, shared_pointers, text_a, text_b; strongest first; written to --out
-(default .corpus-work/<fs>/dups.tsv when there are pairs; to stdout with --verbose and no --out). One summary line on stderr. Exit 0 (a candidate is a question, not an error) unless --done finds an undecided pair; 2 on bad input. Python 3.9+, stdlib.
+(default .corpus-work/<fs>/dups.tsv when there are pairs; to stdout with --verbose and no --out). One summary line on stderr. Exit 0 (a pair is a
+question, not an error) unless --done finds an undecided one; 2 on bad input. Python 3.9+, stdlib.
 """
 import argparse
 import difflib
-import json
 import math
 import re
 import sys
@@ -36,12 +38,22 @@ from collections import defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import casebook  # noqa: E402
 import gitrel  # noqa: E402
 from gitrel import parse_pointer  # noqa: E402
 
 
-def text_of(rec):
-    return str(rec.get("scenario") or rec.get("rule") or "").strip()
+def load(path):
+    """the records, lines or rows of a file, each with the name it goes by in `id`"""
+    if str(path).endswith(".tsv"):
+        rows = [r for r in casebook.table(path) if r.get("state") != "removed"]
+        return [{"id": r["key"], "scenario": r["form"], "mistake": r["mistake"], "pointers": [r["pointer"]],
+                 "case": r["into"] if r["state"] == "wanted" else ""} for r in rows]
+    return [dict(r, id=r.get("key") or r["id"]) for r in casebook.read_lines(path)]
+
+
+def text_of(rec, field):
+    return str(rec.get(field) or "").strip()
 
 
 def pointer_keys(rec):
@@ -55,8 +67,8 @@ def pointer_keys(rec):
     return lines, commits
 
 
-def area(rec):
-    return rec.get("feature") or rec.get("area") or re.sub(r"-\d+$", "", rec.get("id", ""))
+def same_area(x, y):
+    return bool(x.get("area")) and x.get("area") == y.get("area")
 
 
 def words(text):
@@ -79,7 +91,7 @@ def word_ok(wx, wy):
 
 
 def text_pairs(ids, info, a, new, decided):
-    """(x, y) with x < y on the text signal; only candidates are scored (SI-095). A candidate pair shares at least CAND_SHARE of
+    """(x, y) with x < y on the text signal; only likely pairs are scored. Such a pair shares at least CAND_SHARE of
     the smaller word set, found by prefix filtering: a record's rarest len-need+1 words hold a word of every record it shares need
     words with, so the word test (0.7) loses nothing. The text ratio is scored on the same candidates plus pairs sharing a rare
     word up to a one-letter edit and pairs where either record has no rare word: not provably lossless; --exhaustive scores
@@ -116,7 +128,7 @@ def text_pairs(ids, info, a, new, decided):
             if y == x or (rank[y] < rank[x] and (new is None or y in new)):
                 continue                     # each pair once: from its first id, or from its first new id under --new
             lo, hi = (x, y) if rank[x] < rank[y] else (y, x)
-            if (lo, hi) in decided or (not a.all_areas and area(info[x][0]) == area(info[y][0])):
+            if (lo, hi) in decided or (not a.all_areas and same_area(info[x][0], info[y][0])):
                 continue
             ok = word_ok(wx, info[y][2])
             if not ok:
@@ -135,24 +147,28 @@ def main():
     ap.add_argument("--text-ratio", type=float, default=0.80)
     ap.add_argument("--pointer-overlap", type=float, default=0.5)
     ap.add_argument("--all-areas", action="store_true")
-    ap.add_argument("--include-retired", action="store_true")
+    ap.add_argument("--sentences", action="store_true")
     ap.add_argument("--decisions")
     ap.add_argument("--done", action="store_true")
     ap.add_argument("--new")
     ap.add_argument("--exhaustive", action="store_true")
     ap.add_argument("--out")
     ap.add_argument("--verbose", action="store_true")
-    a =ap.parse_args()
+    a = ap.parse_args()
+    field = "mistake" if a.sentences else "scenario"
     recs, new = [], None
     for n, f in enumerate(a.files + ([a.new] if a.new else [])):
         try:
-            got = [json.loads(l) for l in open(f, encoding="utf-8") if l.strip()]
-        except (OSError, json.JSONDecodeError) as e:
+            got = load(f)
+        except (OSError, ValueError) as e:
             print(f"error: {f}: {e}", file=sys.stderr)
+            return 2
+        except KeyError as e:
+            print(f"error: {f}: a record or row without {e}", file=sys.stderr)
             return 2
         recs += got
         if n == len(a.files):
-            new = {r["id"] for r in got if isinstance(r, dict) and r.get("id")}
+            new = {r["id"] for r in got}
     decided = set()
     no_file = bool(a.decisions) and not Path(a.decisions).exists()   # a new catalog: nothing decided yet
     if a.decisions and not no_file:
@@ -171,8 +187,9 @@ def main():
                 return 2
             if line.strip():
                 decided.add(tuple(sorted((c[0].strip(), c[1].strip()))))
-    recs = [r for r in recs if isinstance(r, dict) and r.get("id") and (a.include_retired or r.get("status") != "retired")]
-    info = {r["id"]: (r, text_of(r).lower(), words(text_of(r)), *pointer_keys(r)) for r in recs}
+    known = {r["id"] for r in recs}
+    recs = [r for r in recs if r.get("case") not in known]
+    info = {r["id"]: (r, text_of(r, field).lower(), words(text_of(r, field)), *pointer_keys(r)) for r in recs}
     commit_use = defaultdict(int)
     for *_, cs in info.values():
         for c in cs:
@@ -208,12 +225,12 @@ def main():
         rows.setdefault((x, y), set()).add("text")
     out = []
     for (x, y), sig in rows.items():
-        if (x, y) in decided or (not a.all_areas and area(info[x][0]) == area(info[y][0])):
+        if (x, y) in decided or (not a.all_areas and same_area(info[x][0], info[y][0])):
             continue
         if new is not None and x not in new and y not in new:
             continue
         ratio = difflib.SequenceMatcher(None, info[x][1], info[y][1]).ratio()
-        out.append((len(sig), len(shared.get((x, y), ())), ratio, x, y, "+".join(sorted(sig)), text_of(info[x][0]), text_of(info[y][0])))
+        out.append((len(sig), len(shared.get((x, y), ())), ratio, x, y, "+".join(sorted(sig)), text_of(info[x][0], field), text_of(info[y][0], field)))
     out.sort(key=lambda r: (-r[0], -r[1], -r[2], r[3], r[4]))
     table = "id_a\tid_b\tsignals\ttext_ratio\tshared_pointers\ttext_a\ttext_b\n" + "".join(
         f"{x}\t{y}\t{sig}\t{ratio:.2f}\t{n}\t{ta[:100]}\t{tb[:100]}\n" for _k, n, ratio, x, y, sig, ta, tb in out)
@@ -225,7 +242,7 @@ def main():
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text(table, encoding="utf-8", newline="\n")
         where = f"; pairs in {dest}"
-    print(f"{len(info)} record(s), {len(out)} undecided candidate pair(s) ({sum(1 for r in out if r[0] == 2)} on both signals), "
+    print(f"{len(info)} record(s), {len(out)} undecided pair(s) ({sum(1 for r in out if r[0] == 2)} on both signals), "
           f"{len(decided)} decided{f' (no file {a.decisions} yet)' if no_file else ''}{where}", file=sys.stderr)
     return 1 if a.done and out else 0
 

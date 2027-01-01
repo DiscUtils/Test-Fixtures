@@ -143,7 +143,7 @@ Records: DIR-001, 002, 003, 010, 011, NAME-001, 010, 011, DIR-2301, 6101 (and ev
 
 ## 2. Adding an entry to a directory (create, mknod, symlink, link, mkdir, rename target)
 
-Records: DIR-003, 017, 018, 021, NAME-001 .. 009, SYMLINK-001, LINK-001, DIR-2302.
+Records: EXT4-GRD-DIR-017, 017, 018, 021, NAME-001 .. 009, EXT4-VAL-SYMLINK-001, LINK-001, DIR-2302.
 
 - Path: `ext4_create` / `ext4_mknod` / `ext4_symlink` -> `ext4_add_nondir` (N:2786) -> `ext4_add_entry` (N:2462, refuses a no-key name with `ENOKEY`) -> `__ext4_add_entry` (N:2358) ->
   [`generic_ci_validate_strict_name` -> `EINVAL`] -> `ext4_fname_setup_filename` (encrypts the name, computes the casefold fold and hash; sections 8 and 9) ->
@@ -186,7 +186,7 @@ Records: DIR-014, 016, 017, 2100, 2301, 6101.
 
 ## 4. Making a directory indexed (`make_indexed_dir`) - option `dir_index`
 
-Records: HTREE-001, 002, 003, 004, 010, 015, 016, 959, 2001, 2300, 6051, DIR-2100, DIR-021, LINK-006, CASEFOLD-005, 013, HTREE-940, CSUM-017 (base).
+Records: HTREE-001, 002, 003, 004, 010, 015, 016, 959, 2001, 2300, 6051, DIR-2100, DIR-021, LINK-006, EXT4-VAL-CASEFOLD-002, 013, HTREE-940, EXT4-VAL-CSUM-011 (base).
 
 - Trigger (traced, N:2425-2436): the add into the **only** block (`i_size == bs`) of a non-indexed directory returned `ENOSPC` and `dir_index` is on (and the directory is not an inline one: inline directories go through section 7 first).
   No other trigger exists in the driver (the conversion is not done by `tune2fs`; `e2fsck -D` is a separate writer).
@@ -226,7 +226,7 @@ Records: HTREE-002, 003, 004, 006, 008, 2001, 2300, 940, DIR-940, LINK-006.
 - `largedir` guard: a third level exists only with the feature; the driver does not set the feature (E:2755-2759). With the feature on, `dx_probe` accepts `indirect_levels` 0..2.
   `i_size >= 2 GiB` is **not** blocked anywhere in the namei path (only `s_max_dir_size_kb` and the mapping limits apply; `largedir` appears in `fs/ext4` only at E:2757 and E:3532, by grep); the two-level capacity bounds it unless `largedir` (0.2 table: 258570 leaves, about 1.0 GiB, at 4 KiB blocks with csum).
   2 GiB is 2097152 blocks at 1 KiB, 1048576 at 2 KiB, 524288 at 4 KiB, 262144 at 8 KiB. At 1 KiB even 3 levels hold only 1952748 leaves: **a 1 KiB-block directory cannot reach 2 GiB**. At 2 KiB and 4 KiB it needs `largedir` and the third level. From 8 KiB the two-level capacity (1041418 leaves) is already above 2 GiB, so no `largedir` is needed (HTREE-008 `requires large_dir` is then not forced by the code; `unobserved`: the on-disk `i_size_high` is written regardless, E:3540-3544, IN:4834, but a reader without `largedir` ignores it, E:3532-3538).
-- With hash-in-dirent (HTREE-940, CASEFOLD-013): index nodes hold one fewer entry (`N - 1`, table 0.2); the dx_entry hashes are the dirent hash fields (`dx_make_map` reads `EXT4_DIRENT_HASH(de)`, N:1298-1301), root hash_version 6.
+- With hash-in-dirent (HTREE-940, EXT4-VAL-CASEFOLD-007): index nodes hold one fewer entry (`N - 1`, table 0.2); the dx_entry hashes are the dirent hash fields (`dx_make_map` reads `EXT4_DIRENT_HASH(de)`, N:1298-1301), root hash_version 6.
 - Checksums: after every modification the touched index blocks are re-checksummed with `ext4_handle_dirty_dx_node` (N:514-520); a node's tail position uses its `limit`, so a block whose limit was wrong cannot be checksummed (a warning, not an error: N:504-508).
 
 ## 6. Name hashing (`ext4fs_dirhash`) - hash version, seed, signedness, length
@@ -269,7 +269,7 @@ Records: DIR-2000, DIR-010 (inline), INLINE-010, 011 (bases), DIR-2100 (excludes
 
 ## 8. Casefolded directories
 
-Records: CASEFOLD-003, 004, 005, 007, 008, 011, 024, 025, 2000, 2002, 2003, 3600, 012, 013, NAME-005..007, DIR-040-type cases.
+Records: CASEFOLD-003, 004, 005, 007, 008, 011, 024, 025, 2000, 2002, 2003, 3600, 012, 013, EXT4-VAL-NAME-003..007, DIR-040-type cases.
 
 ### 8.1 Enabling casefold on a volume made without it (CASEFOLD-003, route 0)
 
@@ -291,7 +291,7 @@ Records: CASEFOLD-003, 004, 005, 007, 008, 011, 024, 025, 2000, 2002, 2003, 3600
 
 - The stored name is the **name as given** (not folded): `ext4_insert_dentry` copies `fname_name(fname)`, which for an unencrypted directory is the user's bytes (N:2091-2092). Only the hash and the match use the fold.
 - Fold buffer for matching: `ext4_fname_setup_ci_filename` (N:1362-1397) folds into **255 bytes** (`EXT4_NAME_LEN`); a fold of 256 bytes or more (CASEFOLD-024: 127 x U+0130 folds to 381 bytes + `a`) makes `utf8_casefold` fail, `cf_name.name = NULL`, and the match falls back to the unfolded comparison (`utf8_strncasecmp`, LF:1937-1940). The hash folds into a 4096-byte buffer, so it uses the full fold.
-- Match (`ext4_match`, N:1405-1451, `generic_ci_match` LF:1896-1950): byte-identical first, then fold compare; a name that cannot be folded (invalid UTF-8) is **never equal** by fold on either kind of volume (`utf8_strncasecmp` returns `-EINVAL`; the strict volume only adds a `pr_err`, LF:1944-1948) but is equal when byte-identical. Hence on a volume without the strict flag a name with bytes `C3 28` can be created (CASEFOLD-007): it matches only byte-for-byte.
+- Match (`ext4_match`, N:1405-1451, `generic_ci_match` LF:1896-1950): byte-identical first, then fold compare; a name that cannot be folded (invalid UTF-8) is **never equal** by fold on either kind of volume (`utf8_strncasecmp` returns `-EINVAL`; the strict volume only adds a `pr_err`, LF:1944-1948) but is equal when byte-identical. Hence on a volume without the strict flag a name with bytes `C3 28` can be created (EXT4-VAL-CASEFOLD-003): it matches only byte-for-byte.
 - Strict flag: `s_encoding_flags & SB_ENC_STRICT_MODE_FL` (1): `generic_ci_validate_strict_name` refuses an invalid-UTF-8 name in a casefolded directory with `EINVAL` before anything is written (FSH:3380-3394; N:2378). The flag is set by mke2fs (`-E encoding_flags=strict`, not traced here) or the ioctl of 8.1.
 - Unicode tables: `UNICODE_AGE(12, 1, 0)` is the only encoding (S:1979-1998). Code points assigned after 12.1.0 are treated as **stoppers with no mapping**: valid, unfolded, unnormalised (`utf8byte` U8N:512-514, `utf8nlen` U8N:397-399); so U+1FA74 (assigned in 13.0) folds to itself.
   Normalisation is NFD with default-ignorable code points removed and full case fold (`UTF8_NFDICF`); a name that folds to an empty string (only ignorables) is valid; leading continuation byte -> invalid (U8N:438-440).
@@ -303,7 +303,7 @@ Records: CASEFOLD-003, 004, 005, 007, 008, 011, 024, 025, 2000, 2002, 2003, 3600
 
 ## 9. Encrypted names and the stored hash
 
-Records: CASEFOLD-012, 013, 2000, 3600, NAME-2000, 2002, HTREE-940, CRYPT-009, 005, 011, 032 (bases).
+Records: EXT4-VAL-CASEFOLD-006, 013, 2000, 3600, NAME-2000, 2002, HTREE-940, CRYPT-009, 005, 011, 032 (bases).
 
 ### 9.1 Policy on a directory (`FS_IOC_SET_ENCRYPTION_POLICY`)
 
@@ -324,12 +324,12 @@ Records: CASEFOLD-012, 013, 2000, 3600, NAME-2000, 2002, HTREE-940, CRYPT-009, 0
 - `dx_probe` for such a directory skips hashing the user name (it is already in `fname->hinfo`, N:824-832).
 - The `..`-shrinks-to-20 consequence (section 2) and the one-slot-fewer index nodes (0.2) apply.
 - `CONFIG_FS_ENCRYPTION` and `CONFIG_UNICODE` are required (`unobserved`: kernel config).
-- A **block size above the page size** with `encrypt` is refused at mount (S:5134-5150) (`EXT4-DIR-013`/`940` need `^encrypt`).
+- A **block size above the page size** with `encrypt` is refused at mount (S:5134-5150) (`EXT4-VAL-DIR-009`/`940` need `^encrypt`).
 - Subdirectories, files and symlinks created in the directory inherit the policy (`fscrypt_prepare_new_inode`); `link` and `rename` across policies fail with `EXDEV` (FH:74-117). `fscrypt_set_context` writes the new inode's context first (IA:1325).
 
 ## 10. Symlinks
 
-Records: SYMLINK-001..008, 011, CRYPT-032 (base), DIR with `^extent`.
+Records: EXT4-VAL-SYMLINK-001..008, 011, CRYPT-032 (base), DIR with `^extent`.
 
 - Path: `ext4_symlink` (N:3363-3455): `fscrypt_prepare_symlink` (FH:240-283) computes `disk_link.len`: unencrypted `len + 1` (target plus NUL), `ENAMETOOLONG` if `> bs`, so the maximum target is `bs - 1`;
   encrypted: `sizeof(le16) + ciphertext_len + 1` with the padded ciphertext (min 16, `max_len = bs - 3`).
@@ -339,9 +339,9 @@ Records: SYMLINK-001..008, 011, CRYPT-032 (base), DIR with `^extent`.
 - Slow: `ext4_init_symlink_block`: `ext4_bread(CREATE)` block 0 (zeroed), `memcpy(name, len)` (target + NUL), `i_size = i_disksize = len - 1`; mapping by the volume: **extent** -> `EXTENTS_FL` + one extent; **`^extent`** -> `i_block[0] = block` (direct block; the goal is the parent group start, `IND:217-263`, with delalloc on no pid colour: B:996-997);
   `i_blocks = bs/512`. A symlink target is never stored inline by v7.3 (`ext4_get_link` only reads legacy inline links, SY:73-91).
 - Reader-side fast test (what a conformant reader must replicate): `ext4_inode_is_fast_symlink` (IN:151-164): without the `ea_inode` feature: `i_blocks - ea_blocks == 0` (`ea_blocks = cluster_size/512` if `i_file_acl`), not inline; **with `ea_inode`: `i_size != 0 && i_size < 60`**. The two agree for everything the writer makes.
-- Symlink with an xattr (SYMLINK-007, 008): `user.*` cannot be set on a symlink (VFS refuses: `xattr_permission`, `linux:fs/xattr.c:159-175` -> `EPERM`); `trusted.*` (needs `CAP_SYS_ADMIN`) and `security.*` are accepted. `ext4_xattr_set_handle` (X:2351-2480): value to the inode body first if the inode has xattr space (`i_extra_isize != 0` and room: for a fast symlink `i_block` is untouched, body is 256 - 128 - 32 - 4 = 92 bytes in a 256-byte inode; none in a 128-byte inode), else the external block (`ext4_xattr_block_set` allocates `ext4_new_meta_blocks`, sets `i_file_acl`, X:2064-2187; `i_blocks` + `bs/512`).
+- Symlink with an xattr (EXT4-VAL-SYMLINK-006, 008): `user.*` cannot be set on a symlink (VFS refuses: `xattr_permission`, `linux:fs/xattr.c:159-175` -> `EPERM`); `trusted.*` (needs `CAP_SYS_ADMIN`) and `security.*` are accepted. `ext4_xattr_set_handle` (X:2351-2480): value to the inode body first if the inode has xattr space (`i_extra_isize != 0` and room: for a fast symlink `i_block` is untouched, body is 256 - 128 - 32 - 4 = 92 bytes in a 256-byte inode; none in a 128-byte inode), else the external block (`ext4_xattr_block_set` allocates `ext4_new_meta_blocks`, sets `i_file_acl`, X:2064-2187; `i_blocks` + `bs/512`).
   With `ea_inode`: a value whose `EXT4_XATTR_SIZE(len) > bs - 20 - 32 - 4` (**968 at bs 1024, 4040 at bs 4096**) goes to an **EA inode** from the start (X:2444-2447, XH:90-91); a smaller value goes to the body, then the block, and to an EA inode only if the block cannot hold it (X:2466-2475).
-  So "about 4000 bytes" is an EA inode at 1 KiB blocks and a block-resident value at 4 KiB blocks (SYMLINK-008). The xattr area is traced only to this decision; EA-inode creation (`ext4_xattr_inode_create`, X:1476) was not followed.
+  So "about 4000 bytes" is an EA inode at 1 KiB blocks and a block-resident value at 4 KiB blocks (EXT4-VAL-SYMLINK-007). The xattr area is traced only to this decision; EA-inode creation (`ext4_xattr_inode_create`, X:1476) was not followed.
 - A fast symlink with an external xattr block keeps `i_blocks != 0` in a reader's view: a reader using only `i_blocks == 0` for fast misreads it (the kernel subtracts `ea_blocks`).
 - Eras: the reader-side `i_blocks` test is the only branch when `ea_inode` is off; the release that added the `ea_inode` branch and the v2.6.28 writer threshold were not read (`unobserved`).
 
@@ -395,7 +395,7 @@ inode 13 is at byte 284672 (G1) / 171008 (G2). The superblock, descriptors, bitm
 `s_mtime`, `s_last_mounted` (unmounted cleanly: `s_state` valid; `s_last_orphan` 0 or the orphan file empty), the descriptor counts, `bg_flags` (`INODE_UNINIT` / `BLOCK_UNINIT` cleared for group 0), `bg_itable_unused`, `bg_used_dirs_count` and the bitmap checksums (`traced` for the fields touched: 0.5; their values are `unobserved`: they depend on the run). File length: unchanged (`blocks * bs`).
 Block numbers the driver allocates are `unobserved` (mballoc not followed): the likely result is the lowest free block of group 0 after the goal; in G1 that is block 4385 for the first one, in G2 a hole between 10 and 24 or the first block after the journal.
 
-### 13.1 Directory made by `mkdir` (DIR-002, 003, 010, 011, 001, NAME-001, 006, 007, 010, 011, LINK-001, LINK-004, SYMLINK-001's directory; CSUM-017, ALLOC-018's directories)
+### 13.1 Directory made by `mkdir` (DIR-002, 003, 010, 011, 001, NAME-001, 006, 007, 010, 011, LINK-001, EXT4-VAL-LINK-002, EXT4-VAL-SYMLINK-001's directory; EXT4-VAL-CSUM-011, ALLOC-018's directories)
 
 | structure | where | size | content |
 |---|---|---|---|
@@ -412,18 +412,18 @@ Marks: entries `traced`; block numbers `unobserved`.
 
 Same as 13.1 but every `file_type` byte (`.`, `..`, each entry) is 0 and `s_feature_incompat` lacks 0x2; `traced` (0.1, N:2088-2090). mke2fs's own entries (root, lost+found) are written by `ext2fs_new_dir_block` with `filetype` 0 as well (`e2:lib/ext2fs/newdir.c:57-69`).
 
-### 13.3 Non-directory entries (DIR-003, LINK-001, NAME-001/006/007, SYMLINK-001/005, DIR-017/018)
+### 13.3 Non-directory entries (EXT4-GRD-DIR-017, LINK-001, NAME-001/006/007, EXT4-VAL-SYMLINK-001/005, DIR-017/018)
 
 | structure | content |
 |---|---|
 | regular file inode | mode `0100666 & ~umask`, links 1, `i_size 0`, `i_blocks 0`, `EXTENTS_FL` + empty header (entries 0, max 4) when extents |
 | entry | `{ino, rec_len, name_len, type}`: type 1 (reg), 3, 4, 5, 6, 7 per 0.1 when `filetype` |
 | `ln` (LINK-001) | the inode's `i_links_count` +1 per name, ctime updated; entries in two directories point at one inode (type from the inode mode) |
-| fast symlink (SYMLINK-001, target 10) | inode mode `0120777`, `EXTENTS_FL` **clear**, `i_block` = target + NUL (11 bytes) + 49 zero bytes, `i_size = 10`, `i_blocks 0`, links 1, `i_extra_isize 32` |
+| fast symlink (EXT4-VAL-SYMLINK-001, target 10) | inode mode `0120777`, `EXTENTS_FL` **clear**, `i_block` = target + NUL (11 bytes) + 49 zero bytes, `i_size = 10`, `i_blocks 0`, links 1, `i_extra_isize 32` |
 | slow symlink, extent volume (target 100) | `EXTENTS_FL`, one extent {0, 1, block}, `i_size 100`, `i_blocks = bs/512`; the block holds the 100 bytes + NUL then zeros |
-| slow symlink, `^extent` (SYMLINK-005) | no `EXTENTS_FL`, `i_block[0]` = the block, `i_blocks = bs/512`, block as above; the volume is `^extent,^64bit` (`mke2fs.md` section 2 trap) |
+| slow symlink, `^extent` (EXT4-VAL-SYMLINK-004) | no `EXTENTS_FL`, `i_block[0]` = the block, `i_blocks = bs/512`, block as above; the volume is `^extent,^64bit` (`mke2fs.md` section 2 trap) |
 
-### 13.4 Indexed directory (HTREE-002, 003, 004, 010, CSUM-017, DIR-2100, HTREE-2001, 2300, 6051, LINK-006)
+### 13.4 Indexed directory (HTREE-002, 003, 004, 010, EXT4-VAL-CSUM-011, DIR-2100, HTREE-2001, 2300, 6051, LINK-006)
 
 Formula, a directory of `L` leaf blocks at one level: blocks `0` (root), `1 .. L` (leaves and, after a level was added, index nodes, in creation order); `i_size = (L + 1) * bs` (+ index nodes); `INDEX_FL` 0x1000 in `i_flags` (`i_flags 0x81000`); root per 0.2.
 Right after the conversion (`L = 2`): blocks 0, 1, 2; `i_size = 3 * bs`; root `count 2`, entries `{0 (countlimit), block 1}` and `{hash2 + continued, block 2}`; both leaves end at `bs - csum_size`. G1 / G2 worked numbers for the root: limit `R` = 123 / 507 (csum) and 124 / 508 (no csum), dx_tail @1016 / @4088,
@@ -443,7 +443,7 @@ DIR-2100 (delete down to empty leaves): after the removals the leaf blocks remai
 
 No data block, no tail checksum (the inode checksum covers it); the parent holds the entry as usual. `traced`.
 
-### 13.6 Casefolded directory (CASEFOLD-004 base) and encrypted casefolded directory (CASEFOLD-012 base)
+### 13.6 Casefolded directory (CASEFOLD-004 base) and encrypted casefolded directory (EXT4-VAL-CASEFOLD-006 base)
 
 | structure | content |
 |---|---|
@@ -451,7 +451,7 @@ No data block, no tail checksum (the inode checksum covers it); the parent holds
 | casefold dir inode | as 13.1 plus `i_flags |= 0x40000000`; a directory under it inherits the bit |
 | encrypted dir inode | `i_flags |= 0x800` (`EXT4_ENCRYPT_FL`, E:494), the context xattr (index 9, name `c`) in the ibody of a 256-byte inode: a v2 context is 40 bytes (version, contents mode, filenames mode, flags, log2_data_unit_size, 3 reserved, 16-byte key identifier, 16-byte nonce; `fscrypt_private.h:78-87`, nonce size 16 `assumed`); entry length `EXT4_XATTR_LEN(1)` = 20, so 20 + 40 + 4 of 92 ibody bytes |
 | entries | stored names are the user's bytes (casefold only) or ciphertext (encrypted); hash-in-dirent entries are 8 bytes longer (0.1); in block 0 `..` is 20 after the first entry (section 2); the first entry then starts at 32 |
-| htree (CASEFOLD-005, 013) | root hash_version 1 (casefold only: half_md4 of the folded name) or 6 (encrypted + casefold) |
+| htree (EXT4-VAL-CASEFOLD-002, 013) | root hash_version 1 (casefold only: half_md4 of the folded name) or 6 (encrypted + casefold) |
 
 Block number and nonce/key values: `unobserved`.
 
@@ -478,7 +478,7 @@ CRYPT-005/009/011/032 (encrypted tree: a regular file, a directory, a symlink ge
 12. **Block placement is not first-fit**: `ext4_inode_to_goal_block` + mballoc; only lost+found/root are placed by mke2fs first-fit. Do not predict directory block numbers without running.
 13. **Without a journal the lowest-numbered recently freed inode is skipped for 60 s** (IA:677-746); with a journal it is reused at once (DIR-6101, DIR-2301).
 14. **A 64 KiB block directory block without csum has `rec_len 0xFFFF`**; with csum 65524 plain; mounting `bs > page size` is a kernel/config matter (`unobserved`) and is refused with `encrypt`.
-15. **`ext4_symlink` target of exactly `bs` bytes is refused** (`ENAMETOOLONG`; the maximum is `bs - 1`); `user.*` xattrs cannot be set on a symlink at all, so SYMLINK-007/008 need `trusted.*` as root.
+15. **`ext4_symlink` target of exactly `bs` bytes is refused** (`ENAMETOOLONG`; the maximum is `bs - 1`); `user.*` xattrs cannot be set on a symlink at all, so EXT4-VAL-SYMLINK-006/008 need `trusted.*` as root.
 16. **`EA inode` vs block placement at 4000 bytes depends on the block size**: 1 KiB blocks (the default of a small image) use an EA inode, 4 KiB blocks use the block (section 10).
 17. **Casefold enabled at runtime leaves `s_encoding` unloaded until remount** (8.1); build the image by `mke2fs -O casefold`, or remount before touching casefolded directories.
 18. **A new directory block is zeroed only if its buffer was not already uptodate** (IN:1031-1034): the slack after the entries of a block reused from a freed directory may be stale; a record that expects zeros there needs a fresh image. **Pre-v5.13 deletions leave names in the slack**; `older:ext4 driver <v5.13` for a form with stale names (DIR-014/016/017 variants).

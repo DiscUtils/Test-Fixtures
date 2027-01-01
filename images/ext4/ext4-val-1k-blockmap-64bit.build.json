@@ -1,0 +1,504 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "ext4-val-1k-blockmap-64bit",
+  "catalog": "ext4",
+  "built_as": "ext4-1k-blockmap-64bit",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-24T15:59:47.589Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "1M",
+        "$WORK/ext4-1k-blockmap-64bit-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:59:47.591Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:59:47.713Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "1024",
+        "-O",
+        "^extent,^64bit",
+        "-I",
+        "256",
+        "-U",
+        "9d3b7a10-6c52-4e8f-b1a4-000000000001",
+        "-E",
+        "hash_seed=9d3b7a10-6c52-4e8f-b1a4-100000000001",
+        "-L",
+        "blockmap1k64",
+        "$WORK/ext4-1k-blockmap-64bit-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:59:47.732Z",
+      "cases_introduced": [
+        "EXT4-BLOCKMAP-011",
+        "EXT4-BLOCKMAP-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T15:59:47.835Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "size 1M too small (Filesystem features 'ext_attr resize_inode dir_index filetype flex_bg metadata_csum_seed sparse_super large_file huge_file dir_nlink extra_isize metadata_csum' where the reference has 'has_journal ext_attr resize_inode dir_index orphan_file filetype flex_bg metadata_csum_seed sparse_super large_file huge_file dir_nlink extra_isize metadata_csum'); retrying at 2M"
+    },
+    {
+      "timestamp": "2026-12-24T15:59:47.946Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "2M",
+        "$WORK/ext4-1k-blockmap-64bit-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:59:47.947Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:59:48.040Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "1024",
+        "-O",
+        "^extent,^64bit",
+        "-I",
+        "256",
+        "-U",
+        "9d3b7a10-6c52-4e8f-b1a4-000000000001",
+        "-E",
+        "hash_seed=9d3b7a10-6c52-4e8f-b1a4-100000000001",
+        "-L",
+        "blockmap1k64",
+        "$WORK/ext4-1k-blockmap-64bit-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:59:48.063Z",
+      "cases_introduced": [
+        "EXT4-BLOCKMAP-011",
+        "EXT4-BLOCKMAP-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T15:59:48.206Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-1k-blockmap-64bit-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:59:51.295Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:59:50.527Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T15:59:50.710Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:59:50.751Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:59:50.953Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:59:50.959Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:59:51.130Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:59:51.148Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:59:51.327Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:59:51.346Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:59:51.504Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-24T15:59:51.589Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-1k-blockmap-64bit-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "ext4-1k-blockmap-64bit",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:59:56.490Z",
+      "cases_introduced": [
+        "EXT4-BLOCKMAP-011",
+        "EXT4-BLOCKMAP-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T15:59:53.899Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T15:59:54.084Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:59:54.137Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:59:54.317Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-BLOCKMAP-011",
+        "$MOUNT/cases/EXT4-SPARSE-015",
+        "$MOUNT/cases/EXT4-BLOCKMAP-012"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:59:54.323Z",
+      "cases_introduced": [
+        "EXT4-BLOCKMAP-011",
+        "EXT4-BLOCKMAP-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T15:59:54.506Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-BLOCKMAP-011/dense",
+        "--seed",
+        "ext4-1k-blockmap-64bit",
+        "--identity",
+        "/cases/EXT4-BLOCKMAP-011/dense",
+        "--size",
+        "307200"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:59:54.686Z",
+      "cases_introduced": [
+        "EXT4-BLOCKMAP-011"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T15:59:54.867Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-BLOCKMAP-011/sparse",
+        "--seed",
+        "ext4-1k-blockmap-64bit",
+        "--identity",
+        "/cases/EXT4-BLOCKMAP-011/sparse",
+        "--ranges",
+        "273408:2048,67382272:2048"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:59:55.016Z",
+      "cases_introduced": [
+        "EXT4-BLOCKMAP-011"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T15:59:55.207Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-BLOCKMAP-012/subject",
+        "--seed",
+        "ext4-1k-blockmap-64bit",
+        "--identity",
+        "/cases/EXT4-BLOCKMAP-012/subject",
+        "--size",
+        "102400"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:59:55.376Z",
+      "cases_introduced": [
+        "EXT4-BLOCKMAP-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T15:59:55.566Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-SPARSE-015/subject",
+        "--seed",
+        "ext4-1k-blockmap-64bit",
+        "--identity",
+        "/cases/EXT4-SPARSE-015/subject",
+        "--ranges",
+        "12288:9216,307200:1024"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:59:55.736Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:59:55.918Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:59:55.933Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:59:56.117Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "fallocate",
+        "-p",
+        "-o",
+        "12288",
+        "-l",
+        "9216",
+        "$MOUNT/cases/EXT4-SPARSE-015/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:59:56.133Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:59:56.313Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:59:56.318Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:59:56.491Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:59:56.510Z"
+    },
+    {
+      "timestamp": "2026-12-24T15:59:56.710Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-24T15:59:56.815Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "e2fsck",
+        "-f",
+        "-y",
+        "$WORK/ext4-1k-blockmap-64bit-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:59:56.831Z",
+      "cases_introduced": [
+        "EXT4-BLOCKMAP-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T15:59:56.910Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "tune2fs",
+        "-O",
+        "extent",
+        "$WORK/ext4-1k-blockmap-64bit-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:59:56.921Z",
+      "cases_introduced": [
+        "EXT4-BLOCKMAP-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T15:59:56.994Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "e2fsck",
+        "-f",
+        "-y",
+        "$WORK/ext4-1k-blockmap-64bit-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:59:57.005Z",
+      "cases_introduced": [
+        "EXT4-BLOCKMAP-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T15:59:57.103Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "resize2fs",
+        "-b",
+        "$WORK/ext4-1k-blockmap-64bit-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:59:57.123Z",
+      "cases_introduced": [
+        "EXT4-BLOCKMAP-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T15:59:57.221Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "e2fsck",
+        "-f",
+        "-y",
+        "$WORK/ext4-1k-blockmap-64bit-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T15:59:57.237Z",
+      "cases_introduced": [
+        "EXT4-BLOCKMAP-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T15:59:57.339Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: e2fsck -f -y $WORK/ext4-1k-blockmap-64bit-img0.dd; tune2fs -O extent $WORK/ext4-1k-blockmap-64bit-img0.dd; e2fsck -f -y $WORK/ext4-1k-blockmap-64bit-img0.dd; resize2fs -b $WORK/ext4-1k-blockmap-64bit-img0.dd; e2fsck -f -y $WORK/ext4-1k-blockmap-64bit-img0.dd",
+      "cases_introduced": [
+        "EXT4-BLOCKMAP-012"
+      ]
+    }
+  ],
+  "design": "01e32d690fc9ca86171cfe89fb547678366ed242b67644cf9297127a44756a54"
+}

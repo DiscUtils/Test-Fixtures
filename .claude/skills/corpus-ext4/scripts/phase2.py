@@ -401,7 +401,7 @@ class Ext4(formats.Format):
         parts = [f"$ dumpe2fs {img.name}\n" + r.stderr + r.stdout + (f"# exit {r.returncode}\n" if r.returncode else "")]
         Path(cmdfile).write_text("".join(f"stat <{n}>\nex <{n}>\n" for n in sorted(set(numbers))), encoding="utf-8")
         # through the tally part's runner: a `stat` whose block map loops (a map block repeating its own chain) is cut there, and
-        # debugfs goes on from the next command, instead of printing the loop without end (EXT4-INV-BLOCKMAP-003)
+        # debugfs goes on from the next command, instead of printing the loop without end
         cmds = [c for n in sorted(set(numbers)) for c in (f"stat <{n}>", f"ex <{n}>")]
         out, err, rc, cut = tx.debugfs_text(img.name, cmds, env, cwd=cwd)
         out, err = out.decode("utf-8", "replace"), err.decode("utf-8", "replace")

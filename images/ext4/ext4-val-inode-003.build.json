@@ -1,0 +1,274 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "ext4-val-inode-003",
+  "catalog": "ext4",
+  "built_as": "ext4-4k-no-huge-file-max",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-26T02:38:00.839Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "8M",
+        "$WORK/ext4-4k-no-huge-file-max-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:38:00.840Z"
+    },
+    {
+      "timestamp": "2026-12-26T02:38:00.902Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "4096",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-O",
+        "^huge_file",
+        "-U",
+        "c731e094-7b93-5080-91d8-3a38a985dfed",
+        "-E",
+        "hash_seed=3d0d4f78-75cb-5c9e-98c3-5a7763696f02",
+        "-L",
+        "nohugemax",
+        "$WORK/ext4-4k-no-huge-file-max-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:38:00.921Z",
+      "cases_introduced": [
+        "EXT4-FILESIZE-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T02:38:01.021Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-no-huge-file-max-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:38:14.169Z"
+    },
+    {
+      "timestamp": "2026-12-26T02:38:07.233Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-26T02:38:07.946Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:38:08.057Z"
+    },
+    {
+      "timestamp": "2026-12-26T02:38:08.791Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:38:08.857Z"
+    },
+    {
+      "timestamp": "2026-12-26T02:38:09.460Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:38:09.519Z"
+    },
+    {
+      "timestamp": "2026-12-26T02:38:10.121Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:38:10.204Z"
+    },
+    {
+      "timestamp": "2026-12-26T02:38:14.326Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM (qemu, emulated without KVM): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-26T02:38:14.398Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-no-huge-file-max-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "ext4-4k-no-huge-file-max",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:38:27.903Z",
+      "cases_introduced": [
+        "EXT4-FILESIZE-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T02:38:22.174Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-26T02:38:22.910Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:38:23.011Z"
+    },
+    {
+      "timestamp": "2026-12-26T02:38:23.685Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-FILESIZE-004"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:38:23.749Z",
+      "cases_introduced": [
+        "EXT4-FILESIZE-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T02:38:24.413Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-FILESIZE-004/subject",
+        "--seed",
+        "ext4-4k-no-huge-file-max",
+        "--identity",
+        "/cases/EXT4-FILESIZE-004/subject",
+        "--ranges",
+        "0:4096,2199023247360:4096"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:38:24.966Z",
+      "cases_introduced": [
+        "EXT4-FILESIZE-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T02:38:25.597Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:38:25.678Z"
+    },
+    {
+      "timestamp": "2026-12-26T02:38:26.311Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-26T02:38:26.393Z"
+    },
+    {
+      "timestamp": "2026-12-26T02:38:28.092Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0) (qemu, emulated without KVM): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    }
+  ],
+  "design": "8d8fbb54ec645c30bd9da348f6f0ed9c689c42e5881966a8f8b50357f585c815"
+}

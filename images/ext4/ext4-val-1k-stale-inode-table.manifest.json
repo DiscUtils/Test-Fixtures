@@ -1,0 +1,124 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ext4-val-1k-stale-inode-table",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-val-1k-stale-inode-table-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "0d3684f86ca4dcf0bacff4cbec5ae8cfe7c374bbf23d66b0ee5704da3a5e9116",
+      "published": {
+        "path": "ext4-4/ext4-val-1k-stale-inode-table-img0.vhdx.zst",
+        "bytes": 48493,
+        "sha256": "68ed7e05e261deb17e0d51910361df97de1d8500ba7dcc9f1a93584de2d25d7c"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-val-1k-stale-inode-table.view.jsonl",
+      "bytes": 5841,
+      "sha256": "b3cb9603c8a27f986811f3d66c6c9bb938e59ebdf54b70dcac1cf80bc0a58a23",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "noload"
+      ],
+      "published": {
+        "path": "ext4-4/ext4-val-1k-stale-inode-table.view.jsonl.zst",
+        "bytes": 1111,
+        "sha256": "5f9dacfc69efca2ed697d5f7054616549b86e65959328a2b3c114aec00b1fd24"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-val-1k-stale-inode-table.dump.txt",
+      "bytes": 17129,
+      "sha256": "c46c48bdcbc95488798f373344da40bb414c948e84cebb6eb2adda46df0fd63f",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-4/ext4-val-1k-stale-inode-table.dump.txt.zst",
+        "bytes": 3242,
+        "sha256": "e50ad52aeb81d97ca304a3833ed96fcc23718cce077a0d3fba212e311f00cdef"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-val-1k-stale-inode-table.tally.json",
+      "bytes": 47138,
+      "sha256": "a3cd56074fd7a682cb85c4c6a59144cde0d12b29c91ebcd3ad3cc55f36b272af",
+      "published": {
+        "path": "ext4-4/ext4-val-1k-stale-inode-table.tally.json.zst",
+        "bytes": 4513,
+        "sha256": "daaa8ee9985d7301a8d04ee8fc385b750ac943e84331ddd498ac1ebd01f2daa0"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "cases": [
+      {
+        "id": "EXT4-VAL-GROUP-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-ALLOC-039"
+        ],
+        "form": "Inode records of a former volume in the unused parts of the inode tables after a lazy format over it",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that scans the inode tables by mode or link count instead of honouring INODE_UNINIT and bg_itable_unused lists about 300 inodes of the former volume (its /old files) that no directory names, or reports their checksums as bad.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-GROUP-022",
+        "class": "VAL",
+        "volume": true,
+        "holds": "ext4:sb.block_size=1024 & ext4:sb.feature.64bit & ext4:vol.groups>16 | ext4:sb.block_size=1024 & !ext4:sb.feature.64bit & ext4:vol.groups>32 | ext4:sb.block_size=4096 & ext4:sb.feature.64bit & ext4:vol.groups>64 | ext4:sb.block_size=4096 & !ext4:sb.feature.64bit & ext4:vol.groups>128",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that reads one block of descriptors only cannot read /cases and its files, which are in group 16.",
+        "proven": true
+      }
+    ]
+  }
+}

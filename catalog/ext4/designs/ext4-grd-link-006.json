@@ -1,0 +1,70 @@
+{
+ "slug": "ext4-grd-link-006",
+ "purpose": "A folder has an entry \"again\" that names the folder above it, in which it lies: the tree of names has a loop.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "7611182c-6fe6-5719-8a63-89179e83b9ba",
+   "-E",
+   "hash_seed=a25aa270-3231-59c7-a0cd-db9238833e10,lazy_itable_init=0",
+   "-L",
+   "folderloop",
+   "-O",
+   "^has_journal,^orphan_file,extent,64bit,flex_bg,^uninit_bg,^metadata_csum,^metadata_csum_seed,huge_file,dir_nlink,ext_attr,dir_index"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-LINKS-009/above/subject/d1",
+    "$MOUNT/cases/EXT4-INV-LINKS-009/above/subject/d2"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-LINKS-009/above/file",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-LINKS-009/above/file",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-GRD-LINK-006"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-grd-link-006.entry-names-the-folder-above.debugfs",
+    "$IMG"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-GRD-LINK-006": "walks from again into above, from there into subject and again, and never ends"
+ },
+ "accepted": [
+  {
+   "text": "above/subject/again",
+   "reason": "the entry names a folder above itself: Linux gives an error there and debugfs, which walks no loop, has the folder under its first name"
+  }
+ ]
+}

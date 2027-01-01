@@ -159,7 +159,7 @@ New group `i` in `adjust_fs_info` (resize2fs.c:934-1020), values written to its 
 - Everything else is the normal path (blocks, inodes, `set_gdt_csum`, final flush with backups). `-b` needs `extents`; both refuse volumes `>= 2^32` blocks and mounted volumes (section 2).
 - Ordering note: `-b` on a volume whose group count makes the doubled descriptors need more blocks than `reserved_gdt` can absorb and has `flex_bg` moves tables inside the flex group; the minimal case (`^resize_inode`, one group) is handled the same way. Block counts/numbers for the build are the builder's choice.
 
-## 7. Aborting inside the run: `-d`, `test_io`, `move_itables` (EXT4-ALLOC-031, -937, EXT4-STATE-006)
+## 7. Aborting inside the run: `-d`, `test_io`, `move_itables` (EXT4-VAL-GROUP-002, -937, EXT4-STATE-006)
 
 **Debug output.** `RESIZE_DEBUG_ITABLEMOVE` (8) prints, **for every group `0..min(old,new)-1` in order, moved or not,** `Itable move group %d block %llu->%llu (diff %lld)` (resize2fs.c:2566-2571, printed before the `if (!diff) continue`), and `%d blocks of zeros...`; so the lines are not "the groups that move": groups with `diff == 0` print too. The line list is printed only if `to_move > 0` (:2547-2550 returns first when no table moves). The flag must be given as decimal (`-d 8`), see section 1. Printing is compiled in on Linux (`RESIZE2FS_DEBUG` defined for `__linux__`, :40-42). `-d 2` prints `Moving N blocks a->b` (:1851-1857) and the "Number of free blocks" line (:178-184); `-d 4` prints inode moves.
 
@@ -196,7 +196,7 @@ New group `i` in `adjust_fs_info` (resize2fs.c:934-1020), values written to its 
 | `s_kbytes_written` | **only if already non-zero**: `+= bytes_written of the io stats >> 10`, plus `(desc_blocks+1)/(bs/1024)` unless `SUPER_ONLY` (closefs.c:496-507) | traced |
 | group descriptors | primary table at group 0, `desc_blocks` blocks from `fs->group_desc` | traced |
 
-## 9. MMP (EXT4-MMP-011)
+## 9. MMP (EXT4-VAL-SUPER-003)
 
 `ext2fs_open2` with RW or EXCLUSIVE and `mmp` feature calls `ext2fs_mmp_start` (L:openfs.c:516-525; not for `-P`, which sets neither flag). Start: read the MMP block; seq `CLEAN` -> go on; seq `FSCK` (0xE24D4D50) -> `EXT2_ET_MMP_FSCK_ON`, open fails; seq > FSCK -> `EXT2_ET_MMP_UNKNOWN_SEQ`; other seq -> sleep `min(2*interval+1, interval+60)`, re-read, fail if changed. Then write a new random seq (`ext2fs_mmp_new_seq`, below 0xE24D4D50), hostname into `mmp_nodename`, device name into `mmp_bdevname`, **sleep `min(2*interval+1, interval+60)` again** (interval = `max(s_mmp_update_interval, 5)`: at least 11 s total), re-read, then write `mmp_seq = EXT4_MMP_SEQ_FSCK`. So an interrupted offline resize leaves the MMP block with seq `0xE24D4D50` (`mmp_time` from the last `ext2fs_mmp_update2`), a completed one `0xFF4D4D50` (CLEAN, `ext2fs_mmp_stop` at close, mmp.c:399-439; `dup_handle` copies `mmp_buf`/`mmp_cmp`, dupfs.c:93-113). `mmp_nodename` is `gethostname()`, `mmp_bdevname` the path given. A stop between the two MMP writes is timing; `unobserved`.
 
@@ -243,18 +243,18 @@ Kernel (`K:ioctl.c:1639-1674`, `K:move_extent.c`): file opened `FMODE_READ|WRITE
 
 | Input key | Used by | Behaviour that matters | Section |
 |---|---|---|---|
-| `<new size argument>` | EXT4-GEOM-009 | shrink 64 MiB -> 32M: `32M` = 32768 blocks of 1 KiB (default mke2fs `small` block size) or 8192 of 4 KiB; **image file truncated**; `s_overhead_clusters = 0`; `s_r_blocks_count` scaled by the original percent; descriptors of removed groups left in the descriptor block | 1, 3, 5 |
-| `<image> 4294967296` | EXT4-GEOM-012 | no suffix = blocks; clamp to `2^32-1` (main.c:536-538) happens **before** the descriptor-count check and `adjust_new_size`; without `meta_bg` the check `desc_blocks + first_data_block > bpg` (descriptors are 32 bytes without 64bit) refuses 1 KiB-block volumes (524288 groups / 32 per block = 16384 descriptor blocks > 8192) and passes 4 KiB-block ones (131072 groups / 128 per block = 1024 blocks <= 32768); the sparse file is extended to `new_size*bs` by one byte write; so the volume must have been made with 4 KiB blocks (or `meta_bg`) | 2, 3 |
-| `mkfs.ext4:-O ^64bit` | EXT4-GEOM-012 | the `2^32` clamp applies only without 64bit | 2 |
+| `<new size argument>` | EXT4-VAL-GROUP-023 | shrink 64 MiB -> 32M: `32M` = 32768 blocks of 1 KiB (default mke2fs `small` block size) or 8192 of 4 KiB; **image file truncated**; `s_overhead_clusters = 0`; `s_r_blocks_count` scaled by the original percent; descriptors of removed groups left in the descriptor block | 1, 3, 5 |
+| `<image> 4294967296` | EXT4-VAL-GROUP-024 | no suffix = blocks; clamp to `2^32-1` (main.c:536-538) happens **before** the descriptor-count check and `adjust_new_size`; without `meta_bg` the check `desc_blocks + first_data_block > bpg` (descriptors are 32 bytes without 64bit) refuses 1 KiB-block volumes (524288 groups / 32 per block = 16384 descriptor blocks > 8192) and passes 4 KiB-block ones (131072 groups / 128 per block = 1024 blocks <= 32768); the sparse file is extended to `new_size*bs` by one byte write; so the volume must have been made with 4 KiB blocks (or `meta_bg`) | 2, 3 |
+| `mkfs.ext4:-O ^64bit` | EXT4-VAL-GROUP-024 | the `2^32` clamp applies only without 64bit | 2 |
 | `mkfs.ext4:-O 64bit` | EXT4-ALLOC-013 | growth beyond `2^32` blocks allowed only with 64bit; `s_blocks_count_hi` written; inode total capped at `2^32-1` by dropping groups (adjust_fs_info:765-779); resize_inode reservation drops to 0 and tables move when descriptor blocks grow past the reserve (section 4); the file is extended sparsely; whether an offline run over `2^32` blocks finishes in reasonable time is `unobserved` | 3, 4 |
 | `mkfs.ext4:-O bigalloc` | EXT4-BIGALLOC-001 | offline needs `-f`; `new_size &= ~(ratio-1)`; kernel online resize refuses `GROUP_EXTEND`, trims for `RESIZE_FS`; resize2fs never leaves a non-cluster-aligned `s_blocks_count` (main.c:548-550). The field edit that does is a build method | 2, 10 |
 | `mkfs.ext4:-O resize_inode` | EXT4-RESIZE-001 | `s_reserved_gdt_blocks` adjusted by `old_desc - new_desc`, floor 0, cap `bs/4` (:276-290); the resize inode rebuilt on every run (section 4) | 3, 4 |
 | `mkfs.ext4:-b 4096` | EXT4-BG-001 | kernel backups at `group*bpg`, offset 0 of the block (`first_data_block = 0`), rest of the block zeroed | 10 |
-| `mkfs.ext4:-O mmp` | EXT4-MMP-011 | section 9 | 9 |
+| `mkfs.ext4:-O mmp` | EXT4-VAL-SUPER-003 | section 9 | 9 |
 | `mkfs.ext4:-O has_journal`, `orphan_file`, `^orphan_file` | EXT4-BG-001, 7100, 7101 | online: kernel copies the live superblock; offline: backups lose `needs_recovery`, keep `s_last_orphan` and the orphan-file inode field; `fix_orphan_file_inode`; `fix_sb_journal_backup` | 4, 8, 10 |
 | `mkfs.ext4:-O uninit_bg` | EXT4-ALLOC-001, 049 | flags after offline: set_gdt_csum recomputation; online: `BLOCK_UNINIT\|INODE_UNINIT` per new group, last group's `BLOCK_UNINIT` cleared; `INODE_ZEROED` depends on `init_itable` (online) or lazy (offline) | 4, 10 |
 | `mkfs.ext4:-O flex_bg` | a removed case, EXT4-ALLOC-001 | new-group tables placed contiguously in the flex group; the userspace `clear flex_bg` applies only to the legacy ioctl path | 4, 10 |
-| `-d 0x0008`, `env TEST_IO_BLOCK`, `env TEST_IO_WRITE_ABORT` | EXT4-ALLOC-031 | `atoi("0x0008") = 0`; `TEST_IO_BLOCK` matches the *start* block of a write; `WRITE_ABORT` defaults to never; the Itable-move lines list every group | 7 |
+| `-d 0x0008`, `env TEST_IO_BLOCK`, `env TEST_IO_WRITE_ABORT` | EXT4-VAL-GROUP-002 | `atoi("0x0008") = 0`; `TEST_IO_BLOCK` matches the *start* block of a write; `WRITE_ABORT` defaults to never; the Itable-move lines list every group | 7 |
 | `mkfs.ext4:-I 128`, `tune2fs:-I 256` | a removed case | tune2fs trace; undo file facts in section 11 | 11 |
 | `-z <undo>` / `e2undo` | a removed case | section 11 | 11 |
 

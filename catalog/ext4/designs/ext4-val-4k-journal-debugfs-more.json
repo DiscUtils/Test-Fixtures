@@ -1,0 +1,164 @@
+{
+ "slug": "ext4-val-4k-journal-debugfs-more",
+ "purpose": "Journal without checksums (^metadata_csum, ^64bit) holding four transactions written by debugfs and edited byte by byte: new blocks of files c, d and e under a descriptor whose second tag carries a UUID of its own, new blocks of files a and b, a revoke block whose r_count ends inside an entry that names the block of a, and one whose r_count is below its header, with an entry that names the block of b. Needs recovery.",
+ "configuration": {
+  "size": "32M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-O",
+   "has_journal,^metadata_csum,^64bit",
+   "-U",
+   "8ff3ff01-e6aa-563d-a19b-458d705810c1",
+   "-E",
+   "hash_seed=3a3da5e3-2915-5c4b-b3be-e647ec85787d",
+   "-L",
+   "jdbg-more"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-JOURNAL-073",
+    "$MOUNT/cases/EXT4-JOURNAL-084",
+    "$MOUNT/cases/EXT4-JOURNAL-085"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-073/c",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-073/c",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-073/d",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-073/d",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-073/e",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-073/e",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-084/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-084/a",
+    "--size",
+    "4096"
+   ],
+   "case": [
+    "EXT4-VAL-JOURNAL-035"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-085/b",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-085/b",
+    "--size",
+    "4096"
+   ],
+   "case": [
+    "EXT4-GRD-JOURNAL-036"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-val-4k-journal-debugfs-more.four-transactions-from-sequence-16.debugfs",
+    "$IMG"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-val-4k-journal-debugfs-more.uuid-after-tag-1-in-journal-block-1.debugfs",
+    "$IMG"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-val-4k-journal-debugfs-more.revoke-r-count-22-in-journal-block-10.debugfs",
+    "$IMG"
+   ],
+   "case": [
+    "EXT4-VAL-JOURNAL-035"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-val-4k-journal-debugfs-more.revoke-r-count-8-in-journal-block-12.debugfs",
+    "$IMG"
+   ],
+   "case": [
+    "EXT4-GRD-JOURNAL-036"
+   ],
+   "where": "host"
+  }
+ ],
+ "shows": {
+  "EXT4-GRD-JOURNAL-036": "a reader that takes r_count minus the header as an unsigned number reads entries to the end of the block, the first of which names the block of b: b keeps its old bytes",
+  "EXT4-VAL-JOURNAL-035": "a reader that goes on while the offset is below r_count takes the part entry as a whole one, which names the block of a: a keeps its old bytes"
+ }
+}

@@ -1,0 +1,126 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ext4-val-1k-blockmap-max",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-val-1k-blockmap-max-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 12582912,
+      "sha256": "0ff8f4817959f3c718ab14019d8a51bd5d7a70fa4c6ad453737b519f2533e3ae",
+      "published": {
+        "path": "ext4-4/ext4-val-1k-blockmap-max-img0.vhdx.zst",
+        "bytes": 9036,
+        "sha256": "f400402daab36f59a7083384e49cb36997652fd30f61046bfa5804fd1a65aa41"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-val-1k-blockmap-max.view.jsonl",
+      "bytes": 6784,
+      "sha256": "d9e38511a55ce4564f2bc7d265f07f8942903b71fa5b0094e75578b9cf2592a9",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "noload"
+      ],
+      "published": {
+        "path": "ext4-4/ext4-val-1k-blockmap-max.view.jsonl.zst",
+        "bytes": 1231,
+        "sha256": "160f0d3fcce55a28994eefac83a8ae00c34eff21cdb6aab23b9dd0059e7bb8ee"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-val-1k-blockmap-max.dump.txt",
+      "bytes": 7710,
+      "sha256": "1dee88ed8ee4ae4a3fc1c3f9c2d93cb26ae6a8156fc15161d6a052173b8cf7ed",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-4/ext4-val-1k-blockmap-max.dump.txt.zst",
+        "bytes": 2014,
+        "sha256": "34138b48acdeea667e09e9cb7a7efdfbe9d75d0006129866046cacff4eb342cb"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-val-1k-blockmap-max.tally.json",
+      "bytes": 27007,
+      "sha256": "a30030ec1f1bf2f2ec74156af7fa6c2dfddec85ea734c71e8656175ed1ddf7b7",
+      "published": {
+        "path": "ext4-4/ext4-val-1k-blockmap-max.tally.json.zst",
+        "bytes": 3528,
+        "sha256": "177978ff5e2ee12f6a8066733ae8c7ae285e7a9e50ece47f54a644aeb1df458b"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "cases": [
+      {
+        "id": "EXT4-VAL-BLOCKMAP-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-BLOCKMAP-007"
+        ],
+        "holds": "ext4:inode.type=file & ext4:blockmap.tind & ext4:sb.feature.huge_file",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that is off by one at the end of the tree finds no pointer for block 16843019 and returns zeros or an error for the last 1024 bytes.",
+        "proven": true
+      },
+      {
+        "id": "EXT4-VAL-INODE-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXT4-FILESIZE-001"
+        ],
+        "holds": "!ext4:sb.feature.extent & ext4:sb.feature.huge_file & ext4:inode.type=file & ext4:blockmap.tind",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader with a lower limit (2 GiB, 4 GiB, or the triple-indirect part without the parts before it) cuts the file or refuses it.",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,118 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ext4-chk-super-025",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-chk-super-025-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "1f3bf8fd35c2fc58ccdb6e496cdeb3331dd8970b5ae65f9b54c8e5e6fc814135",
+      "published": {
+        "path": "ext4-4/ext4-chk-super-025-img0.vhdx.zst",
+        "bytes": 7750,
+        "sha256": "8ce19c6fade0872f7ed296d4f1d05001c9d80a8f0e8a270b18545db5e5b59ce1"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-chk-super-025.view.jsonl",
+      "bytes": 132,
+      "sha256": "f6bef64faeec4b5fb8bd8961107fceb715e83a4452a57b35d7cb4c243803b3ec",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "noload"
+      ],
+      "published": {
+        "path": "ext4-4/ext4-chk-super-025.view.jsonl.zst",
+        "bytes": 147,
+        "sha256": "4a670a7a0b179e33e050d2c12032764c9b66be6dcd92a509c9006af8a6b35168"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-chk-super-025.dump.txt",
+      "bytes": 2757,
+      "sha256": "02d0087c677a21c6d33ffdc85820fc19461db6d0a0705aba3300327db8fd6eb6",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-4/ext4-chk-super-025.dump.txt.zst",
+        "bytes": 1192,
+        "sha256": "fd8a5a8c92cee59a619e29642474ba5b66773db183a99963a8c55c80b49089ac"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-chk-super-025.tally.json",
+      "bytes": 24669,
+      "sha256": "e0686bc196e006f67a39e52c33a7f51825374b8b04db735cf7da8ce54d3b807d",
+      "published": {
+        "path": "ext4-4/ext4-chk-super-025.tally.json.zst",
+        "bytes": 2913,
+        "sha256": "48b4b7b5c0cd46f8739353b8efe382de9ef46f820141f0b2e2dc32ecb92f4558"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "refuses",
+    "not_compared": [
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "cases": [
+      {
+        "id": "EXT4-CHK-SUPER-025",
+        "class": "CHK",
+        "volume": true,
+        "edit": "s_encryption_level (superblock byte 374) set to 1 on a fresh volume with the encrypt feature; debugfs set_super_value recomputes the superblock checksum.",
+        "result": "refuses",
+        "basis": "defined",
+        "fails": "the volume",
+        "still_reads": "nothing: the mount is refused, so no path of the volume is readable",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "A reader that ignores s_encryption_level mounts and lists a volume whose encryption layout level it does not know, where the kernel refuses the mount (EINVAL, \"Unsupported encryption level 1\").",
+        "proven": true
+      }
+    ]
+  }
+}

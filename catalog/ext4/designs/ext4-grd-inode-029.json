@@ -1,0 +1,103 @@
+{
+ "slug": "ext4-grd-inode-029",
+ "purpose": "The inode of file a says that its extra fields are 288 bytes long, past the end of its record of 256 bytes; the attribute area would then lie in the inode of file b, which has a user attribute and an access list.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "0bdc8f36-8999-51f8-984d-16d16abedb09",
+   "-E",
+   "hash_seed=e3c0237c-4b8e-572c-934c-184d75e3b415,lazy_itable_init=0",
+   "-L",
+   "extrasize",
+   "-O",
+   "has_journal,orphan_file,extent,64bit,flex_bg,^uninit_bg,^metadata_csum,^metadata_csum_seed,huge_file,dir_nlink,ext_attr,dir_index"
+  ],
+  "mount": [
+   "user_xattr",
+   "acl"
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-INODES-001"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-INODES-001/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-INODES-001/a",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-INODES-001/b",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-INODES-001/b",
+    "--size",
+    "200"
+   ]
+  },
+  {
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.secret",
+    "-v",
+    "belongs-to-b",
+    "$MOUNT/cases/EXT4-INV-INODES-001/b"
+   ]
+  },
+  {
+   "argv": [
+    "setfacl",
+    "-m",
+    "u:1234:rw",
+    "$MOUNT/cases/EXT4-INV-INODES-001/b"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-GRD-INODE-029"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-grd-inode-029.extra-size-288.debugfs",
+    "$IMG"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-GRD-INODE-029": "shows the attribute and the access list of b at a, or reads outside the record"
+ },
+ "accepted": [
+  {
+   "text": "/cases/EXT4-INV-INODES-001/a",
+   "reason": "debugfs cannot stat the broken inode"
+  }
+ ]
+}

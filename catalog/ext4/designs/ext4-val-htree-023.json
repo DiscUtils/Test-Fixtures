@@ -1,0 +1,84 @@
+{
+  "slug": "ext4-val-htree-023",
+  "purpose": "dir_index feature cleared on a metadata_csum volume whose htree directory keeps EXT4_INDEX_FL and its index root (left by tune2fs 1.45.6 -O ^dir_index)",
+  "writers": {
+    "e2fsprogs": "1.45.6"
+  },
+  "configuration": {
+    "size": "8M",
+    "format": [
+      "mkfs.ext4",
+      "-b",
+      "4096",
+      "-I",
+      "256",
+      "-i",
+      "16384",
+      "-U",
+      "6d1e8b3f-52a7-4c09-a1e6-3f8d02b7c945",
+      "-E",
+      "hash_seed=0b9c47e2-d815-4a3f-86c2-e5a70f13d968",
+      "-L",
+      "dirixoff"
+    ],
+    "mount": []
+  },
+  "steps": [
+    {
+      "case": [
+        "EXT4-VAL-HTREE-023"
+      ],
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-CONVERT-002/subject"
+      ]
+    },
+    {
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-CONVERT-002/a"
+      ]
+    },
+    {
+      "case": [
+        "EXT4-VAL-HTREE-023"
+      ],
+      "argv": [
+        "$FSOP",
+        "fill",
+        "$MOUNT/cases/EXT4-CONVERT-002/subject",
+        "--count",
+        "200",
+        "--seed",
+        "$SEED",
+        "--identity-root",
+        "/cases/EXT4-CONVERT-002/subject",
+        "--name-len",
+        "40"
+      ]
+    },
+    {
+      "where": "host",
+      "argv": [
+        "e2fsck",
+        "-f",
+        "-y",
+        "$IMG"
+      ],
+      "may_fail": true
+    },
+    {
+      "where": "host",
+      "case": [
+        "EXT4-VAL-HTREE-023"
+      ],
+      "argv": [
+        "tune2fs",
+        "-O",
+        "^dir_index",
+        "$IMG"
+      ]
+    }
+  ]
+}

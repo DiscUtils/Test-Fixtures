@@ -1,6 +1,8 @@
 #!/bin/bash
 # Build, tally, record and replay one fixture from its design (catalog/<fs>/designs/<slug>.json; <fs> is the slug's first part), from scratch.
-# Usage (in WSL as root, from the repository root): bash <this folder>/build-design.sh [--resume] <slug>
+# Usage (in WSL as root, from the repository root): bash <this folder>/build-design.sh [--resume] [--no-observe] <slug>
+# --no-observe: for a format whose observation runs elsewhere later: build, tally and replay, then stop. No view, manifest or lint, and the
+# fixture is not finished; regen-fixture.py observes it then.
 # --resume: nothing to do for a fixture that this script finished clean and that has not changed since (finished.py), for a batch that was
 # stopped. A build that was stopped, or not clean, is made anew.
 # A new fixture whose design does not say for each case what a wrong reader returns ("shows", exposes.py) is NOT CLEAN before anything is built.
@@ -21,8 +23,16 @@ set -u
 failed=""
 before=""
 resume=""
-[ "${1:-}" != --resume ] || { resume=1; shift; }
-slug=${1:?usage: build-design.sh [--resume] <slug>}
+observe=1
+while :; do
+  case "${1:-}" in
+    --resume) resume=1 ;;
+    --no-observe) observe="" ;;
+    *) break ;;
+  esac
+  shift
+done
+slug=${1:?usage: build-design.sh [--resume] [--no-observe] <slug>}
 here=$(cd "$(dirname "$0")" && pwd)
 fs=${slug%%-*}
 design=catalog/$fs/designs/$slug.json
@@ -55,7 +65,7 @@ for attempt in 1 2 3; do
   fi
   before=$missing
 done
-python3 tools/corpus/common/regen-fixture.py "$fs" "$slug" --packing "$design" \
+[ -z "$observe" ] || python3 tools/corpus/common/regen-fixture.py "$fs" "$slug" --packing "$design" \
   --work "$work/corpus-observe-$slug" || exit 1
 if ! far=$(python3 tools/corpus/common/tally.py elsewhere "$slug"); then
   echo "$far"
@@ -70,11 +80,16 @@ case $? in
      failed="${failed:+$failed; }$(echo "$sums" | head -n 1)" ;;
   *) echo "$sums"; exit 1 ;;
 esac
-if ! odd=$(python3 "$here/observe.py" "$slug" --unexpected); then
+if [ -n "$observe" ] && ! odd=$(python3 "$here/observe.py" "$slug" --unexpected); then
   echo "$odd"
   failed="${failed:+$failed; }the observation shows what neither a case nor the design expects ($(echo "$odd" | wc -l) line(s))"
 fi
 python3 tools/corpus/common/replay.py "$slug" --work "$work/corpus-replay-$slug" || exit 1
+if [ -z "$observe" ]; then
+  [ -z "$failed" ] || { echo "build-design $slug: NOT CLEAN (not observed): $failed"; exit 1; }
+  echo "build-design $slug: built, not observed (regen-fixture.py $fs $slug)"
+  exit 0
+fi
 lint=$(python3 tools/corpus/common/lint-fixture.py "images/$fs/$slug.build.json" --verbose 2>&1)
 lint_exit=$?
 echo "$lint" | tail -n 1

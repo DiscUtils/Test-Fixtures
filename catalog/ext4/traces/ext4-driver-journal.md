@@ -12,10 +12,10 @@ All jbd2 on-disk fields are big-endian; all fast-commit and ext4 fields little-e
 
 | Records | Sections |
 |---|---|
-| EXT4-FC-038..039, 046, 047, 070, 073, 078, 113, 2000..2008, 2150, 2451, 3705 | 8 (fast commit), 3.4 (fc_debug_force, data=journal), 2 |
-| EXT4-JOURNAL-032, 034..036 (revoke), 041/2401 (checkpoint ioctl), 1046, 2402, 757, 028, 027, 030, 045, 048, 1037, 1040, 1042, 1044 | 4, 5, 6, 7 |
-| EXT4-JOURNAL-019, 017, 018, 020, 021, 022, 025, 026, 031..033, 038, 039 (feature sets, tag forms, commit forms) | 3 (features), 4.2 to 4.5 |
-| EXT4-ORPHAN-001..006, 018..020, 932, 933, 963, 964, 1024, 2250 | 9 |
+| EXT4-VAL-FASTCOMMIT-015..039, 046, 047, 070, 073, 078, 113, 2000..2008, 2150, 2451, 3705 | 8 (fast commit), 3.4 (fc_debug_force, data=journal), 2 |
+| EXT4-VAL-JOURNAL-018, 034..036 (revoke), 041/2401 (checkpoint ioctl), 1046, 2402, 757, 028, 027, 030, 045, 048, 1037, 1040, 1042, 1044 | 4, 5, 6, 7 |
+| EXT4-VAL-JOURNAL-011, 017, 018, 020, 021, 022, 025, 026, 031..033, 038, 039 (feature sets, tag forms, commit forms) | 3 (features), 4.2 to 4.5 |
+| EXT4-VAL-SUPER-004..006, 018..020, 932, 933, 963, 964, 1024, 2250 | 9 |
 | a removed case, 011, 013, 014, 4002, 4120 | 10 |
 | a removed case..006, 008, 011, 015, 668 | 11 |
 | bases | 12, 13 |
@@ -117,7 +117,7 @@ CSUM_V2/V3 is on, writes the whole block synchronously (waits), flags per caller
 Rules read from the table:
 
 - **The (a) write uses no FUA and is not followed by a flush**: it can sit in the device cache while the log blocks of the same
-  commit are written. A crash after it can leave `s_start` naming a block that never reached disk (EXT4-JOURNAL-080). traced
+  commit are written. A crash after it can leave `s_start` naming a block that never reached disk (EXT4-VAL-JOURNAL-034). traced
   commit.c:416-428 (`jbd2_journal_update_sb_log_tail(..., 0)`), unobserved for what the device did.
 - (a) only runs when FLUSHED is set (clean load, or after `mark_empty`). When the journal was dirty at load, the tail is rewritten
   only by (b) or (c).
@@ -361,7 +361,7 @@ Everything here is traced from the code above; **what a real cut leaves is unobs
 | esb needs_recovery, empty journal | mount rw, no activity, cut | esb: needs_recovery (and orphan_present with orphan_file); jsb as before (s_start 0) | traced (1) |
 | esb needs_recovery + committed transactions in the journal | mount rw, do work, wait for a commit (5 s timer, `sync`, `fsync` of a directory), cut before unmount | jsb `s_start != 0`; log blocks from `s_start`; fs blocks possibly not yet written (checkpoint pending) | traced |
 | transaction committed, metadata not yet in place | cut after the commit block write and before the checkpoint | recovery would replay it; the filesystem metadata is old | traced; timing unobserved |
-| `s_start` set, log blocks missing | cut right after the first commit after a flush | EXT4-JOURNAL-080 | traced (2.2) |
+| `s_start` set, log blocks missing | cut right after the first commit after a flush | EXT4-VAL-JOURNAL-034 | traced (2.2) |
 | fast-commit blocks after the last full commit | fsync twice (the first is a full commit) and cut | section 8 | traced |
 | a full device snapshot of a live fs | `fsfreeze -f` | **not a crash state**: `ext4_freeze` flushes the journal (jsb s_start 0), clears needs_recovery, clears orphan_present only if the orphan file is empty, rewrites the esb (super.c:6529-6558); `s_last_orphan` chain stays | traced |
 | `EXT4_IOC_SHUTDOWN` flag 0 | `bdev_freeze` (same as freeze) then `EXT4_FLAGS_SHUTDOWN`, `bdev_thaw` -> `ext4_unfreeze` returns **without** setting needs_recovery again (emergency state) (ioctl.c:824-831; super.c:6566-6567) | needs_recovery clear, orphan list chain kept; unmount then skips the esb rewrite (put_super tests `!ext4_emergency_state`) | traced |
@@ -435,7 +435,7 @@ Tag formats (little endian; `struct ext4_fc_tl { le16 tag; le16 len }` = 4 bytes
 Block packing (`ext4_fc_reserve_space`, 692-746): a tlv never straddles blocks; `len > BS - 4` is refused (`-ECANCELED` for INODE, `-ENOSPC` for tlv). A tlv fits in the current
 block only if `len <= BS - 4 - off` (so there is always room for a 4-byte PAD tl). Otherwise the block is closed with PAD (`fc_len = BS - 4 - off`, body zero), its
 crc is folded in (`crc = crc32c(crc, whole block)`), the block is submitted without FUA, and the tlv starts at offset 0 of the next block. TAIL is reserved as a 12-byte tlv
-(`4 + 8`): when fewer than 16 bytes remain a PAD precedes it. A tlv whose end reaches exactly `BS - 4` is allowed (EXT4-FC-016: "preceding TLVs end at BS - 4"
+(`4 + 8`): when fewer than 16 bytes remain a PAD precedes it. A tlv whose end reaches exactly `BS - 4` is allowed (EXT4-VAL-FASTCOMMIT-006: "preceding TLVs end at BS - 4"
 is a valid packing; then the TAIL needs a new block).
 
 CRC (traced 783-786, 736, `crc = 0` start at 1335): `crc32c` (raw `ext4_chksum`, seed 0, no inversion) over every byte of the commit from its first block to
@@ -456,7 +456,7 @@ traced; whether recovery ignores them (it compares tid) is not part of this writ
 | CREAT tlv for a 1-byte name | 4 + 8 + 1 = 13 bytes | derived |
 | creating N files with fsync of one: queue holds N CREAT + N INODE (+ ranges) | all N CREATs of the dentry queue are written by the one commit, not only the fsynced file's | traced 1186-1227 (the whole `s_fc_dentry_q[MAIN]` is walked) |
 
-### 8.5 Fast-commit area full (EXT4-FC-009) and regular-log wrap (EXT4-FC-046)
+### 8.5 Fast-commit area full (EXT4-VAL-FASTCOMMIT-002) and regular-log wrap (EXT4-VAL-FASTCOMMIT-020)
 
 - FC area full: `jbd2_fc_get_buf` returns `-EINVAL` at `j_fc_off + j_fc_first >= j_fc_last` (journal.c:841), `ext4_fc_reserve_space` returns NULL, the commit returns
   `-ENOSPC` -> FAILED -> full commit. G2 with 16 FC blocks: 15 usable. The blocks written before the failure remain. traced.
@@ -467,11 +467,11 @@ traced; whether recovery ignores them (it compares tid) is not part of this writ
 
 ### 9.1 Orphan list in the superblock (`ext4_orphan_add`, orphan.c:102-189)
 
-- Not run when there is no journal (`!sbi->s_journal` -> return 0: **a no-journal mount writes no orphan entries**, EXT4-STATE-003 gets no list) and for bad inodes (110-111). traced.
+- Not run when there is no journal (`!sbi->s_journal` -> return 0: **a no-journal mount writes no orphan entries**, EXT4-VAL-SUPER-020 gets no list) and for bad inodes (110-111). traced.
 - With an orphan file the add first tries `ext4_orphan_file_add` and **falls back to the list only on `-ENOSPC`** (127-135). traced.
 - Add: `journal_get_write_access(esb)`, then, if `NEXT_ORPHAN(inode)` (= `i_dtime`) is 0 or past `s_inodes_count`: `i_dtime = old s_last_orphan`, `s_last_orphan = i_ino`, esb checksum recomputed, esb buffer
   dirtied **in the transaction** (`ext4_handle_dirty_metadata`) and the inode dirtied in the same handle. So `s_last_orphan` reaches the disk with the transaction commit (or the checkpoint), not at once. traced 137-181.
-  EXT4-JOURNAL-111's "kernel that logs the superblock buffer" is this path. The esb copy on disk keeps the *old* `s_last_orphan` until checkpoint; recovery replays the esb block from the journal. traced.
+  EXT4-VAL-JOURNAL-044's "kernel that logs the superblock buffer" is this path. The esb copy on disk keeps the *old* `s_last_orphan` until checkpoint; recovery replays the esb block from the journal. traced.
 - Callers (v7.3): `ext4_unlink` when `i_nlink` reaches 0 -> namei.c:3289 (any unlink to 0 links, opened or not; the entry leaves at inode eviction), `ext4_setattr` shrink (inode.c:6164-6167), inode.c:4687,
   fallocate zero-out beyond size (extents.c:4715-4719), write paths on failure (inode.c:1387, 1480, 1594), inline data (inline.c:652, 869, 1890), direct IO (file.c:642, 742), verity enable (verity.c:151),
   xattr EA inode (xattr.c:1073), rename overwrite (namei.c:4026, 4037), other namei.c sites (2802, 2908, 3033, 3201, 3444). traced (grep of call sites); the semantics of all but the unlink and setattr sites were not followed.
@@ -496,14 +496,14 @@ traced; whether recovery ignores them (it compares tid) is not part of this writ
 
 | Records | Route result |
 |---|---|
-| EXT4-ORPHAN-001/002 (list, without orphan_file) | each open-unlinked file adds to the head: chain order = reverse of unlink order; inodes carry `i_links_count 0`, `i_dtime` = next ino; esb `s_last_orphan` = last unlinked; esb `needs_recovery` set |
-| EXT4-ORPHAN-003 (truncate) | `ext4_setattr` shrink adds the inode before the truncate; the entry leaves when the truncate completes (`ext4_orphan_del` at the end of the truncate path, not followed); a multi-transaction truncate that is cut leaves a linked inode in the chain (`i_links_count > 0`) |
-| EXT4-ORPHAN-035 | `fallocate` zero-out past EOF (`extents.c:4715`) adds the inode after the first conversion commits |
+| EXT4-VAL-SUPER-004/002 (list, without orphan_file) | each open-unlinked file adds to the head: chain order = reverse of unlink order; inodes carry `i_links_count 0`, `i_dtime` = next ino; esb `s_last_orphan` = last unlinked; esb `needs_recovery` set |
+| EXT4-VAL-SUPER-005 (truncate) | `ext4_setattr` shrink adds the inode before the truncate; the entry leaves when the truncate completes (`ext4_orphan_del` at the end of the truncate path, not followed); a multi-transaction truncate that is cut leaves a linked inode in the chain (`i_links_count > 0`) |
+| EXT4-VAL-SUPER-005 | `fallocate` zero-out past EOF (`extents.c:4715`) adds the inode after the first conversion commits |
 | EXT4-ORPHAN-014 | `-E orphan_file_size=1` (mke2fs) makes one block of 1022 entries (BS 4096) or 254 (BS 1024); the 1023rd open-unlinked file falls back to the list |
 | EXT4-ORPHAN-014/019/020/2250/932/933 | slots as in 9.2; ORPHAN-2250 needs three files in one block (pin with `taskset` so `raw_smp_processor_id` picks one block; with 1 CPU all land in block 0) and the middle close zeros slot 1, slot 2 stays |
-| EXT4-ORPHAN-001 (xattr block of the dead inode) | not followed here (xattr code); the orphan side is the same chain entry |
-| EXT4-ORPHAN-001 | special files, inline data: unlink to 0 adds the inode like any other; inline and device inodes keep `i_block` content (not examined) |
-| EXT4-JOURNAL-111 | section 9.1: esb dirtied in the transaction |
+| EXT4-VAL-SUPER-004 (xattr block of the dead inode) | not followed here (xattr code); the orphan side is the same chain entry |
+| EXT4-VAL-SUPER-004 | special files, inline data: unlink to 0 adds the inode like any other; inline and device inodes keep `i_block` content (not examined) |
+| EXT4-VAL-JOURNAL-044 | section 9.1: esb dirtied in the transaction |
 
 ### 9.4 Cleanup at the next mount (so the build must copy the image first)
 
@@ -567,36 +567,36 @@ Only claims the code answers or contradicts; others pass as `documented`.
 
 | Record | Claim | Code | Mark |
 |---|---|---|---|
-| EXT4-FC-038/007 "fsync a file and crash: FC blocks written from `s_maxlen - s_num_fc_blks + 1`" | holds, **but only from the second fsync of a mount**: the first fsync is a full commit (8.2); `s_maxlen - s_num_fc_blks + 1` = `j_fc_first` | traced |
+| EXT4-VAL-FASTCOMMIT-015/007 "fsync a file and crash: FC blocks written from `s_maxlen - s_num_fc_blks + 1`" | holds, **but only from the second fsync of a mount**: the first fsync is a full commit (8.2); `s_maxlen - s_num_fc_blks + 1` = `j_fc_first` | traced |
 | a removed case "journal never mounted ... or mount and unmount cleanly after fast commits" | after a clean unmount the jsb has no FAST_COMMIT bit and `s_start 0` (2.2); the FC blocks of the epoch stay in the area | traced |
-| EXT4-FC-008 `fc_debug_force` (kernel with `CONFIG_EXT4_DEBUG`) | works only if `s_maxlen - 1024 >= 256` (3.4); G2's 1024-block journal is refused | traced |
-| EXT4-FC-038 "TAIL" per block size | TAIL `fc_len = BS - off - 4`; the first commit of an epoch: HEAD 12 bytes + tlvs + TAIL 12 bytes | traced |
-| EXT4-FC-040/018 | PAD and the `BS - 4` packing rule, 8.3 | traced |
-| EXT4-FC-063/021/022/023/3705 | ADD_RANGE lengths and splits, 8.3: 32768 initialized in one tlv (`ee_len = 0x8000`), unwritten 32767 + remainder in a second ADD_RANGE | traced |
+| EXT4-VAL-FASTCOMMIT-001 `fc_debug_force` (kernel with `CONFIG_EXT4_DEBUG`) | works only if `s_maxlen - 1024 >= 256` (3.4); G2's 1024-block journal is refused | traced |
+| EXT4-VAL-FASTCOMMIT-015 "TAIL" per block size | TAIL `fc_len = BS - off - 4`; the first commit of an epoch: HEAD 12 bytes + tlvs + TAIL 12 bytes | traced |
+| EXT4-VAL-FASTCOMMIT-017/018 | PAD and the `BS - 4` packing rule, 8.3 | traced |
+| EXT4-VAL-FASTCOMMIT-027/021/022/023/3705 | ADD_RANGE lengths and splits, 8.3: 32768 initialized in one tlv (`ee_len = 0x8000`), unwritten 32767 + remainder in a second ADD_RANGE | traced |
 | EXT4-FC-027/030 | unlinked-open file: the INODE of an inode with `i_nlink 0` is still written; a CREAT of an inode that is deleted before the commit is dropped (`ext4_fc_del`, 285-342) | traced |
-| EXT4-FC-029 "mkdir and fsync it" | `fsync` of a directory is a **full commit** (8.2); a directory appears in FC only as a CREAT tag of a queued dentry, committed when a regular file is fsynced | traced fsync.c:107-108 |
-| EXT4-FC-038/026/027 | INODE tag 164 / 132 / 260 bytes of value (8.3) | traced |
-| EXT4-FC-047/2001 | CREAT / LINK / UNLINK name = lookup spelling; name bytes are not decoded | traced |
-| EXT4-FC-050 (64bit, `ee_start_hi`) | `ext4_ext_store_pblk` writes `ee_start_hi` (bits 32..47) into the tag extent; the tag form is the extent form of an inode `i_block` | traced 940-943 |
-| EXT4-FC-071/2451 | the INODE raw bytes include whatever `i_checksum_lo/hi` the buffer cache copy held at snapshot; without metadata_csum the checksum bytes are what the inode buffer had (usually 0) | traced 1129; value at snapshot unobserved |
-| EXT4-FC-038 "jsb 0x10 and 0x20, `s_checksum_type` 4" | after the first full commit of the mount: yes; `0x10 \| 0x20` and no REVOKE bit unless a revoke happened; **big-endian** | traced |
-| EXT4-FC-040 / 073 (multi-block commit) | commit spans blocks with PAD; the second block holds the TAIL unless the commit fits one block | traced |
-| EXT4-FC-042 | `data=journal` clears FC at `ext4_check_journal_data_mode`; jsb FC bit cleared by `journal_reset`; esb `fast_commit` stays | traced |
-| EXT4-FC-056 (torn TAIL sector) | `ext4_fc_submit_bh` for the TAIL block writes one 4 KiB block with PREFLUSH|FUA; the crc sits in the last 8 bytes of the first 12 after the tl; sector position depends on `off` | traced; sector split unobserved |
-| EXT4-JOURNAL-032 "delete a directory: `ext4_forget` revokes" | yes if metadata and not `data=journal`; sets REVOKE feature; one block per `r_count` | traced |
-| EXT4-JOURNAL-019/022/026/032 "the driver sets the journal feature at mount" | in memory at mount; on disk after the first jsb write (2.1) | traced |
-| EXT4-JOURNAL-014 | mount without metadata_csum with `-o journal_checksum`: compat CHECKSUM only | traced |
-| EXT4-JOURNAL-036 / 020 / 025 / 026 / 033 / 039 (async commit) | **needs `data=writeback` or `data=journal`**: with the default ordered mode the mount fails (3.3); `-o journal_async_commit` with metadata_csum gives `0x4 \| 0x10` | traced |
+| EXT4-VAL-FASTCOMMIT-012 "mkdir and fsync it" | `fsync` of a directory is a **full commit** (8.2); a directory appears in FC only as a CREAT tag of a queued dentry, committed when a regular file is fsynced | traced fsync.c:107-108 |
+| EXT4-VAL-FASTCOMMIT-015/026/027 | INODE tag 164 / 132 / 260 bytes of value (8.3) | traced |
+| EXT4-VAL-FASTCOMMIT-021/2001 | CREAT / LINK / UNLINK name = lookup spelling; name bytes are not decoded | traced |
+| EXT4-VAL-FASTCOMMIT-023 (64bit, `ee_start_hi`) | `ext4_ext_store_pblk` writes `ee_start_hi` (bits 32..47) into the tag extent; the tag form is the extent form of an inode `i_block` | traced 940-943 |
+| EXT4-VAL-FASTCOMMIT-034/2451 | the INODE raw bytes include whatever `i_checksum_lo/hi` the buffer cache copy held at snapshot; without metadata_csum the checksum bytes are what the inode buffer had (usually 0) | traced 1129; value at snapshot unobserved |
+| EXT4-VAL-FASTCOMMIT-015 "jsb 0x10 and 0x20, `s_checksum_type` 4" | after the first full commit of the mount: yes; `0x10 \| 0x20` and no REVOKE bit unless a revoke happened; **big-endian** | traced |
+| EXT4-VAL-FASTCOMMIT-017 / 073 (multi-block commit) | commit spans blocks with PAD; the second block holds the TAIL unless the commit fits one block | traced |
+| EXT4-VAL-FASTCOMMIT-019 | `data=journal` clears FC at `ext4_check_journal_data_mode`; jsb FC bit cleared by `journal_reset`; esb `fast_commit` stays | traced |
+| EXT4-CHK-FASTCOMMIT-041 (torn TAIL sector) | `ext4_fc_submit_bh` for the TAIL block writes one 4 KiB block with PREFLUSH|FUA; the crc sits in the last 8 bytes of the first 12 after the tl; sector position depends on `off` | traced; sector split unobserved |
+| EXT4-VAL-JOURNAL-018 "delete a directory: `ext4_forget` revokes" | yes if metadata and not `data=journal`; sets REVOKE feature; one block per `r_count` | traced |
+| EXT4-VAL-JOURNAL-011/022/026/032 "the driver sets the journal feature at mount" | in memory at mount; on disk after the first jsb write (2.1) | traced |
+| EXT4-VAL-JOURNAL-008 | mount without metadata_csum with `-o journal_checksum`: compat CHECKSUM only | traced |
+| EXT4-VAL-JOURNAL-020 / 020 / 025 / 026 / 033 / 039 (async commit) | **needs `data=writeback` or `data=journal`**: with the default ordered mode the mount fails (3.3); `-o journal_async_commit` with metadata_csum gives `0x4 \| 0x10` | traced |
 | EXT4-JOURNAL-017 "from v3.18 the driver turns `journal_checksum` on" | v7.3: `set_opt(JOURNAL_CHECKSUM)` when `metadata_csum` (super.c:4433-4435) | traced; the v3.18 boundary documented, not followed (v3.16 has no default: `@v3.16 super.c:3190` uses V2) |
-| EXT4-JOURNAL-018..026 "exactly these features and commit one block" | tag forms 8 / 12 / 16 (3.1); no CSUM_V2 from this driver | traced |
-| EXT4-JOURNAL-027 (ESCAPE) | data=journal data blocks and metadata beginning 0xC03B3998 | traced |
-| EXT4-JOURNAL-031 "1020 / 1019" | 4-byte records at BS 4096 | traced (5) |
-| EXT4-JOURNAL-032/036 (`debugfs journal_write`) | debugfs is not a writer; the driver revokes only via `jbd2_journal_revoke`; same-transaction log+revoke cancels | traced |
+| EXT4-VAL-JOURNAL-010..026 "exactly these features and commit one block" | tag forms 8 / 12 / 16 (3.1); no CSUM_V2 from this driver | traced |
+| EXT4-VAL-JOURNAL-015 (ESCAPE) | data=journal data blocks and metadata beginning 0xC03B3998 | traced |
+| EXT4-VAL-JOURNAL-017 "1020 / 1019" | 4-byte records at BS 4096 | traced (5) |
+| EXT4-VAL-JOURNAL-018/036 (`debugfs journal_write`) | debugfs is not a writer; the driver revokes only via `jbd2_journal_revoke`; same-transaction log+revoke cancels | traced |
 | a removed case / 2401 | `EXT4_IOC_CHECKPOINT` (6.1): `jbd2_journal_flush`; `FLAG_ZEROOUT` zeroes `s_first .. j_total_len` incl. FC area | traced |
-| EXT4-JOURNAL-042 / 1044 / 1042 (wrap) | head wraps `j_last -> j_first`; old blocks are not erased | traced |
-| EXT4-JOURNAL-045 (`s_sequence` near 2^32) | `tid_gt`-style arithmetic in jbd2; the driver's tid is a `u32` incremented per transaction | documented (increment site unobserved) |
-| EXT4-JOURNAL-080 | `update_sb_log_tail(..., 0)` at commit start; no FUA | traced |
-| EXT4-JOURNAL-119 | jbd2 abort writes jsb errno first; `ext4_handle_error` then writes esb (non-continue modes) | traced |
+| EXT4-VAL-JOURNAL-022 / 1044 / 1042 (wrap) | head wraps `j_last -> j_first`; old blocks are not erased | traced |
+| EXT4-VAL-JOURNAL-024 (`s_sequence` near 2^32) | `tid_gt`-style arithmetic in jbd2; the driver's tid is a `u32` incremented per transaction | documented (increment site unobserved) |
+| EXT4-VAL-JOURNAL-034 | `update_sb_log_tail(..., 0)` at commit start; no FUA | traced |
+| EXT4-VAL-JOURNAL-051 | jbd2 abort writes jsb errno first; `ext4_handle_error` then writes esb (non-continue modes) | traced |
 | a removed case (empty transaction) | commit block only | traced; operation unobserved |
 | a removed case | interval 5: first check_interval 10; after the first cycle clamp(10, 5, 300) = 10; unmount: seq CLEAN | traced |
 | a removed case | 64-byte memcpy of the nodename | traced |
@@ -649,15 +649,15 @@ The driver reads the mapping from the journal inode (`jbd2_journal_bmap`, journa
 
 | Bases | Layout |
 |---|---|
-| EXT4-JOURNAL-010 (both routes), 021, 025, 027, 031, 033, 017, 020 | mke2fs journaled image (G1/G2) + one mount. jsb after one committed transaction per 2.4: blocktype 4, `s_blocksize`, `s_maxlen`, `s_first 1`, `s_sequence` 2, `s_start` 1 (first mount of a fresh journal), `s_head` 0 (written only at a clean flush/unmount), features per section 3 for the mount flags, `s_uuid` = fs uuid (mke2fs), `s_nr_users 1`, `s_checksum_type` 4 and `s_checksum` valid only with CSUM_V3. Log: [revoke blocks] [descriptor, data blocks] ... commit block, all at consecutive journal blocks from 1. 012 route `-o journal=update`: **not parseable** (3.3), the route needs another build |
-| EXT4-JOURNAL-032, 031, 033 (revoke) | as above plus one or more type-5 blocks first in the log: header 12 bytes, `r_count` (offset 12), records from 16; INCOMPAT_REVOKE in the jsb |
+| EXT4-VAL-JOURNAL-006 (both routes), 021, 025, 027, 031, 033, 017, 020 | mke2fs journaled image (G1/G2) + one mount. jsb after one committed transaction per 2.4: blocktype 4, `s_blocksize`, `s_maxlen`, `s_first 1`, `s_sequence` 2, `s_start` 1 (first mount of a fresh journal), `s_head` 0 (written only at a clean flush/unmount), features per section 3 for the mount flags, `s_uuid` = fs uuid (mke2fs), `s_nr_users 1`, `s_checksum_type` 4 and `s_checksum` valid only with CSUM_V3. Log: [revoke blocks] [descriptor, data blocks] ... commit block, all at consecutive journal blocks from 1. 012 route `-o journal=update`: **not parseable** (3.3), the route needs another build |
+| EXT4-VAL-JOURNAL-018, 031, 033 (revoke) | as above plus one or more type-5 blocks first in the log: header 12 bytes, `r_count` (offset 12), records from 16; INCOMPAT_REVOKE in the jsb |
 | a removed case (three routes), 042, 043, 757 | after unmount or `EXT4_IOC_CHECKPOINT`: jsb `s_start 0`, `s_sequence` next tid (flush) or +1 (unmount), `s_head`; log blocks untouched behind the tail except ZEROOUT (all zero except block 0) |
-| EXT4-FC-038, 014, 020, 024, 025, 030, 046, 070 | `-O has_journal,fast_commit` (G2: 1040-block journal, FC 1025..1039): tid 2 full commit first (first fsync), FC blocks from 1025 as in 8.3 for the later fsyncs; jsb FAST_COMMIT set (0x20), V3 (0x10) with metadata_csum, 64BIT (0x2) with 64bit; esb needs_recovery on. For 070: ~150 CREATs (13+ bytes each, plus INODE tags of 168 bytes and ADD_RANGE) need more than one 4096-byte block: `ceil(total / 4084)` blocks with PAD tags |
-| EXT4-MMP-011 | mke2fs `-O mmp` + a rw mount captured while mounted: MMP block of 13.4 below; esb needs_recovery on, jsb as the idle-mount row |
-| EXT4-ORPHAN-001, 002, 003 (list) | `s_last_orphan` (0xE8) = last added inode, each member `i_links_count 0` (truncate: unchanged), `i_dtime` = next member; esb dirtied in the journal, so the on-disk esb value depends on checkpoint progress (unobserved) |
+| EXT4-VAL-FASTCOMMIT-015, 014, 020, 024, 025, 030, 046, 070 | `-O has_journal,fast_commit` (G2: 1040-block journal, FC 1025..1039): tid 2 full commit first (first fsync), FC blocks from 1025 as in 8.3 for the later fsyncs; jsb FAST_COMMIT set (0x20), V3 (0x10) with metadata_csum, 64BIT (0x2) with 64bit; esb needs_recovery on. For 070: ~150 CREATs (13+ bytes each, plus INODE tags of 168 bytes and ADD_RANGE) need more than one 4096-byte block: `ceil(total / 4084)` blocks with PAD tags |
+| EXT4-VAL-SUPER-003 | mke2fs `-O mmp` + a rw mount captured while mounted: MMP block of 13.4 below; esb needs_recovery on, jsb as the idle-mount row |
+| EXT4-VAL-SUPER-004, 002, 003 (list) | `s_last_orphan` (0xE8) = last added inode, each member `i_links_count 0` (truncate: unchanged), `i_dtime` = next member; esb dirtied in the journal, so the on-disk esb value depends on checkpoint progress (unobserved) |
 | EXT4-ORPHAN-014, 018 (orphan file) | orphan file inode 12, block 0 (or the block chosen by CPU) with le32 inode numbers from slot 0, magic 0x0B10CA04 at BS - 8, checksum at BS - 4 (metadata_csum); `orphan_present` set; esb `s_last_orphan` 0 unless fallback |
 | a removed case | clean unmount: `s_last_orphan` 0, all slots 0, orphan_present clear |
-| EXT4-ALLOC-*, BG-*, BLOCKMAP-*, CASEFOLD-*, CRYPT-*, CSUM-*, DIR-*, EXTENTS-*, FILESIZE-*, GEOM-007, HTREE-*, INLINE-*, INODE-*, LINK-*, NAME-*, QUOTA-*, SB-072, SPECIALFILE-*, SYMLINK-*, TIME-015, VERITY-*, XATTR-*, ACL-001 | mke2fs layout of the options + the journal-session deltas of 13.1; file and directory placement is not traced here (see the traces of their own areas where one exists: quota, extents). BG-008/014/017 use online resize (`EXT4_IOC_RESIZE_FS`, `fs/ext4/resize.c`): **not traced** (outside this unit) |
+| EXT4-ALLOC-*, BG-*, BLOCKMAP-*, CASEFOLD-*, CRYPT-*, CSUM-*, DIR-*, EXTENTS-*, FILESIZE-*, EXT4-VAL-GROUP-022, HTREE-*, INLINE-*, INODE-*, LINK-*, NAME-*, QUOTA-*, SB-072, SPECIALFILE-*, SYMLINK-*, TIME-015, VERITY-*, XATTR-*, EXT4-VAL-ACL-001 | mke2fs layout of the options + the journal-session deltas of 13.1; file and directory placement is not traced here (see the traces of their own areas where one exists: quota, extents). EXT4-VAL-GROUP-008/014/017 use online resize (`EXT4_IOC_RESIZE_FS`, `fs/ext4/resize.c`): **not traced** (outside this unit) |
 
 ### 13.4 MMP block after a driver session
 
@@ -685,7 +685,7 @@ The driver reads the mapping from the journal inode (`jbd2_journal_bmap`, journa
 10. **A checkpointed log is not erased**: old blocks behind the tail stay readable; only the checkpoint ioctl with ZEROOUT/DISCARD, or mke2fs, clears them.
 11. **A mount of the crash image runs recovery and orphan cleanup**: copy the image first; a read-only mount still writes (replay and `ext4_mark_recovery_complete`).
 12. **An idle read-write mount already has needs_recovery on disk** and, with `orphan_file`, orphan_present; `s_state` is not cleared (journal) or is cleared (no journal).
-13. **A no-journal mount writes no orphan entries** (the add returns 0), so EXT4-STATE-003 gives no orphan state.
+13. **A no-journal mount writes no orphan entries** (the add returns 0), so EXT4-VAL-SUPER-020 gives no orphan state.
 14. **Orphan entry location by CPU**: the orphan block is chosen by `cpu * 13 % blocks`; "slots 0, 1, 2" needs one CPU or `taskset`.
 15. **`s_last_orphan` and the orphan-file blocks are journaled**: on disk they follow the commit and the checkpoint, so the esb on disk right after the unlink may still show the old list head.
 16. **MMP**: the block read at an instant holds the loop counter, not a random value; a quick clean unmount writes check_interval 5; the checksum has no block number; `mmp_nodename` is a raw 64-byte copy.

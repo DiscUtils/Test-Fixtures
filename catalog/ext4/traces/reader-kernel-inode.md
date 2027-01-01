@@ -261,120 +261,120 @@ Superblock-side arithmetic the inode rows rely on (not this unit): inode size `<
 
 | ID | Section | Trace |
 |---|---|---|
-| EXT4-ACL-001, -004, -005, -006 | 11 | decode ok (sizes: 5 entries = 28 bytes, 3 entries = 16 bytes); default ACL needs no directory test on read |
-| EXT4-ACL-001 | 8, 11 | in-block lookup after in-inode `-ENODATA` |
-| EXT4-XATTR-017 | 10, 11 | EA-inode value; size probe does not open the EA inode |
-| EXT4-ACL-007 | 11 | header-only value: count 0 -> NULL (no ACL) |
-| EXT4-ACL-008 | 11 | `-EINVAL` from `ext4_acl_from_disk` (A:28-30), no `ext4_error`; getxattr fails `-EINVAL`; permission checks of non-owners with group mode bits fail `-EINVAL` (VN:390-392); owner unaffected |
+| EXT4-VAL-ACL-001, -004, -005, -006 | 11 | decode ok (sizes: 5 entries = 28 bytes, 3 entries = 16 bytes); default ACL needs no directory test on read |
+| EXT4-VAL-ACL-001 | 8, 11 | in-block lookup after in-inode `-ENODATA` |
+| EXT4-VAL-XATTR-011 | 10, 11 | EA-inode value; size probe does not open the EA inode |
+| EXT4-VAL-ACL-003 | 11 | header-only value: count 0 -> NULL (no ACL) |
+| EXT4-VAL-ACL-004 | 11 | `-EINVAL` from `ext4_acl_from_disk` (A:28-30), no `ext4_error`; getxattr fails `-EINVAL`; permission checks of non-owners with group mode bits fail `-EINVAL` (VN:390-392); owner unaffected |
 | a removed case | 11 | ACL not compared with mode; owner judged by mode bits |
-| EXT4-ACL-011 | 11 | no `posix_acl_valid` on read; unsorted tags / perm > 7 decoded as stored; id 0xFFFFFFFF -> INVALID_UID in memory, userspace form of that id not traced [U: `from_kuid` of an invalid uid] |
-| EXT4-ACL-012 | 11 | default ACL on a non-directory decodes; set refused `-EACCES` (set path) |
-| EXT4-ACL-002 | 11 | base three-entry ACL decodes (`posix_acl_permission` with no MASK) |
-| EXT4-FILESIZE-001..004, -010 | 12, 2 (14), 2.1 | read: size bound only; write limits as listed; hole reads: not covered (mapping unit) |
-| EXT4-FILESIZE-006, -006 | 12 | feature set on write only when `i_disksize > 0x7FFFFFFF`; read needs no feature |
-| EXT4-FILESIZE-007 | 2 (14) | regular file: `hi<<32 \| lo` |
-| EXT4-FILESIZE-008, -009 | 2 (14) | size read raw; tail-of-block hiding: VFS read limit by i_size, not traced [U] |
-| EXT4-FILESIZE-012 | 12 | no `large_file` test on read |
+| EXT4-VAL-ACL-005 | 11 | no `posix_acl_valid` on read; unsorted tags / perm > 7 decoded as stored; id 0xFFFFFFFF -> INVALID_UID in memory, userspace form of that id not traced [U: `from_kuid` of an invalid uid] |
+| EXT4-VAL-ACL-006 | 11 | default ACL on a non-directory decodes; set refused `-EACCES` (set path) |
+| EXT4-VAL-ACL-002 | 11 | base three-entry ACL decodes (`posix_acl_permission` with no MASK) |
+| EXT4-VAL-INODE-001..004, -010 | 12, 2 (14), 2.1 | read: size bound only; write limits as listed; hole reads: not covered (mapping unit) |
+| EXT4-VAL-INODE-004, -006 | 12 | feature set on write only when `i_disksize > 0x7FFFFFFF`; read needs no feature |
+| EXT4-VAL-INODE-005 | 2 (14) | regular file: `hi<<32 \| lo` |
+| EXT4-VAL-INODE-006, -009 | 2 (14) | size read raw; tail-of-block hiding: VFS read limit by i_size, not traced [U] |
+| EXT4-VAL-INODE-008 | 12 | no `large_file` test on read |
 | EXT4-BIGALLOC-001 | 2 (13) | raw `i_blocks`; stat copies it (ST) |
-| EXT4-HURD-001 | 2 (8) | same offsets for every creator |
+| EXT4-VAL-INODE-009 | 2 (8) | same offsets for every creator |
 | a removed case | 14, 2 (19) | past form @v2.6.28 reads osd1 as version; v7.3 skips it under HURD_COMPAT |
-| EXT4-SB-005 | 14, 10.1 | v7.3 write leaves osd1 and `i_file_acl_high` alone |
+| EXT4-VAL-SUPER-007 | 14, 10.1 | v7.3 write leaves osd1 and `i_file_acl_high` alone |
 | a removed case, -006, -007 | 2 (8), 4 | no reader code; checksum bytes at 124 not verified for non-Linux creator |
-| EXT4-HURD-007 | 8 | index 10 handler map entry, `gnu.` prefix; needs `XATTR_USER` option |
-| EXT4-DIR-021 | 14 | Hurd branch of `ext4_check_feature_compatibility` tests only 64bit and ea_inode (S:4752-4769); rest of mount's feature checks not traced here [U]; e2fsck not covered |
+| EXT4-VAL-INODE-011 | 8 | index 10 handler map entry, `gnu.` prefix; needs `XATTR_USER` option |
+| EXT4-VAL-DIR-011 | 14 | Hurd branch of `ext4_check_feature_compatibility` tests only 64bit and ea_inode (S:4752-4769); rest of mount's feature checks not traced here [U]; e2fsck not covered |
 | EXT4-HURD-011 | 14, 2 (7), 8 | same Hurd branch; inode csum skipped (creator not Linux), block csum still checked; whole-mount outcome [U] |
-| EXT4-HURD-008 | 2 (8, 17), 10.1 | stored extra 0 -> projid default 0; write stores projid at 156 |
-| EXT4-HURD-008 | 2 (17, 18) | extra 0 -> 32 for time fields and version; **DIFF**: no in-inode xattr scan for stored extra 0 (`STATE_XATTR` stays clear), so attributes at 160 are not found |
-| EXT4-HURD-001 | 2 (13) | `i_blocks_high` added with huge_file for every creator; e2fsck not covered |
-| EXT4-INODE-001 | 2 (5, 17), 6 | 128-byte inode: extra 0, 32-bit seconds, crtime {0,0}, checksum low 16 bits |
+| EXT4-VAL-INODE-012 | 2 (8, 17), 10.1 | stored extra 0 -> projid default 0; write stores projid at 156 |
+| EXT4-VAL-INODE-012 | 2 (17, 18) | extra 0 -> 32 for time fields and version; **DIFF**: no in-inode xattr scan for stored extra 0 (`STATE_XATTR` stays clear), so attributes at 160 are not found |
+| EXT4-VAL-INODE-009 | 2 (13) | `i_blocks_high` added with huge_file for every creator; e2fsck not covered |
+| EXT4-VAL-INODE-013 | 2 (5, 17), 6 | 128-byte inode: extra 0, 32-bit seconds, crtime {0,0}, checksum low 16 bits |
 | EXT4-INODE-002 | 2, 6 | all fields readable at extra 32 |
-| EXT4-INODE-003 | 2 (8, 17, 19), 10.1 | extra 28: projid default; xattr area at 156; version_hi read; a write grows extra (zeroing or shifting) |
-| EXT4-INODE-004 | 2 (17), 6 | substitution of 32 happens after step 8: times, crtime and version_hi are read from 128..155 with the in-memory 32; **DIFF**: i_projid is read in step 8 from the stored extra (0), so it stays the default and bytes 156..159 are not read; in-inode xattr scan not run |
-| EXT4-INODE-005, -006 | 2 (5, 17), 13 | `s_inode_size` up to blocksize accepted at mount (S:4598-4606); xattr area from `128 + extra` to `s_inode_size` |
-| EXT4-ALLOC-031, -009 | 13 | superblock arithmetic; iget bound is `ino <= s_inodes_count` (step 1); not covered beyond pointers |
+| EXT4-VAL-INODE-014 | 2 (8, 17, 19), 10.1 | extra 28: projid default; xattr area at 156; version_hi read; a write grows extra (zeroing or shifting) |
+| EXT4-VAL-INODE-014 | 2 (17), 6 | substitution of 32 happens after step 8: times, crtime and version_hi are read from 128..155 with the in-memory 32; **DIFF**: i_projid is read in step 8 from the stored extra (0), so it stays the default and bytes 156..159 are not read; in-inode xattr scan not run |
+| EXT4-VAL-INODE-015, -006 | 2 (5, 17), 13 | `s_inode_size` up to blocksize accepted at mount (S:4598-4606); xattr area from `128 + extra` to `s_inode_size` |
+| EXT4-VAL-GROUP-002, -009 | 13 | superblock arithmetic; iget bound is `ino <= s_inodes_count` (step 1); not covered beyond pointers |
 | a removed case, -011, -012 | 2 (13) | `ext4_inode_blocks` |
 | EXT4-INODE-012, -016 | 4 | raw generation, GETVERSION |
-| EXT4-INODE-014 | 2 (8), 5 | projid needs project feature + large inode + stored extra >= 32 |
+| EXT4-VAL-INODE-019 | 2 (8), 5 | projid needs project feature + large inode + stored extra >= 32 |
 | a removed case, -019 | 2 (19) | version 32/64 bits by in-memory extra; skipped under HURD_COMPAT |
-| EXT4-INODE-017 | 2 (8), 5 | 16-bit mode kept whole |
+| EXT4-VAL-INODE-020 | 2 (8), 5 | 16-bit mode kept whole |
 | EXT4-INODE-018 | 2 (11, 22), 5 | `S_IMMUTABLE`/`S_APPEND`; regular file fine; symlink refused (INV-INODES-019) |
 | EXT4-INODE-018 | 5 | flag kept; journal-mode selection not read [U] |
 | EXT4-INODE-020 | 4, 5 | stored; GETFLAGS returns only visible bits (DIRTY, COMPRBLK, NOCOMPR yes; the 0x00800000, 0x01000000, 0x04000000, 0x08000000, 0x80000000 bits no) |
 | EXT4-INODE-020 | 4 | IMAGIC untested in `fs/ext4`; e2fsck not covered |
 | EXT4-INODE-018 | 4 | TOPDIR on a regular file read as stored; only parents are tested (IA:459) |
 | EXT4-INODE-018, -042 | 4, 5 | PROJINHERIT stored; GETFLAGS hides it for regular files |
-| EXT4-INODE-036 | 2.2 | type switch; device decode rules |
+| EXT4-VAL-INODE-022 | 2.2 | type switch; device decode rules |
 | a removed case | 2 (7) | checksum words ignored without metadata_csum; not rewritten |
 | a removed case | 2 (4, 7, 10) | zero slot: with HANDLE `-ESTALE` before checksum; otherwise on metadata_csum a bad checksum (`-EFSBADCRC`) fires before the links test; without it `-ESTALE` |
 | a removed case | 2 (10), 3.1, 10.1 | freed by the driver: by number `-ESTALE`; dtime written as `(u32)` seconds (I:306) |
 | EXT4-INODE-018 | 2 (11), 4 | flags kept; SYNC, DIRSYNC, NOATIME mapped to `S_*`; DAX conditional |
 | a removed case | 2 (10) | links 0: `-ESTALE` silently (errors= not involved) unless read during orphan cleanup with nonzero mode, where flags 0 means block-mapped and `i_block` is validated as block numbers (step 21) |
 | EXT4-SPECIAL-002, -7100, -7101 | 13 | inode 1 never loaded; the bad block list is not consulted; e2fsck not covered |
-| EXT4-INODE-001 | 2 (17), 7 | `HAS_XATTR_SPACE` false at 128 bytes; `ext4_get_max_inline_size` 0 when `i_extra_isize == 0` (IN:115-116); mount-time rejection of the combination not found (grep of `inline_data` in S: only DAX, S:4821) |
+| EXT4-VAL-INODE-013 | 2 (17), 7 | `HAS_XATTR_SPACE` false at 128 bytes; `ext4_get_max_inline_size` 0 when `i_extra_isize == 0` (IN:115-116); mount-time rejection of the combination not found (grep of `inline_data` in S: only DAX, S:4821) |
 | a removed case | 2 (10) | by number `-ESTALE`; unreachable by name |
 | a removed case | 2 (10) | `-ESTALE` at run time (inode.c:5449-5459), dtime not examined; during orphan cleanup passes step 10 |
 | EXT4-INODE-020 | 4 | bit 0x00400000: no test; extents past EOF read by the mapping unit |
-| EXT4-INODE-026 | 2 (5, 7, 18), 6 | extra 4: checksum_hi covered, no time extras, crtime {0,0}, version 32-bit, projid default |
-| EXT4-INODE-027 | 6 | per-field `FITS` of `_extra`: extra 8 -> ctime only; 12 -> ctime, mtime; 16 -> all three |
-| EXT4-INODE-027 | 6 | extra 20: crtime seconds only |
-| EXT4-INODE-027 | 6, 2 (19) | extra 24: crtime with extra; version_hi needs >= 28 |
-| EXT4-INODE-030 | 7 | magic looked for at `128 + extra` |
-| EXT4-INODE-030 | 7 | `HAS_XATTR_SPACE` false: silent, `i_inline_off 0` |
-| EXT4-INODE-032 | 2 (8), 10.1 | projid ignored without the feature; a later write stores 0 |
+| EXT4-VAL-INODE-014 | 2 (5, 7, 18), 6 | extra 4: checksum_hi covered, no time extras, crtime {0,0}, version 32-bit, projid default |
+| EXT4-VAL-INODE-014 | 6 | per-field `FITS` of `_extra`: extra 8 -> ctime only; 12 -> ctime, mtime; 16 -> all three |
+| EXT4-VAL-INODE-014 | 6 | extra 20: crtime seconds only |
+| EXT4-VAL-INODE-014 | 6, 2 (19) | extra 24: crtime with extra; version_hi needs >= 28 |
+| EXT4-VAL-INODE-014 | 7 | magic looked for at `128 + extra` |
+| EXT4-VAL-INODE-014 | 7 | `HAS_XATTR_SPACE` false: silent, `i_inline_off 0` |
+| EXT4-VAL-INODE-021 | 2 (8), 10.1 | projid ignored without the feature; a later write stores 0 |
 | EXT4-INODE-033 | 2 (13) | `ext4_inode_blocks` tests the feature first; e2fsck not covered |
-| EXT4-INODE-034 | 2 (8) | 128-byte inode: projid default; `FS_IOC_FSSETXATTR` refusal not read [U] |
+| EXT4-VAL-INODE-014 | 2 (8) | 128-byte inode: projid default; `FS_IOC_FSSETXATTR` refusal not read [U] |
 | EXT4-INODE-035 | 4 | reserved and extra-area bytes never read; kept on write (`ext4_fill_raw_inode` does not clear, only `STATE_NEW` does, I:5787-5788) |
-| EXT4-OWNER-002, -002, -003 | 2 (8) | halves combined unless `nouid32` / `DEFM_UID16`; 65535 stays 65535 |
-| EXT4-OWNER-004 | 2 (8) | **DIFF**: 4294967295 combined correctly but `make_kuid(init_user_ns, 0xFFFFFFFF)` is INVALID_UID (init map covers 0..4294967294) |
+| EXT4-VAL-INODE-023, -002, -003 | 2 (8) | halves combined unless `nouid32` / `DEFM_UID16`; 65535 stays 65535 |
+| EXT4-VAL-INODE-025 | 2 (8) | **DIFF**: 4294967295 combined correctly but `make_kuid(init_user_ns, 0xFFFFFFFF)` is INVALID_UID (init map covers 0..4294967294) |
 | a removed case, -013 | 2 (8), 10.1 | read as stored; the driver zeroes high halves of a deleted inode at write (I:4806-4809) |
-| EXT4-SPECIALFILE-001, -002, -912 | 2.2 | decode formulas; `0xFFFF` old form = 255:255; `i_block[1] = 0xFFFFFFFF` -> 4095:1048575 |
-| EXT4-INODE-036 | 2.2 | FIFO, `i_block` not read beyond [0], [1] |
-| EXT4-SPECIALFILE-004 | 2.2 | `init_special_inode` ignores rdev for FIFO and socket |
-| EXT4-TIME-001 | 6 | 32-bit signed |
-| EXT4-TIME-002, -003, -004, -006, -008 | 6 | `base + (epoch << 32)` |
-| EXT4-TIME-007 | 6 | `(extra & ~3) >> 2` |
+| EXT4-VAL-SPECIAL-001, -002, -912 | 2.2 | decode formulas; `0xFFFF` old form = 255:255; `i_block[1] = 0xFFFFFFFF` -> 4095:1048575 |
+| EXT4-VAL-INODE-022 | 2.2 | FIFO, `i_block` not read beyond [0], [1] |
+| EXT4-VAL-SPECIAL-003 | 2.2 | `init_special_inode` ignores rdev for FIFO and socket |
+| EXT4-VAL-TIME-001 | 6 | 32-bit signed |
+| EXT4-VAL-TIME-002, -003, -004, -006, -008 | 6 | `base + (epoch << 32)` |
+| EXT4-VAL-TIME-004 | 6 | `(extra & ~3) >> 2` |
 | a removed case | 6 | 256-byte inode with zero extras decodes to epoch 0 |
-| EXT4-TIME-009, -014 | 6, 5 | crtime needs in-memory extra >= 20; btime reported under the same test |
+| EXT4-VAL-TIME-005, -014 | 6, 5 | crtime needs in-memory extra >= 20; btime reported under the same test |
 | a removed case, -016 | 4 | raw dtime, no check |
-| EXT4-TIME-013, -018, -019 | 6 | decode gives the stored value; clamping is on write (H:913-920) |
-| EXT4-TIME-018, -600 | 6 | decode adds epoch; for -600 nanoseconds may exceed 10^9 (ctime normalised into seconds, atime and mtime not); e2fsck not covered |
-| EXT4-TIME-001 | 6 | signed read |
+| EXT4-VAL-TIME-006, -018, -019 | 6 | decode gives the stored value; clamping is on write (H:913-920) |
+| EXT4-VAL-TIME-007, -600 | 6 | decode adds epoch; for -600 nanoseconds may exceed 10^9 (ctime normalised into seconds, atime and mtime not); e2fsck not covered |
+| EXT4-VAL-TIME-001 | 6 | signed read |
 | a removed case | 6 | crtime zero read as 0 |
-| EXT4-TIME-018 | 6 | ctime normalised (fs/inode.c:2827-2834) |
-| EXT4-TIME-018 | 6 | atime, mtime, crtime unnormalised |
-| EXT4-XATTR-001, -002, -003, -004 | 7, 8 | in-inode first, block on `-ENODATA` |
-| EXT4-XATTR-003 | 8 (i) | sorted lookup in blocks stops early |
-| EXT4-XATTR-006 | 8 (i), 7 | in-inode lookup scans everything |
-| EXT4-XATTR-003, -008, -009, -010 | 7, 8 | bounds tests with padding; zero size skips offsets; fills allowed (`>` tests) |
-| EXT4-XATTR-011, -012, -014, -015, -4201, -4202, -6066 | 8, 9 | `h_refcount`, `h_hash` never read for lookups; cache key and reusable flag |
+| EXT4-VAL-TIME-007 | 6 | ctime normalised (fs/inode.c:2827-2834) |
+| EXT4-VAL-TIME-007 | 6 | atime, mtime, crtime unnormalised |
+| EXT4-VAL-XATTR-001, -002, -003, -004 | 7, 8 | in-inode first, block on `-ENODATA` |
+| EXT4-VAL-XATTR-003 | 8 (i) | sorted lookup in blocks stops early |
+| EXT4-VAL-XATTR-005 | 8 (i), 7 | in-inode lookup scans everything |
+| EXT4-VAL-XATTR-003, -008, -009, -010 | 7, 8 | bounds tests with padding; zero size skips offsets; fills allowed (`>` tests) |
+| EXT4-VAL-XATTR-009, -012, -014, -015, -4201, -4202, -6066 | 8, 9 | `h_refcount`, `h_hash` never read for lookups; cache key and reusable flag |
 | EXT4-XATTR-015, -017, -990 | 9, 10 | `e_hash` verified only for EA-inode entries (unsigned then signed) |
-| EXT4-XATTR-017, -019, -020, -021, -950 | 10 | EA inode reads, ref count in ctime and version, hash in atime |
-| EXT4-XATTR-021, -3850 | 10, 8 (j) | driver limit 1<<24; getxattr(2) caps at 65536 then `-E2BIG` |
-| EXT4-XATTR-022 | 10 | EA inode block-mapped: read through the same mapping |
-| EXT4-XATTR-023 | 10 (c) | Lustre branch traced: ref forced to 1, hash check skipped; `i_nlink` must still be 1 |
-| EXT4-XATTR-024 | 8 | index 1 handler |
-| EXT4-XATTR-025 | 8 | suffix <= 255 checked in `ext4_xattr_get`; VFS full-name limit 255; see note in section 8 |
-| EXT4-XATTR-045 | 10.1, 7 | magic 0 -> no scan |
-| EXT4-SYMLINK-015 | 2 (13, 21) | raw `i_blocks`; fast-symlink test uses cluster size for the xattr block |
-| EXT4-XATTR-035 | 8 (f) | offset 0xFFFC accepted |
-| EXT4-XATTR-036, -6057 | 7 | exactly 8 bytes: scan passes with no entry; 4 bytes: not scanned |
-| EXT4-ORPHAN-001 | 10 (orphans), 3.1 | **DIFF**: `ext4_orphan_get` loads with NORMAL; EA flag refused; not deleted |
+| EXT4-VAL-XATTR-011, -019, -020, -021, -950 | 10 | EA inode reads, ref count in ctime and version, hash in atime |
+| EXT4-VAL-XATTR-012, -3850 | 10, 8 (j) | driver limit 1<<24; getxattr(2) caps at 65536 then `-E2BIG` |
+| EXT4-VAL-XATTR-013 | 10 | EA inode block-mapped: read through the same mapping |
+| EXT4-VAL-XATTR-014 | 10 (c) | Lustre branch traced: ref forced to 1, hash check skipped; `i_nlink` must still be 1 |
+| EXT4-VAL-XATTR-015 | 8 | index 1 handler |
+| EXT4-VAL-XATTR-016 | 8 | suffix <= 255 checked in `ext4_xattr_get`; VFS full-name limit 255; see note in section 8 |
+| EXT4-VAL-XATTR-023 | 10.1, 7 | magic 0 -> no scan |
+| EXT4-VAL-SYMLINK-013 | 2 (13, 21) | raw `i_blocks`; fast-symlink test uses cluster size for the xattr block |
+| EXT4-VAL-XATTR-020 | 8 (f) | offset 0xFFFC accepted |
+| EXT4-VAL-XATTR-025, -6057 | 7 | exactly 8 bytes: scan passes with no entry; 4 bytes: not scanned |
+| EXT4-VAL-SUPER-004 | 10 (orphans), 3.1 | **DIFF**: `ext4_orphan_get` loads with NORMAL; EA flag refused; not deleted |
 | EXT4-ALLOC-001 | 8 (a) | `i_file_acl` 0: no block read |
 | a removed case | 8 (c), 1 | invalid header `-EFSCORRUPTED` on a block read; an attribute found in the inode never reads the block; with a journal a set/remove reads it anyway; ACL permission checks of non-owners fail the same way |
 | EXT4-ORPHAN-014 | 10 (orphans), 3.1 | orphan file slot skipped; mount continues; `EXT4_ERROR_FS` set |
-| EXT4-CSUM-001, -4001 | 8 (e) | no checksum read without `metadata_csum` |
-| EXT4-XATTR-043 | 8 (list), 9 | index without handler: skipped |
-| EXT4-XATTR-045 | 7, 2 (17) | magic mismatch: silent, `i_inline_off 0`; **DIFF**: the tail of the record (file read through `ext4_read_inline_folio`) is not reached through `ext4_readpage_inline` (IN:549-552 returns `-EAGAIN` first) and iget step 21 validates the `i_block` words as block numbers first |
+| EXT4-VAL-CSUM-001, -4001 | 8 (e) | no checksum read without `metadata_csum` |
+| EXT4-VAL-XATTR-022 | 8 (list), 9 | index without handler: skipped |
+| EXT4-VAL-XATTR-023 | 7, 2 (17) | magic mismatch: silent, `i_inline_off 0`; **DIFF**: the tail of the record (file read through `ext4_read_inline_folio`) is not reached through `ext4_readpage_inline` (IN:549-552 returns `-EAGAIN` first) and iget step 21 validates the `i_block` words as block numbers first |
 | a removed case | 8 (i) | stops at first larger entry in a block |
-| EXT4-XATTR-049 | 10 | seed with `ea_inode` and no `metadata_csum` |
-| EXT4-ACL-001 | 9 | empty name accepted; VFS `-EINVAL` |
-| EXT4-XATTR-052 | 9, 8 | in-inode value wins; list twice |
+| EXT4-VAL-XATTR-024 | 10 | seed with `ea_inode` and no `metadata_csum` |
+| EXT4-VAL-ACL-001 | 9 | empty name accepted; VFS `-EINVAL` |
+| EXT4-DMG-XATTR-026 | 9, 8 | in-inode value wins; list twice |
 | EXT4-XATTR-053 | 7, 9 | EA entry offset ignored |
 | a removed case, -701, -702 | 7, 8, 9 | order, empty areas |
-| EXT4-XATTR-032, -970 | 8, 2 (13) | block number with high word; `blocknr` LE64 seed |
+| EXT4-VAL-XATTR-019, -970 | 8, 2 (13) | block number with high word; `blocknr` LE64 seed |
 | EXT4-XATTR-056 | 8 (c, e) | `h_reserved` not read; checksum covers it |
-| EXT4-XATTR-031 | 10 | 128-byte inode: hash clamped, read fails `-EFSCORRUPTED` (warning, no errors=) |
-| EXT4-INV-INODES-001 | 2 (5), 10.1, 3 (FC) | read: step 5 `error-on-access`, remount-ro under policy; write path unreachable from disk (re-check I:6538-6544); FC replay iget failure returns `-EFSCORRUPTED` to jbd2 (mount outcome U); root inode: refuse-mount |
+| EXT4-VAL-XATTR-018 | 10 | 128-byte inode: hash clamped, read fails `-EFSCORRUPTED` (warning, no errors=) |
+| EXT4-GRD-INODE-029 | 2 (5), 10.1, 3 (FC) | read: step 5 `error-on-access`, remount-ro under policy; write path unreachable from disk (re-check I:6538-6544); FC replay iget failure returns `-EFSCORRUPTED` to jbd2 (mount outcome U); root inode: refuse-mount |
 | EXT4-INV-INODES-002 | 13 | S:4593-4597, rev 1 only |
 | EXT4-INV-INODES-003 | 3 | S:5637-5642: also requires `S_ISDIR` |
 | EXT4-INV-INODES-004 | 2 (10), 3 | SPECIAL callers: `ext4_error_inode` + `-EFSCORRUPTED`; root and journal: refuse-mount; others: U (caller effect) |
@@ -383,37 +383,37 @@ Superblock-side arithmetic the inode rows rely on (not this unit): inode size `<
 | EXT4-INV-INODES-009 | 4 | dtime not compared |
 | EXT4-INV-INODES-010 | 4 | IMAGIC untested |
 | EXT4-INV-INODES-011 | 2 (21), 2.1 | no flag: block-map validation of words 0..11; each nonzero word needs `first_data_block < w < blocks_count` and not in the system zone (system zone absent for the root load); with the extent header the first word is `0xF30A \| entries << 16`, second `eh_max \| depth << 16` (conditional on volume size) |
-| EXT4-INV-INODES-012 | 2 (12, 21), 2.2 | no test on special files; both flags -> refused (step 12); `INLINE_DATA_FL` alone with no `system.data`: no inline |
+| EXT4-VAL-INODE-030 | 2 (12, 21), 2.2 | no test on special files; both flags -> refused (step 12); `INLINE_DATA_FL` alone with no `system.data`: no inline |
 | EXT4-INV-INODES-013 | 2.2 | symlink refused; others not tested |
 | EXT4-INV-INODES-014 | 2 (14) | `lo` only unless largedir; the bound test still applies |
-| EXT4-INV-INODES-015 | 2 (22, 24), 2.2 | bogus mode; inode 5 -> bad inode refused unless BAD |
+| EXT4-CHK-INODE-031 | 2 (22, 24), 2.2 | bogus mode; inode 5 -> bad inode refused unless BAD |
 | EXT4-INV-INODES-016 | 2 (15), 2.2 | `INDEX_FL` on a special file: refused only if `!dir_index && metadata_csum`; `i_block[4..14]` unread |
-| EXT4-INV-INODES-017 | 2 (14), 12 | `>` bound; write rows 12 |
-| EXT4-INV-INODES-018 | 2 (14), NM:55-102 | iget: bound only; `ext4_append`: `block = i_size >> blkbits`, mapped -> "Logical block already allocated", `-EFSCORRUPTED` (after the `s_max_dir_size_kb` test) |
+| EXT4-GRD-INODE-032 | 2 (14), 12 | `>` bound; write rows 12 |
+| EXT4-GRD-INODE-033 | 2 (14), NM:55-102 | iget: bound only; `ext4_append`: `block = i_size >> blkbits`, mapped -> "Logical block already allocated", `-EFSCORRUPTED` (after the `s_max_dir_size_kb` test) |
 | EXT4-INV-INODES-019 | 2 (13) | not counted |
-| EXT4-INV-INODES-020 | 2 (14), 14 | v7.3 ignores the high word for directories without largedir; v2.6.28 combined it |
-| EXT4-INV-INODES-021 | 2 (13) | high word only with 64bit |
+| EXT4-GRD-INODE-033 | 2 (14), 14 | v7.3 ignores the high word for directories without largedir; v2.6.28 combined it |
+| EXT4-GRD-XATTR-041 | 2 (13) | high word only with 64bit |
 | EXT4-INV-INODES-022 | 2 (16) | never read |
-| EXT4-INV-INODES-023 | 2 | per-inode tests only |
+| EXT4-DMG-INODE-034 | 2 | per-inode tests only |
 | EXT4-INV-INODES-024 | 3.1 | read as orphan link only in `ext4_orphan_get`: `> s_inodes_count` strict |
 | EXT4-INV-OWNER-001 | 4 | no reader or writer code |
 | EXT4-INV-XATTR-001, -002, -003 | 8 (c, e) | magic and `h_blocks` tested on every read; checksum once per verified buffer; read, set and mount (root, in-inode excluded: block only) |
-| EXT4-INV-XATTR-004, -005 | 7, 8 (f) | tests of section 7; in-inode: iget failure (root: refuse-mount); a too-small area (< 8) is not scanned |
-| EXT4-INV-XATTR-006 | 7 | no overlap test between values |
+| EXT4-GRD-XATTR-031, -005 | 7, 8 (f) | tests of section 7; in-inode: iget failure (root: refuse-mount); a too-small area (< 8) is not scanned |
+| EXT4-VAL-XATTR-034 | 7 | no overlap test between values |
 | EXT4-INV-XATTR-007, -008 | 7 | tests (d) |
-| EXT4-INV-XATTR-009 | 10 (a) | at value read time |
-| EXT4-INV-XATTR-010 | 7, 10 (e) | zero size at scan (errors= applies); size mismatch at read (warning only) |
+| EXT4-GRD-XATTR-036 | 10 (a) | at value read time |
+| EXT4-GRD-XATTR-037 | 7, 10 (e) | zero size at scan (errors= applies); size mismatch at read (warning only) |
 | EXT4-INV-XATTR-011, -012, -014 | 10, 2 (24) | flag tests of `check_igot_inode`; HANDLE lookups `-ESTALE` |
 | EXT4-INV-XATTR-014 | 10 (d) | `ext4_error`, errors= applies |
 | EXT4-INV-XATTR-015 | 10, 10.1 | read: not tested; write: ref wraparound only |
-| EXT4-INV-XATTR-016, -018 | 10 (g) | warning, no errors= |
-| EXT4-INV-XATTR-018 | 9 | not verified on read; recomputed for the modified entry on write |
+| EXT4-CHK-XATTR-038, -018 | 10 (g) | warning, no errors= |
+| EXT4-CHK-XATTR-040 | 9 | not verified on read; recomputed for the modified entry on write |
 | EXT4-INV-XATTR-019 | 9, 10.1 | not read; release frees at `ref == 1` |
-| EXT4-INV-XATTR-020 | 2 (20) | range and system zone |
-| EXT4-INV-XATTR-021 | 2 (13) | feature not tested (`ext4_has_feature_xattr` appears only in X:852, 859 on the set path) |
-| EXT4-INV-XATTR-022 | 11 | `-EINVAL`, no errors= |
+| EXT4-GRD-XATTR-041 | 2 (20) | range and system zone |
+| EXT4-DMG-XATTR-042 | 2 (13) | feature not tested (`ext4_has_feature_xattr` appears only in X:852, 859 on the set path) |
+| EXT4-CHK-XATTR-043 | 11 | `-EINVAL`, no errors= |
 | EXT4-INV-XATTR-023 | 7 | NUL in a name; in-inode failure belongs to iget |
-| EXT4-INV-XATTR-024 | 7 | tested for every entry, not only EA entries |
+| EXT4-GRD-XATTR-044 | 7 | tested for every entry, not only EA entries |
 | EXT4-INV-XATTR-025 | 2 (24), 10 | two errors logged (first sets the policy) |
 | EXT4-INV-XATTR-026 | 10, 7 | `INLINE_DATA_FL` with a `system.data` entry sets `STATE_XATTR` and is refused by "ea_inode with extended attributes"; without the entry it is block-mapped (step 21); no test of the flag itself |
-| EXT4-INV-XATTR-027 | 8 (list), 9 | index 0 in a block: not tested |
+| EXT4-CHK-XATTR-045 | 8 (list), 9 | index 0 in a block: not tested |

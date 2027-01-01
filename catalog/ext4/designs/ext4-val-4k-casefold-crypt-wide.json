@@ -1,0 +1,198 @@
+{
+ "shows": {
+  "EXT4-VAL-CASEFOLD-014": "A program with the mistake: one that takes '..' at offset 12 and the first name at 24 reports a damaged directory or lists nothing.",
+  "EXT4-VAL-CRYPT-024": "A program with the mistake: one that adds hashed inode number and block index in 64 bits returns garbage for the last two blocks of the file."
+ },
+ "slug": "ext4-val-4k-casefold-crypt-wide",
+ "purpose": "An encrypted casefolded directory rewritten by e2fsck -D ('.' and '..' of 20 bytes), and an IV_INO_LBLK_32 file whose IV wraps at 32 bits inside the file.",
+ "configuration": {
+  "size": "24M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-N",
+   "8192",
+   "-U",
+   "c6297c5e-4524-5e5f-a068-741030fef18c",
+   "-E",
+   "hash_seed=5182ebdb-c06a-5050-bcb6-d7e80517c58c,encoding=utf8",
+   "-L",
+   "cfcryptwide",
+   "-O",
+   "casefold,encrypt,stable_inodes"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-VAL-CASEFOLD-014",
+    "EXT4-VAL-CRYPT-024"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-CASEFOLD-022/subject",
+    "$MOUNT/cases/EXT4-CRYPT-044/subject",
+    "$MOUNT/cases/EXT4-CRYPT-044/fill"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-CASEFOLD-014"
+   ],
+   "argv": [
+    "chattr",
+    "+F",
+    "$MOUNT/cases/EXT4-CASEFOLD-022/subject"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-CASEFOLD-014"
+   ],
+   "argv": [
+    "$FSOP",
+    "crypt-dir",
+    "$MOUNT/cases/EXT4-CASEFOLD-022/subject",
+    "--seed",
+    "$SEED",
+    "--version",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-CRYPT-024"
+   ],
+   "argv": [
+    "$FSOP",
+    "crypt-dir",
+    "$MOUNT/cases/EXT4-CRYPT-044/subject",
+    "--seed",
+    "$SEED",
+    "--version",
+    "2",
+    "--flags",
+    "0x10"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-CASEFOLD-014"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-CASEFOLD-022/subject/Alpha.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-CASEFOLD-022/subject/Alpha.txt",
+    "--size",
+    "300"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-CASEFOLD-014"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-CASEFOLD-022/subject/beta.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-CASEFOLD-022/subject/beta.txt",
+    "--size",
+    "300"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-CASEFOLD-014"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-CASEFOLD-022/subject/Gamma.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-CASEFOLD-022/subject/Gamma.txt",
+    "--size",
+    "300"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-CRYPT-024"
+   ],
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/cases/EXT4-CRYPT-044/fill",
+    "--count",
+    "4561",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/cases/EXT4-CRYPT-044/fill",
+    "--prefix",
+    "f",
+    "--name-len",
+    "8"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-CRYPT-024"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-CRYPT-044/subject/file",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-CRYPT-044/subject/file",
+    "--ranges",
+    "0:4096,968388608:16384"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-CRYPT-024"
+   ],
+   "argv": [
+    "$FSOP",
+    "unlink-many",
+    "$MOUNT/cases/EXT4-CRYPT-044/fill",
+    "--count",
+    "4561",
+    "--prefix",
+    "f",
+    "--name-len",
+    "8"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-VAL-CASEFOLD-014"
+   ],
+   "argv": [
+    "e2fsck",
+    "-f",
+    "-y",
+    "-D",
+    "$IMG"
+   ],
+   "may_fail": true
+  }
+ ]
+}

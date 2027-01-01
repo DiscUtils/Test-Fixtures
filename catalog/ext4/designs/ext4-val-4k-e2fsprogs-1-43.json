@@ -1,0 +1,72 @@
+{
+  "slug": "ext4-val-4k-e2fsprogs-1-43",
+  "purpose": "Forms that debugfs and tune2fs of e2fsprogs 1.43.3 write: a symbolic link that fills its block without a NUL at the end, attributes kept as one sorted list, and a project quota inode that tune2fs -Q charged to its owner.",
+  "writers": {
+    "e2fsprogs": "1.43.3"
+  },
+  "configuration": {
+    "size": "auto",
+    "format": [
+      "mkfs.ext4",
+      "-t",
+      "ext4",
+      "-b",
+      "4096",
+      "-I",
+      "256",
+      "-U",
+      "7e3d1a95-4c2b-4f86-a0d9-5b6e8c2f1a47",
+      "-L",
+      "e2fs143",
+      "-O",
+      "inline_data,quota,project",
+      "-E",
+      "quotatype=prjquota"
+    ],
+    "mount": [
+      "user_xattr"
+    ]
+  },
+  "steps": [
+    {
+      "case": [
+        "EXT4-VAL-SYMLINK-010"
+      ],
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-SYMLINK-012",
+        "$MOUNT/cases/EXT4-XATTR-027",
+        "$MOUNT/cases/EXT4-QUOTA-014"
+      ]
+    },
+    {
+      "argv": [
+        "touch",
+        "$MOUNT/cases/EXT4-XATTR-027/subject"
+      ]
+    },
+    {
+      "where": "host",
+      "case": [
+        "EXT4-VAL-SYMLINK-010"
+      ],
+      "argv": [
+        "debugfs",
+        "-w",
+        "-f",
+        "catalog/ext4/designs/ext4-val-4k-e2fsprogs-1-43.debugfs",
+        "$IMG"
+      ]
+    },
+    {
+      "where": "host",
+      "argv": [
+        "tune2fs",
+        "-Q",
+        "usrquota,grpquota",
+        "$IMG"
+      ]
+    }
+  ]
+}

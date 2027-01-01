@@ -1,0 +1,82 @@
+{
+ "slug": "ext4-dmg-xattr-047",
+ "purpose": "Break of EXT4-DMG-XATTR-047: the ext_attr compat feature cleared in the superblock of a volume without a journal while /cases/EXT4-ACL-005/subject keeps its i_file_acl.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "5f3b1c2a-0d4e-4a6b-9c11-000000000047",
+   "-E",
+   "hash_seed=5f3b1c2a-0d4e-4a6b-9c11-000000000048",
+   "-E",
+   "lazy_itable_init=0",
+   "-L",
+   "nojournal",
+   "-O",
+   "^has_journal,^orphan_file"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-ACL-005"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/cases/EXT4-ACL-005/subject"
+   ]
+  },
+  {
+   "argv": [
+    "setfacl",
+    "-m",
+    "u:1001:r,u:1002:r,u:1003:r,u:1004:r,u:1005:r,u:1006:r,u:1007:r",
+    "$MOUNT/cases/EXT4-ACL-005/subject"
+   ]
+  },
+  {
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.big",
+    "-v",
+    "01234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789",
+    "$MOUNT/cases/EXT4-ACL-005/subject"
+   ]
+  },
+  {
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-DMG-XATTR-047"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-n",
+    "-f",
+    "catalog/ext4/designs/ext4-dmg-xattr-047.ext-attr-feature-cleared.debugfs",
+    "$IMG"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-DMG-XATTR-047": "A reader that gates attributes on the ext_attr compat flag lists no attributes on /cases/EXT4-ACL-005/subject (system.posix_acl_access, user.big), which Linux shows."
+ }
+}

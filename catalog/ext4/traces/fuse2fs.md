@@ -12,22 +12,22 @@ gives instead the layouts fuse2fs leaves for the forms the entries build).
 
 | entry | writer | options | what it builds | sections |
 |---|---|---|---|---|
-| EXT4-FILESIZE-008 | fuse2fs | none | empty regular file, extents feature | 2, 3 |
+| EXT4-VAL-INODE-006 | fuse2fs | none | empty regular file, extents feature | 2, 3 |
 | EXT4-EXTENTS-002 | fuse2fs | none | one contiguous run (<32769 blocks), regular file or directory; variants 2/3 extents in root, ee_len 1 | 3, 4, 5 |
 | EXT4-EXTENTS-003 | fuse2fs | none | 8 blocks, 4 non-adjacent extents (punch or sparse write) | 5, 6, 7, 8 |
-| EXT4-EXTENTS-004 | fuse2fs | none | 5 non-adjacent extents (root overflow, depth 1), block sizes 1024..65536 | 5, 6, 7, 8, 9 |
-| EXT4-EXTENTS-005 | fuse2fs | none | more extents than one leaf (700 at 4096) | 6, 7 |
+| EXT4-VAL-EXTENT-002 | fuse2fs | none | 5 non-adjacent extents (root overflow, depth 1), block sizes 1024..65536 | 5, 6, 7, 8, 9 |
+| EXT4-VAL-EXTENT-003 | fuse2fs | none | more extents than one leaf (700 at 4096) | 6, 7 |
 | EXT4-EXTENTS-003 | fuse2fs | none | 1021..1360 extents (3 full leaves .. 4 leaves) | 6 |
-| EXT4-EXTENTS-007 | fuse2fs | none | >1360 extents (depth 2); depth 3 and 4 as variants | 6, 10 |
-| EXT4-EXTENTS-009 / 010 | fuse2fs | none (`-b 1024` required by 010) | >4*84^3 and >4*84^4 extents (depth 4 / 5) | 6, 10 |
+| EXT4-VAL-EXTENT-004 | fuse2fs | none | >1360 extents (depth 2); depth 3 and 4 as variants | 6, 10 |
+| EXT4-VAL-EXTENT-005 / 010 | fuse2fs | none (`-b 1024` required by 010) | >4*84^3 and >4*84^4 extents (depth 4 / 5) | 6, 10 |
 | EXT4-EXTENTS-003 | fuse2fs | none | exactly eh_max extents in first leaf plus one in a following leaf | 6 |
-| EXT4-EXTENTS-004 | fuse2fs | none | leaf split by append or middle insert; fill levels one / half / other | 6 |
-| EXT4-CSUM-001 | fuse2fs | none (`^metadata_csum` in image) | depth-1 tree without metadata_csum | 6, 11 |
-| EXT4-EXTENTS-013 / 016 | fuse2fs | none (`64bit` in image) | file / leaf block past block 2^32 | 5, 6, 10a |
-| EXT4-EXTENTS-015 / 018 | fuse2fs | none | 32768 / >=32769 contiguous blocks in one file | 5 |
+| EXT4-VAL-EXTENT-002 | fuse2fs | none | leaf split by append or middle insert; fill levels one / half / other | 6 |
+| EXT4-VAL-CSUM-001 | fuse2fs | none (`^metadata_csum` in image) | depth-1 tree without metadata_csum | 6, 11 |
+| EXT4-VAL-EXTENT-006 / 016 | fuse2fs | none (`64bit` in image) | file / leaf block past block 2^32 | 5, 6, 10a |
+| EXT4-VAL-EXTENT-008 / 018 | fuse2fs | none | 32768 / >=32769 contiguous blocks in one file | 5 |
 | a removed case | fuse2fs | none | depth-1 tree, halves of one split extent in adjacent leaves | 6, 8 |
-| EXT4-EXTENTS-004 | fuse2fs | none | depth-1 tree reduced to 1-3 extents, not collapsed | 8 |
-| EXT4-SB-048 | e2fsdroid | `-s` (+`-f <dir>`, requires EXT4-SB-048) | two files / two blocks with identical content share a block | 13 |
+| EXT4-VAL-EXTENT-002 | fuse2fs | none | depth-1 tree reduced to 1-3 extents, not collapsed | 8 |
+| EXT4-VAL-SUPER-010 | e2fsdroid | `-s` (+`-f <dir>`, requires EXT4-VAL-SUPER-010) | two files / two blocks with identical content share a block | 13 |
 
 fuse2fs is a mounted file system: every build is a sequence of POSIX calls from the host kernel into `op_*` (section 1). The image
 itself is made by another tool (mke2fs); fuse2fs only opens an existing image. The `mke2fs.conf` defaults, image size class and block size
@@ -101,7 +101,7 @@ An unclean end (process killed, no `op_destroy`) leaves `s_state` without `VALID
 reserve guard of `fs_can_allocate` (:4728-4732, :594-595). Environment `FUSE2FS_LOGFILE` redirects stdout/stderr (:922-927).
 No option controls extents, block allocation policy or extent merging. `-o ro` makes every build impossible (write ops return -EROFS or libfuse rejects).
 
-## 3. Empty regular file: `op_create` (EXT4-FILESIZE-008)
+## 3. Empty regular file: `op_create` (EXT4-VAL-INODE-006)
 
 **Path.** `op_create` -> `fs_can_allocate(ff, 1)` -> `ext2fs_namei(parent)` -> `check_inum_access` -> `ext2fs_new_inode` -> `ext2fs_link` -> inode built in memory
 -> `ext2fs_extent_open2` (when `extents` feature) -> `ext2fs_write_new_inode` -> `fuse2fs_write_inode` -> `ext2fs_inode_alloc_stats2` -> `__op_open`.
@@ -124,7 +124,7 @@ Inode bitmap bit, `bg_free_inodes_count`, `bg_used_dirs_count` (dirs only), `INO
 **Inode size.** With 128-byte inodes (`mke2fs -I 128`) the large-inode fields do not exist: `EXT4_FITS_IN_INODE` is false, so `*_extra`, `crtime`, `i_version_hi` are skipped
 (e2fsprogs:misc/fuse2fs.c:314-318, :359-380); `i_extra_isize` is truncated away by `ext2fs_write_inode2` (copies `min(bufsize, inode_size)`, e2fsprogs:lib/ext2fs/inode.c:949). The EXTENTS_FL/root header still fit in `i_block`.
 
-**Result for EXTENTS-001.** Inode: `i_flags` has `EXT4_EXTENTS_FL` (0x80000), `i_block` = header only (12 bytes) `0A F3 00 00 04 00 00 00 00 00 00 00` then 48 zero bytes (`traced`: header fields at extent.c:256-262; `eh_generation` stays 0 from the zeroed `i_block`).
+**Result for EXT4-CHK-EXTENT-022.** Inode: `i_flags` has `EXT4_EXTENTS_FL` (0x80000), `i_block` = header only (12 bytes) `0A F3 00 00 04 00 00 00 00 00 00 00` then 48 zero bytes (`traced`: header fields at extent.c:256-262; `eh_generation` stays 0 from the zeroed `i_block`).
 Requires only: image with `extent`. `touch` is enough, no data. (`unobserved`: kernel may call `mknod`+`open` instead of `create` only if create returns ENOSYS; this version implements create.)
 
 ## 4. Directory: `op_mkdir` (EXT4-EXTENTS-002 directory variant)
@@ -235,7 +235,7 @@ Without `metadata_csum` the tail is not written (`ext2fs_extent_block_csum_set` 
 Leaf entry 12 bytes: `ee_block` u32 @0, `ee_len` u16 @4 (> 32768 means unwritten, `ee_len - 32768` blocks), `ee_start_hi` u16 @6, `ee_start` u32 @8. Index entry 12 bytes: `ei_block` u32 @0, `ei_leaf` u32 @4, `ei_leaf_hi` u16 @8, `ei_unused` u16 @10.
 In the inode the root starts at `i_block` = inode offset 0x28 (e2fsprogs:lib/ext2fs/ext2_fs.h:472, `/*28*/`), so entry `k` is at inode offset `0x28 + 12 + 12k`.
 
-**EXTENTS-025 (adjacent halves of one split extent in adjacent leaves).** Reachable only if a leaf boundary falls inside what was one extent: `set_bmap` and `punch` split extents only by inserting a new extent after the current one (:1594-1609; e2fsprogs:lib/ext2fs/punch.c:354-367), and a leaf split puts the split point between entries, never inside one. A logically and physically contiguous pair of extents in neighbouring leaves arises when an extent hits 32767 (merge cap above) and the next block's extent lands as the first entry of the next leaf, or after a punch that splits an extent exactly at a leaf boundary. Which of these happens is `unobserved`; the first is constructible by the 32767 cap with a leaf already full at that point.
+**EXT4-VAL-EXTENT-013 (adjacent halves of one split extent in adjacent leaves).** Reachable only if a leaf boundary falls inside what was one extent: `set_bmap` and `punch` split extents only by inserting a new extent after the current one (:1594-1609; e2fsprogs:lib/ext2fs/punch.c:354-367), and a leaf split puts the split point between entries, never inside one. A logically and physically contiguous pair of extents in neighbouring leaves arises when an extent hits 32767 (merge cap above) and the next block's extent lands as the first entry of the next leaf, or after a punch that splits an extent exactly at a leaf boundary. Which of these happens is `unobserved`; the first is constructible by the 32767 cap with a leaf already full at that point.
 
 ## 7. Sparse files, `truncate`, holes
 
@@ -285,7 +285,7 @@ Goal: with no extent yet, first free block at or after `ext2fs_find_inode_goal` 
 **What fuse2fs needs.** `EXT2_FLAG_64BITS` is always set (:4688), so a `64bit` image opens with 64-bit block numbers; extent entries store `ee_start_hi` (16 bits) and `ee_start`, `ei_leaf_hi` + `ei_leaf` (e2fsprogs:lib/ext2fs/extent.c:858-860, :874-875): block numbers past 2^48 are not representable.
 **Allocation does not follow the inode** (section 5): data goal is 0 unless the previous logical block is mapped. A file in a directory located in a group past block 2^32 still gets its first data block from the lowest free block of the volume. EXTENTS-015's "allocation goal lies in a block group past 2^32" is therefore reached only if no free block exists below 2^32 (the lower groups are full) or if the file's earlier block is already mapped past 2^32.
 Ways to satisfy that with this tool (code-implied, `unobserved`): fill all lower free blocks first (large files or an image whose lower region is marked used), or format so that the lower groups hold no free blocks (not an mke2fs option in this trace).
-**Leaf blocks (EXTENTS-016)** are allocated at the first free block at or after `first_extent_pblk - 1` (section 6). If the file's data lies past 2^32 the leaf follows it; the leaf is past 2^32 only when its first extent is. If the free space is exhausted past the goal the search wraps to `s_first_data_block` once (alloc.c:190-192).
+**Leaf blocks (EXT4-VAL-EXTENT-035)** are allocated at the first free block at or after `first_extent_pblk - 1` (section 6). If the file's data lies past 2^32 the leaf follows it; the leaf is past 2^32 only when its first extent is. If the free space is exhausted past the goal the search wraps to `s_first_data_block` once (alloc.c:190-192).
 **Guards:** `fs_can_allocate`: free blocks must exceed the 5 % (mke2fs default `s_r_blocks_count`) reserve (or 10 % when it is 0) plus the request (:597-605); fine on a large volume.
 **Memory/time:** `ext2fs_read_block_bitmap` for the whole volume at mount (:4872) - for a >16 TiB image with 4096-byte blocks the in-memory bitmap is rb-tree based and the read touches every group descriptor and bitmap (BLOCK_UNINIT groups are synthesised, e2fsprogs:lib/ext2fs/alloc.c:42-55 comment); run time and RAM `unobserved`.
 `ee_len`: unaffected. e2fsck side not part of this trace.
@@ -324,7 +324,7 @@ The layouts below are the ones fuse2fs leaves for the forms the entries build (s
 So a build for a raw ext4 image must pass **`-e`** (`android_sparse_file = 0`, `unix_io_manager`, name used as is, :266-268, :297-300). The input entry has options `["-s"]` only: as written it uses the sparse manager.
 
 **`-s` effect (traced).**
-- `ext2fs_open2` creates `fs->block_sha_map` and **sets feature `shared_blocks` in the in-memory superblock** (e2fsprogs:lib/ext2fs/openfs.c:527-535). It is written at close. The record's `requires` EXT4-SB-048 (shared_blocks) is thereby satisfied by `-s` itself; no prior `mke2fs`/`tune2fs` step is needed for the feature bit.
+- `ext2fs_open2` creates `fs->block_sha_map` and **sets feature `shared_blocks` in the in-memory superblock** (e2fsprogs:lib/ext2fs/openfs.c:527-535). It is written at close. The record's `requires` EXT4-VAL-SUPER-010 (shared_blocks) is thereby satisfied by `-s` itself; no prior `mke2fs`/`tune2fs` step is needed for the feature bit.
 - In `ext2fs_file_write` (fileio.c:469-519): only for a logical block that is not yet mapped (`!file->physblock`): SHA-512 of the **whole block buffer** (the file's buffer: for a partial last block the data padded with zeros from `load_buffer`, fileio.c:221-229); lookup in the map; if found: `physblock = old`, `BMAP_SET` (no allocation), then `ext2fs_iblk_add_blocks(+1)` and `ext2fs_write_inode`; if not found: normal allocation, then the (hash -> physblock) pair is added.
 - The hash map lives per open (`fs`), spans files and blocks within one run, and is not persisted.
 - The shared block is not refcounted anywhere: the bitmap bit is set once; both files' extents point to it.
@@ -463,24 +463,24 @@ All four call `init_times()` after the new inode is written once by libext2fs, t
 
 | sec | raw u32 | epoch (bits 0-1 of `*_extra`) |
 |---|---|---|
-| -2147483649 (TIME-018) | clamped to -2147483648: 0x80000000 | 0 |
-| -2147483648 ..2147483647 (1901..2038, TIME-002/003) | `sec mod 2^32` | 0 |
-| 2147483648 .. 6442450943 (2038..2174; 2070-01-01 = 3155760000, TIME-004) | `sec mod 2^32` | 1 |
+| -2147483649 (EXT4-VAL-TIME-007) | clamped to -2147483648: 0x80000000 | 0 |
+| -2147483648 ..2147483647 (1901..2038, EXT4-VAL-TIME-002/003) | `sec mod 2^32` | 0 |
+| 2147483648 .. 6442450943 (2038..2174; 2070-01-01 = 3155760000, EXT4-VAL-TIME-003) | `sec mod 2^32` | 1 |
 | 6442450944 .. 10737418239 (2174..2310; 2200-01-01, TIME-006) | `sec mod 2^32` | 2 |
 | 10737418240 .. 0x37FFFFFFF (2310..2446; 2350-01-01, TIME-008) | `sec mod 2^32` | 3 |
 | 16299260424191 (TIME-017) | clamped to 0x37FFFFFFF: raw 0x7FFFFFFF | 3 |
 | any sec on a 128-byte inode | clamped to INT32_MAX at most; no epoch | n/a |
 
 The nanosecond field is `tv_nsec << 2`; `touch -d <date>` passes 0, so the extra word is just the epoch. Whether the FUSE layer rounds `tv_nsec` (FUSE 3: `conn->time_gran = 1`, :970-974) is `unobserved`.
-`op_utimens` (misc/fuse2fs.c:3680-3752): `UTIME_NOW` -> `get_now`; `UTIME_OMIT` skips the field; atime and mtime are set from the request; then `update_ctime` sets `i_ctime` = now and ++version; `i_crtime` is never touched; the op needs W_OK (and A_OK only if both are NOW). TIME-002..008 are `touch -d` (one of atime/mtime, or both; ctime is always now).
+`op_utimens` (misc/fuse2fs.c:3680-3752): `UTIME_NOW` -> `get_now`; `UTIME_OMIT` skips the field; atime and mtime are set from the request; then `update_ctime` sets `i_ctime` = now and ++version; `i_crtime` is never touched; the op needs W_OK (and A_OK only if both are NOW). EXT4-VAL-TIME-002..008 are `touch -d` (one of atime/mtime, or both; ctime is always now).
 `op_chmod`, `op_chown`, `op_link`, `op_setxattr`, `op_removexattr`, ioctls: `update_ctime` (ctime = now, ++version) only; `op_unlink`/`op_rmdir`/`op_symlink`/`op_create`/`op_mkdir`/`op_mknod`/`op_link`/`op_rename`: parent `update_mtime` (mtime+ctime = now, ++version). `op_write`, `op_truncate`: `update_mtime` on the file. traced.
 
-## 19. op_chmod, op_chown (INODE-020, OWNER-003)
+## 19. op_chmod, op_chown (INODE-020, EXT4-VAL-INODE-024)
 
 `op_chmod` (misc/fuse2fs.c:2372-2444): `i_mode = (i_mode & ~0xFFF) | (mode & 0xFFF)`: the type nibble is kept, setuid/setgid/sticky (04000/02000/01000) are taken from the request as is. For a non-superuser caller whose primary gid is not the file's gid (and, FUSE 3, whose supplementary groups do not hold it either), `S_ISGID` is cleared (:2416-2423); root (uid 0) or `fakeroot`, and `-o kernel` for the owner check (:2406), skip these. The ACL xattrs are not read or rewritten (traced: no xattr call in the function): `i_mode` group bits and `system.posix_acl_access` stay independent. Result for 4755, 2755, 1777 on files and directories: `i_mode` low 12 bits equal to the requested mode. traced; what the kernel sends for `chmod` on a file with ACLs `unobserved`.
 `op_chown` (:2446-2517): `owner != ~0` sets uid, `group != ~0` sets gid, split into 16+16 bits as in section 18 (uid 65536 -> `i_uid` 0, `l_i_uid_high` 1; uid 70000 -> `i_uid` 0x1170, high 1). `i_mode` is NOT modified (setuid/setgid bits survive a chown at the fuse2fs layer; whether the kernel clears them first `unobserved`). Without `-o kernel`/`fakeroot`: only root may change the uid, and only the owner/root the gid, with no group-membership check (:2484-2501). traced.
 
-## 20. Symlinks: op_symlink -> ext2fs_symlink (SYMLINK-001..011, DIR-003)
+## 20. Symlinks: op_symlink -> ext2fs_symlink (EXT4-VAL-SYMLINK-001..011, EXT4-GRD-DIR-017)
 
 **Path.** `op_symlink` (misc/fuse2fs.c:1828-1931): `fs_can_allocate(1)` -> `ext2fs_namei(parent)` -> `check_inum_access(parent, A_OK|W_OK)` -> `ext2fs_symlink(fs, parent, 0, name, target)`; on `EXT2_ET_DIR_NO_SPACE` -> `ext2fs_expand_dir(parent)` and `ext2fs_symlink` again; then `update_mtime(parent)`; then re-lookup the child and rewrite uid, gid, `i_generation`, times via `init_times` (the inode keeps mode `LNK|0777` from libext2fs).
 **Guards and rules in `ext2fs_symlink`** (e2fsprogs:lib/ext2fs/symlink.c:47-201), `ino` is passed as 0:
@@ -498,17 +498,17 @@ The nanosecond field is `tv_nsec << 2`; `touch -d <date>` passes 0, so the extra
 | directory full | `ext2fs_symlink` fails after allocating, rolls back the bitmaps (`drop_refcount`) and fuse2fs retries after `ext2fs_expand_dir`; the first attempt's inode and block bytes were already written (stale, bitmap clear) and are normally overwritten by the second attempt, which picks the same inode and block | symlink.c:166-199; fuse2fs.c:1881-1889 |
 
 Because `fs_can_allocate(1)` is required even for a fast symlink, symlink creation is refused on an image with free blocks <= reserve + 1.
-Host limits that are not fuse2fs's: `symlink(2)` targets longer than `PATH_MAX` (4096) are refused by the host before fuse2fs, so "block size minus 1" (SYMLINK-006) and the refused "block size" length reach fuse2fs only for block sizes <= 4096 (`unobserved`, VFS). Name and target bytes are never validated (0x80..0xFF, leading/trailing `/`, `..` are stored as given, SYMLINK-011). traced.
+Host limits that are not fuse2fs's: `symlink(2)` targets longer than `PATH_MAX` (4096) are refused by the host before fuse2fs, so "block size minus 1" (EXT4-VAL-SYMLINK-005) and the refused "block size" length reach fuse2fs only for block sizes <= 4096 (`unobserved`, VFS). Name and target bytes are never validated (0x80..0xFF, leading/trailing `/`, `..` are stored as given, EXT4-VAL-SYMLINK-009). traced.
 
 ## 21. Special files: op_mknod (INODE-002)
 
 Accepts only chr, blk, fifo, sock; a regular-file mknod returns `-EINVAL` (:1316-1327). Needs `fs_can_allocate(2)`. Writes the dirent first (`ext2fs_link`, EXPAND), then the inode: `i_mode` = request mode, `i_links_count` 1, `i_extra_isize` 32, uid/gid, `i_block[1] = dev` when `dev & ~0xFFFF` else `i_block[0] = dev` (the raw `dev_t` passed by FUSE), no extent root and no `EXTENTS_FL` (the inode body is memset 0), `i_size` 0, `i_blocks` 0; then `init_times`, `ext2fs_inode_alloc_stats2`, `propagate_default_acls` (copies a parent default ACL to the node, section 22) (misc/fuse2fs.c:1265-1389). traced. The dirent exists before the inode is initialised and before the inode bitmap bit is set (:1341-1379), same order in `op_create` (:3540-3586).
 
-## 22. Extended attributes and ACLs (ACL-*, XATTR-*, HURD-008, INLINE-6009, SYMLINK-7040)
+## 22. Extended attributes and ACLs (ACL-*, XATTR-*, EXT4-VAL-INODE-012, INLINE-6009, SYMLINK-7040)
 
 **Entry guards.** `op_setxattr`: flags other than CREATE/REPLACE -> `-EOPNOTSUPP`; name must start with `user.`, `trusted.`, `security.`, `gnu.` or `system.` else `-EINVAL` (get/remove: `-ENODATA`); the image needs the `ext_attr` feature (`xattr`) else `-ENOTSUP` (an `inline_data` image without `ext_attr` is refused too, although `ext2fs_xattrs_open` itself would accept it, e2fsprogs:lib/ext2fs/ext_attr.c:1753-1755); `check_inum_access(W_OK)` with `-EACCES` turned into `-EPERM`; after a successful set `update_ctime` (also when libext2fs skipped the write because the value was identical, ext_attr.c:1622-1634). No size limit in fuse2fs (host limit 65536). `op_removexattr`: empty key returns 0; needs `fs_can_allocate(1)`; a missing key returns `-ENODATA` EXCEPT a missing name beginning `security.` returns 0 (a comment says ACLs; the code tests `security.`, whereas ACLs are `system.posix_acl_*`) (misc/fuse2fs.c:3158-3346). traced.
 
-**Name -> index** (`ea_names`, tried in this order, e2fsprogs:lib/ext2fs/ext_attr.c:393-428): `gnu.` 10; `system.posix_acl_default` 3; `system.posix_acl_access` 2; `system.richacl` 8 (empty short name); `security.` 6; `trusted.` 4; `system.` 7; `user.` 1. So `system.foo` -> index 7 name `foo` (XATTR-4000), `system.richacl` -> index 8 with an EMPTY name, `gnu.translator` -> index 10 name `translator` (HURD-008), ACL names -> index 2/3 with an empty name. A name that matches no prefix cannot reach libext2fs (index 0 is unreachable through fuse2fs). traced.
+**Name -> index** (`ea_names`, tried in this order, e2fsprogs:lib/ext2fs/ext_attr.c:393-428): `gnu.` 10; `system.posix_acl_default` 3; `system.posix_acl_access` 2; `system.richacl` 8 (empty short name); `security.` 6; `trusted.` 4; `system.` 7; `user.` 1. So `system.foo` -> index 7 name `foo` (XATTR-4000), `system.richacl` -> index 8 with an EMPTY name, `gnu.translator` -> index 10 name `translator` (EXT4-VAL-INODE-012), ACL names -> index 2/3 with an empty name. A name that matches no prefix cannot reach libext2fs (index 0 is unreachable through fuse2fs). traced.
 
 **Placement** (`ext2fs_xattr_set`, ext_attr.c:1591-1701; sizes: entry = `(16 + name_len + 3) & ~3`, value = `(len + 3) & ~3`):
 - `ibody_free = inode_size - 128 - extra_isize - 8 - sum(entries and values already in the body)`, `extra_isize` from the inode, or if 0: `s_want_extra_isize`, or 4 (the write then stores that `i_extra_isize`, ext_attr.c:770-780); 128-byte inode: `ibody_free = 0`. For a 256-byte inode with `i_extra_isize` 32: 88 bytes.
@@ -536,7 +536,7 @@ SYMLINK-7040 (inline symlink of 80 bytes, then a 200-byte `trusted.big`): inline
 - **`op_link`** (:2191-2283): needs `fs_can_allocate(2)`; `i_links_count++` as a `__u16` with NO limit test: a new file has count 1, the Nth `link()` call makes N+1, so the 65535th call wraps `i_links_count` to 0 (:2254; LINK-003's 65100 calls give 65101, LINK-6017's 65537 calls wrap); `update_ctime`; dirent type from the inode mode; parent mtime. A failed parent lookup sets `err = -ENOENT` but returns `ret` 0, i.e. success without a link (:2229-2232). Directories accumulate links with `ext2fs_mkdir2` (`i_links_count++` on the parent, no cap, no `dir_nlink` handling, e2fsprogs:lib/ext2fs/mkdir.c:180-189). Whether the host kernel/FUSE stops at an earlier link count (`s_max_links`) is `unobserved`.
 - **`op_rename`** (:1956-2189): needs `fs_can_allocate(5)`; deletes an existing target first (`__op_rmdir`/`__op_unlink`); `ext2fs_link` in the new parent; for a directory updates `..` and moves one link count from the old parent to the new; `update_ctime`, new parent mtime; unlink of the old name; `renameat2` flags -> `-ENOSYS`; ends with a full `ext2fs_flush2(0)`. traced.
 
-## 24. Directory growth and htree (CSUM-017, EXTENTS-002 directory variant)
+## 24. Directory growth and htree (EXT4-VAL-CSUM-011, EXTENTS-002 directory variant)
 
 - A directory grows by `ext2fs_link(..., EXT2FS_LINK_EXPAND)` -> `ext2fs_expand_dir` (lib/ext2fs/expanddir.c:87-143): one new block at goal = the directory's last mapped block (or `find_inode_goal` of the directory when nothing is mapped), first free block at or after it; the block is an empty dirent covering the block (`ext2fs_new_dir_block(fs, 0, 0)`; with `metadata_csum` followed by a `ext2_dir_entry_tail`, checksum seeded with the directory's inode number and `i_generation` by `ext2fs_write_dir_block4`); `i_size` += bs; `i_blocks` += new blocks. For an `inline_data` directory the first overflow converts it (`ext2fs_inline_data_expand`, :117-118). With the `extent` feature the new block extends the last extent (merge) or starts a new one, so a directory's extent count follows the allocation gaps (EXTENTS-002 directory variant with 2-3 extents needs foreign blocks between growth steps: allocate another file's blocks between two `mkdir`/`creat` batches). traced; the extent-merge result is derived from section 5, `unobserved` for directories.
 - Dirent insertion in a linear directory (`link_proc`, link.c:183-262): scans blocks from 0, absorbs a free entry after the current one, splits a used entry that has room (`rec_len - EXT2_DIR_REC_LEN(namelen)` of slack), or reuses an inode-0 entry. New names land in the first block with room, not at the end.
@@ -552,7 +552,7 @@ SYMLINK-7040 (inline symlink of 80 bytes, then a 200-byte `trusted.big`): inline
 **Nonzero target size on an inline file** (e.g. 10 -> 5 bytes): `ext2fs_file_zero_past_offset` calls `ext2fs_bmap2` on the inode, which returns `EXT2_ET_INLINE_DATA_NO_BLOCK` for inline inodes (lib/ext2fs/bmap.c:343-344); `translate_error` takes it as an unlisted code >= 256 -> `is_err`, `-EIO`: the superblock gets `ERROR_FS` and the error fields (section 17) while `op_truncate` still returns 0 (the `return err` trap). traced.
 fuse2fs cannot create inline regular files: an inline file for INLINE-050 must come from another writer (mke2fs -d, e2fsdroid -f, the kernel) (section 3, existing trace).
 
-## 27. e2fsdroid: options of the inputs (EXTENTS-034, SB-097, INODE-020, OWNER-003, TIME-001/012, XATTR-028)
+## 27. e2fsdroid: options of the inputs (EXTENTS-034, SB-097, INODE-020, EXT4-VAL-INODE-024, EXT4-VAL-TIME-001/012, EXT4-VAL-XATTR-017)
 
 e2fsdroid is not built by the e2fsprogs autotools tree: `contrib/android/` holds only `Android.bp` and sources, no Makefile (Glob of the folder), and `perms.h` includes `<private/android_filesystem_config.h>`, `<private/canned_fs_config.h>`, `<private/fs_config.h>` and libselinux (e2fsprogs:contrib/android/perms.h:46-53), none of which is in the tree. The `fs_config()` table and the canned-file parser are therefore not readable here (`fs_config`, `load_canned_fs_config`, `canned_fs_config`: files not obtained). Which binary a build uses is `unobserved`.
 
@@ -562,7 +562,7 @@ e2fsdroid is not built by the e2fsprogs autotools tree: `contrib/android/` holds
 
 | option | effect on disk | pointer |
 |---|---|---|
-| `-T n` | `n = strtoul(optarg, 0, 0)` (a leading `-` negates modulo 2^64; low 32 bits are what is stored). `i_atime = i_ctime = i_mtime = (u32)n` via `ext2fs_write_inode` of a 128-byte `struct ext2_inode` (read-modify-write of the 256-byte slot, first 128 bytes replaced): **`*_extra` and `i_crtime` are not touched**, so on a 256-byte inode the old epoch bits/nanoseconds stay and the three raw times are the same value. 1901..2038 values reach disk as the signed 32-bit raw value (TIME-001, TIME-012). | perms.c:169-211; e2fsdroid.c:224-227 |
+| `-T n` | `n = strtoul(optarg, 0, 0)` (a leading `-` negates modulo 2^64; low 32 bits are what is stored). `i_atime = i_ctime = i_mtime = (u32)n` via `ext2fs_write_inode` of a 128-byte `struct ext2_inode` (read-modify-write of the 256-byte slot, first 128 bytes replaced): **`*_extra` and `i_crtime` are not touched**, so on a 256-byte inode the old epoch bits/nanoseconds stay and the three raw times are the same value. 1901..2038 values reach disk as the signed 32-bit raw value (EXT4-VAL-TIME-001, TIME-012). | perms.c:169-211; e2fsdroid.c:224-227 |
 | no `-T` but another configure option, with `-f` | times = `lstat(src).st_mtime` of the source file for all three fields (32-bit) | perms.c:184-196 |
 | no `-T`, no `-f`, but `-C`/`-S`/`-u`/`-g`/`-p` | `fixed_time` stays -1: every visited inode gets `i_atime = i_ctime = i_mtime = 0xFFFFFFFF` (1969-12-31 23:59:59 as signed) | perms.c:184-198; e2fsdroid.c:36 |
 | `-C file` | `load_canned_fs_config(file)`; without `-C` the default `mountpoint` is `""` (non-NULL) so `fs_config` (built-in table) still runs on every inode. Per inode: `uid`, `gid`, `mode`, `capabilities` from the config; `i_uid` = low 16 bits, `l_i_uid_high` = `uid >> 16` (same for gid), `i_mode = (i_mode & S_IFMT) | (mode & 0xFFFF)`. So `-C` always rewrites ownership and permissions of the whole tree (also when `-f` made them from the source tree). Setuid/setgid/sticky come from the config's `mode`. | perms.c:118-156, :370-372 |
@@ -572,8 +572,8 @@ e2fsdroid is not built by the e2fsprogs autotools tree: `contrib/android/` holds
 | `-s` | section 13 of the existing trace and C4 above | e2fsdroid.c:269-271 |
 | `-e` | `unix_io_manager`, raw image (required for any raw-image build) | e2fsdroid.c:266-268, :297-300 |
 
-OWNER-003 route 1: the 65536 owner arises only from a config entry or map producing 65536 (`i_uid` 0, `l_i_uid_high` 1); it is not a `chown`. `traced` for the field split; the table contents `unobserved`.
-XATTR-028 routes 4, 5: `-S` writes `security.selinux`, `-C` with capabilities writes `security.capability`; a `security.k` xattr set "as root" belongs to a mounted writer, not to e2fsdroid.
+EXT4-VAL-INODE-024 route 1: the 65536 owner arises only from a config entry or map producing 65536 (`i_uid` 0, `l_i_uid_high` 1); it is not a `chown`. `traced` for the field split; the table contents `unobserved`.
+EXT4-VAL-XATTR-017 routes 4, 5: `-S` writes `security.selinux`, `-C` with capabilities writes `security.capability`; a `security.k` xattr set "as root" belongs to a mounted writer, not to e2fsdroid.
 Persistence (C1, C4): `-T`-only runs write inode bytes; the superblock gets only the `s_kbytes_written` flush (primary only, if `s_kbytes_written != 0`); the free counts do not change. Allocations (EA blocks, `-f` data) mark the superblock dirty and `ext2fs_close2` flushes primary superblock and primary group descriptors (not backups). traced.
 
 ## 28. Base layouts (bases whose last writer is fuse2fs)
@@ -591,7 +591,7 @@ Geometry (block size, groups, inode table position, journal, reserved GDT blocks
 | journal | untouched | |
 | image length | unchanged | |
 
-**EXTENTS-001, 002, 003, 004, 005, 007, 013** (options none; `extent` required; 013 also `^metadata_csum`; fuse2fs only mounts the mke2fs image):
+**EXT4-CHK-EXTENT-022, 002, 003, 004, 005, 007, 013** (options none; `extent` required; 013 also `^metadata_csum`; fuse2fs only mounts the mke2fs image):
 | item | value |
 |---|---|
 | file inode | `i_flags` 0x80000, `i_extra_isize` 32, `i_links_count` 1, `i_generation` random, extent root at 0x28 |
@@ -603,9 +603,9 @@ Geometry (block size, groups, inode table position, journal, reserved GDT blocks
 | directory growth blocks | none for these files |
 Same table row formulas for `i_blocks`: data blocks + leaf blocks, in 512-byte units, `bs/512` per block (lib/ext2fs/bmap.c:477-480 and extent split, existing sections 5-6).
 
-**CSUM-017 (htree directory)**: the base fuse2fs leaves is a LINEAR directory (section 24): inode `i_flags` without `EXT2_INDEX_FL` (0x1000), blocks = N blocks, each a run of dirents; with `metadata_csum` each block ends with a 12-byte `ext2_dir_entry_tail` (`link_proc` reserves `sizeof(struct ext2_dir_entry_tail)` at the end, link.c:206-207, :213); no `dx_root` in block 0 (block 0 holds `.` and `..`). Derived from `ext2fs_new_dir_block`/`link_proc` (`traced` for the reservation; the tail field values come from `ext2fs_initialize_dirent_tail`, not read here).
+**EXT4-VAL-CSUM-011 (htree directory)**: the base fuse2fs leaves is a LINEAR directory (section 24): inode `i_flags` without `EXT2_INDEX_FL` (0x1000), blocks = N blocks, each a run of dirents; with `metadata_csum` each block ends with a 12-byte `ext2_dir_entry_tail` (`link_proc` reserves `sizeof(struct ext2_dir_entry_tail)` at the end, link.c:206-207, :213); no `dx_root` in block 0 (block 0 holds `.` and `..`). Derived from `ext2fs_new_dir_block`/`link_proc` (`traced` for the reservation; the tail field values come from `ext2fs_initialize_dirent_tail`, not read here).
 
-**DIR-003, SYMLINK-001, SYMLINK-005**: symlink inode `i_mode` 0xA1FF, `i_size` = target length, uid/gid of the request, times per section 18; fast (<60): bytes of the target at 0x28 + NUL, `i_flags` 0, `i_blocks` 0 (SYMLINK-001, 10 bytes: `i_block[0..9]` target, byte 10 NUL, rest zero). Slow (SYMLINK-005, `^extent`, 100 bytes): `i_flags` 0, `i_block[0]` = lowest free block of the volume, `i_blocks` bs/512, that block holds the 100 bytes then zeros. Directory entry type 7 when `filetype` is on (DIR-003); with `^filetype` the type byte is not written (link.c:256-258), so a reused entry keeps its old high name_len byte (`unobserved` which bytes).
+**EXT4-GRD-DIR-017, EXT4-VAL-SYMLINK-001, EXT4-VAL-SYMLINK-004**: symlink inode `i_mode` 0xA1FF, `i_size` = target length, uid/gid of the request, times per section 18; fast (<60): bytes of the target at 0x28 + NUL, `i_flags` 0, `i_blocks` 0 (EXT4-VAL-SYMLINK-001, 10 bytes: `i_block[0..9]` target, byte 10 NUL, rest zero). Slow (EXT4-VAL-SYMLINK-004, `^extent`, 100 bytes): `i_flags` 0, `i_block[0]` = lowest free block of the volume, `i_blocks` bs/512, that block holds the 100 bytes then zeros. Directory entry type 7 when `filetype` is on (EXT4-GRD-DIR-017); with `^filetype` the type byte is not written (link.c:256-258), so a reused entry keeps its old high name_len byte (`unobserved` which bytes).
 
 **INODE-002**: kinds created through fuse2fs: regular (extent root or empty `i_block`), directory (`mkdir`: `i_links_count` 2, one data block with `.` and `..`, `i_size` bs, with `inline_data` an inline directory of size 60 and no block), fast symlink, chr/blk (device number in `i_block[0]`, or `[1]` when > 0xFFFF), fifo and socket (`i_block` zero). Inode size 256 from the profile `[defaults]` `inode_size = 256` (the `hurd` type uses 128, mke2fs.conf.in:6, :41-45).
 

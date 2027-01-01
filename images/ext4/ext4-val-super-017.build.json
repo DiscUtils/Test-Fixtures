@@ -1,0 +1,356 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "ext4-val-super-017",
+  "catalog": "ext4",
+  "built_as": "ext4-4k-rev0-extent-filetype",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-24T12:35:22.864Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "4M",
+        "$WORK/ext4-4k-rev0-extent-filetype-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:35:22.865Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:35:22.997Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mke2fs",
+        "-q",
+        "-F",
+        "-t",
+        "ext2",
+        "-b",
+        "4096",
+        "-I",
+        "128",
+        "-i",
+        "16384",
+        "-U",
+        "2e7b50c4-2dd0-5c07-a769-b2e0b4a70298",
+        "-E",
+        "hash_seed=08585ce9-2784-5646-936d-0800df604255,revision=0",
+        "-L",
+        "rev0ext",
+        "$WORK/ext4-4k-rev0-extent-filetype-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:35:23.020Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:35:23.098Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-rev0-extent-filetype-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:35:27.033Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:35:25.985Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T12:35:26.210Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:35:26.260Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:35:26.551Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:35:26.562Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:35:26.804Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:35:26.813Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:35:27.034Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:35:27.052Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:35:27.267Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-24T12:35:27.393Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "debugfs",
+        "-w",
+        "-f",
+        "catalog/ext4/designs/ext4-4k-rev0-extent-filetype.set-filetype-and-extent.debugfs",
+        "$WORK/ext4-4k-rev0-extent-filetype-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:35:27.422Z",
+      "cases_introduced": [
+        "EXT4-SB-070"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:35:27.523Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: debugfs -w -f catalog/ext4/designs/ext4-4k-rev0-extent-filetype.set-filetype-and-extent.debugfs $WORK/ext4-4k-rev0-extent-filetype-img0.dd",
+      "cases_introduced": [
+        "EXT4-SB-070"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:35:27.604Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-rev0-extent-filetype-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "ext4-4k-rev0-extent-filetype",
+        "--file",
+        "$WORK/steps-1.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:35:32.943Z",
+      "cases_introduced": [
+        "EXT4-SB-070"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:35:30.434Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T12:35:30.656Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:35:30.779Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:35:31.009Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-SB-072"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:35:31.017Z",
+      "cases_introduced": [
+        "EXT4-SB-070"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:35:31.254Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-SB-072/folder"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:35:31.263Z",
+      "cases_introduced": [
+        "EXT4-SB-070"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:35:31.525Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-SB-072/subject",
+        "--seed",
+        "ext4-4k-rev0-extent-filetype",
+        "--identity",
+        "/cases/EXT4-SB-072/subject",
+        "--ranges",
+        "0:5000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:35:31.746Z",
+      "cases_introduced": [
+        "EXT4-SB-070"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:35:31.990Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-SB-072/folder/inner",
+        "--seed",
+        "ext4-4k-rev0-extent-filetype",
+        "--identity",
+        "/cases/EXT4-SB-072/folder/inner",
+        "--ranges",
+        "0:100"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:35:32.232Z",
+      "cases_introduced": [
+        "EXT4-SB-070"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:35:32.469Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-SB-072/extents",
+        "--seed",
+        "ext4-4k-rev0-extent-filetype",
+        "--identity",
+        "/cases/EXT4-SB-072/extents",
+        "--ranges",
+        "0:4096,8192:4096,16384:4096,24576:4096,32768:4096"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:35:32.740Z",
+      "cases_introduced": [
+        "EXT4-SB-070"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:35:32.971Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:35:32.983Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:35:33.218Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:35:33.237Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:35:33.165Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 1): linux 7.3.0; 1 ext4 warning or error line(s) in its kernel log"
+    }
+  ],
+  "design": "c88e39f9ee14d858d27d7a1742fc4990b0a22cf9528c9ac911c99c2e1880923c"
+}

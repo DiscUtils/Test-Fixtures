@@ -1,0 +1,71 @@
+{
+ "slug": "ext4-grd-group-040",
+ "purpose": "The descriptor of group 24 puts its inode table at block 0xFFFFFFF0, on a volume of 10240 blocks.",
+ "configuration": {
+  "size": "40M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-g",
+   "256",
+   "-N",
+   "640",
+   "-U",
+   "06f6cce7-9313-5ca1-a1b7-9b9aab62fb18",
+   "-E",
+   "hash_seed=1bacac47-4814-5896-964e-4adbde3bbb88,lazy_itable_init=0",
+   "-L",
+   "tablepast",
+   "-O",
+   "has_journal,orphan_file,extent,64bit,flex_bg,^uninit_bg,^metadata_csum,^metadata_csum_seed,huge_file,dir_nlink,ext_attr,dir_index"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-LAYOUT-018/subject"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/cases/EXT4-INV-LAYOUT-018/subject",
+    "--count",
+    "170",
+    "--seed",
+    "$SEED",
+    "--name-len",
+    "4",
+    "--prefix",
+    "f",
+    "--identity-root",
+    "/cases/EXT4-INV-LAYOUT-018/subject"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-GRD-GROUP-040"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-grd-group-040.inode-table-of-group-24-past-the-volume.debugfs",
+    "$IMG"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-GRD-GROUP-040": "reads the inodes of group 24 at a place far outside the image, or fails there with a wrong offset"
+ }
+}

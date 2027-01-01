@@ -1,6 +1,7 @@
 #!/bin/sh
-# Build the kernels of older.tsv (the `older:` driver routes of FAT, SquashFS, UDF, XFS and LVM2) into
-# /opt/corpus/kernels/linux-<version>-all/ (bzImage, vmlinux, config, .built), beside the ext4 ones, which are never touched.
+# Build the kernels of older.tsv (the `older:` driver routes of FAT, SquashFS, UDF, XFS, LVM2 and btrfs) into
+# /opt/corpus/kernels/linux-<version>-all/ (bzImage, vmlinux, config, .built), or linux-<version>/ for a version with a suffix
+# (5.10-btrfs: the same options and btrfs), beside the ext4 ones, which are never touched.
 # Source: one bare repository, /opt/corpus/src/older/linux.git, each tag fetched alone and shallow from kernel.org, a worktree
 # per version. Compiler: a Debian chroot of the kernel's era, /opt/corpus/toolchains/older-debian-<suite>, a copy of the ext4
 # setup's chroot when it is there, else made by debootstrap from archive.debian.org as that setup does.
@@ -37,6 +38,7 @@ options() {
     SERIAL_8250 SERIAL_8250_CONSOLE MAGIC_SYSRQ DEBUG_INFO UNWINDER_FRAME_POINTER MODULES; do
     echo "CONFIG_$o=y"
   done
+  case "$V" in *-btrfs) printf 'CONFIG_%s=y\n' BTRFS_FS BTRFS_FS_POSIX_ACL ;; esac
   for o in DEBUG_INFO_BTF RANDOMIZE_BASE MODULE_SIG SYSTEM_TRUSTED_KEYRING STACK_VALIDATION UNWINDER_ORC RETPOLINE WERROR \
     DRM SOUND USB_SUPPORT WLAN XFS_DEBUG; do
     echo "CONFIG_$o=n"
@@ -51,6 +53,7 @@ need() {   # need <version>: the options a kernel of this version must have
   atleast "$1" 2.6.37 && echo SQUASHFS
   atleast "$1" 3.10 && echo 9P_FS NET_9P_VIRTIO DM_THIN_PROVISIONING DM_CACHE DM_RAID MD_RAID456 EXT4_FS
   atleast "$1" 4.2 && echo DM_CACHE_SMQ
+  case "$1" in *-btrfs) echo BTRFS_FS BTRFS_FS_POSIX_ACL ;; esac
   true
 }
 
@@ -78,7 +81,7 @@ build() {   # build <version>
   row=$(older_table | awk -F'\t' -v v="$V" '$1=="kernel" && $3==v')
   [ -n "$row" ] || { echo "no kernel row $V in older.tsv"; return 1; }
   TAG=$(echo "$row" | cut -f5); COMMIT=$(echo "$row" | cut -f6); SUITE=$(echo "$row" | cut -f7)
-  OUT=$ROOT/kernels/linux-$V-all
+  OUT=$ROOT/kernels/$(kfolder "$V")
   if [ -z "$REBUILD" ] && [ -f "$OUT/bzImage" ] && [ "$(head -1 "$OUT/.built" 2>/dev/null)" = "$COMMIT" ]; then
     step "linux $V: already built in $OUT"; return 0
   fi

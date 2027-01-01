@@ -1,0 +1,170 @@
+{
+ "slug": "ext4-val-4k-convert-features-off",
+ "purpose": "A volume without metadata_csum whose dir_index and filetype features e2fsprogs 1.45.6 tune2fs cleared: an htree directory keeps INDEX_FL, and two regular files renamed over a symlink and a FIFO keep their type bytes.",
+ "writers": {
+  "e2fsprogs": "1.45.6"
+ },
+ "configuration": {
+  "size": "8M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-U",
+   "5dfcc02b-2fa6-5c5e-8c6a-82a97549be8e",
+   "-E",
+   "hash_seed=915cf286-34fe-5233-88ac-4f05cc5c4cce",
+   "-L",
+   "featoff",
+   "-O",
+   "^metadata_csum"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-CONVERT-018/subject"
+   ],
+   "case": [
+    "EXT4-VAL-HTREE-002"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/cases/EXT4-CONVERT-018/subject",
+    "--count",
+    "200",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/cases/EXT4-CONVERT-018/subject",
+    "--name-len",
+    "40",
+    "--size",
+    "40"
+   ],
+   "case": [
+    "EXT4-VAL-HTREE-002"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-CONVERT-019/subject"
+   ],
+   "case": [
+    "EXT4-VAL-DIR-002"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-CONVERT-019/subject/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-CONVERT-019/subject/a",
+    "--size",
+    "101"
+   ],
+   "case": [
+    "EXT4-VAL-DIR-002"
+   ]
+  },
+  {
+   "argv": [
+    "ln",
+    "-s",
+    "target-of-b",
+    "$MOUNT/cases/EXT4-CONVERT-019/subject/b"
+   ],
+   "case": [
+    "EXT4-VAL-DIR-002"
+   ]
+  },
+  {
+   "argv": [
+    "mkfifo",
+    "$MOUNT/cases/EXT4-CONVERT-019/subject/c"
+   ],
+   "case": [
+    "EXT4-VAL-DIR-002"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-CONVERT-019/subject/d",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-CONVERT-019/subject/d",
+    "--size",
+    "202"
+   ],
+   "case": [
+    "EXT4-VAL-DIR-002"
+   ]
+  },
+  {
+   "argv": [
+    "e2fsck",
+    "-f",
+    "-y",
+    "$IMG"
+   ],
+   "where": "host",
+   "may_fail": true
+  },
+  {
+   "argv": [
+    "tune2fs",
+    "-O",
+    "^dir_index,^filetype",
+    "$IMG"
+   ],
+   "case": [
+    "EXT4-VAL-HTREE-002",
+    "EXT4-VAL-DIR-002"
+   ],
+   "where": "host"
+  },
+  {
+   "argv": [
+    "mv",
+    "-fT",
+    "$MOUNT/cases/EXT4-CONVERT-019/subject/a",
+    "$MOUNT/cases/EXT4-CONVERT-019/subject/b"
+   ],
+   "case": [
+    "EXT4-VAL-DIR-002"
+   ]
+  },
+  {
+   "argv": [
+    "mv",
+    "-fT",
+    "$MOUNT/cases/EXT4-CONVERT-019/subject/d",
+    "$MOUNT/cases/EXT4-CONVERT-019/subject/c"
+   ],
+   "case": [
+    "EXT4-VAL-DIR-002"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-VAL-DIR-002": "a reader that trusts a non-zero type byte shows the regular files b and c as a symlink and a FIFO",
+  "EXT4-VAL-HTREE-002": "a reader that refuses every INDEX_FL directory without dir_index loses a readable folder of 200 files"
+ },
+ "kernel_warnings_expected": true
+}

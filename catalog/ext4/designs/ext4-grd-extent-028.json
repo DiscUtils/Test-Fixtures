@@ -1,0 +1,89 @@
+{
+ "slug": "ext4-grd-extent-028",
+ "purpose": "The second sector of the only leaf of an extent tree is zeros: the extents 42 to 59 of a file have the length 0.",
+ "configuration": {
+  "size": "32M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "0d39521b-fe23-5ca6-a88e-074b0d7f3c6b",
+   "-E",
+   "hash_seed=c6a1ca32-df5d-59db-89f2-e3ac875e443b,lazy_itable_init=0",
+   "-L",
+   "zerosector",
+   "-O",
+   "has_journal,orphan_file,extent,64bit,flex_bg,^uninit_bg,^metadata_csum,^metadata_csum_seed,huge_file,dir_nlink,ext_attr,dir_index"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-INV-EXTENTS-008"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-EXTENTS-008/other",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-EXTENTS-008/other",
+    "--size",
+    "20000"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-INV-EXTENTS-008/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-INV-EXTENTS-008/subject",
+    "--ranges",
+    "0:4096,8192:4096,16384:4096,24576:4096,32768:4096,40960:4096,49152:4096,57344:4096,65536:4096,73728:4096,81920:4096,90112:4096,98304:4096,106496:4096,114688:4096,122880:4096,131072:4096,139264:4096,147456:4096,155648:4096,163840:4096,172032:4096,180224:4096,188416:4096,196608:4096,204800:4096,212992:4096,221184:4096,229376:4096,237568:4096,245760:4096,253952:4096,262144:4096,270336:4096,278528:4096,286720:4096,294912:4096,303104:4096,311296:4096,319488:4096,327680:4096,335872:4096,344064:4096,352256:4096,360448:4096,368640:4096,376832:4096,385024:4096,393216:4096,401408:4096,409600:4096,417792:4096,425984:4096,434176:4096,442368:4096,450560:4096,458752:4096,466944:4096,475136:4096,483328:262144"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-GRD-EXTENT-028"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-grd-extent-028.second-sector-of-the-leaf-zeroed.debugfs",
+    "$IMG"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-GRD-EXTENT-028": "steps on by ee_len 0 and stays at the same record for ever, or passes over the empty records and shows zeros for the blocks that they mapped"
+ },
+ "accepted": [
+  {
+   "text": "kernel (checked): ",
+   "reason": "e2fsck takes out only a part of the empty records, and the kernel finds the rest"
+  }
+ ]
+}

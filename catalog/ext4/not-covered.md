@@ -1,81 +1,4103 @@
-# ext4: cases and invariants no fixture holds
+# What the `ext4` collection does not cover
 
-Every case and invariant of `checklist.tsv` that is not held in a fixture (its `contained` column `-`) is listed here with the
-reason, the source line it rests on and what was tried. A person reviews this list (corpus-build, "Done means").
+Every form on disk that we know of and that has no image of its own, with the reason. Written by `candidates.py report` from `candidates.tsv`: change the table,
+not this text. What makes a form a case, and what valid, damage, guard and check mean, is in `.claude/skills/_shared/case-rules.md`.
 
-## Cases
-
-Every case but EXT4-JOURNAL-108 (below) is held in a fixture. (Cases that no disk could show went with the reduction of 2026-12-27; `reduced.tsv` has each with its reason.)
-
-Two groups needed a route of their own: the v2.6.28 forms through the initramfs route (`ext4-4k-kernel-2-6-28`), EXT4-VERITY-010 in the arm64 guest with 64 KiB pages (`ext4-16k-verity-64k-pages`).
-
-## Invariants
-
-Each invariant break is its own fixture (`ext4-<bs>-inv-<area>-<nnn>`): a parent design with its case tags removed, plus
-host-step debugfs edits (`.corpus-work/skills-edit17/brk.py`). EXT4-INV-LAYOUT-025 is formed by the format itself, with the
-patched writer `e2fsprogs 1.47.4-gdtspill` (`ext4-1k-inv-layout-025`).
-
-306 of the 318 breaks have a fixture of their own, among them EXT4-INV-CRYPT-014 (`ext4-4k-encrypt-no-context`, no design of the parent-and-edit kind) and
-EXT4-INV-HTREE-001 (`ext4-4k-convert-dirindex-off`, written by tune2fs 1.45.6). Five of the other 12 are held by a disk that was made for something else:
-
-| Invariant | Disk |
+| Part | Forms |
 |---|---|
-| EXT4-INV-EXTENTS-022 | `ext4-4k-orphan-live-truncate`: written blocks past the size of a file without the verity flag |
-| EXT4-INV-EXTENTS-023 | `ext4-4k-edit-extents`: a tree of depth 5 at 4 KiB blocks |
-| EXT4-INV-JOURNAL-025 | `ext4-4k-journal-removed-recover`: needs_recovery without has_journal |
-| EXT4-INV-LAYOUT-028 | `ext4-4k-convert-off`: reserved GDT blocks without resize_inode |
-| EXT4-INV-VERITY-001 | `ext4-4k-inv-verity-002-no-extents`, as EXT4-INV-VERITY-002: the same refusal as for a block-mapped or inline verity file |
+| To become a case | 0 |
+| Cannot be built | 2 |
+| Not decided | 62 |
+| Left out | 933 |
 
-Seven have no disk, since no reader could get one wrong, or only damage gives the form and the result is not wrong:
+## Cannot be built
 
-| Invariant | Why it has no disk | Rests on |
-|---|---|---|
-| EXT4-INV-BLOCKMAP-002 | A block-mapped file on bigalloc: no writer makes it, and Linux refuses it. The disks that the checklist lists have only the resize inode. | the blind gap review, below |
-| EXT4-INV-INODES-004 | The journal inode or the root inode deleted: only damage gives it, Linux refuses, and a program that does not look shows the right files. | the record's `expected`; below |
-| EXT4-INV-JOURNAL-017 | The journal inode encrypted or no regular file: as above. The disks that the checklist lists have no journal, so their inode 8 is empty. | below |
-| EXT4-INV-QUOTA-002 | A read-only mount never opens the quota inode; only a read-write mount and e2fsck notice. No name and no content changes. | the record's `expected` |
-| EXT4-INV-QUOTA-011 | As for EXT4-INV-QUOTA-002: a read-only mount does not open the quota files. The disk that also had the form (`ext4-4k-quota-disable-int`) went with its case on 2026-12-27. | the record's `expected` |
-| EXT4-INV-QUOTA-015 | With the quota feature off nothing reads the inodes. | the record's `expected` |
-| EXT4-INV-XATTR-014 | With only the link or reference count changed the attribute's value is still right; a program that reads it is only more forgiving than Linux. | the record's `expected` |
+These would be cases, but we have no way to make the disk. The reason says what is missing.
 
-Built with a rule that cannot see the break: the checklist counts these as `claimed`, though the build's aimed check reports the
-rule not held.
-- EXT4-INV-SUPERBLOCK-002: dumpe2fs refuses a revision above 1 ("Filesystem revision too high"), so the tally reads nothing.
-- EXT4-INV-CRYPT-011: no tool reports `s_encryption_level`, so `ext4:sb.encryption_level` is never a fact.
+### BLOCKMAP: direct and indirect block pointers, and holes of a file
 
-## Found by the blind gap review (2026-12-24), not built
+- **Invariant: EXT4-INV-BLOCKMAP-002; Why it has no disk: A block-mapped file on bigalloc: no**: Invariant: EXT4-INV-BLOCKMAP-002; Why it has no disk: A block-mapped file on bigalloc: no writer makes it, and Linux refuses it. The disks that the checklist lists have only the resize inode.; Rests on: the blind gap review, below
+  - Reason: not-covered.md: Invariants
 
-Major:
-- **Folder of 4 GiB or more** (EXT4-HTREE-006, EXT4-INV-INODES-020): a program that takes 32 bits of a folder's size loses the names past 4 GiB. The folder needs over 4 GiB of
-  real blocks, over the limit of 1 GiB.
-- **EXT4-JOURNAL-108** (`designs/ext4-4k-huge-journal-tags.json`): tags for blocks above 2^32 in a dirty jbd2 log. The design works on the raw image; unpacking its 32 TiB VHDX took over
-  20 minutes of processor time, so no view could be made. A program that drops t_blocknr_high writes the logged blocks 2^32 too low.
-- **Encrypted contents under the rarer ciphers** (EXT4-CRYPT-012, EXT4-CRYPT-014, EXT4-CRYPT-018, EXT4-CRYPT-019 hold only empty folders): AES-128-CBC with ESSIV, Adiantum (also with DIRECT_KEY), HCTR2 and SM4. The build
-  VM's kernel lacks these ciphers; a kernel with them (setup-vm-kernel.sh) is needed.
+### CRYPT: encryption contexts, encrypted names and contents
 
-Minor gaps of the review that got no disk (the other 73 of 85 have one, some of them share it):
-- verity-interrupted-enable-named-file: a live file on the orphan list, which ext4-4k-orphan-live-truncate has; a crash inside the enable ioctl would add only the 32 MiB.
-- encrypt-child-other-policy: the policy differs, contents and names read the same: only a check of genuineness is missed, and INV-CRYPT-008's disk needs that check too.
-- folder-of-4-gib: needs over 1 GiB of real folder blocks, see above.
-- name-longer-than-entry: ext4-4k-inv-dir-001-name-len, built for a major gap, has a name_len above its rec_len.
-- fc-head-features-valid-crc: no bit of fc_features was ever defined, so no log exists that a reader could misread; the disk with the old CRC has the field.
-- fast-commit-inode-extra-size-out-of-range: the same field out of range as on the disk of INV-INODES-001; only the copy it is read from differs.
-- block-mapped file on bigalloc: the driver refuses such a file, and so does a reader that takes extents for granted; only one that scales block pointers by the cluster differs.
-- group-free-count-above-group-size: only the free-space figure is wrong, as on the two disks that are off by one.
-- EA-inode entry with e_value_size 0: the record's disk has the other half of the same disagreement of the entry with its EA inode.
-- hole-inside-the-log: (EXT4-INV-JOURNAL-018): Linux v7.3 itself replays up to the hole, logs `journal bmap failed` and mounts, so a reader that does the same makes no mistake.
-- home-block-above-2-32: the disk it would copy is stored at 64.8 MB; the same mistake as EXT4-JOURNAL-108 above.
-- old inodes in a table that was never cleared: `ext4-1k-stale-inode-table` (EXT4-ALLOC-039) already shows 298 such inodes.
+- **encrypt-folder-unknown-context-version: the unknown version sits on an empty file on the**: encrypt-folder-unknown-context-version: the unknown version sits on an empty file on the disk of EXT4-CHK-CRYPT-027; on a folder it adds how much a program gives up. No program makes the form.
+  - Reason: not-covered.md: Found by the blind gap review (2026-12-24), not built
 
-Minor gaps of the second round (21 slices again, other points of view) that got no disk (18 of 29 have one):
-- encrypt-no-key-name-without-index: only the no-key form of a name differs, which no program needs to match.
-- encrypt-folder-unknown-context-version: the unknown version sits on an empty file on the disk of INV-CRYPT-002; on a folder it adds how much a program gives up. No program makes the form.
-- rec_len not a multiple of 4: the third length test of INV-DIR-001. Its two disks fail the other two, so a program without this test lists an invented file unnoticed; only crafted damage gives the form.
-- fc-dentry-record-length: both disks of INV-FASTCOMMIT-003 also have a stale tail checksum, so a program that tests that first is not caught; only crafted damage has a right one.
-- vfsold record 0 with zero grace times: only the default of one week for a stored 0.
-- maxlen-below-file-wrapped-log: no known writer makes a log shorter than its file; the one disk with it has an empty log.
-- checksum-v1-over-many-descriptors: the old transaction checksum over one descriptor is on ext4-4k-journal-checksum-v1; this adds only its sum over several.
-- journal-inode-encrypt-or-not-regular: only damage gives it; the driver refuses the volume, and a program that does not look replays a sound log.
-- journal-inode-deleted: as the line above, with the link count.
-- unknown-block-type-ends-log: only damage gives it; the logs of the other disks end by a wrong magic or sequence.
-- two entries that name the same value: no writer shares a value, though the documentation allows it; the driver returns both. The disk of INV-XATTR-006 has its value past the block end, so it does not show this either.
+## Not decided
+
+Nobody has judged these yet, or no class of the rule book fits them. The reason says which, where there is one.
+
+### BLOCKMAP: direct and indirect block pointers, and holes of a file
+
+- **EXT4-SPARSE-014 a case of an earlier round**: EXT4-SPARSE-014, a case of an earlier round
+  - Reason: Unmapped blocks are found from the extents as on any volume; a reader that takes extent lengths as clusters already fails the survivor.; kept: EXT4-BIGALLOC-001 | open, no disk (doubtful row of the approved list): the disks of EXT4-VAL-GROUP-015 and -017 hold the form; their texts say so
+  - Old name: EXT4-SPARSE-014
+- **hole-inside-the-log: (EXT4-GRD-BLOCKMAP-016): Linux v7.3 itself replays up to the hole**: hole-inside-the-log: (EXT4-GRD-BLOCKMAP-016): Linux v7.3 itself replays up to the hole, logs `journal bmap failed` and mounts, so a reader that does the same makes no mistake.
+  - Reason: not-covered.md: Found by the blind gap review (2026-12-24), not built
+
+### CASEFOLD: case-insensitive directories: folding and hash
+
+- **EXT4-VAL-CASEFOLD-008 Encrypted and casefolded dir** (valid): Encrypted and casefolded directory entry with a 255-byte name: rec_len 272 (264 for the name rounded to 4, 8 for ext4_dir_entry_hash)
+  - Reason: NOTE-13 item 3 (round 13, coordinator 2026-12-31): its mistake (the hash pair read at offset 263, not 264) changes only the no-key name and lookups; no-key names are not compared (the sets are read with the key), and with the key the hash pair is not needed to list or read. The disk ext4-val-4k-casefold-encrypt stays (other cases); folder EXT4-CASEFOLD-014 has no case now.
+  - Mistake of a careless reader: A reader that places the hash pair right after the 255-byte name (offset 263) instead of at the 4-byte-rounded offset 264 shows a wrong no-key name and fails lookups.
+  - Old name: EXT4-VAL-CASEFOLD-008, EXT4-CASEFOLD-014
+  - Where it comes from: linux:fs/ext4/ext4.h:2601 ext4_dir_rec_len
+
+### CRYPT: encryption contexts, encrypted names and contents
+
+- **\*\*Encrypted contents under the rarer ciphers\*\* (EXT4-VAL-CRYPT-007 EXT4-VAL-CRYPT-009**: \*\*Encrypted contents under the rarer ciphers\*\* (EXT4-VAL-CRYPT-007, EXT4-VAL-CRYPT-009, EXT4-VAL-CRYPT-012, EXT4-VAL-CRYPT-013 hold only empty folders): AES-128-CBC with ESSIV, Adiantum (also with DIRECT_KEY), HCTR2 and SM4. The build VM's kernel lacks these ciphers; a kernel with them (setup-vm-kernel.sh) is needed.
+  - Reason: not-covered.md: Found by the blind gap review (2026-12-24), not built
+- **encrypt-child-other-policy: the policy differs contents and names read the same: only a**: encrypt-child-other-policy: the policy differs, contents and names read the same: only a check of genuineness is missed, and INV-CRYPT-008's disk needs that check too.
+  - Reason: not-covered.md: Found by the blind gap review (2026-12-24), not built
+- **Special file (character device block device FIFO or socket) carrying EXT4_ENCRYPT_FL and**: Special file (character device, block device, FIFO or socket) carrying EXT4_ENCRYPT_FL and a context xattr: fscrypt treats such a child as permitted, and e2fsck needs_encryption() is false for it
+  - Reason: rule E: r5: Encrypt flag and context on a special file: fscrypt_has_permitted_context returns 1 for such files and nothing is decrypted, so the kernel gives the flag no meaning a user sees. | r4: Encrypted special file: no writer makes it and no reader treats it differently (nothing to decrypt). | r | open, no disk (doubtful row of the approved list): the mistake is a refusal, and no real reader was seen to refuse
+  - Mistake of a careless reader: A reader that tries to decrypt or refuses an encrypted special file fails a lookup the kernel allows.
+  - Old name: EXT4-CRYPT-028
+  - Where it comes from: linux:fs/crypto/policy.c:669 fscrypt_has_permitted_context
+
+### DIR: linear directory blocks and their entries
+
+- **rec_len not a multiple of 4: the third length test of EXT4-GRD-DIR-016. Its two disks**: rec_len not a multiple of 4: the third length test of EXT4-GRD-DIR-016. Its two disks fail the other two, so a program without this test lists an invented file unnoticed; only crafted damage gives the form.
+  - Reason: not-covered.md: Found by the blind gap review (2026-12-24), not built
+
+### EXTENT: extent tree of an inode
+
+- **EXT4-EXTENTS-038 a case of an earlier round**: EXT4-EXTENTS-038, a case of an earlier round
+  - Reason: The driver reports corruption and the checker discards the mapping, so it is damage: a node without the 0xF30A magic, which the named rule has. | open, no disk (doubtful row of the approved list): near the limit of a good pointer to a wrong block
+  - Old name: EXT4-EXTENTS-038
+
+### FASTCOMMIT: fast-commit area of the journal and its tags
+
+- **an ADD_RANGE tag for an inode with a block map** (valid): ADD_RANGE tag for a block-mapped inode
+  - Reason: No Linux at hand returns the data: 7.3 stops at kernel BUG fs/ext4/extents.c:3226, 6.12 does not end within 100 s, 5.10 says recovery failed and does not mount. e2fsck 1.47.4 discards data. A case needs a released reader that replays the tag into the block map
+  - Mistake of a careless reader: A program that treats the block map as an extent tree while it applies ADD_RANGE shows garbage or loses the file.
+  - Old name: EXT4-VAL-FASTCOMMIT-038, EXT4-FC-075
+  - Where it comes from: linux:fs/ext4/fast_commit.c:1056-1064; linux:fs/ext4/fast_commit.c:2170-2210
+- **fc-dentry-record-length: both disks of EXT4-GRD-FASTCOMMIT-046 also have a stale tail**: fc-dentry-record-length: both disks of EXT4-GRD-FASTCOMMIT-046 also have a stale tail checksum, so a program that tests that first is not caught; only crafted damage has a right one.
+  - Reason: not-covered.md: Found by the blind gap review (2026-12-24), not built
+- **the fast commit area filled to its last usable block** (valid): Fast commit area filled up to its last usable block
+  - Reason: No Linux at hand returns the data: 7.3 and 6.12 refuse the mount (EUCLEAN), because the scan asks for one block past the end of the journal. e2fsck 1.47.4 drops the journal. A case needs a released reader that replays the full area
+  - Mistake of a careless reader: A reader that replays the fast commit area and bounds its scan by the journal length rather than the last area block reads past the end of the journal instead of stopping at block s_num_fc_blks - 1.
+  - Old name: EXT4-VAL-FASTCOMMIT-002, EXT4-FC-009
+  - Where it comes from: fs/jbd2/journal.c:841 jbd2_fc_get_buf; Documentation/filesystems/ext4/journal.rst:36 Journal (jbd2); fs/ext4/fast_commit.c:710 ext4_fc_reserve_space; fs/ext4/fast_commit.c:776 ext4_fc_write_tail
+
+### GROUP: block groups: descriptors, bitmaps, inode tables, clusters, volume geometry
+
+- **bigalloc volume with the default cluster of 16 blocks: s_log_cluster_size =**: bigalloc volume with the default cluster of 16 blocks: s_log_cluster_size = s_log_block_size + 4, blocks per group = clusters per group times the ratio
+  - Reason: rule 1: r5: No leniency in the value: the kernel takes s_blocks_count as is (super.c:4894, 7010) with no alternative form; the read path maps extents in blocks, so nothing read differs; round 4 stands. | Real writer for bigalloc, but the reader-visible difference is nil; image's partial-last-cluster | open, no disk (doubtful row of the approved list): the disks of EXT4-VAL-GROUP-015 and -017 hold the form; their texts say so
+  - Mistake of a careless reader: A reader that treats block-bitmap bits as blocks on a bigalloc volume reports wrong free space.
+  - Old name: EXT4-BIGALLOC-001
+  - Where it comes from: misc/mke2fs.c:2482 PRS
+- **EXT4-BG-002 a case of an earlier round**: EXT4-BG-002, a case of an earlier round
+  - Reason: The reader uses the primary table right after the superblock, which does not move; the one layout where the copies shift a table (meta_bg) is kept as EXT4-VAL-GROUP-013.; kept: EXT4-BG-001 | open, no disk (doubtful row of the approved list): Linux reads it only when told where the copy is
+  - Old name: EXT4-BG-002
+- **EXT4-BG-003 a case of an earlier round**: EXT4-BG-003, a case of an earlier round
+  - Reason: Nothing read from the primary table depends on where the copies are; where it does matter (meta_bg) EXT4-VAL-GROUP-014 is kept.; kept: EXT4-BG-001 | open, no disk (doubtful row of the approved list): Linux reads it only when told where the copy is
+  - Old name: EXT4-BG-003
+- **EXT4-BG-034 a case of an earlier round**: EXT4-BG-034, a case of an earlier round
+  - Reason: A reader does not visit the spare copies, and a test against either entry gives the same answer in any order.; kept: EXT4-BG-001 | open, no disk (doubtful row of the approved list): Linux reads it only when told where the copy is
+  - Old name: EXT4-BG-034
+- **old inodes in a table that was never cleared: `ext4-val-1k-stale-inode-table`**: old inodes in a table that was never cleared: `ext4-val-1k-stale-inode-table` (EXT4-VAL-GROUP-004) already shows 298 such inodes.
+  - Reason: not-covered.md: Found by the blind gap review (2026-12-24), not built
+- **sparse_super: backup superblock and descriptors only in groups 0 1 and powers of 3 5 and 7**: sparse_super: backup superblock and descriptors only in groups 0, 1 and powers of 3, 5 and 7
+  - Reason: rule 1: r5: No leniency: backup superblock and descriptor placement is the normal written layout; readers take descriptors from group 0; the overhead_clusters 0 edit is the mke2fs default. | Real writer, but readers take descriptors from group 0 and never need backup positions; valid vs out rule 1. | open, no disk (doubtful row of the approved list): Linux reads it only when told where the copy is
+  - Mistake of a careless reader: A reader that expects a superblock and descriptor copy in every group misplaces group contents.
+  - Old name: EXT4-BG-001
+  - Where it comes from: lib/ext2fs/closefs.c:50 ext2fs_bg_has_super
+
+### INLINE: file or directory data inside the inode
+
+- **two bytes behind the inline entries of a folder** (valid): Inline directory whose total inline size (60 plus the system.data value length) is not a multiple of 4 or lies between 61 and 71
+  - Reason: The mistake shows in nothing that is compared: a reader that reads on past the two bytes lists an empty folder or gives an error for it, and both are right.
+  - Mistake of a careless reader: A reader that parses dirents in a 2-byte system.data value without checking that a dirent header fits reads past the value instead of treating the short tail as holding no entries (and listing an empty directory, or stopping with an error as the kernel does).
+  - Old name: EXT4-VAL-INLINE-008, EXT4-INLINE-018
+  - Where it comes from: e2fsprogs:lib/ext2fs/ext_attr.c:1660 ext2fs_xattr_set; linux:fs/ext4/inline.c:1442 ext4_read_inline_dir; e2fsprogs:e2fsck/pass2.c:1187 check_dir_block; e2fsprogs:e2fsck/pass2.c:908 fix_inline_dir_size
+
+### INODE: inode record: size, mode, owner, project, flags, extra fields, Hurd fields; quota
+
+- **fast-commit-inode-extra-size-out-of-range: the same field out of range as on the disk of**: fast-commit-inode-extra-size-out-of-range: the same field out of range as on the disk of EXT4-GRD-INODE-029; only the copy it is read from differs.
+  - Reason: not-covered.md: Found by the blind gap review (2026-12-24), not built
+- **i_file_acl_high is zero on a volume without the 64bit feature** (guard): i_file_acl_high is zero on a volume without the 64bit feature
+  - Reason: Between out (field ignored without 64bit, right reader unaffected) and guard pointer-outside for a reader that combines it. | set merge: Second pointer-outside guard on inode i_file_acl; plain out-of-range pointer kept. | open, no disk (doubtful row of the approved list): a reader that errs gets an error there, not a wrong value
+  - Mistake of a careless reader: A reader that adds i_file_acl_high without 64bit reads the attribute block at block 2^33, outside the volume.
+  - Old name: EXT4-INV-INODES-021
+  - Where it comes from: Documentation/filesystems/ext4/inodes.rst:120
+- **the default mount option uid16 over owners above 65535** (valid): Default mount option uid16 over files with owners above 65535
+  - Reason: A right answer and the mistake are the same here: the default mount option uid16 is on the disk, and Linux acts on it and leaves out the high 16 bits, so the owner 1000:1001 is what the original shows; debugfs shows the stored 66536:66537, which is right too. The documentation has the bit as "Do not support 32-bit UIDs" (super.rst). Readers that lose the high bits are caught by EXT4-VAL-INODE-024. A case needs a form in which only one of the two is right
+  - Mistake of a careless reader: A reader that drops i_uid_high and i_gid_high shows owner 1000:1001.
+  - Old name: EXT4-VAL-INODE-026, EXT4-OWNER-007
+  - Where it comes from: fs/ext4/inode.c:5432 \__ext4_iget; Documentation/filesystems/ext4/super.rst:783 EXT4_DEFM_UID16
+
+### JOURNAL: jbd2 journal and its replay
+
+- **\*\*EXT4-JOURNAL-108\*\* (`designs/ext4-4k-huge-journal-tags.json`): tags for blocks above**: \*\*EXT4-JOURNAL-108\*\* (`designs/ext4-4k-huge-journal-tags.json`): tags for blocks above 2^32 in a dirty jbd2 log. The design works on the raw image; unpacking its 32 TiB VHDX took over 20 minutes of processor time, so no view could be made. A program that drops t_blocknr_high writes the logged blocks 2^32 too low.
+  - Reason: not-covered.md: Found by the blind gap review (2026-12-24), not built
+- **EXT4-VAL-JOURNAL-016 Revoke block with 8-byte reco** (valid): Revoke block with 8-byte records (64bit journal)
+  - Reason: NOTE-13 item 3 (round 13): its mistake cannot change a result below 2^32 blocks: an 8-byte big-endian record read as two 4-byte ones gives 0 and the right block, so the right block is still revoked (simulated on ext4-val-4k-state-recovery, r12-full/ext4-4/sim.py). It shows only for a revoked block at or above 2^32 (a 16 TiB volume at 4 KiB, sparse like design ext4-4k-huge-journal-tags, work folder on XFS), which round 13 did not build. The disk ext4-val-4k-state-recovery stays for its other cases.
+  - Mistake of a careless reader: A replaying reader that reads revoke records as 4-byte numbers on a 64bit journal revokes the wrong blocks and replays stale copies over newer data instead of skipping the revoked blocks.
+  - Old name: EXT4-VAL-JOURNAL-016, EXT4-JOURNAL-029
+  - Where it comes from: fs/jbd2/revoke.c:599 write_one_revoke_record
+- **home-block-above-2-32: the disk it would copy is stored at 64.8 MB; the same mistake as**: home-block-above-2-32: the disk it would copy is stored at 64.8 MB; the same mistake as EXT4-JOURNAL-108 above.
+  - Reason: not-covered.md: Found by the blind gap review (2026-12-24), not built
+- **Invariant: EXT4-INV-JOURNAL-017; Why it has no disk: The journal inode encrypted or no**: Invariant: EXT4-INV-JOURNAL-017; Why it has no disk: The journal inode encrypted or no regular file: as above. The disks that the checklist lists have no journal, so their inode 8 is empty.; Rests on: below
+  - Reason: not-covered.md: Invariants
+- **Invariant: EXT4-INV-JOURNAL-025; Disk: `ext4-val-super-001`: needs_recovery without**: Invariant: EXT4-INV-JOURNAL-025; Disk: `ext4-val-super-001`: needs_recovery without has_journal
+  - Reason: not-covered.md: Invariants
+
+### LINK: link counts and the names of an inode
+
+- **EXT4-LINK-006 a case of an earlier round**: EXT4-LINK-006, a case of an earlier round
+  - Reason: Names are found from the root downwards, so the stale parent entry changes no compared value; the stored link counts are returned as they are.; kept: - | open, no disk (doubtful row of the approved list): a pointer that disagrees with the tree: two answers
+  - Old name: EXT4-LINK-006
+
+### NAME: bytes and length of file names
+
+- **EXT4-VAL-NAME-008 Encrypted directory entry whose** (valid): Encrypted directory entry whose ciphertext name is longer than 149 bytes: the no-key name keeps the first 149 bytes and replaces the rest with a SHA-256 (152...
+  - Reason: NOTE-13 item 3 (round 13, coordinator 2026-12-31): its mistake (encoding the whole ciphertext in the no-key name) changes only the no-key name, which is not compared (the sets are read with the key; with the key the name decrypts). The disk ext4-val-4k-encrypt stays (other cases); folder EXT4-NAME-013 has no case now.
+  - Mistake of a careless reader: A reader without the key that encodes the whole ciphertext name instead of the 149-byte prefix plus SHA-256 returns a name longer than 255 characters or one that does not resolve back to the entry.
+  - Old name: EXT4-VAL-NAME-008, EXT4-NAME-013
+  - Where it comes from: linux:fs/crypto/fname.c:60 struct fscrypt_nokey_name
+
+### SUPER: superblock: feature flags (also after conversion), state, orphan list, MMP
+
+- **EXT4-CHK-SUPER-022: dumpe2fs refuses a revision above 1 ("Filesystem revision too high")**: EXT4-CHK-SUPER-022: dumpe2fs refuses a revision above 1 ("Filesystem revision too high"), so the tally reads nothing.
+  - Reason: not-covered.md: Invariants
+- **EXT4-CHK-SUPER-022: no tool reports `s_encryption_level` so `ext4:sb.encryption_level` is**: EXT4-CHK-SUPER-022: no tool reports `s_encryption_level`, so `ext4:sb.encryption_level` is never a fact.
+  - Reason: not-covered.md: Invariants
+- **EXT4-SB-041 a case of an earlier round**: EXT4-SB-041, a case of an earlier round
+  - Reason: A reader opens the primary; the survivor's volume carries backups with these numbers already.; kept: EXT4-BG-001 | open, no disk (doubtful row of the approved list): Linux reads it only when told where the copy is (mount -o sb=)
+  - Old name: EXT4-SB-041
+- **EXT4-SB-059 a case of an earlier round**: EXT4-SB-059, a case of an earlier round
+  - Reason: Only a program that repairs or opens a damaged volume looks for the backup; on a sound volume a wrong place for it changes nothing.; kept: EXT4-BG-001 | open, no disk (doubtful row of the approved list): Linux reads it only when told where the copy is (mount -o sb=)
+  - Old name: EXT4-SB-059
+
+### VERITY: fs-verity descriptor and Merkle tree
+
+- **a verity descriptor of the greatest size of 16384 bytes** (valid): Verity file whose descriptor has the maximum size FS_VERITY_MAX_DESCRIPTOR_SIZE (16384 bytes: the 256-byte fsverity_descriptor plus a 16128-byte built-in signature)
+  - Reason: The mistake makes the one signed file of the disk fail, and that is a right answer: a reader that checks signatures and has no certificate gives ENOKEY. A case needs a second signed file beside it that the mistaken reader opens; EXT4-VAL-VERITY-010 has a descriptor that fills its blocks beside others.
+  - Mistake of a careless reader: A reader that looks for the verity descriptor in the block that holds the 4-byte size word finds nothing, because a 16384-byte descriptor fills four whole blocks and the size word sits alone in a fifth.
+  - Old name: EXT4-VAL-VERITY-013, EXT4-VERITY-020
+  - Where it comes from: linux:fs/verity/enable.c:348 fsverity_ioctl_enable; linux:fs/verity/fsverity_private.h:98 FS_VERITY_MAX_SIGNATURE_SIZE; linux:include/linux/fsverity.h:27 FS_VERITY_MAX_DESCRIPTOR_SIZE; linux:fs/verity/open.c:326 fsverity_get_descriptor
+- **a verity file with a signature of 1000 bytes** (valid): Verity file with a built-in signature appended to the descriptor (descriptor and size trailer in one filesystem block)
+  - Reason: The mistake makes every signed file fail, and that is a right answer: a reader that checks signatures and has no certificate gives ENOKEY for each of them. The disk of EXT4-VAL-VERITY-010 still has the file.
+  - Mistake of a careless reader: A reader that takes the descriptor for the 256 bytes before the size trailer reads signature bytes in place of the root hash and fails `subject`, whose 10000 bytes are good.
+  - Old name: EXT4-VAL-VERITY-009, EXT4-VERITY-014
+  - Where it comes from: fs/verity/enable.c:214 enable_verity; fs/verity/enable.c:186 enable_verity; Documentation/filesystems/fsverity.rst:142 FS_IOC_ENABLE_VERITY; fs/verity/signature.c:82 fsverity_verify_signature
+- **Invariant: EXT4-INV-VERITY-001; Disk: `ext4-4k-inv-verity-002-no-extents` as**: Invariant: EXT4-INV-VERITY-001; Disk: `ext4-4k-inv-verity-002-no-extents`, as EXT4-GRD-VERITY-018: the same refusal as for a block-mapped or inline verity file
+  - Reason: not-covered.md: Invariants
+
+### XATTR: extended attributes in the inode, a block or an EA inode
+
+- **an attribute name of 255 bytes behind its prefix** (valid): Attribute name of 255 bytes after the prefix (e_name_len at the u8 maximum)
+  - Reason: Linux 7.3 lists the name and gives ERANGE for its value: the VFS takes no name above 255 bytes with the prefix (fs/xattr.c import_xattr_name). debugfs ea_get reads it, no working system does. A case needs a driver or system that returns the value
+  - Mistake of a careless reader: A reader that caps the prefixed name at 255 bytes refuses or truncates an entry with e_name_len 255 (260 bytes with user.).
+  - Old name: EXT4-VAL-XATTR-016, EXT4-XATTR-025
+  - Where it comes from: fs/ext4/xattr.c:2373 ext4_xattr_set_handle; fs/ext4/xattr.h:44 ext4_xattr_entry; fs/ext3/xattr.c:955@v2.6.12-rc2 ext3_xattr_set_handle; commit 1da177e4c3f4 Linux-2.6.12-rc2
+- **an attribute value above 64 KiB in an inode of its own** (valid): EA-inode xattr value larger than 64 KiB: from 65537 bytes up to EXT4_XATTR_SIZE_MAX (1\<\<24 = 16777216 bytes), above the VFS getxattr limit XATTR_SIZE_MAX (65536) and within the on-disk limit that check_xattrs enforces
+  - Reason: Linux 7.3 lists the name and gives E2BIG for its value: the VFS stops at 65536 bytes (fs/xattr.c do_getxattr). libext2fs stops at 64 KiB too (lib/ext2fs/ext_attr.c:963). A case needs a driver or system that returns the whole value
+  - Mistake of a careless reader: A reader that keeps getxattr's 64 KiB cap or libext2fs's read limit fails or truncates the 70000-byte value of user.big.
+  - Old name: EXT4-VAL-XATTR-021, EXT4-XATTR-041
+  - Where it comes from: linux:fs/ext4/xattr.h:84 EXT4_XATTR_SIZE_MAX; linux:fs/ext4/xattr.c:254 check_xattrs; linux:fs/xattr.c:642 setxattr_copy; linux:fs/xattr.c:798 do_getxattr
+- **EXT4-XATTR-039 a case of an earlier round**: EXT4-XATTR-039, a case of an earlier round
+  - Reason: The driver refuses the block and the checker clears the reference, so it is damage, and the rule on the block's magic number has it.; kept: - | open, no disk (doubtful row of the approved list): near the limit of a good pointer to a wrong block
+  - Old name: EXT4-XATTR-039
+- **Invariant: EXT4-INV-XATTR-014; Why it has no disk: With only the link or reference count**: Invariant: EXT4-INV-XATTR-014; Why it has no disk: With only the link or reference count changed the attribute's value is still right; a program that reads it is only more forgiving than Linux.; Rests on: the record's `expected`
+  - Reason: not-covered.md: Invariants
+- **two entries that name the same value: no writer shares a value though the documentation**: two entries that name the same value: no writer shares a value, though the documentation allows it; the driver returns both. The disk of EXT4-VAL-XATTR-034 has its value past the block end, so it does not show this either.
+  - Reason: not-covered.md: Found by the blind gap review (2026-12-24), not built
+
+### Other
+
+- **\*\*Folder of 4 GiB or more\*\* (EXT4-VAL-HTREE-008 EXT4-GRD-INODE-033): a program that takes**: \*\*Folder of 4 GiB or more\*\* (EXT4-VAL-HTREE-008, EXT4-GRD-INODE-033): a program that takes 32 bits of a folder's size loses the names past 4 GiB. The folder needs over 4 GiB of real blocks, over the limit of 1 GiB.
+  - Reason: not-covered.md: Found by the blind gap review (2026-12-24), not built
+- **block-mapped file on bigalloc: the driver refuses such a file and so does a reader that**: block-mapped file on bigalloc: the driver refuses such a file, and so does a reader that takes extents for granted; only one that scales block pointers by the cluster differs.
+  - Reason: not-covered.md: Found by the blind gap review (2026-12-24), not built
+- **checksum-v1-over-many-descriptors: the old transaction checksum over one descriptor is on**: checksum-v1-over-many-descriptors: the old transaction checksum over one descriptor is on ext4-val-4k-journal-checksum-v1; this adds only its sum over several.
+  - Reason: not-covered.md: Found by the blind gap review (2026-12-24), not built
+- **EA-inode entry with e_value_size 0: the record's disk has the other half of the same**: EA-inode entry with e_value_size 0: the record's disk has the other half of the same disagreement of the entry with its EA inode.
+  - Reason: not-covered.md: Found by the blind gap review (2026-12-24), not built
+- **encrypt-no-key-name-without-index: only the no-key form of a name differs which no**: encrypt-no-key-name-without-index: only the no-key form of a name differs, which no program needs to match.
+  - Reason: not-covered.md: Found by the blind gap review (2026-12-24), not built
+- **fc-head-features-valid-crc: no bit of fc_features was ever defined so no log exists that**: fc-head-features-valid-crc: no bit of fc_features was ever defined, so no log exists that a reader could misread; the disk with the old CRC has the field.
+  - Reason: not-covered.md: Found by the blind gap review (2026-12-24), not built
+- **folder-of-4-gib: needs over 1 GiB of real folder blocks see above.**: folder-of-4-gib: needs over 1 GiB of real folder blocks, see above.
+  - Reason: not-covered.md: Found by the blind gap review (2026-12-24), not built
+- **group-free-count-above-group-size: only the free-space figure is wrong as on the two**: group-free-count-above-group-size: only the free-space figure is wrong, as on the two disks that are off by one.
+  - Reason: not-covered.md: Found by the blind gap review (2026-12-24), not built
+- **Invariant: EXT4-INV-EXTENTS-022; Disk: `ext4-val-super-005`: written blocks past the size**: Invariant: EXT4-INV-EXTENTS-022; Disk: `ext4-val-super-005`: written blocks past the size of a file without the verity flag
+  - Reason: not-covered.md: Invariants
+- **Invariant: EXT4-INV-EXTENTS-023; Disk: `ext4-val-extent-005`: a tree of depth 5 at 4 KiB**: Invariant: EXT4-INV-EXTENTS-023; Disk: `ext4-val-extent-005`: a tree of depth 5 at 4 KiB blocks
+  - Reason: not-covered.md: Invariants
+- **Invariant: EXT4-INV-INODES-004; Why it has no disk: The journal inode or the root inode**: Invariant: EXT4-INV-INODES-004; Why it has no disk: The journal inode or the root inode deleted: only damage gives it, Linux refuses, and a program that does not look shows the right files.; Rests on: the record's `expected`; below
+  - Reason: not-covered.md: Invariants
+- **Invariant: EXT4-INV-LAYOUT-028; Disk: `ext4-val-dir-001`: reserved GDT blocks without**: Invariant: EXT4-INV-LAYOUT-028; Disk: `ext4-val-dir-001`: reserved GDT blocks without resize_inode
+  - Reason: not-covered.md: Invariants
+- **Invariant: EXT4-INV-QUOTA-002; Why it has no disk: A read-only mount never opens the**: Invariant: EXT4-INV-QUOTA-002; Why it has no disk: A read-only mount never opens the quota inode; only a read-write mount and e2fsck notice. No name and no content changes.; Rests on: the record's `expected`
+  - Reason: not-covered.md: Invariants
+- **Invariant: EXT4-INV-QUOTA-011; Why it has no disk: As for EXT4-INV-QUOTA-002: a read-only**: Invariant: EXT4-INV-QUOTA-011; Why it has no disk: As for EXT4-INV-QUOTA-002: a read-only mount does not open the quota files. The disk that also had the form (`ext4-4k-quota-disable-int`) went with its case on 2026-12-27.; Rests on: the record's `expected`
+  - Reason: not-covered.md: Invariants
+- **Invariant: EXT4-INV-QUOTA-015; Why it has no disk: With the quota feature off nothing**: Invariant: EXT4-INV-QUOTA-015; Why it has no disk: With the quota feature off nothing reads the inodes.; Rests on: the record's `expected`
+  - Reason: not-covered.md: Invariants
+- **journal-inode-deleted: as the line above with the link count.**: journal-inode-deleted: as the line above, with the link count.
+  - Reason: not-covered.md: Found by the blind gap review (2026-12-24), not built
+- **journal-inode-encrypt-or-not-regular: only damage gives it; the driver refuses the volume**: journal-inode-encrypt-or-not-regular: only damage gives it; the driver refuses the volume, and a program that does not look replays a sound log.
+  - Reason: not-covered.md: Found by the blind gap review (2026-12-24), not built
+- **maxlen-below-file-wrapped-log: no known writer makes a log shorter than its file; the one**: maxlen-below-file-wrapped-log: no known writer makes a log shorter than its file; the one disk with it has an empty log.
+  - Reason: not-covered.md: Found by the blind gap review (2026-12-24), not built
+- **name-longer-than-entry: ext4-grd-dir-016 built for a major gap has a name_len above its**: name-longer-than-entry: ext4-grd-dir-016, built for a major gap, has a name_len above its rec_len.
+  - Reason: not-covered.md: Found by the blind gap review (2026-12-24), not built
+- **unknown-block-type-ends-log: only damage gives it; the logs of the other disks end by a**: unknown-block-type-ends-log: only damage gives it; the logs of the other disks end by a wrong magic or sequence.
+  - Reason: not-covered.md: Found by the blind gap review (2026-12-24), not built
+- **verity-interrupted-enable-named-file: a live file on the orphan list which**: verity-interrupted-enable-named-file: a live file on the orphan list, which ext4-val-super-005 has; a crash inside the enable ioctl would add only the 32 MiB.
+  - Reason: not-covered.md: Found by the blind gap review (2026-12-24), not built
+- **vfsold record 0 with zero grace times: only the default of one week for a stored 0.**: vfsold record 0 with zero grace times: only the default of one week for a stored 0.
+  - Reason: not-covered.md: Found by the blind gap review (2026-12-24), not built
+
+## Left out
+
+These were cases once, or say the same as another one. They stay here so that nobody adds them again.
+
+### ACL: POSIX ACL value in an attribute
+
+- **EXT4-ACL-003 a case of an earlier round**: EXT4-ACL-003, a case of an earlier round
+  - Reason: Decoding named entries (EXT4-VAL-ACL-001) and naming the default list (EXT4-VAL-ACL-002) use separate code, and right alone they are right together.
+  - Same as: EXT4-VAL-ACL-001
+  - Old name: EXT4-ACL-003
+- **EXT4-ACL-004 a case of an earlier round**: EXT4-ACL-004, a case of an earlier round
+  - Reason: The two attributes differ by name index; a reader that names each rightly alone, as the kept cases need, returns both.
+  - Same as: EXT4-VAL-ACL-002
+  - Old name: EXT4-ACL-004
+- **EXT4-ACL-005 a case of an earlier round**: EXT4-ACL-005, a case of an earlier round
+  - Reason: The list decoder gets the same value bytes from the attribute block, whose reading EXT4-VAL-XATTR-003 already tests.
+  - Same as: EXT4-VAL-ACL-001
+  - Old name: EXT4-ACL-005
+- **EXT4-ACL-009 a case of an earlier round**: EXT4-ACL-009, a case of an earlier round
+  - Reason: The list has the same three short entries as the survivor, and its equality with the mode changes nothing a reader returns.
+  - Same as: EXT4-VAL-ACL-002
+  - Old name: EXT4-ACL-009
+- **EXT4-ACL-010 a case of an earlier round**: EXT4-ACL-010, a case of an earlier round
+  - Reason: Mode and list are returned as stored; a reader that derives list entries from the mode already fails on EXT4-VAL-ACL-001, where the group bits hold the mask.; kept: -
+  - Old name: EXT4-ACL-010
+- **EXT4-CHK-XATTR-043 the version of a file's stored** (check): the version of a file's stored access ACL is 0, not the defined version 1, while the inode checksum is right.
+  - Reason: round 11 batch 5, both judges (r11/batch5-verdicts.md row 7): merged: the same mistake as EXT4-DMG-ACL-004 (an ACL decoded without testing a_version); its disk ext4-chk-xattr-043 held no other case and went to removed/si144-round-11/ext4
+  - Mistake of a careless reader: A reader that does not test a_version decodes the ACL anyway and shows permissions Linux refuses with EINVAL.
+  - Same as: EXT4-DMG-ACL-004
+  - Old name: EXT4-CHK-XATTR-043
+  - Where it comes from: fs/ext4/acl.c:31@v2.6.28 ext4_acl_from_disk
+- **EXT4-VAL-ACL-005 Access ACL value whose first e** (valid): Access ACL value whose first entry has e_perm 8 and whose named entry has e_id 0xFFFFFFFF, both refused by posix_acl_valid.
+  - Reason: round 11, both judges (r11/ext4-verdicts.md): same mistake as EXT4-VAL-ACL-007, which has each variant on its own file
+  - Mistake of a careless reader: A reader that validates ACLs on read refuses or drops an access ACL the kernel serves as stored and uses for permission checks.
+  - Same as: EXT4-VAL-ACL-007
+  - Old name: EXT4-VAL-ACL-005
+- **EXT4-XATTR-050 a case of an earlier round**: EXT4-XATTR-050, a case of an earlier round
+  - Reason: Taking a name length of zero as the end of the list loses the survivor's ACL, which is also stored with an empty name.
+  - Same as: EXT4-VAL-ACL-001
+  - Old name: EXT4-XATTR-050
+
+### BLOCKMAP: direct and indirect block pointers, and holes of a file
+
+- **An indirect double-indirect or triple-indirect block does not reference itself (and no** (guard): An indirect, double-indirect or triple-indirect block does not reference itself (and no block is claimed twice by one inode, which e2fsck reports through the same pass 1B path)
+  - Reason: Second loop on the block map; merged under the one-guard-per-kind limit. Doubt: fixed depth means no hang, maybe no guard at all. | NOTE-14 (2026-12-31): judged again when EXT4-GRD-BLOCKMAP-017 went: the same protection holds here, stays out
+  - Mistake of a careless reader: A reader that does not detect a self-referencing indirect block serves the pointer table as file data.
+  - Old name: EXT4-INV-BLOCKMAP-004
+  - Where it comes from: fs/ext4/inode.c:3510@v2.6.28 ext4_free_data
+- **Block-mapped file with a pointer equal to 0xFFFFFFFF (EXT4_MAX_BLOCK_FILE_PHYS the last** (valid): Block-mapped file with a pointer equal to 0xFFFFFFFF (EXT4_MAX_BLOCK_FILE_PHYS, the last block a block map can name) on a 64bit volume of exactly 2^32 blocks
+  - Reason: Stated limit, valid by source; same signed-32-bit mistake as EXT4-VAL-BLOCKMAP-006 at another value (rule 3); sentinel aspect made me hesitate.
+  - Mistake of a careless reader: A reader that keeps the pointer in a signed 32-bit integer reads -1 and refuses it, or treats 0xFFFFFFFF as a sentinel.
+  - Same as: EXT4-VAL-BLOCKMAP-006
+  - Old name: EXT4-BLOCKMAP-010
+  - Where it comes from: linux:fs/ext4/ext4.h:786 EXT4_MAX_BLOCK_FILE_PHYS
+- **Every logical block of the journal inode from block 0 to the end of its size is mapped to** (guard): Every logical block of the journal inode, from block 0 to the end of its size, is mapped to a block inside the filesystem, and the size is at least 1024 blocks.
+  - Reason: r7 step 1: the same data-pointer-outside mistake as the -indirect disk (round 6 judges)
+  - Mistake of a careless reader: A reader that follows the journal inode's first block pointer reads outside the volume to find the journal superblock.
+  - Same as: EXT4-GRD-BLOCKMAP-016
+  - Old name: EXT4-INV-JOURNAL-018
+  - Where it comes from: fs/jbd2/journal.c:1674 jbd2_journal_init_inode
+- **EXT4-BLOCKMAP-003 a case of an earlier round**: EXT4-BLOCKMAP-003, a case of an earlier round
+  - Reason: An off-by-one at the last single-indirect pointer shows in the survivor, which has data in blocks 267 and 268, both sides of that boundary.
+  - Same as: EXT4-VAL-BLOCKMAP-007
+  - Old name: EXT4-BLOCKMAP-003
+- **EXT4-BLOCKMAP-005 a case of an earlier round**: EXT4-BLOCKMAP-005, a case of an earlier round
+  - Reason: An off-by-one at the last double-indirect pointer shows in the survivor, which has data in blocks 65803 and 65804, both sides of that boundary.
+  - Same as: EXT4-VAL-BLOCKMAP-007
+  - Old name: EXT4-BLOCKMAP-005
+- **EXT4-BLOCKMAP-009 a case of an earlier round**: EXT4-BLOCKMAP-009, a case of an earlier round
+  - Reason: A reader that counts only data blocks reports too little for the survivor as well, since that file has an indirect block in its stored count.
+  - Same as: EXT4-VAL-BLOCKMAP-002
+  - Old name: EXT4-BLOCKMAP-009
+- **EXT4-BLOCKMAP-013 a case of an earlier round**: EXT4-BLOCKMAP-013, a case of an earlier round
+  - Reason: This is the survivor's own form, the last pointer of the triple-indirect tree, which already lists the 4096-byte block size.
+  - Same as: EXT4-VAL-BLOCKMAP-005
+  - Old name: EXT4-BLOCKMAP-013
+- **EXT4-SPARSE-002 a case of an earlier round**: EXT4-SPARSE-002, a case of an earlier round
+  - Reason: Zero direct pointers are tested one by one by the same check wherever they stand, so a reader failing here fails at the survivor's leading hole.
+  - Same as: EXT4-VAL-BLOCKMAP-010
+  - Old name: EXT4-SPARSE-002
+- **EXT4-SPARSE-007 a case of an earlier round**: EXT4-SPARSE-007, a case of an earlier round
+  - Reason: The mistake is the survivor's missing zero test on entries read from pointer blocks, one level higher; worth having beside it.
+  - Same as: EXT4-VAL-BLOCKMAP-013
+  - Old name: EXT4-SPARSE-007
+- **EXT4-SPARSE-012 a case of an earlier round**: EXT4-SPARSE-012, a case of an earlier round
+  - Reason: A reader takes holes from the mapping and does not inspect the bytes, so allocated zeros are read as any other data.; kept: -
+  - Old name: EXT4-SPARSE-012
+- **EXT4-SPARSE-015 a case of an earlier round**: EXT4-SPARSE-015, a case of an earlier round
+  - Reason: Each zero entry is read as a hole by the survivor's check, and an all-zero pointer block has no mark that a reader could test and reject.
+  - Same as: EXT4-VAL-BLOCKMAP-013
+  - Old name: EXT4-SPARSE-015
+- **On a volume with the bigalloc feature a regular file or directory that owns blocks maps**: On a volume with the bigalloc feature, a regular file or directory that owns blocks maps them with extents; an inode without the extents flag and with blocks is not allocated into
+  - Reason: no disk was ever built (catalog hypothesis); candidate list
+  - Old name: EXT4-INV-BLOCKMAP-002
+  - Where it comes from: commit bab08ab96462 ext4: enforce bigalloc restrictions (e.g., no online resizing, etc.)
+- **the indirect block pointer of a block-mapped file is 0xFFFFFF00; far past the end of the v** (guard): the indirect block pointer of a block-mapped file is 0xFFFFFF00, far past the end of the volume.
+  - Reason: NOTE-14 (2026-12-31): same check as BLOCKMAP-016 (a block number past the volume), one level higher
+  - Mistake of a careless reader: A reader that follows a block-map pointer past the volume end reads outside the image instead of reporting that file block unreadable.
+  - Old name: EXT4-GRD-BLOCKMAP-015 EXT4-INV-BLOCKMAP-001#0
+  - Where it comes from: fs/ext4/mballoc.c:4519@v2.6.28 ext4_mb_free_blocks
+- **the triple indirect block of a block-mapped file is a block whose 1024 entries all name it** (guard): the triple indirect block of a block-mapped file is a block whose 1024 entries all name itself, so all three levels lead back to one block (2^30 mapped blocks).
+  - Reason: NOTE-14 (2026-12-31): three levels that all name one block: garbage does not lead back to itself; needs a hand
+  - Mistake of a careless reader: A reader that walks every mapped block of a block-mapped file without a count limit spends 2^30 iterations or allocates without bound.
+  - Old name: EXT4-GRD-BLOCKMAP-017 EXT4-INV-BLOCKMAP-003
+  - Where it comes from: fs/ext4/inode.c:4210@v2.6.28 ext4_inode_blocks_set
+
+### CASEFOLD: case-insensitive directories: folding and hash
+
+- **Casefold directory entry with a 255-byte name whose casefolded form is 255 bytes or** (valid): Casefold directory entry with a 255-byte name whose casefolded form is 255 bytes or longer (the 255-byte fold buffer is too small, utf8_casefold fails)
+  - Reason: Driver writes it; same fixed-size fold-buffer mistake as EXT4-VAL-CASEFOLD-009 at another length (rule 3), though the fallback path differs.
+  - Mistake of a careless reader: A reader with a 255-byte fold buffer fails the lookup when the fold of a 255-byte name does not fit, instead of falling back to a streaming casefold compare.
+  - Same as: EXT4-VAL-CASEFOLD-009
+  - Old name: EXT4-CASEFOLD-011
+  - Where it comes from: linux:fs/ext4/namei.c:1362 ext4_fname_setup_ci_filename (buffer of EXT4_NAME_LEN; len \<= 0 leaves cf_name NULL)
+- **EXT4-CASEFOLD-002 a case of an earlier round**: EXT4-CASEFOLD-002, a case of an earlier round
+  - Reason: The flag only limits which names may be created; a reader refusing a non-zero flag word is caught by the survivor, which already has this bit as a variant.
+  - Same as: EXT4-VAL-CASEFOLD-001
+  - Old name: EXT4-CASEFOLD-002
+- **EXT4-CASEFOLD-003 a case of an earlier round**: EXT4-CASEFOLD-003, a case of an earlier round
+  - Reason: A reader that knows only the strict bit and refuses the newer one fails to open the volume, which the survivor shows when this flag value is on its disk.
+  - Same as: EXT4-VAL-CASEFOLD-001
+  - Old name: EXT4-CASEFOLD-003
+- **EXT4-CASEFOLD-004 a case of an earlier round**: EXT4-CASEFOLD-004, a case of an earlier round
+  - Reason: Ignoring or misreading the directory flag makes the lookup by another case fail in the survivor, whose directory carries the same flag.
+  - Same as: EXT4-VAL-CASEFOLD-003
+  - Old name: EXT4-CASEFOLD-004
+- **EXT4-CASEFOLD-006 a case of an earlier round**: EXT4-CASEFOLD-006, a case of an earlier round
+  - Reason: Failing or replacing bytes when folding is impossible makes the name unopenable in the survivor too, which needs both the raw hash and the raw compare.
+  - Same as: EXT4-VAL-CASEFOLD-011
+  - Old name: EXT4-CASEFOLD-006
+- **EXT4-CASEFOLD-008 a case of an earlier round**: EXT4-CASEFOLD-008, a case of an earlier round
+  - Reason: The survivor's names also hold code points unassigned in 12.1, one with a capital letter in an indexed directory, so treating them as invalid or folding them by newer tables shows there.
+  - Same as: EXT4-VAL-CASEFOLD-012
+  - Old name: EXT4-CASEFOLD-008
+- **EXT4-CASEFOLD-017 a case of an earlier round**: EXT4-CASEFOLD-017, a case of an earlier round
+  - Reason: The survivor's own recipe uses a 16-byte ciphertext name with the hash behind it, so it already sits at this minimum. Round 13: EXT4-VAL-CASEFOLD-004 was merged into EXT4-VAL-CASEFOLD-005.
+  - Same as: EXT4-VAL-CASEFOLD-005
+  - Old name: EXT4-CASEFOLD-017
+- **EXT4-CASEFOLD-018 a case of an earlier round**: EXT4-CASEFOLD-018, a case of an earlier round
+  - Reason: The only mistake is refusing a volume because unused superblock bits are set, which the kept superblock with non-zero reserved fields shows.; kept: EXT4-SB-053
+  - Old name: EXT4-CASEFOLD-018
+- **EXT4-VAL-CASEFOLD-004 Encrypted casefolded directo** (valid): Encrypted casefolded directory: each dirent carries ext4_dir_entry_hash after the name
+  - Reason: NOTE-13 item 3 (round 13): merged: its folders are one block without an index, so a reader that recomputes the hash of an encrypted casefolded name instead of taking the stored one reads them right; that mistake shows only in an indexed folder, which is EXT4-VAL-CASEFOLD-005 on the same disk. Its folders EXT4-CASEFOLD-009 and -017 count for EXT4-VAL-CASEFOLD-005 now.
+  - Mistake of a careless reader: A reader that recomputes the dirhash of an encrypted casefolded name instead of taking the stored ext4_dir_entry_hash after the name cannot hash the name without the key, so it fails to index the directory and misses names instead of finding them by the stored hash.
+  - Same as: EXT4-VAL-CASEFOLD-005
+  - Old name: EXT4-VAL-CASEFOLD-004, EXT4-CASEFOLD-009
+  - Where it comes from: fs/ext4/ext4.h:2517 ext4_dir_entry_hash
+
+### CRYPT: encryption contexts, encrypted names and contents
+
+- **A directory that has EXT4_CASEFOLD_FL and is encrypted has a version 2 encryption**: A directory that has EXT4_CASEFOLD_FL and is encrypted has a version 2 encryption context; a version 1 context on it is refused (v1 has no way to derive the dirhash key)
+  - Reason: rule B-none: r4: v1 context on a casefolded directory: both known, the pair is forbidden and no cause writes it; not an unknown version. | r3: v1 and casefold are both known; the combination is forbidden; no cause named. Check vs out.
+  - Mistake of a careless reader: A reader that accepts a v1 policy on a casefold directory derives no dirhash key and mislooks names.
+  - Old name: EXT4-INV-CRYPT-012
+  - Where it comes from: fs/crypto/policy.c:224 fscrypt_supported_v1_policy
+- **An inode with EXT4_ENCRYPT_FL has an encryption context attribute (name index 9 name c)**: An inode with EXT4_ENCRYPT_FL has an encryption context attribute (name index 9, name c)
+  - Reason: rule B-none: r4: Context removed from an in-inode xattr area with the inode checksum right; the crash cause of causes line 20 needs a separate xattr block, not this shape. | r3: Notes call it damage but drop the only cause (crash order disproved); xattr removed with checksum recomputed. Damage vs ou
+  - Mistake of a careless reader: A reader that assumes every encrypted inode has a context crashes or shows ciphertext instead of reporting that one file unreadable.
+  - Old name: EXT4-INV-CRYPT-014
+  - Where it comes from: e2fsprogs:debugfs/xattrs.c:323 do_rm_xattr
+- **An IV_INO_LBLK_64 or IV_INO_LBLK_32 policy exists only on a volume with the stable_inodes** (check): An IV_INO_LBLK_64 or IV_INO_LBLK_32 policy exists only on a volume with the stable_inodes feature, with contents mode AES-256-XTS and a maximum file size within 32-bit data unit indices (IV_INO_LBLK_32 also needs block size equal to the page size)
+  - Reason: Round 11: not the same mistake as EXT4-CHK-CRYPT-027 (another field), but no class holds it: an IV_INO_LBLK policy without stable_inodes is a consistency rule between the policy and a feature, not an unknown version, type or feature (case-rules.md:25); no guard, no cause. Stays out.
+  - Mistake of a careless reader: A reader that does not validate the encryption policy decrypts with an unknown or invalid policy and returns garbage instead of refusing the file.
+  - Old name: EXT4-INV-CRYPT-007
+  - Where it comes from: commit b103fb7653ff fscrypt: add support for IV_INO_LBLK_64 policies
+- **Encrypted symlink one step past the fast edge: the smallest target that needs a data** (valid): Encrypted symlink one step past the fast edge: the smallest target that needs a data block (disk_link.len above 60; the smallest reachable is 63 with PAD_4, i_size 62); the representation changes from i_data to a block
+  - Reason: r7 step 7: blind check r7b: no mistake a reader can make that this case alone catches: Same mistake as EXT4-VAL-CRYPT-017 (reading the length-prefixed block of an encrypted slow symlink); the fast/slow edge is only another length of it.
+  - Mistake of a careless reader: Encrypted symlink one step past the fast edge: the smallest target that needs a data block (disk_link.len above 60; the smallest reachable is 63 with PAD_4, i_size 62); the representation changes from i_data to a block
+  - Same as: EXT4-VAL-CRYPT-017
+  - Old name: EXT4-CRYPT-038
+  - Where it comes from: linux:fs/ext4/namei.c:3419 ext4_symlink slow path when disk_link.len is above EXT4_N_BLOCKS \* 4
+- **Every regular file directory and symlink inside an encrypted directory is itself**: Every regular file, directory and symlink inside an encrypted directory is itself encrypted, with the same encryption policy as that directory
+  - Reason: rule B-none: r4: Encrypt flag cleared on one file in an encrypted directory; no cause leaves the flag cleared. | r3: Kernel refuses open with -EPERM; no writer and no cause named; fits no class.
+  - Mistake of a careless reader: A reader that does not check the parent's policy shows the file's ciphertext as plaintext data.
+  - Old name: EXT4-INV-CRYPT-008
+  - Where it comes from: commit d9cdc9033181 ext4 crypto: enforce context consistency
+- **EXT4-CRYPT-001 a case of an earlier round**: EXT4-CRYPT-001, a case of an earlier round
+  - Reason: No reader uses the algorithm list, and refusing the feature shows on every kept encrypted volume.; kept: -
+  - Old name: EXT4-CRYPT-001
+- **EXT4-CRYPT-002 a case of an earlier round**: EXT4-CRYPT-002, a case of an earlier round
+  - Reason: The list is informational and the real algorithms stand in each inode's context, so an empty list changes no result.; kept: -
+  - Old name: EXT4-CRYPT-002
+- **EXT4-CRYPT-003 a case of an earlier round**: EXT4-CRYPT-003, a case of an earlier round
+  - Reason: The salt only helps user tools turn a passphrase into a key; names, contents and compared volume values do not depend on it.; kept: -
+  - Old name: EXT4-CRYPT-003
+- **EXT4-CRYPT-004 a case of an earlier round**: EXT4-CRYPT-004, a case of an earlier round
+  - Reason: The flag only restricts resizing and UUID changes, and the kept EXT4-VAL-CRYPT-014 volume needs this flag, so refusing it shows there.; kept: -
+  - Old name: EXT4-CRYPT-004
+- **EXT4-CRYPT-008 a case of an earlier round**: EXT4-CRYPT-008, a case of an earlier round
+  - Reason: The blocks are ordinary mapped ciphertext and decrypt through the same code as the survivor's contents.
+  - Same as: EXT4-VAL-CRYPT-003
+  - Old name: EXT4-CRYPT-008
+- **EXT4-CRYPT-016 a case of an earlier round**: EXT4-CRYPT-016, a case of an earlier round
+  - Reason: The survivor's directory already holds names of 1 to 15 bytes stored as 16 bytes.
+  - Same as: EXT4-VAL-CRYPT-004
+  - Old name: EXT4-CRYPT-016
+- **EXT4-CRYPT-021 a case of an earlier round**: EXT4-CRYPT-021, a case of an earlier round
+  - Reason: The same form as the survivor, whose disk ext4-val-crypt-023 already holds it; no disk is built for this one.
+  - Same as: EXT4-VAL-CRYPT-023
+  - Old name: EXT4-CRYPT-021
+- **EXT4-CRYPT-026 a case of an earlier round**: EXT4-CRYPT-026, a case of an earlier round
+  - Reason: No reader consults the list, so its values change no result.; kept: -
+  - Old name: EXT4-CRYPT-026
+- **EXT4-CRYPT-029 a case of an earlier round**: EXT4-CRYPT-029, a case of an earlier round
+  - Reason: No writer makes it, the driver converts inline data before encrypting, and no source states what a right reader returns.; kept: -
+  - Old name: EXT4-CRYPT-029
+- **EXT4-CRYPT-032 a case of an earlier round**: EXT4-CRYPT-032, a case of an earlier round
+  - Reason: Only mark and context matter, as in the survivor; reading zero bytes never reaches decryption, and EXT4-VAL-INODE-006 tests the empty mapping.
+  - Same as: EXT4-VAL-CRYPT-001
+  - Old name: EXT4-CRYPT-032
+- **EXT4-CRYPT-033 a case of an earlier round**: EXT4-CRYPT-033, a case of an earlier round
+  - Reason: Using the parent's nonce instead of the file's own already garbles the survivor's file, which lies in an encrypted folder too.
+  - Same as: EXT4-VAL-CRYPT-003
+  - Old name: EXT4-CRYPT-033
+- **EXT4-CRYPT-035 a case of an earlier round**: EXT4-CRYPT-035, a case of an earlier round
+  - Reason: Its only entries are the plain dot entries, which the survivor's folder also holds, so decrypting them by mistake shows there.
+  - Same as: EXT4-VAL-CRYPT-004
+  - Old name: EXT4-CRYPT-035
+- **EXT4-CRYPT-036 a case of an earlier round**: EXT4-CRYPT-036, a case of an earlier round
+  - Reason: Every plain volume of the corpus is this form.; kept: -
+  - Old name: EXT4-CRYPT-036
+- **EXT4-CRYPT-037 a case of an earlier round**: EXT4-CRYPT-037, a case of an earlier round
+  - Reason: The survivor lists the same edge, 56 bytes of ciphertext, as one of its values.
+  - Same as: EXT4-VAL-CRYPT-016
+  - Old name: EXT4-CRYPT-037
+- **EXT4-CRYPT-039 a case of an earlier round**: EXT4-CRYPT-039, a case of an earlier round
+  - Reason: No writer makes it, the driver fails to open the file and the checker clears the mark, so it is damage.; kept: EXT4-INV-CRYPT-014
+  - Old name: EXT4-CRYPT-039
+- **EXT4-CRYPT-040 a case of an earlier round**: EXT4-CRYPT-040, a case of an earlier round
+  - Reason: The refusal is a limit of the kernel on its host; an image reader has no page size, and EXT4-VAL-GROUP-019 tests large blocks.; kept: -
+  - Old name: EXT4-CRYPT-040
+- **EXT4-CRYPT-041 a case of an earlier round**: EXT4-CRYPT-041, a case of an earlier round
+  - Reason: A reader treats it as any encrypted folder, only the checker singles it out, and the survivor lists it as a variant.
+  - Same as: EXT4-VAL-CRYPT-001
+  - Old name: EXT4-CRYPT-041
+- **log2_data_unit_size of a v2 context is 0 or between 9 and the log2 of the filesystem** (check): log2_data_unit_size of a v2 context is 0, or between 9 and the log2 of the filesystem block size, and equals the block size when IV_INO_LBLK_32 is set
+  - Reason: Round 11: not the same mistake as EXT4-CHK-CRYPT-027 (another field), but no class holds it: log2_data_unit_size out of range is a consistency rule of the policy, not an unknown version, type or feature (case-rules.md:25), nothing hangs or reads outside (no guard), and no cause leaves it (no damage). Stays out.
+  - Mistake of a careless reader: A reader that does not validate the encryption policy decrypts with an unknown or invalid policy and returns garbage instead of refusing the file.
+  - Old name: EXT4-INV-CRYPT-006
+  - Where it comes from: commit 5b1188847180 fscrypt: support crypto data unit size less than filesystem block size
+- **the 2-byte length prefix (i_block bytes 0-1) of the encrypted fast symlink /cases/EXT4-CRY** (guard): the 2-byte length prefix (i_block bytes 0-1) of the encrypted fast symlink /cases/EXT4-CRYPT-023/subject/9jvodhXaclFhjiuOy06cMythVpl2dcV5 (inode 257) is 0 while i_size stays 22; the inode checksum is recomputed.
+  - Reason: NOTE-14 (2026-12-31): one chosen length in an inode whose other fields are all right, checksum made right
+  - Mistake of a careless reader: A reader that takes the length prefix 0 of an encrypted fast symlink as the target length shows the link with an empty target instead of reporting it as corrupt.
+  - Old name: EXT4-GRD-CRYPT-029 EXT4-INV-CRYPT-010#0
+  - Where it comes from: commit 3b0d8837a79b fscrypt: new helper function - fscrypt_get_symlink()
+- **The contents and filenames modes of a context form a pair the policy version allows: v1** (check): The contents and filenames modes of a context form a pair the policy version allows: v1 AES-256-XTS with AES-256-CTS, AES-128-CBC with AES-128-CTS, or Adiantum with Adiantum; v2 adds AES-256-XTS with AES-256-HCTR2 and SM4-XTS with SM4-CTS (mode values 2 and 3 are never valid)
+  - Reason: Invalid mode type in the context; one version/type check per structure, merged into the version-byte image.
+  - Mistake of a careless reader: A reader that does not validate the encryption policy decrypts with an unknown or invalid policy and returns garbage instead of refusing the file.
+  - Same as: EXT4-CHK-CRYPT-027
+  - Old name: EXT4-INV-CRYPT-003
+  - Where it comes from: commit 6b2a51ff03bf fscrypt: Add HCTR2 support for filename encryption
+- **the context version byte of an encrypted file's 28-byte context is 2; a v2 byte on a v1-si** (guard): the context version byte of an encrypted file's 28-byte context is 2, a v2 byte on a v1-sized context.
+  - Reason: NOTE-14 (2026-12-31): one version byte in an attribute behind a signature and an inode checksum; a bad sector spoils the whole inode
+  - Mistake of a careless reader: A reader that takes the context length from the version byte reads 12 bytes past the 28-byte value.
+  - Old name: EXT4-GRD-CRYPT-026 EXT4-INV-CRYPT-001
+  - Where it comes from: commit 5dae460c2292 fscrypt: v2 encryption policy support
+- **the length prefix of an encrypted fast symlink set to 0xffff; i_size unchanged.** (guard): the length prefix of an encrypted fast symlink set to 0xffff, i_size unchanged.
+  - Reason: NOTE-14 (2026-12-31): one chosen length in an inode whose other fields are all right, checksum made right
+  - Mistake of a careless reader: A reader that takes the length prefix 0xffff of an encrypted fast symlink as the size copies far more than the 60 bytes of i_block and reads past the stored target.
+  - Old name: EXT4-GRD-CRYPT-030 EXT4-INV-CRYPT-010#1
+  - Where it comes from: commit 3b0d8837a79b fscrypt: new helper function - fscrypt_get_symlink()
+- **the name length of an encrypted directory entry is 8; below the 16-byte minimum of an encr** (guard): the name length of an encrypted directory entry is 8, below the 16-byte minimum of an encrypted name, while the record length and the block checksum are right.
+  - Reason: NOTE-14 (2026-12-31): same check as DIR-016 (name length against the entry)
+  - Mistake of a careless reader: A reader that decrypts an encrypted name shorter than 16 bytes fails or reads past the name instead of reporting that entry.
+  - Old name: EXT4-GRD-CRYPT-028 EXT4-INV-CRYPT-009
+  - Where it comes from: commit 27977b69e493 ext4 crypto: check for too-short encrypted file names
+- **The reserved bytes of a v2 context are zero**: The reserved bytes of a v2 context are zero
+  - Reason: rule E: r4: Reserved byte of a v2 context: reserved bytes; only a strict reader refuses, no reader shows wrong content. | r3: Reserved bytes are never a case, though the kernel rejects nonzero ones; E vs check.
+  - Old name: EXT4-INV-CRYPT-005
+  - Where it comes from: commit 5dae460c2292 fscrypt: v2 encryption policy support
+- **The root directory (inode 2) is not encrypted: it does not carry EXT4_ENCRYPT_FL**: The root directory (inode 2) is not encrypted: it does not carry EXT4_ENCRYPT_FL
+  - Reason: rule B-none: r4: Encryption flag and context on the root: the kernel refuses to set it and no cause leaves it. | r3: No writer, three edits with checksum recomputed, no cause; fits no class.
+  - Mistake of a careless reader: A reader that ignores the root's encrypt flag lists plaintext names the kernel cannot resolve.
+  - Old name: EXT4-INV-CRYPT-013
+  - Where it comes from: fs/ext4/crypto.c:144 ext4_set_context
+
+### CSUM: metadata checksums and their seed
+
+- **EXT4-CSUM-006 a case of an earlier round**: EXT4-CSUM-006, a case of an earlier round
+  - Reason: A reader does not need the bitmaps, and the default 64-bit volumes all have this form; CSUM-005 keeps the structure.; kept: -
+  - Old name: EXT4-CSUM-006
+- **EXT4-CSUM-007 a case of an earlier round**: EXT4-CSUM-007, a case of an earlier round
+  - Reason: Every volume with metadata checksums has this value, so a reader that refused it would fail the plain cases.; kept: -
+  - Old name: EXT4-CSUM-007
+- **EXT4-CSUM-010 a case of an earlier round**: EXT4-CSUM-010, a case of an earlier round
+  - Reason: Any reader that ignores, misplaces or refuses the stored seed also fails when the UUID has changed, and there the wrong source shows as well.
+  - Same as: EXT4-VAL-CSUM-006
+  - Old name: EXT4-CSUM-010
+- **EXT4-CSUM-019 a case of an earlier round**: EXT4-CSUM-019, a case of an earlier round
+  - Reason: The block is checked only before a writable mount; MMP-001 keeps the structure.; kept: -
+  - Old name: EXT4-CSUM-019
+- **EXT4-CSUM-020 a case of an earlier round**: EXT4-CSUM-020, a case of an earlier round
+  - Reason: Only an allocator or checker loads block bitmaps, and any fresh volume of several groups has this form.; kept: -
+  - Old name: EXT4-CSUM-020
+- **EXT4-CSUM-021 a case of an earlier round**: EXT4-CSUM-021, a case of an earlier round
+  - Reason: Only an allocator or checker loads inode bitmaps, and any fresh volume of several groups has this form.; kept: -
+  - Old name: EXT4-CSUM-021
+- **EXT4-CSUM-023 a case of an earlier round**: EXT4-CSUM-023, a case of an earlier round
+  - Reason: A reader that leaves out the inode number or the generation fails on the first driver-made file of EXT4-VAL-CSUM-008.
+  - Same as: EXT4-VAL-CSUM-008
+  - Old name: EXT4-CSUM-023
+- **EXT4-CSUM-027 a case of an earlier round**: EXT4-CSUM-027, a case of an earlier round
+  - Reason: Driver and checker accept it, so it is no damage rule, but a reader consults a backup only when the main superblock fails, and here it is sound.; kept: -
+  - Old name: EXT4-CSUM-027
+- **EXT4-EXTENTS-012 a case of an earlier round**: EXT4-EXTENTS-012, a case of an earlier round
+  - Reason: Checking a checksum although the feature is off is the mistake of CSUM-001; the disk stays because each structure has its own test for the feature.
+  - Same as: EXT4-VAL-CSUM-001
+  - Old name: EXT4-EXTENTS-012
+- **EXT4-FC-057 a case of an earlier round**: EXT4-FC-057, a case of an earlier round
+  - Reason: A reader that leaves checksums alone when the feature is off (EXT4-VAL-CSUM-001) and replays inode records has this right; the stale bytes are never returned.
+  - Same as: EXT4-VAL-CSUM-001
+  - Old name: EXT4-FC-057
+- **EXT4-HTREE-022 a case of an earlier round**: EXT4-HTREE-022, a case of an earlier round
+  - Reason: The one mistake, hashing zeros instead of the stored reserved word, is a wrong index-block checksum and shows on the survivor once its disk holds this value.
+  - Same as: EXT4-VAL-CSUM-010
+  - Old name: EXT4-HTREE-022
+- **EXT4-XATTR-042 a case of an earlier round**: EXT4-XATTR-042, a case of an earlier round
+  - Reason: Checking whatever non-zero checksum is stored, without testing the feature, also fails on the stale checksums that the survivor's tune2fs variant leaves.
+  - Same as: EXT4-VAL-CSUM-001
+  - Old name: EXT4-XATTR-042
+- **Extent tree block checksum: et_checksum in the tail after the last extent slot allowed by** (valid): Extent tree block checksum: et_checksum in the tail after the last extent slot allowed by eh_max
+  - Reason: r7 step 7: blind check r7b: no mistake a reader can make that this case alone catches: On this 4 KiB disk the tail at 12 + 12\*eh_max is the last 4 bytes of the block, so a reader that looks at the block end gets the same answer; it restates the common metadata_csum form.
+  - Mistake of a careless reader: Extent tree block checksum: et_checksum in the tail after the last extent slot allowed by eh_max
+  - Old name: EXT4-CSUM-015
+  - Where it comes from: Documentation/filesystems/ext4/checksums.rst:58 Checksums
+- **Inode checksums not checked when the creator OS is not Linux** (valid): Inode checksums not checked when the creator OS is not Linux
+  - Reason: r7 step 7: blind check r7b: no mistake a reader can make that this case alone catches: The checksums on the image are valid, so a reader that checks them and one that skips them show the same thing; no mistake is caught.
+  - Mistake of a careless reader: Inode checksums not checked when the creator OS is not Linux
+  - Old name: EXT4-CSUM-022
+  - Where it comes from: fs/ext4/inode.c:96 ext4_inode_csum_verify
+- **metadata_csum bitmap checksums stored as the low 16 bits only (32-byte group descriptor)** (valid): metadata_csum bitmap checksums stored as the low 16 bits only (32-byte group descriptor)
+  - Reason: r7 step 7: blind check r7b: no mistake a reader can make that this case alone catches: The 16-bit bitmap checksums cover allocation bitmaps that listing names and reading files never read.
+  - Mistake of a careless reader: metadata_csum bitmap checksums stored as the low 16 bits only (32-byte group descriptor)
+  - Old name: EXT4-CSUM-005
+  - Where it comes from: Documentation/filesystems/ext4/checksums.rst:63 Checksums
+- **On a metadata_csum volume every checksum of the filesystem's own structures except the**: On a metadata_csum volume every checksum of the filesystem's own structures except the superblock's own (keyed with \~0) is keyed with the seed the superblock selects: s_checksum_seed with metadata_csum_seed set, otherwise crc32c(\~0, s_uuid). The structures are the group descriptors, inodes, extent tree blocks, extended attribute blocks, directory leaf and index blocks, block and inode bitmaps, the MMP block and the orphan file blocks; the journal (keyed from the journal superblock's own UUID) and fast-commit blocks are outside the rule. Changing s_uuid (or s_checksum_seed) without rewriting the checksums makes them all fail
+  - Reason: rule B-none: r4: UUID changed with every checksum stale: tune2fs 1.47.4 leaves only orphan file checksums stale (line 63); all kinds at once is not one check per kind. | r3: Mass checksum failure, not one per kind; an interrupted tune2fs -U is not stated in the record. Check vs out.
+  - Mistake of a careless reader: A reader that does not verify checksums reads every structure as sound while the kernel refuses the volume.
+  - Old name: EXT4-INV-CSUM-004
+  - Where it comes from: Documentation/filesystems/ext4/checksums.rst:70 Group Descriptors
+- **s_checksum_type = 1 (crc32c) left in the superblock with metadata_csum off (stale type**: s_checksum_type = 1 (crc32c) left in the superblock with metadata_csum off (stale type byte): reader and checker ignore the byte without metadata_csum
+  - Reason: rule E: r5: ext4_verify_csum_type returns 1 before looking at s_checksum_type when metadata_csum is off; the byte is never examined. | r4: checksum_type 1 with metadata_csum off: tune2fs resets it to 0, only a raw edit leaves it; an older tune2fs that left it is not shown. | r3: Only debugfs writes
+  - Mistake of a careless reader: A reader that checks s_checksum_type with metadata_csum off refuses a volume the kernel mounts.
+  - Old name: EXT4-CSUM-024
+  - Where it comes from: linux:fs/ext4/super.c:290 ext4_verify_csum_type
+- **Superblock checksum: crc32c(\~0 superblock up to s_checksum) in s_checksum** (valid): Superblock checksum: crc32c(\~0, superblock up to s_checksum) in s_checksum
+  - Reason: r7 step 7: blind check r7b: no mistake a reader can make that this case alone catches: Every metadata_csum disk carries this superblock checksum; the wrong-checksum check case covers a reader that computes it wrongly.
+  - Mistake of a careless reader: Superblock checksum: crc32c(\~0, superblock up to s_checksum) in s_checksum
+  - Old name: EXT4-CSUM-008
+  - Where it comes from: Documentation/filesystems/ext4/checksums.rst:39 Checksums
+- **With the `metadata_csum` feature the external journal device's superblock `s_checksum` is** (check): With the `metadata_csum` feature the external journal device's superblock `s_checksum` is the crc32c of that superblock.
+  - Reason: r4 merge undone (was into EXT4-CHK-JOURNAL-058): the external device ext2-style superblock crc32c (s_checksum at 1020) is another checksum than the jbd2 journal superblock s_checksum (jbd2_superblock_csum) | Wrong checksum over sound content of the journal device superblock; only one in this batch.
+  - Mistake of a careless reader: A strict reader refuses the external journal over a bad device superblock checksum on sound content; a lenient one uses it.
+  - Same as: EXT4-CHK-CSUM-015
+  - Old name: EXT4-INV-JOURNAL-021
+  - Where it comes from: fs/ext4/super.c:6064 ext4_get_journal_blkdev
+
+### DIR: linear directory blocks and their entries
+
+- **A live entry has name_len of at least 1**: A live entry has name_len of at least 1
+  - Reason: rule B-none: r4: name_len 0 inside a sound rec_len: readers advance by rec_len, no hang or outside read; no cause. | r3: Torn between guard zero-size and out; an empty name does not make a careless reader hang or read outside.
+  - Mistake of a careless reader: A reader that does not refuse an empty name lists an entry with no name.
+  - Old name: EXT4-INV-DIR-011
+  - Where it comes from: commit 8a23eb804ca4 Make filldir\[64\]() verify the directory entry filename is valid
+- **An inline directory stores a non-zero parent inode number in the first 4 bytes of i_block.** (guard): An inline directory stores a non-zero parent inode number in the first 4 bytes of i_block.
+  - Reason: Driver skips '..' with 0; between guard and out B-none. | set merge: Same mistake: directory inode number taken without a range test reads outside the inode tables.
+  - Mistake of a careless reader: A reader that follows '..' of the inline folder reads inode 0, outside the inode table.
+  - Same as: EXT4-GRD-DIR-018
+  - Old name: EXT4-INV-INLINE-006
+  - Where it comes from: fs/ext4/inline.c:1784 empty_inline_dir
+- **An inode whose first data block holds a '.' entry for itself and a '..' entry has the**: An inode whose first data block holds a '.' entry for itself and a '..' entry has the directory file type in i_mode
+  - Reason: rule B-none: r5: Directory mode changed to socket: the kernel dispatches on i_mode literally and treats it as a socket; a literal reader does the same, no leniency. | r4: Directory mode rewritten to socket; no cause leaves one mode field changed. | r3: Forbidden, no cause named; no guard kind; fits
+  - Mistake of a careless reader: A reader that trusts i_mode shows a socket where the folder's names stood.
+  - Old name: EXT4-INV-DIR-017
+  - Where it comes from: commit fbc3f901 e2fsck: Recover a special file which looks an awful lot like a directory
+- **EXT4-DIR-003 a case of an earlier round**: EXT4-DIR-003, a case of an earlier round
+  - Reason: A wrong table from type byte to file type also shows on EXT4-VAL-INODE-022, which has a file of each type; the type byte itself is read as in EXT4-VAL-DIR-004.
+  - Same as: EXT4-VAL-DIR-004
+  - Old name: EXT4-DIR-003
+- **EXT4-DIR-004 a case of an earlier round**: EXT4-DIR-004, a case of an earlier round
+  - Reason: The block holds the same two dot entries as the start of every folder, and the loop ends at the block end as everywhere.; kept: -
+  - Old name: EXT4-DIR-004
+- **EXT4-DIR-006 a case of an earlier round**: EXT4-DIR-006, a case of an earlier round
+  - Reason: Reporting an unused entry as a file shows on EXT4-VAL-DIR-007, and the lost+found of every ordinary mke2fs volume already has such empty blocks.
+  - Same as: EXT4-VAL-DIR-007
+  - Old name: EXT4-DIR-006
+- **EXT4-DIR-008 a case of an earlier round**: EXT4-DIR-008, a case of an earlier round
+  - Reason: A reader that does not step by the record length goes wrong at the same place on EXT4-VAL-DIR-006, where the old name is still there to be listed.
+  - Same as: EXT4-VAL-DIR-006
+  - Old name: EXT4-DIR-008
+- **EXT4-DIR-011 a case of an earlier round**: EXT4-DIR-011, a case of an earlier round
+  - Reason: Stepping by name length instead of record length fails on EXT4-VAL-DIR-006 too, and the last entry of every ordinary block has such spare room.
+  - Same as: EXT4-VAL-DIR-006
+  - Old name: EXT4-DIR-011
+- **EXT4-DIR-012 a case of an earlier round**: EXT4-DIR-012, a case of an earlier round
+  - Reason: Free room is only looked for when a name is added; a reader walks the full first block of EXT4-VAL-HTREE-003 the same way.; kept: -
+  - Old name: EXT4-DIR-012
+- **EXT4-DIR-017 a case of an earlier round**: EXT4-DIR-017, a case of an earlier round
+  - Reason: Every volume has this root, so a reader that loops on it fails on all plain cases.; kept: -
+  - Old name: EXT4-DIR-017
+- **EXT4-DIR-018 a case of an earlier round**: EXT4-DIR-018, a case of an earlier round
+  - Reason: Taking the name up to a zero byte instead of by its length byte also fails on EXT4-NAME-003, where a name without padding runs into the next record.; kept: EXT4-NAME-003
+  - Old name: EXT4-DIR-018
+- **EXT4-DIR-020 a case of an earlier round**: EXT4-DIR-020, a case of an earlier round
+  - Reason: Comparing the raw length with the block size is the mistake of EXT4-VAL-DIR-009, and not decoding 0 as 65536 is caught by EXT4-VAL-DIR-010.
+  - Same as: EXT4-VAL-DIR-009
+  - Old name: EXT4-DIR-020
+- **EXT4-DIR-024 a case of an earlier round**: EXT4-DIR-024, a case of an earlier round
+  - Reason: The leaf is one unused entry, skipped by the same test as in EXT4-VAL-DIR-007; reaching it through the index changes neither the names nor lookups of live names.
+  - Same as: EXT4-VAL-DIR-007
+  - Old name: EXT4-DIR-024
+- **EXT4-DIR-025 a case of an earlier round**: EXT4-DIR-025, a case of an earlier round
+  - Reason: No read needs lost+found; the root just has one name fewer, and only the checker makes it again.; kept: -
+  - Old name: EXT4-DIR-025
+- **EXT4-DIR-027 a case of an earlier round**: EXT4-DIR-027, a case of an earlier round
+  - Reason: Walking the mapped blocks instead of the size is the mistake of EXT4-DMG-DIR-015, where it shows as extra names; here the extra block is empty.
+  - Same as: EXT4-DMG-DIR-015
+  - Old name: EXT4-DIR-027
+- **EXT4-DIR-029 a case of an earlier round**: EXT4-DIR-029, a case of an earlier round
+  - Reason: A reader gives the name no meaning and returns a plain file; only the checker expects a folder there.; kept: -
+  - Old name: EXT4-DIR-029
+- **EXT4-HURD-010 a case of an earlier round**: EXT4-HURD-010, a case of an earlier round
+  - Reason: The old entries have type byte 0 under the filetype feature, which is DIR-021; the creator changes nothing in the reading.
+  - Same as: EXT4-VAL-DIR-011
+  - Old name: EXT4-HURD-010
+- **EXT4-INLINE-010 a case of an earlier round**: EXT4-INLINE-010, a case of an earlier round
+  - Reason: A reader that lists only the first region, or treats both as one run, loses names in the survivor too, which fills both regions.
+  - Same as: EXT4-VAL-DIR-012
+  - Old name: EXT4-INLINE-010
+- **Htree interior node on a volume with 64 KiB blocks: fake entry spanning the block with** (valid): Htree interior node on a volume with 64 KiB blocks: fake entry spanning the block with rec_len EXT4_MAX_REC_LEN (65535)
+  - Reason: Same rec_len 65535 = 65536 decoding at 64 KiB, only another position (the fake entry of an htree node). The checker note is about e2fsck only
+  - Mistake of a careless reader: Htree interior node on a volume with 64 KiB blocks: fake entry spanning the block with rec_len EXT4_MAX_REC_LEN (65535)
+  - Same as: EXT4-VAL-DIR-009
+  - Old name: EXT4-DIR-019
+  - Where it comes from: fs/ext4/namei.c:2555 ext4_dx_add_entry
+- **In an encrypted and casefolded directory every entry except '.' and '..' has a rec_len of** (guard): In an encrypted and casefolded directory every entry except '.' and '..' has a rec_len of at least 8 plus the name length rounded up to a multiple of 4 plus the 8-byte ext4_dir_entry_hash that follows the name (so at least 20).
+  - Reason: r7 step 7: name plus hash past rec_len: the one check 8 + name_len (+ 8 for the hash) \<= rec_len of any sane reader covers name_len past rec_len too
+  - Mistake of a careless reader: A reader that reads the 8-byte hash after the name reads it from outside the entry's rec_len.
+  - Same as: EXT4-GRD-DIR-016
+  - Old name: EXT4-INV-DIR-018
+  - Where it comes from: linux:fs/ext4/ext4.h:2601 ext4_dir_rec_len
+- **No entry after the first two is named '.' or '..'**: No entry after the first two is named '.' or '..'
+  - Reason: rule B-none: r4: A second entry named dot naming a file; no cause writes it. | r3: Forbidden with no cause and no hang or outside read; fits no class.
+  - Mistake of a careless reader: A reader that skips every entry named dot hides the file a.
+  - Old name: EXT4-INV-DIR-010
+  - Where it comes from: e2fsck/pass2.c:902@v1.41.0 check_dir_block
+- **No two live entries of a directory carry the same name (compared after casefolding when**: No two live entries of a directory carry the same name (compared after casefolding when the directory has EXT4_CASEFOLD_FL)
+  - Reason: rule B-none: r4: Two different files under one name; neither a half rename (same inode) nor any causes line leaves it. | r3: Forbidden, no writer, no cause; not a guard kind; fits no class. | back as EXT4-VAL-DIR-025: Linux reads the form in full (approved list)
+  - Mistake of a careless reader: A reader that keys entries by name drops one of the two files or crashes on the duplicate key.
+  - Same as: EXT4-VAL-DIR-025
+  - Old name: EXT4-INV-DIR-020
+  - Where it comes from: commit 0926668d e2fsck/pass2.c (check_dir_block): Check for duplicate filenames within a single directory block (because this is the easy case; we don't currently check for duplicates that span directory blocks, for now. Eventually for htree directories we can do this by searching for all directory blocks that have a hash overflow, and then searching the adjacent blocks to find all other potential duplicates.)
+- **On a metadata_csum volume every directory leaf block ends in a 12-byte tail entry: inode**: On a metadata_csum volume every directory leaf block ends in a 12-byte tail entry: inode 0, rec_len 12, name_len 0, type byte 0xDE, followed by the 4-byte checksum, and the entries before it end exactly where it starts; the one exception is a block that had no room for the tail when tune2fs -O metadata_csum ran (EXT4-DMG-CSUM-011, flagged for e2fsck -D)
+  - Reason: rule B-none: r4: Dirent tail marker byte zeroed with stale checksum: not wrong magic, version or a checksum over sound content; a careless reader reads the folder right. | r3: Torn between check and out: not a wrong magic, version or checksum; the careless reader reads the folder correctly.
+  - Mistake of a careless reader: A reader that finds the tail by its type byte sees no tail on a metadata_csum volume and either refuses or skips the check.
+  - Old name: EXT4-INV-DIR-014
+  - Where it comes from: commit b0336e8d2108 ext4: calculate and verify checksums of directory leaf blocks
+- **On a volume whose superblock s_encoding_flags has SB_ENC_NO_COMPAT_FALLBACK_FL (bit 1)**: On a volume whose superblock s_encoding_flags has SB_ENC_NO_COMPAT_FALLBACK_FL (bit 1) set, in an encrypted and casefolded directory whose key is loaded, the hash and minor_hash of the ext4_dir_entry_hash stored after the name of every entry except '.' and '..' equal the dirhash of the casefolded name: hash is the high 32 bits of the 64-bit SipHash (keyed with the directory's fscrypt dirhash key) with bit 0 cleared, minor_hash is the low 32 bits.
+  - Reason: rule B-none: r5: With the no-compat-fallback flag the kernel compares the stored hash and refuses the match (namei.c:1433-1437): strict, not lenient; the lenient side is EXT4-VAL-DIR-014. | r4: Wrong stored hash plus no-compat-fallback flag, two field edits; no cause leaves them. | r3: Two field edits,
+  - Mistake of a careless reader: A reader that does not test the stored hash on a no-compat-fallback volume finds a name the driver says is absent.
+  - Old name: EXT4-INV-DIR-019
+  - Where it comes from: linux:fs/ext4/namei.c:1405 ext4_match
+- **The '.' entry's rec_len is 12: it is not the last entry of its block and leaves room for**: The '.' entry's rec_len is 12: it is not the last entry of its block and leaves room for the '..' entry
+  - Reason: rule B-none: r4: dot rec_len covering the block stays inside its container; no cause or writer named. | r3: rec_len equals the block size, inside its container; forbidden with no cause; fits no class.
+  - Mistake of a careless reader: A reader that walks by rec_len never sees the dotdot entry and has no parent for the folder.
+  - Old name: EXT4-INV-DIR-005
+  - Where it comes from: e2fsck/pass2.c:390@v1.41.0 check_dot
+- **The entries of a block tile it exactly: the last entry ends at the block end (or at the** (guard): The entries of a block tile it exactly: the last entry ends at the block end (or at the checksum tail), and no 1 to 11 bytes are left after an entry
+  - Reason: Same mistake as reading past the block end (rule 3); torn between guard and out.
+  - Mistake of a careless reader: A reader that reads an entry header in the last 4 bytes of a block reads past the block end.
+  - Same as: EXT4-GRD-DIR-017
+  - Old name: EXT4-INV-DIR-003
+  - Where it comes from: e2fsck/pass2.c:1115@v1.41.0 check_dir_block
+- **The entries of an inline directory stay inside their region (the i_block part after the** (guard): The entries of an inline directory stay inside their region (the i_block part after the parent number, or the system.data part), the last rec_len reaches the region end, and each entry passes the directory entry checks: rec_len a multiple of 4 and large enough, no overrun, inode number within s_inodes_count.
+  - Reason: Inode checksum recomputed by set_inode_field. | set merge: Same mistake: stepping by directory entry rec_len 0 loops forever; inline position is another place of it.
+  - Mistake of a careless reader: A reader that steps by rec_len loops forever on an entry with rec_len 0.
+  - Same as: EXT4-VAL-DIR-023
+  - Old name: EXT4-INV-INLINE-008
+  - Where it comes from: fs/ext4/inline.c:1511 ext4_read_inline_dir
+- **The inode number of a directory's '..' entry is the inode of the directory that holds it**: The inode number of a directory's '..' entry is the inode of the directory that holds it, and is a valid inode number
+  - Reason: rule B-none: r5: dot-dot naming a non-parent: readdir passes the number, only rename (refuses) and NFS get_parent use it; no deliberate leniency. | r4: lost+found .. names itself; not an old parent a half rename leaves, and readers listing names do not walk .. | r3: Not a loop (lost+found is not bel
+  - Mistake of a careless reader: A reader that takes the parent from the dotdot entry shows the wrong parent folder.
+  - Old name: EXT4-INV-DIR-009
+  - Where it comes from: fs/ext4/namei.c:2333@v2.6.28 ext4_rename
+
+### EXTENT: extent tree of an inode
+
+- **A directory on a filesystem without large_dir and with i_size_high 0 has no leaf extent**: A directory on a filesystem without large_dir and with i_size_high 0 has no leaf extent that ends past logical block 2^(21 - s_log_block_size) (e_lblk + e_len above that value), the 2^31 bytes (2 GiB) a directory may span at every block size: an extent that starts beyond that block (ee_block 0xFFFFFFF1) and one that starts at or before it and runs past it (debugfs fallocate) are the same violation
+  - Reason: rule B-none: r4: Directory extent at logical block 0xFFFFFFF1: no cause; a length-past guard is arguable but no reader shown to hang or allocate. | r3: One edit breaks three rules; torn between guard length-past and out.
+  - Mistake of a careless reader: A reader that sizes a folder from its last extent allocates terabytes.
+  - Old name: EXT4-INV-EXTENTS-017
+  - Where it comes from: e2fsck/pass1.c:3008 scan_extent_node
+- **A leaf extent ends at or before the last logical block that its parent's index entry**: A leaf extent ends at or before the last logical block that its parent's index entry covers, unless the extent is unwritten (or the inode has the fs-verity flag) and ends beyond end of file, or the inode is in the interrupted fs-verity enable state (on the orphan list, Merkle tree blocks past i_size, no Verity flag).
+  - Reason: rule B-none: r5: Extent running past its parent index range: ext4_valid_extent_entries (extents.c:388-450) does not test against the next index, so lookup maps the extra block by descent; that is a missing check with an incidental result (blocks the file does not own), not another way to write a map
+  - Mistake of a careless reader: A reader that takes a leaf extent past its parent's range maps two blocks the file does not own.
+  - Old name: EXT4-INV-EXTENTS-014
+  - Where it comes from: e2fsck/pass1.c:2997 scan_extent_node
+- **A regular file has no initialized mapped block past its i_size: i_size is at least the**: A regular file has no initialized mapped block past its i_size: i_size is at least the byte offset of the start of the last initialized block that the extent tree or block map maps (e2fsck's test is size \< last_init_lblock \* block size); an inode with EXT4_VERITY_FL is exempt, its Merkle tree and descriptor live past i_size.
+  - Reason: no disk was ever built (catalog hypothesis); candidate list
+  - Old name: EXT4-INV-EXTENTS-022
+  - Where it comes from: e2fsck/pass1.c:3650-3655 check_blocks
+- **An extent tree has at most EXT4_MAX_EXTENT_DEPTH (5) levels below the root in the inode:**: An extent tree has at most EXT4_MAX_EXTENT_DEPTH (5) levels below the root in the inode: eh_depth of the root is at most 5 over a tree whose index levels exist (e2fsck's own limit, ext2fs_max_extent_depth, is 5 at 1024- and 2048-byte blocks, 4 at 4096 and 8192 and 3 at 16384, 32768 and 65536 (extent.c:1760-1762), EXT4-VAL-EXTENT-005 holds a depth-5 tree)
+  - Reason: rule E: r4: A real depth-6 tree no writer builds; a careless reader reads it correctly and only the strict kernel refuses. | r3: No writer, no cause; not a guard kind since a careless reader reads it correctly.
+  - Mistake of a careless reader: A reader without a depth limit reads a tree the driver refuses.
+  - Old name: EXT4-INV-EXTENTS-021
+  - Where it comes from: linux:fs/ext4/extents.c:902 ext4_find_extent (depth > EXT4_MAX_EXTENT_DEPTH)
+- **Depth-0 root in the inode full: four extents (eh_entries equals eh_max)** (valid): Depth-0 root in the inode full: four extents (eh_entries equals eh_max)
+  - Reason: r7 step 7: blind check r7b: no mistake a reader can make that this case alone catches: Four entries in a four-slot root is an ordinary count within its limit; no careless-reader mistake is caught that other extent files do not catch.
+  - Mistake of a careless reader: Depth-0 root in the inode full: four extents (eh_entries equals eh_max)
+  - Old name: EXT4-EXTENTS-003
+  - Where it comes from: Documentation/filesystems/ext4/ifork.rst:64 Extent Tree
+- **Depth-0 root in the inode holding a single extent** (valid): Depth-0 root in the inode holding a single extent
+  - Reason: r7 step 7: blind check r7b: no mistake a reader can make that this case alone catches: A depth-0 single-extent file is the base form every ext4 disk shows; it restates normal reading.
+  - Mistake of a careless reader: Depth-0 root in the inode holding a single extent
+  - Old name: EXT4-EXTENTS-002
+  - Where it comes from: Documentation/filesystems/ext4/ifork.rst:64 Extent Tree
+- **eh_depth of a node equals the number of levels below it: the root's eh_depth is the depth**: eh_depth of a node equals the number of levels below it: the root's eh_depth is the depth of the tree and each child block has the eh_depth of its parent minus one, 0 for a leaf.
+  - Reason: rule 3: r4: Leaf eh_depth not matching its level: same mistake as the root depth claim of EXT4-GRD-EXTENT-023 (guard) on the same tree. | r3: Forbidden, no cause; not one of the four guard kinds; fits no class.
+  - Mistake of a careless reader: A reader that trusts a node's own eh_depth reads a leaf as an index and follows extents as block pointers.
+  - Old name: EXT4-INV-EXTENTS-002
+  - Where it comes from: Documentation/filesystems/ext4/ifork.rst:93
+- **eh_entries of the leaf block below the root (physical block 2156; the root's ei\_** (guard): eh_entries of the leaf block below the root (physical block 2156, the root's ei_leaf of /cases/EXT4-EXTENTS-004/subject from the parent's extent listing) zeroed with zap_block; the leaf checksum is left stale.
+  - Reason: Replaced by EXT4-DMG-EXTENT-038: a guard leaves no checksum wrong, and this disk left the leaf checksum stale; the case is now damage with the shape its cause leaves. Its disk ext4-grd-extent-027 stays in the store unchanged. | NOTE-14 (2026-12-31): judged again when EXT4-DMG-EXTENT-040 went: the same protection holds here, stays out
+  - Mistake of a careless reader: A reader that finds no extent in a leaf block below the root reads the file as holes.
+  - Old name: EXT4-GRD-EXTENT-027
+  - Where it comes from: Documentation/filesystems/ext4/ifork.rst:85
+- **EXT4-CONVERT-008 a case of an earlier round**: EXT4-CONVERT-008, a case of an earlier round
+  - Reason: The driver writes it, but a length above 32768 is decoded by the same line as any unwritten extent, and the rest is an ordinary hole at the end.
+  - Same as: EXT4-VAL-EXTENT-009
+  - Old name: EXT4-CONVERT-008
+- **EXT4-DIR-016 a case of an earlier round**: EXT4-DIR-016, a case of an earlier round
+  - Reason: Choosing the mapping by volume feature instead of the inode's own flag is the mistake of EXT4-VAL-EXTENT-001; the folder content is an ordinary empty block.
+  - Same as: EXT4-VAL-EXTENT-001
+  - Old name: EXT4-DIR-016
+- **EXT4-EXTENTS-006 a case of an earlier round**: EXT4-EXTENTS-006, a case of an earlier round
+  - Reason: The check of the entry count against the maximum is that of EXTENTS-003, and the choice among several index entries is in EXTENTS-005.; kept: EXT4-EXTENTS-003
+  - Old name: EXT4-EXTENTS-006
+- **EXT4-EXTENTS-008 a case of an earlier round**: EXT4-EXTENTS-008, a case of an earlier round
+  - Reason: A depth limit that is too low for 4 also refuses the depth-5 tree of EXTENTS-009.
+  - Same as: EXT4-VAL-EXTENT-005
+  - Old name: EXT4-EXTENTS-008
+- **EXT4-EXTENTS-010 a case of an earlier round**: EXT4-EXTENTS-010, a case of an earlier round
+  - Reason: The same header check meets entries equal to the maximum in EXTENTS-003.; kept: EXT4-EXTENTS-003
+  - Old name: EXT4-EXTENTS-010
+- **EXT4-EXTENTS-011 a case of an earlier round**: EXT4-EXTENTS-011, a case of an earlier round
+  - Reason: The leaf of EXTENTS-004 has 5 entries of 84 or more, so a reader that walks to the maximum fails there.
+  - Same as: EXT4-VAL-EXTENT-002
+  - Old name: EXT4-EXTENTS-011
+- **EXT4-EXTENTS-016 a case of an earlier round**: EXT4-EXTENTS-016, a case of an earlier round
+  - Reason: The first extent has the maximum length of EXTENTS-015, and the next is an ordinary neighbour.
+  - Same as: EXT4-VAL-EXTENT-008
+  - Old name: EXT4-EXTENTS-016
+- **EXT4-EXTENTS-019 a case of an earlier round**: EXT4-EXTENTS-019, a case of an earlier round
+  - Reason: The first run is the 32767-block run of the survivor and the second is an ordinary short unwritten run, read by the same loop.
+  - Same as: EXT4-VAL-EXTENT-009
+  - Old name: EXT4-EXTENTS-019
+- **EXT4-EXTENTS-021 a case of an earlier round**: EXT4-EXTENTS-021, a case of an earlier round
+  - Reason: A reader that joins adjacent runs without looking at their state fails equally on the survivor's written block inside unwritten runs, where stale bytes also show it.
+  - Same as: EXT4-VAL-EXTENT-017
+  - Old name: EXT4-EXTENTS-021
+- **EXT4-EXTENTS-022 a case of an earlier round**: EXT4-EXTENTS-022, a case of an earlier round
+  - Reason: Each run is found by its own start and length, so nothing in a reader depends on whether a writer could have joined them.; kept: -
+  - Old name: EXT4-EXTENTS-022
+- **EXT4-EXTENTS-023 a case of an earlier round**: EXT4-EXTENTS-023, a case of an earlier round
+  - Reason: Readers descend by the stored depth, not by the entry count, so this is the survivor's walk with fewer entries.
+  - Same as: EXT4-VAL-EXTENT-002
+  - Old name: EXT4-EXTENTS-023
+- **EXT4-EXTENTS-026 a case of an earlier round**: EXT4-EXTENTS-026, a case of an earlier round
+  - Reason: Extents hold plain block numbers here too; a reader that knows this from the survivor adds the offset and gets the right block.; kept: EXT4-BIGALLOC-001
+  - Old name: EXT4-EXTENTS-026
+- **EXT4-EXTENTS-027 a case of an earlier round**: EXT4-EXTENTS-027, a case of an earlier round
+  - Reason: Sharing a cluster concerns only the allocation bitmap; the two runs and the gap are read as on any volume.; kept: EXT4-BIGALLOC-001
+  - Old name: EXT4-EXTENTS-027
+- **EXT4-EXTENTS-029 a case of an earlier round**: EXT4-EXTENTS-029, a case of an earlier round
+  - Reason: The disk holds one ordinary initialized extent with real zero blocks; nothing on it tells a reader how it arose.; kept: -
+  - Old name: EXT4-EXTENTS-029
+- **EXT4-EXTENTS-030 a case of an earlier round**: EXT4-EXTENTS-030, a case of an earlier round
+  - Reason: The result is an ordinary mapping of written and unwritten extents, at most one tree level deeper, which kept tree cases read.; kept: -
+  - Old name: EXT4-EXTENTS-030
+- **EXT4-EXTENTS-031 a case of an earlier round**: EXT4-EXTENTS-031, a case of an earlier round
+  - Reason: Choosing the mapping by the volume feature instead of the inode flag fails on the survivor, whose root folder and older files are block-mapped too.
+  - Same as: EXT4-VAL-EXTENT-001
+  - Old name: EXT4-EXTENTS-031
+- **EXT4-EXTENTS-032 a case of an earlier round**: EXT4-EXTENTS-032, a case of an earlier round
+  - Reason: The only mistake is demanding that the declared capacity equals the computed one, and that header check already refuses the survivor's extent block.
+  - Same as: EXT4-VAL-EXTENT-014
+  - Old name: EXT4-EXTENTS-032
+- **EXT4-EXTENTS-034 a case of an earlier round**: EXT4-EXTENTS-034, a case of an earlier round
+  - Reason: A reader maps each run by itself, and one that joins runs gets the same bytes and the same block map.; kept: -
+  - Old name: EXT4-EXTENTS-034
+- **EXT4-EXTENTS-036 a case of an earlier round**: EXT4-EXTENTS-036, a case of an earlier round
+  - Reason: No path leads to the leaked inode and the original file is an ordinary block-mapped file, so nothing that a reader returns depends on it.; kept: -
+  - Old name: EXT4-EXTENTS-036
+- **EXT4-EXTENTS-037 a case of an earlier round**: EXT4-EXTENTS-037, a case of an earlier round
+  - Reason: The tree reachable from the inode is valid and ordinary; the lost leaf is referenced by nothing, so only a checker can notice it.; kept: -
+  - Old name: EXT4-EXTENTS-037
+- **EXT4-EXTENTS-039 a case of an earlier round**: EXT4-EXTENTS-039, a case of an earlier round
+  - Reason: The inode is reachable from no folder and the original reads through its own map, so no returned value changes.; kept: -
+  - Old name: EXT4-EXTENTS-039
+- **EXT4-GRD-EXTENT-024 in a tree block: eh_max of the** (guard): in a tree block: eh_max of the leaf block of a depth-1 tree set to 0xFFFF, the tail checksum unchanged.
+  - Reason: NOTE-12 ruling 14 (round 12): merged: eh_entries is what a reader walks, and a reader that never uses eh_max reads this disk right, so the guard past/container of ext4_extent_header is EXT4-GRD-EXTENT-025 (one guard per structure, kind and bound); its disk ext4-grd-extent-024 held no other case and went to removed/si144-round-11/ext4 | NOTE-14 (2026-12-31): judged again when EXT4-GRD-EXTENT-025 went: the same protection holds here, stays out
+  - Mistake of a careless reader: A reader that places the extent tail by eh_max reads past the block.
+  - Old name: EXT4-GRD-EXTENT-024
+  - Where it comes from: Documentation/filesystems/ext4/ifork.rst:89
+- **EXT4-INLINE-017 a case of an earlier round**: EXT4-INLINE-017, a case of an earlier round
+  - Reason: What is left is a valid extent file with a size and no extents, the survivor's form, or one ordinary extent; the lost bytes cannot be seen.
+  - Same as: EXT4-VAL-EXTENT-021
+  - Old name: EXT4-INLINE-017
+- **EXT4-JOURNAL-053 a case of an earlier round**: EXT4-JOURNAL-053, a case of an earlier round
+  - Reason: Choosing the mapping by the volume's feature instead of the inode's flag is the survivor's mistake, in the same inode mapping code.
+  - Same as: EXT4-VAL-EXTENT-001
+  - Old name: EXT4-JOURNAL-053
+- **EXT4-JOURNAL-093 a case of an earlier round**: EXT4-JOURNAL-093, a case of an earlier round
+  - Reason: A depth limit that is one too low sits in the shared extent walk and already fails on the survivor's file.
+  - Same as: EXT4-VAL-EXTENT-005
+  - Old name: EXT4-JOURNAL-093
+- **EXT4-SPARSE-013 a case of an earlier round**: EXT4-SPARSE-013, a case of an earlier round
+  - Reason: The survivor's isolated runs already leave a gap at the leaf boundary, and a longer gap goes through the same lookup.
+  - Same as: EXT4-VAL-EXTENT-003
+  - Old name: EXT4-SPARSE-013
+- **EXT4-VAL-EXTENT-010 Unwritten extent of maximum le** (valid): Unwritten extent of maximum length 32767 (ee_len 0xFFFF)
+  - Reason: round 11, both judges (r11/ext4-verdicts.md): same mistake as EXT4-VAL-EXTENT-009 (the unwritten bit of ee_len)
+  - Mistake of a careless reader: A reader that takes ee_len 0xFFFF as 65535 written blocks, not 32767 unwritten ones, maps past the extent and shows old bytes.
+  - Same as: EXT4-VAL-EXTENT-009
+  - Old name: EXT4-VAL-EXTENT-010
+- **EXT4-VAL-INODE-002 Largest extent-mapped file on** (valid): Largest extent-mapped file on a volume with huge_file: i_size (2^32 - 1) \* block size, its only data block the highest logical block (file block 2^32 - 2, ee_block 0xFFFFFFFE)
+  - Reason: round 11, round 10 judged (r10/ext4.tsv): same mistake as EXT4-VAL-EXTENT-012 (byte offset of logical block 0xFFFFFFFE in 32 bits)
+  - Mistake of a careless reader: A reader that computes byte offsets as block number x block size in 32 bits, or caps files below (2^32 - 1) blocks, wraps to another place or refuses the file instead of reading its last block at ee_block 0xFFFFFFFE.
+  - Same as: EXT4-VAL-EXTENT-012
+  - Old name: EXT4-VAL-INODE-002
+- **extent at logical block 0xFFFFFFFF whose end wraps past 32 bits** (guard): the first logical block of a one-block extent is 0xFFFFFFFF, so block plus length wraps past 32 bits.
+  - Reason: round 11, round 10 judged (r10/ext4.tsv): its extent at logical 0xFFFFFFFF starts exactly at i_size, so a wrapping reader reads the same file; a rebuild with i_size 2^44 (so the block lies inside the file) is refused by the kernel for that alone (ext4_iget: bad i_size value, above s_maxbytes 2^44-4096), two faults; no single-fault image can show the wrap (case-rules A.2, guard: everything else right)
+  - Mistake of a careless reader: A reader that adds ee_block and the length in 32 bits wraps to 0 and maps the extent wrongly.
+  - Old name: EXT4-GRD-EXTENT-029
+- **first sector of an extent leaf cut empty; nothing else stale** (damage): the first 512-byte sector of the extent leaf block below the root of a depth-1 file rewritten empty (eh_entries 0, its extents cleared); the leaf's tail checksum, i_blocks and i_size left as they were.
+  - Reason: rebuilt: round 11, round 10 judged (r10/ext4.tsv): the disk also had a stale directory block checksum at /cases/EXT4-NAME-005/subject; rebuilt without that edit | NOTE-14 (2026-12-31): judged again when EXT4-DMG-EXTENT-040 went: the same protection holds here, stays out
+  - Mistake of a careless reader: A reader that finds no extent in the leaf reads the file as holes of zeros without an error, though i_blocks and i_size say it has data; one that does not verify the leaf checksum takes the empty leaf as the truth.
+  - Old name: EXT4-DMG-EXTENT-038
+- **on a directory: ee_start_lo of the second of two extents (blocks 1 and 2 of 3) o** (guard): on a directory: ee_start_lo of the second of two extents (blocks 1 and 2 of 3) of a linear directory set to 0xFFFFFFF0.
+  - Reason: Same key as EXT4-GRD-EXTENT-030 (rule book B, guard: a pointer counts once per bound; ee_start past the end of the volume, structure ext4_extent): a leaf extent start past the volume is read the same way for a file and for a directory, so the directory listing shows no other mistake and no other bound. Merged into 030; its disk ext4-grd-extent-031 stays in the store unchanged.
+  - Mistake of a careless reader: A reader that follows the second extent of a directory to a start block past the volume end reads outside the image when listing the directory.
+  - Same as: EXT4-GRD-EXTENT-030
+  - Old name: EXT4-GRD-EXTENT-031
+  - Where it comes from: Documentation/filesystems/ext4/ifork.rst:159
+- **the depth of an extent root is 6 while the tree below it is two levels deep.** (guard): the depth of an extent root is 6 while the tree below it is two levels deep.
+  - Reason: NOTE-14 (2026-12-31): the depth stands beside the signature of the extent header: garbage there loses the signature first
+  - Mistake of a careless reader: A reader that counts the levels down from the root's eh_depth 6 without comparing each node's own eh_depth reads the leaf as an index and follows extents as block pointers.
+  - Old name: EXT4-GRD-EXTENT-023 EXT4-INV-EXTENTS-003
+  - Where it comes from: Documentation/filesystems/ext4/ifork.rst:95
+- **The depth of an extent tree (eh_depth of the root) is at most the depth**: The depth of an extent tree (eh_depth of the root) is at most the depth ext2fs_max_extent_depth gives for the block size: 5 at 1024 and 2048 bytes per block, 4 at 4096 and 8192, 3 at 16384, 32768 and 65536 (extent.c:1760-1762); the ext4 driver itself accepts depth 5 at every block size, so a depth-5 tree at 4096-byte blocks (for example the journal inode with a root, four index levels and one leaf) is read as valid but reported by e2fsck (rebuilt only for an inode at or above s_first_ino, so the journal inode stays deep)
+  - Reason: no disk was ever built (catalog hypothesis); candidate list
+  - Old name: EXT4-INV-EXTENTS-023
+  - Where it comes from: linux:fs/ext4/extents.c:902 ext4_find_extent
+- **the entry count of a depth-1 extent root is 0 while its depth stays 1.** (guard): the entry count of a depth-1 extent root is 0 while its depth stays 1.
+  - Reason: NOTE-14 (2026-12-31): the count stands beside the signature; what an interrupted truncate really leaves is a Damage case already
+  - Mistake of a careless reader: A reader that searches an index node with no entry takes the entry before the first and follows a garbage pointer.
+  - Old name: EXT4-GRD-EXTENT-026 EXT4-INV-EXTENTS-006
+  - Where it comes from: Documentation/filesystems/ext4/ifork.rst:93
+- **the entry count of an empty file's extent root is 5; above its maximum of 4.** (guard): the entry count of an empty file's extent root is 5, above its maximum of 4.
+  - Reason: NOTE-14 (2026-12-31): the count stands beside the signature of the extent header
+  - Mistake of a careless reader: A reader that walks eh_entries without testing eh_max reads extents past i_block.
+  - Old name: EXT4-GRD-EXTENT-025 EXT4-INV-EXTENTS-005 EXT4-INV-EXTENTS-004#1 EXT4-GRD-EXTENT-024
+  - Where it comes from: Documentation/filesystems/ext4/ifork.rst:85
+- **the first 512-byte sector of the extent leaf block below the root of a depth-1 file rewrit** (damage): the first 512-byte sector of the extent leaf block below the root of a depth-1 file rewritten empty (eh_entries 0, its extents cleared); the leaf's tail checksum, i_blocks and i_size left as they were.
+  - Reason: NOTE-14 (2026-12-31): only the checksum of the map block tells; EXT4-CHK-EXTENT-034 holds that
+  - Mistake of a careless reader: A reader that finds no extent in the leaf reads the file as holes of zeros without an error, though i_blocks and i_size say it has data; one that does not verify the leaf checksum takes the empty leaf as the truth.
+  - Old name: EXT4-DMG-EXTENT-040 EXT4-INV-EXTENTS-007
+  - Where it comes from: Documentation/filesystems/ext4/ifork.rst:85
+- **The first entry of a node below the root starts at the logical block that the parent's**: The first entry of a node below the root starts at the logical block that the parent's index entry records (ei_block).
+  - Reason: rule B-none: r4: Index ei_block differs from its leaf first extent; no cause leaves one index field changed. | r3: Forbidden, no cause; e2fsck fixes without loss; fits no class.
+  - Mistake of a careless reader: A reader that trusts ei_block finds no index for logical block 0 and reads it as a hole.
+  - Old name: EXT4-INV-EXTENTS-013
+  - Where it comes from: Documentation/filesystems/ext4/ifork.rst:117
+- **the first index entry of a middle index block of an extent tree points at that same middle** (guard): the first index entry of a middle index block of an extent tree points at that same middle block, with the block checksum right.
+  - Reason: NOTE-14 (2026-12-31): a loop: garbage does not lead back to the block it stands in
+  - Mistake of a careless reader: A reader that follows index entries without a depth test loops on the same block.
+  - Old name: EXT4-GRD-EXTENT-036 EXT4-INV-EXTENTS-019
+  - Where it comes from: lib/ext2fs/extent.c:473 ext2fs_extent_get
+- **the leaf pointer of a root index entry is 0xFFFFFFF0; beyond the volume's block count.** (guard): the leaf pointer of a root index entry is 0xFFFFFFF0, beyond the volume's block count.
+  - Reason: NOTE-14 (2026-12-31): same check as EXTENT-030 (a block number past the volume), for an index block
+  - Mistake of a careless reader: A reader that follows ei_leaf without a range test reads a node past the end of the volume.
+  - Old name: EXT4-GRD-EXTENT-033 EXT4-INV-EXTENTS-011
+  - Where it comes from: Documentation/filesystems/ext4/ifork.rst:121
+- **Within one node the entries ascend without overlap: each leaf extent starts at or after**: Within one node the entries ascend without overlap: each leaf extent starts at or after the end of the previous one, and each index entry has a larger ei_block than the previous one.
+  - Reason: rule B-none: r4: Index entries out of order: forbidden, no cause, no loop or outside read. | r3: Forbidden order, no cause; no loop or outside read; fits no class.
+  - Mistake of a careless reader: A reader that binary-searches unsorted index entries maps blocks to the wrong leaf.
+  - Old name: EXT4-INV-EXTENTS-012
+  - Where it comes from: Documentation/filesystems/ext4/ifork.rst:147
+
+### FASTCOMMIT: fast-commit area of the journal and its tags
+
+- **ADD_RANGE tag whose extent has ee_len 0 (actual length 0): a range of no blocks; with a va** (guard): ADD_RANGE tag whose extent has ee_len 0 (actual length 0): a range of no blocks, with a valid tag length
+  - Reason: NOTE-14 (2026-12-31): under the checksum of the fast commit: a bad sector ends the log there
+  - Mistake of a careless reader: A reader that takes start + len - 1 as the last block of a zero-length range tag wraps around and maps or allocates without limit.
+  - Old name: EXT4-GRD-FASTCOMMIT-025 EXT4-FC-058
+  - Where it comes from: linux:fs/ext4/fast_commit.c:2129 ext4_fc_replay_add_range
+- **DEL_RANGE over blocks mapped in a full commit** (valid): DEL_RANGE tag for a hole
+  - Reason: rebuilt: round 11, round 10 judged (r10/ext4.tsv): the blocks were delalloc at the full commit; rebuilt with sync -f before the punch
+  - Mistake of a careless reader: A replaying reader that ignores DEL_RANGE tags leaves the old blocks mapped and shows stale data where the file now has a hole instead of zeros.
+  - Same as: EXT4-VAL-FASTCOMMIT-051
+  - Old name: EXT4-VAL-FASTCOMMIT-009
+- **Each tag's length fits in its block and is valid for its tag: ADD_RANGE 16 DEL_RANGE 12** (guard): Each tag's length fits in its block and is valid for its tag: ADD_RANGE 16, DEL_RANGE 12, CREAT/LINK/UNLINK 8 plus a name of 1 to 255 bytes, INODE 4 plus 128 up to the inode size, PAD any, TAIL at least 8, HEAD 8
+  - Reason: rule B-none: r4: ADD_RANGE length zeroed in one tag with stale TAIL crc; a torn write does not zero one field, and a zero length does not hang the scan. | r3: Stale crc and no cause; a zero length advances by the header, no hang; torn between guard zero-size and out. | NOTE-14 (2026-12-31): judged again when EXT4-GRD-FASTCOMMIT-046 went: the same protection holds here, stays out
+  - Mistake of a careless reader: A replay that steps by fc_len before testing the block end reads past the area block.
+  - Old name: EXT4-INV-FASTCOMMIT-003
+  - Where it comes from: fs/ext4/fast_commit.c:2403 ext4_fc_value_len_isvalid
+- **EXT4-CHK-FASTCOMMIT-036 a case of an earlier round**: INODE record for an inode whose copy on disk already has its new mode under a stale checksum (replay stopped between write and checksum)
+  - Reason: Rebuilt with its own disk ext4-chk-fastcommit-048 as EXT4-CHK-FASTCOMMIT-048: a case does not share its image (gap split).
+  - Same as: EXT4-VAL-FASTCOMMIT-048
+  - Old name: EXT4-CHK-FASTCOMMIT-036
+- **EXT4-FC-001 a case of an earlier round**: EXT4-FC-001, a case of an earlier round
+  - Reason: Refusing or misreading the flag already fails on the survivor, whose volume carries it.
+  - Same as: EXT4-VAL-FASTCOMMIT-015
+  - Old name: EXT4-FC-001
+- **EXT4-FC-002 a case of an earlier round**: EXT4-FC-002, a case of an earlier round
+  - Reason: A reader that places the area wrongly misses the fsynced files of the survivor.
+  - Same as: EXT4-VAL-FASTCOMMIT-015
+  - Old name: EXT4-FC-002
+- **EXT4-FC-003 a case of an earlier round**: EXT4-FC-003, a case of an earlier round
+  - Reason: The area is counted from the end of the journal wherever that lives, so a reader right on external journals and on fast commits is right here.
+  - Same as: EXT4-VAL-FASTCOMMIT-015
+  - Old name: EXT4-FC-003
+- **EXT4-FC-004 a case of an earlier round**: EXT4-FC-004, a case of an earlier round
+  - Reason: Not reading zero as 256 is the survivor's mistake, and there a missing file shows it.
+  - Same as: EXT4-VAL-FASTCOMMIT-039
+  - Old name: EXT4-FC-004
+- **EXT4-FC-005 a case of an earlier round**: EXT4-FC-005, a case of an earlier round
+  - Reason: An area start that is one block off finds no fast commit in the survivor either, and its files are missing.
+  - Same as: EXT4-VAL-FASTCOMMIT-015
+  - Old name: EXT4-FC-005
+- **EXT4-FC-006 a case of an earlier round**: EXT4-FC-006, a case of an earlier round
+  - Reason: The survivor's dirty journal carries the same flag, and a reader that rejects or ignores it loses the files there.
+  - Same as: EXT4-VAL-FASTCOMMIT-015
+  - Old name: EXT4-FC-006
+- **EXT4-FC-007 a case of an earlier round**: EXT4-FC-007, a case of an earlier round
+  - Reason: The old commits are already in the volume and carry a past transaction number, so even a reader that scans them returns the same files.; kept: -
+  - Old name: EXT4-FC-007
+- **EXT4-FC-010 a case of an earlier round**: EXT4-FC-010, a case of an earlier round
+  - Reason: The survivor's commit begins with the same record, and misreading it loses that commit.
+  - Same as: EXT4-VAL-FASTCOMMIT-015
+  - Old name: EXT4-FC-010
+- **EXT4-FC-012 a case of an earlier round**: EXT4-FC-012, a case of an earlier round
+  - Reason: The survivor's commit is accepted only if this record and its checksum are read correctly.
+  - Same as: EXT4-VAL-FASTCOMMIT-015
+  - Old name: EXT4-FC-012
+- **EXT4-FC-015 a case of an earlier round**: EXT4-FC-015, a case of an earlier round
+  - Reason: The survivor's long commit has this filler at the end of its first block, and mishandling it cuts or rejects the commit.
+  - Same as: EXT4-VAL-FASTCOMMIT-017
+  - Old name: EXT4-FC-015
+- **EXT4-FC-018 a case of an earlier round**: EXT4-FC-018, a case of an earlier round
+  - Reason: A reader that ignores or misreads the range record returns the old bytes in the survivor, which uses the same record.
+  - Same as: EXT4-VAL-FASTCOMMIT-027
+  - Old name: EXT4-FC-018
+- **EXT4-FC-019 a case of an earlier round**: EXT4-FC-019, a case of an earlier round
+  - Reason: Dropping the unwritten mark is the survivor's mistake, and there the blocks hold other bytes so that it shows.
+  - Same as: EXT4-VAL-FASTCOMMIT-040
+  - Old name: EXT4-FC-019
+- **EXT4-FC-021 a case of an earlier round**: EXT4-FC-021, a case of an earlier round
+  - Reason: Several range records for one file are the same loop as in the survivor, and the greatest length is tested by EXT4-VAL-FASTCOMMIT-008.
+  - Same as: EXT4-VAL-FASTCOMMIT-029
+  - Old name: EXT4-FC-021
+- **EXT4-FC-023 a case of an earlier round**: EXT4-FC-023, a case of an earlier round
+  - Reason: The survivor's new files get size, owner and times from the same kind of record.
+  - Same as: EXT4-VAL-FASTCOMMIT-015
+  - Old name: EXT4-FC-023
+- **EXT4-FC-025 a case of an earlier round**: EXT4-FC-025, a case of an earlier round
+  - Reason: Copying only part of the record is the survivor's mistake, and its 100-byte file shows the loss while a file of 60 bytes shows less.
+  - Same as: EXT4-VAL-FASTCOMMIT-033
+  - Old name: EXT4-FC-025
+- **EXT4-FC-028 a case of an earlier round**: EXT4-FC-028, a case of an earlier round
+  - Reason: The survivor consists of just such created files, which are missing if the record is mishandled.
+  - Same as: EXT4-VAL-FASTCOMMIT-015
+  - Old name: EXT4-FC-028
+- **EXT4-FC-030 a case of an earlier round**: EXT4-FC-030, a case of an earlier round
+  - Reason: Taking every created object for a regular file fails on the survivor's directory too, and for links driver and checker disagree on the right result.
+  - Same as: EXT4-VAL-FASTCOMMIT-012
+  - Old name: EXT4-FC-030
+- **EXT4-FC-031 a case of an earlier round**: EXT4-FC-031, a case of an earlier round
+  - Reason: The survivor's rename applies the same record, and ignoring it leaves the new name missing.
+  - Same as: EXT4-VAL-FASTCOMMIT-013
+  - Old name: EXT4-FC-031
+- **EXT4-FC-032 a case of an earlier round**: EXT4-FC-032, a case of an earlier round
+  - Reason: The survivor's rename applies the same record twice, and ignoring it leaves the old name listed.
+  - Same as: EXT4-VAL-FASTCOMMIT-013
+  - Old name: EXT4-FC-032
+- **EXT4-FC-034 a case of an earlier round**: EXT4-FC-034, a case of an earlier round
+  - Reason: The survivor's records already carry names of one byte, so the shortest length is tested there.
+  - Same as: EXT4-VAL-FASTCOMMIT-013
+  - Old name: EXT4-FC-034
+- **EXT4-FC-036 a case of an earlier round**: EXT4-FC-036, a case of an earlier round
+  - Reason: The survivor also changes an existing file by a range record and an inode record, applied one after the other.
+  - Same as: EXT4-VAL-FASTCOMMIT-027
+  - Old name: EXT4-FC-036
+- **EXT4-FC-037 a case of an earlier round**: EXT4-FC-037, a case of an earlier round
+  - Reason: Taking the zeros for a broken record is the survivor's mistake, and there an ordinary log is lost by it.
+  - Same as: EXT4-VAL-FASTCOMMIT-037
+  - Old name: EXT4-FC-037
+- **EXT4-FC-043 a case of an earlier round**: EXT4-FC-043, a case of an earlier round
+  - Reason: The images of EXT4-VAL-FASTCOMMIT-015 are made with this very default (1024 log blocks plus 16), so a wrong area size already loses its fsynced file.
+  - Same as: EXT4-VAL-FASTCOMMIT-015
+  - Old name: EXT4-FC-043
+- **EXT4-FC-044 a case of an earlier round**: EXT4-FC-044, a case of an earlier round
+  - Reason: The default 4 KiB-block image of EXT4-VAL-FASTCOMMIT-015 (1040 blocks, 16 of them fast-commit) already sits at this limit, and there the log is really read.
+  - Same as: EXT4-VAL-FASTCOMMIT-015
+  - Old name: EXT4-FC-044
+- **EXT4-FC-045 a case of an earlier round**: EXT4-FC-045, a case of an earlier round
+  - Reason: The journal is clean and the area holds nothing, so no reading of the flags or the zero count changes what a reader returns.; kept: -
+  - Old name: EXT4-FC-045
+- **EXT4-FC-049 a case of an earlier round**: EXT4-FC-049, a case of an earlier round
+  - Reason: Using the area settings without testing the journal's own flag is the mistake of EXT4-VAL-FASTCOMMIT-019, where the journal is dirty; here the log is clean and nothing shows.
+  - Same as: EXT4-VAL-FASTCOMMIT-019
+  - Old name: EXT4-FC-049
+- **EXT4-FC-051 a case of an earlier round**: EXT4-FC-051, a case of an earlier round
+  - Reason: A reader that checks the shortened record against its checksum already fails in EXT4-VAL-FASTCOMMIT-034, where the record lacks the attribute bytes the checksum covers; one that does not recompute fails in EXT4-VAL-FASTCOMMIT-029, where the block map differs.
+  - Same as: EXT4-VAL-FASTCOMMIT-034
+  - Old name: EXT4-FC-051
+- **EXT4-FC-052 a case of an earlier round**: EXT4-FC-052, a case of an earlier round
+  - Reason: Version 3 is what the driver sets on default volumes, so a reader that expects a journal checksum in fast-commit blocks already fails on EXT4-VAL-FASTCOMMIT-015.
+  - Same as: EXT4-VAL-FASTCOMMIT-015
+  - Old name: EXT4-FC-052
+- **EXT4-FC-054 a case of an earlier round**: EXT4-FC-054, a case of an earlier round
+  - Reason: Applying or rejecting old records is the transaction id mistake that EXT4-VAL-FASTCOMMIT-005 catches, with EXT4-VAL-FASTCOMMIT-032 for a stale end record; on the clean journal nothing is read.
+  - Same as: EXT4-VAL-FASTCOMMIT-050
+  - Old name: EXT4-FC-054
+- **EXT4-FC-055 a case of an earlier round**: EXT4-FC-055, a case of an earlier round
+  - Reason: A reader that does not replace the overlapped mapping, or fails on it, is caught by EXT4-VAL-FASTCOMMIT-027, which has the same overlap shapes with other disk blocks so that the wrong bytes show.
+  - Same as: EXT4-VAL-FASTCOMMIT-027
+  - Old name: EXT4-FC-055
+- **EXT4-FC-059 a case of an earlier round**: EXT4-FC-059, a case of an earlier round
+  - Reason: No writer makes it and there is no right answer to compare: the driver's own end calculation wraps and may delete the whole file, and its result is unobserved.; kept: -
+  - Old name: EXT4-FC-059
+- **EXT4-FC-061 a case of an earlier round**: EXT4-FC-061, a case of an earlier round
+  - Reason: Treating a record's missing inode as fatal and losing the rest of the commit is the mistake that EXT4-VAL-FASTCOMMIT-030 catches with a form that the driver writes.
+  - Same as: EXT4-VAL-FASTCOMMIT-030
+  - Old name: EXT4-FC-061
+- **Fast commit whose TAIL tag carries the expected transaction id but a CRC that does not** (check): Fast commit whose TAIL tag carries the expected transaction id but a CRC that does not match the running CRC of the commit's tags (the fast-commit block was torn or partly written)
+  - Reason: Torn-block cause claimed but only the CRC word is changed, so check not damage a; same checksum kind as EXT4-CHK-FASTCOMMIT-041.
+  - Mistake of a careless reader: A reader that ignores the TAIL CRC replays a commit the driver discards, or one that treats the mismatch as fatal refuses the volume.
+  - Same as: EXT4-CHK-FASTCOMMIT-041
+  - Old name: EXT4-FC-056
+  - Where it comes from: linux:fs/ext4/fast_commit.c:2447 ext4_fc_replay_scan
+- **fast-commit UNLINK tag spelled in another case than the stored name in a casefolded folder** (valid): CREAT, LINK or UNLINK tag for a name in a casefolded directory (parent inode with EXT4_CASEFOLD_FL): the tag carries the dentry's name as the kernel held it, and replay finds and links it by casefolded comparison
+  - Reason: rebuilt: round 11, round 10 judged (r10/ext4.tsv): every tag spelled the name as stored; rebuilt with a cold dentry cache before rm FOO
+  - Mistake of a careless reader: A reader that matches LINK and UNLINK tag names by bytes in a casefolded directory finds no entry for a name spelled in another case and stops the replay instead of finding it by the folded comparison.
+  - Same as: EXT4-VAL-FASTCOMMIT-049
+  - Old name: EXT4-VAL-FASTCOMMIT-022
+- **fc_ino of the first INODE tag of the unreplayed fast commit (the one of /cases/subject) is** (guard): fc_ino of the first INODE tag of the unreplayed fast commit (the one of /cases/subject) is 0xffffffff, and the tail crc is right for the bytes as stored.
+  - Reason: NOTE-14 (2026-12-31): under the checksum of the fast commit
+  - Mistake of a careless reader: A replay that locates the inode by fc_ino without a range test reads past the inode tables.
+  - Old name: EXT4-GRD-FASTCOMMIT-045 EXT4-INV-FASTCOMMIT-005
+  - Where it comes from: linux:fs/ext4/fast_commit.c:1925 ext4_fc_replay_inode
+- **fc_len of the PAD tag ending the first fast commit area block shortened by 2; so that 2 by** (guard): fc_len of the PAD tag ending the first fast commit area block shortened by 2, so that 2 bytes remain unused behind it, and the crc of that commit's tail computed again. The base is small: the first fast commit holds 40 new files and spans blocks, so no tail is counted before the PAD. The crc differs in every build, so the command file is written from the built image.
+  - Reason: NOTE-14 (2026-12-31): under the checksum of the fast commit; the kernel never leaves two unused bytes
+  - Mistake of a careless reader: A reader whose fast-commit scan reads a tag header while fewer than 4 bytes remain in the area block (as e2fsck does, loop cur \< blocksize - 1) takes the zero fill behind the PAD as an unknown tag, cancels the recovery and drops the journal, so /cases/EXT4-INV-FASTCOMMIT-008 with warmup, later and f00 to f39 is missing; the kernel replays it.
+  - Old name: EXT4-GRD-FASTCOMMIT-046 EXT4-INV-FASTCOMMIT-008
+  - Where it comes from: e2fsprogs:e2fsck/journal.c:294 ext4_fc_replay_scan (end = start + blocksize - 1)
+- **INODE tag whose raw inode has i_links_count 0** (valid): INODE tag whose raw inode has i_links_count 0
+  - Reason: r7 step 7: blind check r7b: no mistake a reader can make that this case alone catches: The kernel refuses and e2fsck replays cleanly, both stand, and the unlinked inode is listed nowhere, so no reader-visible mistake is left.
+  - Mistake of a careless reader: INODE tag whose raw inode has i_links_count 0
+  - Old name: EXT4-FC-027
+  - Where it comes from: e2fsck/journal.c:793 ext4_fc_handle_inode
+- **Journal with checksum v2 (JBD2_FEATURE_INCOMPAT_CSUM_V2) and a fast commit area whose log**: Journal with checksum v2 (JBD2_FEATURE_INCOMPAT_CSUM_V2) and a fast commit area whose log holds no transaction: the fast commit area is scanned and replayed on a v2 journal
+  - Reason: rule E: r5: jbd2 csum v2 with fast commits: the fast commit pass uses no jbd2 checksum and the v2 log is read as v2; no source line gives the pair a meaning a strict reader would miss, and no text that forbids it was found. | r4: jbd2 csum v2 with fast commit: no writer shown to make the pair and th
+  - Mistake of a careless reader: A reader that replays the fast commit area only for a journal with checksum version 3, or that refuses version 2 beside fast_commit, does not have `first`, a file of 3000 bytes that is only there after the replay.
+  - Old name: EXT4-FC-062
+  - Where it comes from: linux:fs/jbd2/recovery.c:233 fc_do_one_pass
+- **stale fast-commit area that differs from the final state** (valid): Fast commit area left over from an earlier transaction (HEAD tid below the journal's next tid)
+  - Reason: rebuilt: round 11, round 10 judged (r10/ext4.tsv): the stale area described exactly the final state; rebuilt with the subject removed before the full commit
+  - Mistake of a careless reader: A reader that replays every fast-commit block without checking the HEAD tid against the journal's next tid replays an old transaction and shows stale metadata instead of ignoring the dead area.
+  - Same as: EXT4-VAL-FASTCOMMIT-050
+  - Old name: EXT4-VAL-FASTCOMMIT-005
+- **The fc_ino of a CREAT tag names an inode that is in use when the tag is replayed: the**: The fc_ino of a CREAT tag names an inode that is in use when the tag is replayed: the INODE tag of the same fast commit wrote it, or it is already in the inode table with a nonzero link count.
+  - Reason: rule B-none: r4: CREAT tag for an inode in neither the commit nor the table; no writer or cause emits it. | r3: Forbidden, no cause; not a guard kind; fits no class.
+  - Mistake of a careless reader: A replay that links a free inode makes an entry for an inode with no mode.
+  - Old name: EXT4-INV-FASTCOMMIT-007
+  - Where it comes from: linux:fs/ext4/fast_commit.c:2031 ext4_fc_replay_create
+- **the length of the first tag of the second of two fast commits in one transaction is 0x3030** (guard): the length of the first tag of the second of two fast commits in one transaction is 0x3030 (12336), past the 4096-byte area block, with the tail crc right for the bytes as stored.
+  - Reason: NOTE-14 (2026-12-31): under the checksum of the fast commit
+  - Mistake of a careless reader: A replay that takes fc_len 12336 without testing it against the end of the area block applies bytes from outside the block as the second commit and aborts or makes a wrong file (e2fsck 1.47.4: Ext2 inode is not a directory) instead of stopping after the first commit with first present and second absent.
+  - Old name: EXT4-GRD-FASTCOMMIT-047 EXT4-INV-FASTCOMMIT-003
+  - Where it comes from: fs/ext4/fast_commit.c:2490 ext4_fc_replay_scan
+- **The name in a CREAT LINK or UNLINK tag contains no NUL byte and no '/'.**: The name in a CREAT, LINK or UNLINK tag contains no NUL byte and no '/'.
+  - Reason: r7 step 3: Rule 3 / one name guard per format: same sentence as EXT4-GRD-DIR-020 reached through fast-commit replay; group (target EXT4-GRD-DIR-020 plus this) keeps only the plain directory disk.
+  - Mistake of a careless reader: A reader that joins names into paths takes a name holding a slash for a path into another folder.
+  - Old name: EXT4-INV-FASTCOMMIT-006
+  - Where it comes from: linux:fs/ext4/fast_commit.c:435 \__track_dentry_update
+- **the transaction id of the first fast commit's tail tag is 0x7f7f7f7f; not its own transact** (damage): the transaction id of the first fast commit's tail tag is 0x7f7f7f7f, not its own transaction, while the tail crc is stale.
+  - Reason: NOTE-14 (2026-12-31): only the checksum of the fast commit tells; EXT4-CHK-FASTCOMMIT-041 holds that
+  - Mistake of a careless reader: A reader that replays a fast commit whose TAIL tid does not match applies a commit of another transaction.
+  - Old name: EXT4-DMG-FASTCOMMIT-042 EXT4-INV-FASTCOMMIT-001
+  - Where it comes from: fs/ext4/fast_commit.c:756 ext4_fc_write_tail
+- **UNLINK fast-commit tag whose parent directory is an encrypted directory (the parent inode**: UNLINK fast-commit tag whose parent directory is an encrypted directory (the parent inode has EXT4_ENCRYPT_FL) and whose name is the ciphertext stored in the entry: the kernel replay finds no entry for it and ignores the tag, while e2fsck's replay unlinks the entry by byte comparison
+  - Reason: rule B-none: r5: Fabricated plaintext bytes in an UNLINK tag name of an encrypted folder: the kernel tries a no-key base64 decode and fails or matches by chance; no deliberate leniency, just garbage handled. | r4: Fabricated plaintext bytes in a fast commit UNLINK name of an encrypted directory; no
+  - Mistake of a careless reader: UNLINK fast-commit tag whose parent directory is an encrypted directory (the parent inode has EXT4_ENCRYPT_FL) and whose name is the ciphertext stored in the entry: the kernel replay finds no entry for it and ignores the tag, while e2fsck's replay unlinks the entry by byte comparison
+  - Old name: EXT4-FC-064
+  - Where it comes from: linux:fs/ext4/fast_commit.c:450 \__track_dentry_update (IS_ENCRYPTED(dir): ineligible)
+
+### GROUP: block groups: descriptors, bitmaps, inode tables, clusters, volume geometry
+
+- **64bit feature: s_desc_size 64 and the high halves of the descriptor fields** (valid): 64bit feature: s_desc_size 64 and the high halves of the descriptor fields
+  - Reason: r7 step 7: blind check r7b: no mistake a reader can make that this case alone catches: Every 64bit disk shows the 64-byte descriptors and on this small disk the high halves are zero, so a reader that ignores them shows nothing wrong.
+  - Mistake of a careless reader: 64bit feature: s_desc_size 64 and the high halves of the descriptor fields
+  - Old name: EXT4-GEOM-006
+  - Where it comes from: lib/ext2fs/initialize.c:304 ext2fs_initialize
+- **A group marked BLOCK_UNINIT has no data directory extent or xattr block in use (only the**: A group marked BLOCK_UNINIT has no data, directory, extent or xattr block in use (only the metadata a writer places in it: superblock and descriptor backups, reserved GDT blocks, bitmaps, inode table)
+  - Reason: rule 1: r5: BLOCK_UNINIT is read only by the allocator through the block bitmap; reading files ignores it. | Only an allocator reads the block bitmap; a reader is unaffected.
+  - Old name: EXT4-INV-LAYOUT-024
+  - Where it comes from: Documentation/filesystems/ext4/group_descr.rst:170 EXT4_BG_BLOCK_UNINIT
+- **A group marked BLOCK_UNINIT holds no block of the block bitmap the inode bitmap or the**: A group marked BLOCK_UNINIT holds no block of the block bitmap, the inode bitmap or the inode table of a group that is not itself marked BLOCK_UNINIT (on a flex_bg volume the groups that host another group's metadata carry BLOCK_UNINIT only when every owner of what they host carries it too)
+  - Reason: rule 1: r5: Allocation map or its checksum/count: only the allocator and free paths look at it; read, readdir and lookup never load a bitmap, so no reader result depends on it and there is no leniency. | Block bitmap state only; readers never consult it.
+  - Old name: EXT4-INV-ALLOC-021
+  - Where it comes from: e2fsprogs:lib/ext2fs/alloc_tables.c:226-250 ext2fs_allocate_group_table
+- **A volume with the bigalloc feature also has the extents feature** (valid): A volume with the bigalloc feature also has the extents feature
+  - Reason: r5 valid: A reader that trusts the superblock feature word reads the extent header in i_block as block numbers or refuses the inodes the kernel reads on a read-only mount. | Same leniency as EXT4-VAL-GROUP-034 for reading; the bigalloc test at super.c:3682 only refuses a read-write mount. | r4 out: r4: Feat
+  - Same as: EXT4-VAL-GROUP-034
+  - Old name: EXT4-INV-LAYOUT-016
+  - Where it comes from: fs/ext4/super.c:3684 ext4_feature_set_ok
+- **an empty file's preallocated (unwritten) one-block extent starts at block 34; the first bl** (guard): an empty file's preallocated (unwritten) one-block extent starts at block 34, the first block of group 0's inode table.
+  - Reason: NOTE-14 (2026-12-31): an extent that hits exactly the inode table: chosen; the driver checks before it writes
+  - Mistake of a careless reader: A reader that does not test extents against metadata lists /cases/EXT4-ALLOC-012/subject/f001 as an ordinary empty file instead of reporting it unreadable.
+  - Old name: EXT4-GRD-GROUP-028 EXT4-INV-ALLOC-011
+  - Where it comes from: fs/ext4/inode.c:398 \__check_block_validity
+- **bg_itable_unused of a group that is not INODE_UNINIT leaves the inodes below s_first_ino**: bg_itable_unused of a group that is not INODE_UNINIT leaves the inodes below s_first_ino inside the initialised part of the inode table
+  - Reason: rule B-none: r5: The kernel reads bg_itable_unused only to size inode-table readahead (inode.c:4998-4999), and only with group descriptor checksums; nothing a user sees depends on it. | r4: bg_itable_unused raised alone with the descriptor checksum right: no cause; not a loop, pointer, size or lengt
+  - Mistake of a careless reader: A reader that trusts bg_itable_unused skips the root and reserved inodes and shows an empty or missing volume.
+  - Old name: EXT4-INV-LAYOUT-022
+  - Where it comes from: fs/ext4/ialloc.c:1582 ext4_init_inode_table
+- **Block bitmap of an initialized group: one bit per cluster in-use bit set** (valid): Block bitmap of an initialized group: one bit per cluster, in-use bit set
+  - Reason: r7 step 7: blind check r7b: no mistake a reader can make that this case alone catches: The block bitmap and its tail padding are free-space maps only a writer or checker opens; a reader that lists names and reads files never consults them.
+  - Mistake of a careless reader: Block bitmap of an initialized group: one bit per cluster, in-use bit set
+  - Old name: EXT4-ALLOC-001
+  - Where it comes from: Documentation/filesystems/ext4/bitmaps.rst:11 Block and inode Bitmaps
+- **BLOCK_UNINIT INODE_UNINIT and a nonzero bg_itable_unused appear only on a volume with**: BLOCK_UNINIT, INODE_UNINIT and a nonzero bg_itable_unused appear only on a volume with uninit_bg or metadata_csum
+  - Reason: rule B-none: r5: Without a group-descriptor checksum feature the bitmap readers test the feature first and ignore the UNINIT flags; never used on read. (Read-write mount lazy-init acting on the lost ZEROED flag is a write-path effect, no leniency.) | r4: Uninit flags on a volume without the checksum
+  - Mistake of a careless reader: A reader that honours UNINIT flags on a volume without uninit_bg or metadata_csum treats group 1's inodes as unused and hides its files.
+  - Old name: EXT4-INV-ALLOC-019
+  - Where it comes from: Documentation/filesystems/ext4/blockgroup.rst:119
+- **Blocks per group is eight times the block size capped at EXT2_MAX_BLOCKS_PER_GROUP** (valid): Blocks per group is eight times the block size, capped at EXT2_MAX_BLOCKS_PER_GROUP
+  - Reason: r7 step 7: blind check r7b: no mistake a reader can make that this case alone catches: On this 4 KiB disk blocks per group is 8 x block size like on every disk; the 65528 cap is not on it.
+  - Mistake of a careless reader: Blocks per group is eight times the block size, capped at EXT2_MAX_BLOCKS_PER_GROUP
+  - Old name: EXT4-GEOM-003
+  - Where it comes from: lib/ext2fs/initialize.c:266 ext2fs_initialize
+- **Descriptor bg_free_blocks_count counts free clusters of the group** (valid): Descriptor bg_free_blocks_count counts free clusters of the group
+  - Reason: r7 step 7: blind check r7b: no mistake a reader can make that this case alone catches: A descriptor free-cluster count is a statistic that no reader uses to list names or read data.
+  - Mistake of a careless reader: Descriptor bg_free_blocks_count counts free clusters of the group
+  - Old name: EXT4-ALLOC-013
+  - Where it comes from: fs/ext4/mballoc.c:4135 ext4_mb_mark_context
+- **EXT4-ALLOC-002 a case of an earlier round**: EXT4-ALLOC-002, a case of an earlier round
+  - Reason: Only allocation and checking read the block bitmap; no file, size or map that a reader returns comes from it.; kept: EXT4-ALLOC-001
+  - Old name: EXT4-ALLOC-002
+- **EXT4-ALLOC-003 a case of an earlier round**: EXT4-ALLOC-003, a case of an earlier round
+  - Reason: The filler bits only stop an allocator from using blocks that do not exist; a reader never looks at them.; kept: EXT4-ALLOC-001
+  - Old name: EXT4-ALLOC-003
+- **EXT4-ALLOC-004 a case of an earlier round**: EXT4-ALLOC-004, a case of an earlier round
+  - Reason: The absence of filler bits in a bitmap that only allocators read changes nothing that is returned.; kept: EXT4-ALLOC-001
+  - Old name: EXT4-ALLOC-004
+- **EXT4-ALLOC-005 a case of an earlier round**: EXT4-ALLOC-005, a case of an earlier round
+  - Reason: Only a program that needs free blocks has to build the missing bitmap; files are reached through inodes and extents.; kept: EXT4-ALLOC-001
+  - Old name: EXT4-ALLOC-005
+- **EXT4-ALLOC-006 a case of an earlier round**: EXT4-ALLOC-006, a case of an earlier round
+  - Reason: Free counts are used by allocators and checkers and are not compared.; kept: EXT4-ALLOC-013
+  - Old name: EXT4-ALLOC-006
+- **EXT4-ALLOC-007 a case of an earlier round**: EXT4-ALLOC-007, a case of an earlier round
+  - Reason: The flag state concerns only the block bitmap; the table positions come from the descriptors, which EXT4-VAL-GROUP-008 tests.; kept: EXT4-ALLOC-001
+  - Old name: EXT4-ALLOC-007
+- **EXT4-ALLOC-008 a case of an earlier round**: EXT4-ALLOC-008, a case of an earlier round
+  - Reason: It is a rule for the writer of the bitmap flag; a reader of files does not use the flag or the bitmap.; kept: EXT4-ALLOC-001
+  - Old name: EXT4-ALLOC-008
+- **EXT4-ALLOC-010 a case of an earlier round**: EXT4-ALLOC-010, a case of an earlier round
+  - Reason: The filler lies past the last inode of the group, and even a reader that scans the bitmap stops at inodes per group.; kept: EXT4-ALLOC-009
+  - Old name: EXT4-ALLOC-010
+- **EXT4-ALLOC-011 a case of an earlier round**: EXT4-ALLOC-011, a case of an earlier round
+  - Reason: Only a scan of the inode table can go wrong here, by listing old records above the mark, and the rescued stale-table case shows that with real old records.
+  - Same as: EXT4-VAL-GROUP-004
+  - Old name: EXT4-ALLOC-011
+- **EXT4-ALLOC-012 a case of an earlier round**: EXT4-ALLOC-012, a case of an earlier round
+  - Reason: A zero counter means there is nothing to skip, which is what a reader that ignores the counter does anyway.; kept: EXT4-ALLOC-009
+  - Old name: EXT4-ALLOC-012
+- **EXT4-ALLOC-014 a case of an earlier round**: EXT4-ALLOC-014, a case of an earlier round
+  - Reason: Free counts serve allocation and checking and are not compared; the free block count stands for this structure.; kept: EXT4-ALLOC-013
+  - Old name: EXT4-ALLOC-014
+- **EXT4-ALLOC-015 a case of an earlier round**: EXT4-ALLOC-015, a case of an earlier round
+  - Reason: The count only guides where new directories are placed; a reader finds directories by walking the tree.; kept: EXT4-ALLOC-013
+  - Old name: EXT4-ALLOC-015
+- **EXT4-ALLOC-016 a case of an earlier round**: EXT4-ALLOC-016, a case of an earlier round
+  - Reason: The unit difference shows only in free space figures, which are not compared.; kept: EXT4-ALLOC-013
+  - Old name: EXT4-ALLOC-016
+- **EXT4-ALLOC-017 a case of an earlier round**: EXT4-ALLOC-017, a case of an earlier round
+  - Reason: A dropped high word gives only a wrong free count, which is not compared; the high word of the block count itself is EXT4-VAL-SUPER-014.; kept: EXT4-ALLOC-013
+  - Old name: EXT4-ALLOC-017
+- **EXT4-ALLOC-018 a case of an earlier round**: EXT4-ALLOC-018, a case of an earlier round
+  - Reason: This holds on every cleanly unmounted volume and concerns free counts only.; kept: EXT4-ALLOC-013
+  - Old name: EXT4-ALLOC-018
+- **EXT4-ALLOC-019 a case of an earlier round**: EXT4-ALLOC-019, a case of an earlier round
+  - Reason: The figure is used only for space statistics, which are not compared.; kept: EXT4-ALLOC-013
+  - Old name: EXT4-ALLOC-019
+- **EXT4-ALLOC-020 a case of an earlier round**: EXT4-ALLOC-020, a case of an earlier round
+  - Reason: Only the bitmap flags are special in the new groups; their inodes and data are found through ordinary descriptors.; kept: EXT4-ALLOC-001
+  - Old name: EXT4-ALLOC-020
+- **EXT4-ALLOC-021 a case of an earlier round**: EXT4-ALLOC-021, a case of an earlier round
+  - Reason: The error arises only when a program loads the block bitmap to allocate or map free space; files read normally.; kept: EXT4-ALLOC-001
+  - Old name: EXT4-ALLOC-021
+- **EXT4-ALLOC-022 a case of an earlier round**: EXT4-ALLOC-022, a case of an earlier round
+  - Reason: The bits stand for inodes that do not exist; even the driver never tests them, only the checker does.; kept: EXT4-ALLOC-009
+  - Old name: EXT4-ALLOC-022
+- **EXT4-ALLOC-023 a case of an earlier round**: EXT4-ALLOC-023, a case of an earlier round
+  - Reason: Every program recounts them from the groups, and free counts are not compared.; kept: EXT4-ALLOC-013
+  - Old name: EXT4-ALLOC-023
+- **EXT4-ALLOC-025 a case of an earlier round**: EXT4-ALLOC-025, a case of an earlier round
+  - Reason: Working out which blocks such a bitmap would mark is an allocator's job; finding the spread-out descriptors is EXT4-VAL-GROUP-005 and EXT4-VAL-GROUP-006.; kept: EXT4-ALLOC-001
+  - Old name: EXT4-ALLOC-025
+- **EXT4-ALLOC-026 a case of an earlier round**: EXT4-ALLOC-026, a case of an earlier round
+  - Reason: A wrong overhead sum gives only a wrong free count, which is not compared.; kept: EXT4-ALLOC-013
+  - Old name: EXT4-ALLOC-026
+- **EXT4-ALLOC-027 a case of an earlier round**: EXT4-ALLOC-027, a case of an earlier round
+  - Reason: The bits only keep an allocator from handing out reserved numbers, and every volume has them.; kept: EXT4-ALLOC-009
+  - Old name: EXT4-ALLOC-027
+- **EXT4-ALLOC-028 a case of an earlier round**: EXT4-ALLOC-028, a case of an earlier round
+  - Reason: Only the kernel's background zeroing thread reads the flag; old records in an unzeroed table are the rescued EXT4-VAL-GROUP-004.; kept: EXT4-ALLOC-009
+  - Old name: EXT4-ALLOC-028
+- **EXT4-ALLOC-029 a case of an earlier round**: EXT4-ALLOC-029, a case of an earlier round
+  - Reason: The rounding up decides only how many bitmap bits are real; a reader returns the block count straight from its field and still has one group.; kept: EXT4-BIGALLOC-001
+  - Old name: EXT4-ALLOC-029
+- **EXT4-ALLOC-030 a case of an earlier round**: EXT4-ALLOC-030, a case of an earlier round
+  - Reason: It breaks the existing rule that the free count equals the clear bits of the bitmap, and no reading of files or folders compares the two.; kept: -
+  - Old name: EXT4-ALLOC-030
+- **EXT4-ALLOC-032 a case of an earlier round**: EXT4-ALLOC-032, a case of an earlier round
+  - Reason: Only a scanner of inode tables could trust the garbage bits, and it would then list old inodes, which the rescued format-over-old-volume case also shows.
+  - Same as: EXT4-VAL-GROUP-004
+  - Old name: EXT4-ALLOC-032
+- **EXT4-ALLOC-034 a case of an earlier round**: EXT4-ALLOC-034, a case of an earlier round
+  - Reason: A full bitmap and a zero free count stop only new allocations; reading files is unchanged.; kept: EXT4-ALLOC-013
+  - Old name: EXT4-ALLOC-034
+- **EXT4-ALLOC-035 a case of an earlier round**: EXT4-ALLOC-035, a case of an earlier round
+  - Reason: Only a program looking for free blocks could be misled by the garbage; file content does not depend on the block bitmap.; kept: EXT4-ALLOC-001
+  - Old name: EXT4-ALLOC-035
+- **EXT4-ALLOC-036 a case of an earlier round**: EXT4-ALLOC-036, a case of an earlier round
+  - Reason: The group size is read from the same field, and the rescued 8-block case lies beyond this limit; many small groups are also in EXT4-GEOM-003 and EXT4-VAL-GROUP-022.
+  - Same as: EXT4-VAL-GROUP-003 s_blocks_per_group at 8
+  - Old name: EXT4-ALLOC-036
+- **EXT4-ALLOC-037 a case of an earlier round**: EXT4-ALLOC-037, a case of an earlier round
+  - Reason: The only mistake is a lower bound of 256 on the group size, and the rescued 8-block case catches it.
+  - Same as: EXT4-VAL-GROUP-003 s_blocks_per_group at 8
+  - Old name: EXT4-ALLOC-037
+- **EXT4-ALLOC-038 a case of an earlier round**: EXT4-ALLOC-038, a case of an earlier round
+  - Reason: The figure enters only free space statistics, which are not compared.; kept: EXT4-ALLOC-013
+  - Old name: EXT4-ALLOC-038
+- **EXT4-BG-004 a case of an earlier round**: EXT4-BG-004, a case of an earlier round
+  - Reason: The number of spare copies changes nothing that a reader of the primary structures returns.; kept: EXT4-BG-001
+  - Old name: EXT4-BG-004
+- **EXT4-BG-009 a case of an earlier round**: EXT4-BG-009, a case of an earlier round
+  - Reason: The plain disk of EXT4-VAL-GROUP-002 needs no meta_bg and has files (inodes 11 to 15) in group 1, whose table is packed into group 0: a reader that computes the table address instead of taking it from the descriptor fails there, and one that reads the descriptor is right in this layout.
+  - Same as: EXT4-VAL-GROUP-002
+  - Old name: EXT4-BG-009
+- **EXT4-BG-010 a case of an earlier round**: EXT4-BG-010, a case of an earlier round
+  - Reason: The plain disk of EXT4-VAL-GROUP-002 needs no meta_bg and has files (inodes 11 to 15) in group 1, whose table is packed into group 0: a reader that computes table addresses fails there; the gaps between the last tables add no other mistake.
+  - Same as: EXT4-VAL-GROUP-002
+  - Old name: EXT4-BG-010
+- **EXT4-BG-011 a case of an earlier round**: EXT4-BG-011, a case of an earlier round
+  - Reason: The plain disk of EXT4-VAL-GROUP-002 has files in group 1, whose table is packed into group 0: a reader that computes table addresses fails there, and that disk needs no meta_bg.
+  - Same as: EXT4-VAL-GROUP-002
+  - Old name: EXT4-BG-011
+- **EXT4-BG-012 a case of an earlier round**: EXT4-BG-012, a case of an earlier round
+  - Reason: The plain disk of EXT4-VAL-GROUP-002 has files in group 1, whose table is packed into group 0: a reader that computes table addresses fails there, and that disk needs no meta_bg.
+  - Same as: EXT4-VAL-GROUP-002
+  - Old name: EXT4-BG-012
+- **EXT4-BG-013 a case of an earlier round**: EXT4-BG-013, a case of an earlier round
+  - Reason: No directory entry names an inode in such a group, so a reader never comes there; volumes made with default options have such groups anyway.; kept: EXT4-ALLOC-009
+  - Old name: EXT4-BG-013
+- **EXT4-BG-014 a case of an earlier round**: EXT4-BG-014, a case of an earlier round
+  - Reason: Only a program that allocates or checks blocks rebuilds that bitmap; free space is not compared.; kept: EXT4-ALLOC-001
+  - Old name: EXT4-BG-014
+- **EXT4-BG-015 a case of an earlier round**: EXT4-BG-015, a case of an earlier round
+  - Reason: Only a program that allocates or checks blocks looks at the flag, and default volumes carry it anyway.; kept: EXT4-ALLOC-001
+  - Old name: EXT4-BG-015
+- **EXT4-BG-016 a case of an earlier round**: EXT4-BG-016, a case of an earlier round
+  - Reason: The flags steer allocation and background zeroing only; volumes without checksums are kept as CSUM-001.; kept: EXT4-ALLOC-001
+  - Old name: EXT4-BG-016
+- **EXT4-BG-017 a case of an earlier round**: EXT4-BG-017, a case of an earlier round
+  - Reason: The unwritten slots belong to no directory entry, so a reader that walks the tree never reads them.; kept: EXT4-ALLOC-009
+  - Old name: EXT4-BG-017
+- **EXT4-BG-018 a case of an earlier round**: EXT4-BG-018, a case of an earlier round
+  - Reason: The growth reserve is a compatible feature that a reader ignores, and the table is then found exactly as in EXT4-VAL-GROUP-005.
+  - Same as: EXT4-VAL-GROUP-005
+  - Old name: EXT4-BG-018
+- **EXT4-BG-019 a case of an earlier round**: EXT4-BG-019, a case of an earlier round
+  - Reason: The flag only says whether an allocator or checker reads or rebuilds the block bitmap; no file, name or attribute depends on it.; kept: EXT4-ALLOC-001
+  - Old name: EXT4-BG-019
+- **EXT4-BG-021 a case of an earlier round**: EXT4-BG-021, a case of an earlier round
+  - Reason: The 32-group volume of EXT4-VAL-GROUP-005 already has it: the second table block is the first block of group 16, which has no spare superblock.
+  - Same as: EXT4-VAL-GROUP-005
+  - Old name: EXT4-BG-021
+- **EXT4-BG-022 a case of an earlier round**: EXT4-BG-022, a case of an earlier round
+  - Reason: EXT4-VAL-GROUP-005 already uses 64-byte descriptors, so a fixed 32 fails there; ignoring the stored size for larger ones fails on EXT4-VAL-GROUP-009.
+  - Same as: EXT4-VAL-GROUP-005
+  - Old name: EXT4-BG-022
+- **EXT4-BG-023 a case of an earlier round**: EXT4-BG-023, a case of an earlier round
+  - Reason: Tables are read by block address whatever the cluster is; the sharing changes only the bookkeeping of free space.; kept: EXT4-BIGALLOC-001
+  - Old name: EXT4-BG-023
+- **EXT4-BG-026 a case of an earlier round**: EXT4-BG-026, a case of an earlier round
+  - Reason: A reader takes the first copy, which is always there; it never looks for the third.
+  - Same as: EXT4-VAL-GROUP-005
+  - Old name: EXT4-BG-026
+- **EXT4-BG-027 a case of an earlier round**: EXT4-BG-027, a case of an earlier round
+  - Reason: Table block by the one rule, table addresses from the descriptor by the other; no code joins them, and EXT4-VAL-GROUP-005 has both by default.
+  - Same as: EXT4-VAL-GROUP-005
+  - Old name: EXT4-BG-027
+- **EXT4-BG-029 a case of an earlier round**: EXT4-BG-029, a case of an earlier round
+  - Reason: The plain disk of EXT4-VAL-GROUP-002 needs no meta_bg and has files (inodes 11 to 15) in group 1, whose table is packed into group 0: a reader that ties a table to its own group fails there as with a table that crosses a group border.
+  - Same as: EXT4-VAL-GROUP-002
+  - Old name: EXT4-BG-029
+- **EXT4-BG-030 a case of an earlier round**: EXT4-BG-030, a case of an earlier round
+  - Reason: A crash leaves this form, but only an allocator or checker uses the counts, and free counts are not compared.; kept: EXT4-ALLOC-013
+  - Old name: EXT4-BG-030
+- **EXT4-BG-036 a case of an earlier round**: EXT4-BG-036, a case of an earlier round
+  - Reason: The mistake, a fixed 64-byte step through the table, is that of EXT4-VAL-GROUP-009; this disk shows it best because files lie in the later groups.
+  - Same as: EXT4-VAL-GROUP-009
+  - Old name: EXT4-BG-036
+- **EXT4-BIGALLOC-002 a case of an earlier round**: EXT4-BIGALLOC-002, a case of an earlier round
+  - Reason: Only the largest cluster of 256 MiB overflows a signed number, and that is the survivor.
+  - Same as: EXT4-VAL-GROUP-017
+  - Old name: EXT4-BIGALLOC-002
+- **EXT4-BIGALLOC-006 a case of an earlier round**: EXT4-BIGALLOC-006, a case of an earlier round
+  - Reason: The sharing matters only when free clusters are counted; a reader takes the inode table's block from the descriptor.; kept: EXT4-BIGALLOC-001
+  - Old name: EXT4-BIGALLOC-006
+- **EXT4-BIGALLOC-007 a case of an earlier round**: EXT4-BIGALLOC-007, a case of an earlier round
+  - Reason: The rescued 256 MiB case has the same reduced 32760 clusters per group, so a reader that derives the group size instead of reading the field fails there too.
+  - Same as: EXT4-VAL-GROUP-017
+  - Old name: EXT4-BIGALLOC-007
+- **EXT4-BIGALLOC-008 a case of an earlier round**: EXT4-BIGALLOC-008, a case of an earlier round
+  - Reason: Descriptor size and cluster size are read by separate code; EXT4-VAL-GROUP-021 has the short descriptors and EXT4-BIGALLOC-001 the clusters.; kept: EXT4-BIGALLOC-001
+  - Old name: EXT4-BIGALLOC-008
+- **EXT4-GEOM-008 a case of an earlier round**: EXT4-GEOM-008, a case of an earlier round
+  - Reason: The number only feeds the free-space report of a running system, which is not compared.; kept: EXT4-ALLOC-013
+  - Old name: EXT4-GEOM-008
+- **EXT4-GEOM-011 a case of an earlier round**: EXT4-GEOM-011, a case of an earlier round
+  - Reason: One group goes through the same count and loop as many; small plain volumes of 4 KiB blocks have one group anyway.
+  - Same as: EXT4-VAL-GROUP-019
+  - Old name: EXT4-GEOM-011
+- **EXT4-GEOM-013 a case of an earlier round**: EXT4-GEOM-013, a case of an earlier round
+  - Reason: The plain disk of EXT4-VAL-GROUP-002 has files in group 1, whose table does not lie where a formula puts it: a reader that computes table addresses fails there, and that disk needs no meta_bg.
+  - Same as: EXT4-VAL-GROUP-002
+  - Old name: EXT4-GEOM-013
+- **EXT4-GEOM-015 a case of an earlier round**: EXT4-GEOM-015, a case of an earlier round
+  - Reason: GEOM-003 holds this same cap (its 64 KiB build has 65528) and catches the reader that computes the group size from the block size.; kept: EXT4-GEOM-003
+  - Old name: EXT4-GEOM-015
+- **EXT4-GEOM-016 a case of an earlier round**: EXT4-GEOM-016, a case of an earlier round
+  - Reason: A reader opens neither the bad-block list nor the spare copy, so nothing it returns changes.; kept: EXT4-SPECIAL-002
+  - Old name: EXT4-GEOM-016
+- **EXT4-GEOM-017 a case of an earlier round**: EXT4-GEOM-017, a case of an earlier round
+  - Reason: mke2fs makes this form, so it is no damage rule; it differs only in free counts, which a reader does not use and the corpus does not compare.; kept: EXT4-SPECIAL-002
+  - Old name: EXT4-GEOM-017
+- **EXT4-GRD-GROUP-027 group 1's inode table pointed** (guard): group 1's inode table pointed at group 0's inode table.
+  - Reason: round 11, both judges (r11/ext4-verdicts.md): fits no class: no hang, crash, read outside or unbounded allocation, no cause, the driver refuses it (case-rules B)
+  - Mistake of a careless reader: A reader that does not check table overlap serves group 0's inodes as group 1's, showing wrong metadata and data for those files.
+  - Old name: EXT4-GRD-GROUP-027
+- **EXT4-GRD-GROUP-030 a case of an earlier round**: s_desc_size set to 129 on a 64bit volume (descriptor size 64).
+  - Reason: Rebuilt as EXT4-GRD-GROUP-041 on its own disk with right checksums: a guard leaves no checksum wrong. | NOTE-14 (2026-12-31): judged again when EXT4-GRD-GROUP-041 went: the same protection holds here, stays out
+  - Old name: EXT4-GRD-GROUP-030
+- **EXT4-INODE-007 a case of an earlier round**: EXT4-INODE-007, a case of an earlier round
+  - Reason: Finding the group by inode / count instead of (inode - 1) / count is caught by the survivor, with eight inodes in a group.
+  - Same as: EXT4-VAL-GROUP-002
+  - Old name: EXT4-INODE-007
+- **EXT4-RESIZE-002 a case of an earlier round**: EXT4-RESIZE-002, a case of an earlier round
+  - Reason: The reserve serves growth only; a reader never uses it, and the kept meta_bg volumes lack it too.; kept: EXT4-RESIZE-001
+  - Old name: EXT4-RESIZE-002
+- **EXT4-RESIZE-003 a case of an earlier round**: EXT4-RESIZE-003, a case of an earlier round
+  - Reason: Only a program that grows the volume uses these blocks; table addresses come from the descriptors.; kept: EXT4-RESIZE-001
+  - Old name: EXT4-RESIZE-003
+- **EXT4-RESIZE-004 a case of an earlier round**: EXT4-RESIZE-004, a case of an earlier round
+  - Reason: No directory entry names this file and a reader does not open it; sizes above 4 GiB are tested by EXT4-VAL-INODE-005.; kept: EXT4-RESIZE-001
+  - Old name: EXT4-RESIZE-004
+- **EXT4-RESIZE-005 a case of an earlier round**: EXT4-RESIZE-005, a case of an earlier round
+  - Reason: No directory entry names this file, so its size reaches no result.; kept: EXT4-RESIZE-001
+  - Old name: EXT4-RESIZE-005
+- **EXT4-RESIZE-006 a case of an earlier round**: EXT4-RESIZE-006, a case of an earlier round
+  - Reason: Only a program that grows or checks the volume follows the list of copies in the hidden growth file.; kept: EXT4-RESIZE-001
+  - Old name: EXT4-RESIZE-006
+- **EXT4-RESIZE-007 a case of an earlier round**: EXT4-RESIZE-007, a case of an earlier round
+  - Reason: The space count belongs to a file no directory names, so a reader returns it nowhere.; kept: EXT4-RESIZE-001
+  - Old name: EXT4-RESIZE-007
+- **EXT4-RESIZE-008 a case of an earlier round**: EXT4-RESIZE-008, a case of an earlier round
+  - Reason: A reader does not use the reserve count, and ordinary 1 KiB-block volumes above 32 MiB already sit at this maximum.; kept: EXT4-RESIZE-001
+  - Old name: EXT4-RESIZE-008
+- **EXT4-RESIZE-009 a case of an earlier round**: EXT4-RESIZE-009, a case of an earlier round
+  - Reason: Only growing the volume meets the empty reserve; reading does not touch it.; kept: EXT4-RESIZE-001
+  - Old name: EXT4-RESIZE-009
+- **EXT4-RESIZE-010 a case of an earlier round**: EXT4-RESIZE-010, a case of an earlier round
+  - Reason: With the old superblock a reader just reads the old volume; with the new one a group's table address is zero, which is damage that a listed rule holds.; kept: -
+  - Old name: EXT4-RESIZE-010
+- **EXT4-RESIZE-011 a case of an earlier round**: EXT4-RESIZE-011, a case of an earlier round
+  - Reason: Only programs that grow or check the volume index this list; no reader does.; kept: EXT4-RESIZE-001
+  - Old name: EXT4-RESIZE-011
+- **EXT4-RESIZE-012 a case of an earlier round**: EXT4-RESIZE-012, a case of an earlier round
+  - Reason: The plain disk of EXT4-VAL-GROUP-002 needs no meta_bg and has files (inodes 11 to 15) in group 1, whose table is packed into group 0: a reader that computes table addresses fails there, and one that follows each descriptor reads the half-moved layout right.
+  - Same as: EXT4-VAL-GROUP-002
+  - Old name: EXT4-RESIZE-012
+- **EXT4-VAL-GROUP-003 s_blocks_per_group at 8** (valid): s_blocks_per_group at 8, the smallest value e2fsprogs accepts (reader-only, built by a field edit on a hand-sized volume of one 8-block group)
+  - Reason: round 11, both judges (r11/ext4-verdicts.md): its mistake cannot show on its one-group image (case-rules A.2)
+  - Mistake of a careless reader: A reader that assumes a group spans a full bitmap block (or at least 256 blocks) computes wrong group numbers and table locations on an 8-blocks-per-group volume.
+  - Old name: EXT4-VAL-GROUP-003
+- **EXT4_EXTENTS_FL is set only on a volume with the extents feature on any inode whose** (valid): EXT4_EXTENTS_FL is set only on a volume with the extents feature, on any inode whose i_links_count is nonzero or that is the bad blocks, root or journal inode (e2fsck pass 1 skips an unlinked inode at or above s_first_ino)
+  - Reason: r5 valid: A reader that picks the mapping from the superblock feature reads the extent root as block pointers and shows wrong data. | Per-inode flag used and given its meaning without the feature. | r4 out: r4: Extent feature cleared over extent inodes: no tool clears it and no cause; a missing feat
+  - Mistake of a careless reader: A reader that picks the mapping from the superblock feature reads the extent root as block pointers and shows wrong data.
+  - Same as: EXT4-VAL-GROUP-034
+  - Old name: EXT4-INV-EXTENTS-018
+  - Where it comes from: e2fsck/pass1.c:1674 e2fsck_pass1
+- **flex_bg with s_log_groups_per_flex = 31 (largest accepted value: the whole volume is one**: flex_bg with s_log_groups_per_flex = 31 (largest accepted value: the whole volume is one flex group)
+  - Reason: rule E: r5: s_log_groups_per_flex 31 is within the accepted range (super.c:3245); it only steers allocation, nothing a reader shows depends on it. | Flex grouping is an allocation hint; no reader needs it. Shared image also carries many unrelated superblock edits (rule 5).
+  - Mistake of a careless reader: A reader that computes the flex group size as 1 \<\< s_log_groups_per_flex in a signed int overflows at 31.
+  - Old name: EXT4-BG-028
+  - Where it comes from: linux:fs/ext4/super.c:3245 sbi->s_log_groups_per_flex > 31
+- **Group 0 does not carry INODE_UNINIT (its inode bitmap is stored on disk)**: Group 0 does not carry INODE_UNINIT (its inode bitmap is stored on disk)
+  - Reason: rule 1: r5: INODE_UNINIT on group 0: only inode allocation and orphan cleanup read the flag; iget and the read paths do not, so no reader result depends on it. | r4: INODE_UNINIT set on group 0 with used inodes and checksum recomputed; no causes line sets the flag on a used group. | r3: Kernel read | back as EXT4-VAL-GROUP-044: Linux reads the form in full (approved list)
+  - Mistake of a careless reader: A reader that trusts INODE_UNINIT treats group 0's inodes, the root included, as unused and shows an empty or missing volume.
+  - Same as: EXT4-VAL-GROUP-044
+  - Old name: EXT4-INV-ALLOC-018
+  - Where it comes from: Documentation/filesystems/ext4/group_descr.rst:168
+- **Group descriptor bg_flags with undefined bits set (0x8 to 0x8000) next to the defined**: Group descriptor bg_flags with undefined bits set (0x8 to 0x8000) next to the defined INODE_UNINIT, BLOCK_UNINIT and INODE_ZEROED bits, bg_checksum recomputed
+  - Reason: rule E: r5: Undefined bg_flags bits: ext4_bg_flags_test tests the defined bits one by one and never looks at the others. | r4: Undefined bg_flags bits: flag bits no reader acts on. | r3: Flag bits no reader acts on; never a case. Image also edits descriptor counts.
+  - Mistake of a careless reader: Group descriptor bg_flags with undefined bits set (0x8 to 0x8000) next to the defined INODE_UNINIT, BLOCK_UNINIT and INODE_ZEROED bits, bg_checksum recomputed
+  - Old name: EXT4-BG-033
+  - Where it comes from: linux:fs/ext4/ext4.h:446-448@v7.3 EXT4_BG_INODE_UNINIT, EXT4_BG_BLOCK_UNINIT, EXT4_BG_INODE_ZEROED
+- **Group descriptor whose reserved or unused bytes are non-zero: bg_exclude_bitmap_lo (20:4)**: Group descriptor whose reserved or unused bytes are non-zero: bg_exclude_bitmap_lo (20:4), bg_exclude_bitmap_hi (52:4), bg_reserved (60:4) of a 64-byte descriptor, and every byte from 64 to s_desc_size of a larger one, descriptor checksum recomputed
+  - Reason: rule E: r5: bg_exclude_bitmap and the other reserved descriptor bytes are read by no code of the driver; a field never looked at is no leniency. | r4: Reserved descriptor bytes no reader reads; only a writer must keep the descriptor checksum over them. | r3: Reserved/unused bytes nobody reads; never
+  - Mistake of a careless reader: Breaks this: Neither the driver nor e2fsck nor libext2fs reads these bytes (ext4_check_descriptors reads the three table locations, the flags and the checksum), so a reader must ignore them and keep the descriptor checksum, which covers them, valid
+  - Old name: EXT4-BG-020
+  - Where it comes from: debugfs/set_fields.c:280 ext4_bg_fields
+- **In a group's block bitmap block every bit after the group's last cluster up to the end of**: In a group's block bitmap block, every bit after the group's last cluster up to the end of the block is set; the last group ends at the last cluster of the volume
+  - Reason: rule 1: r5: Allocation map or its checksum/count: only the allocator and free paths look at it; read, readdir and lookup never load a bitmap, so no reader result depends on it and there is no leniency. | Free-map padding; reader never reads it (also rule E padding).
+  - Old name: EXT4-INV-ALLOC-005
+  - Where it comes from: fs/ext4/balloc.c:310 ext4_valid_block_bitmap_padding
+- **In a group's inode bitmap block every bit from inodes_per_group to the end of the block**: In a group's inode bitmap block, every bit from inodes_per_group to the end of the block is set (there is no such tail when inodes_per_group is 8 \* blocksize)
+  - Reason: rule 1: r5: Allocation map or its checksum/count: only the allocator and free paths look at it; read, readdir and lookup never load a bitmap, so no reader result depends on it and there is no leniency. | Allocation-map padding never read by any reader (also rule E padding).
+  - Old name: EXT4-INV-ALLOC-009
+  - Where it comes from: Documentation/filesystems/ext4/bitmaps.rst:11
+- **Inode bitmap of an initialized group: one bit per inode bit n is inode n+1 of the group** (valid): Inode bitmap of an initialized group: one bit per inode, bit n is inode n+1 of the group
+  - Reason: r7 step 7: blind check r7b: no mistake a reader can make that this case alone catches: The inode bitmap is an allocation map that listing names and reading files never consult.
+  - Mistake of a careless reader: Inode bitmap of an initialized group: one bit per inode, bit n is inode n+1 of the group
+  - Old name: EXT4-ALLOC-009
+  - Where it comes from: Documentation/filesystems/ext4/bitmaps.rst:11 Block and inode Bitmaps
+- **meta_bg with three descriptor blocks s_first_meta_bg 2: the first two at the classic** (valid): meta_bg with three descriptor blocks, s_first_meta_bg 2: the first two at the classic place, the third in the meta_bg layout, inodes in groups of all three
+  - Reason: Same mistake (ignores s_first_meta_bg: classic table below it, meta_bg layout from it), only another value of s_first_meta_bg
+  - Mistake of a careless reader: A program with the mistake: one that takes the table as contiguous loses groups 32-47; one that ignores s_first_meta_bg, or takes it as a group number, loses 16-31.
+  - Same as: EXT4-VAL-GROUP-006
+  - Old name: EXT4-BG-035
+  - Where it comes from: fs/ext4/super.c:3590 descriptor_loc
+- **No inode that a directory entry names lies in a group marked INODE_UNINIT**: No inode that a directory entry names lies in a group marked INODE_UNINIT
+  - Reason: rule B-none: r5: The read path never tests an inode number against INODE_UNINIT (only ext4_read_inode_bitmap, a writer path, uses it); a field the reader never looks at is no leniency, and r4 found no cause. | r4: INODE_UNINIT ORed in alone with counts current and checksum right: a stale descriptor | back as EXT4-VAL-GROUP-044: Linux reads the form in full (approved list)
+  - Mistake of a careless reader: A reader that trusts INODE_UNINIT treats named inodes of that group as zero and drops or empties their files.
+  - Same as: EXT4-VAL-GROUP-044
+  - Old name: EXT4-INV-LAYOUT-023
+  - Where it comes from: Documentation/filesystems/ext4/group_descr.rst:168 EXT4_BG_INODE_UNINIT
+- **On a bigalloc volume a logical block and the physical block that holds it have the same**: On a bigalloc volume a logical block and the physical block that holds it have the same offset inside their clusters, and one logical cluster maps to one physical cluster
+  - Reason: rule B-none: r4: Misaligned bigalloc extent start set alone with the checksum right; the e2fsck commit hints at a faulty program but no program, version and reference is named. | r3: Quietly wrong data whose cause nobody names; not a guard kind.
+  - Mistake of a careless reader: A reader that maps a bigalloc extent by block without checking the in-cluster offset reads zeros for the root directory.
+  - Old name: EXT4-INV-LAYOUT-017
+  - Where it comes from: fs/ext4/extents.c:4155 get_implied_cluster_alloc
+- **On a cleanly unmounted volume a cluster whose bit is set in a group's block bitmap is**: On a cleanly unmounted volume, a cluster whose bit is set in a group's block bitmap is occupied: by an inode or by filesystem metadata
+  - Reason: rule 1: r5: Allocation map or its checksum/count: only the allocator and free paths look at it; read, readdir and lookup never load a bitmap, so no reader result depends on it and there is no leniency. | Free map only; no reader result changes.
+  - Old name: EXT4-INV-ALLOC-003
+  - Where it comes from: Documentation/filesystems/ext4/bitmaps.rst:11
+- **On a cleanly unmounted volume an inode whose bit is set in its group's inode bitmap is in**: On a cleanly unmounted volume, an inode whose bit is set in its group's inode bitmap is in use (linked, or on the orphan list)
+  - Reason: rule 1: r5: Allocation map or its checksum/count: only the allocator and free paths look at it; read, readdir and lookup never load a bitmap, so no reader result depends on it and there is no leniency. | Allocation map only; reader result unchanged.
+  - Old name: EXT4-INV-ALLOC-008
+  - Where it comes from: Documentation/filesystems/ext4/bitmaps.rst:9
+- **On a cleanly unmounted volume bg_free_blocks_count of a group in clusters equals the**: On a cleanly unmounted volume, bg_free_blocks_count of a group, in clusters, equals the number of clear bits in that group's block bitmap; for a BLOCK_UNINIT group, whose bitmap is not read, it equals the group's clusters minus the metadata blocks that lie in that group (its superblock, descriptor and reserved GDT block copies, and the bitmaps and inode-table blocks of any group that are placed in it)
+  - Reason: rule 1: r5: Allocation map or its checksum/count: only the allocator and free paths look at it; read, readdir and lookup never load a bitmap, so no reader result depends on it and there is no leniency. | Free count used only by the allocator; reader never relies on it.
+  - Old name: EXT4-INV-ALLOC-012
+  - Where it comes from: Documentation/filesystems/ext4/group_descr.rst:66
+- **On a cleanly unmounted volume bg_free_inodes_count of a group (bg_free_inodes_count_hi**: On a cleanly unmounted volume, bg_free_inodes_count of a group (bg_free_inodes_count_hi included on a 64bit volume) equals the number of clear bits in that group's inode bitmap, so it is never above s_inodes_per_group; for an INODE_UNINIT group it equals inodes_per_group
+  - Reason: rule 1: r5: Allocation map or its checksum/count: only the allocator and free paths look at it; read, readdir and lookup never load a bitmap, so no reader result depends on it and there is no leniency. | Count only steers inode allocation; no reader effect.
+  - Old name: EXT4-INV-ALLOC-013
+  - Where it comes from: Documentation/filesystems/ext4/group_descr.rst:70
+- **On a cleanly unmounted volume bg_used_dirs_count of a group (bg_used_dirs_count_hi**: On a cleanly unmounted volume, bg_used_dirs_count of a group (bg_used_dirs_count_hi included on a 64bit volume) equals the number of directory inodes in that group, so it is never above s_inodes_per_group
+  - Reason: rule E: r5: bg_used_dirs_count is a statistic for Orlov placement; the read path never uses it. | r4: bg_used_dirs_count is a statistic for Orlov placement; hints and statistics are never a case. | r3: Statistic/hint for directory placement; never a case.
+  - Old name: EXT4-INV-ALLOC-014
+  - Where it comes from: Documentation/filesystems/ext4/group_descr.rst:74
+- **On a cleanly unmounted volume s_free_blocks_count (lo and hi) in the superblock equals**: On a cleanly unmounted volume, s_free_blocks_count (lo and hi) in the superblock equals the sum of the groups' free-cluster counts, expressed in blocks, so it is never above s_blocks_count
+  - Reason: rule E: r5: s_free_blocks_count is a statistic the driver overwrites with the sum of the group counts at mount; never used as stored. | Statistic rebuilt from descriptors; reader result unchanged.
+  - Old name: EXT4-INV-ALLOC-015
+  - Where it comes from: Documentation/filesystems/ext4/super.rst:43
+- **On a cleanly unmounted volume s_free_inodes_count in the superblock equals the sum of the**: On a cleanly unmounted volume, s_free_inodes_count in the superblock equals the sum of the groups' free-inode counts, so it is never above s_inodes_count
+  - Reason: rule E: r5: s_free_inodes_count is a statistic the driver overwrites at mount (super.c:1226); never used as stored. | Statistic rebuilt at mount; no reader effect.
+  - Old name: EXT4-INV-ALLOC-016
+  - Where it comes from: Documentation/filesystems/ext4/super.rst:47
+- **On a cleanly unmounted volume the bit in its group's inode bitmap of every inode in use**: On a cleanly unmounted volume, the bit in its group's inode bitmap of every inode in use (a reserved inode below s_first_ino, an inode a directory entry names, an inode on the orphan list) is set; the driver reports a clear bit when an allocation finds a reserved inode cleared, when it frees an inode whose bit is already clear, and when orphan cleanup meets an orphan whose bit is clear
+  - Reason: rule 1: r5: Allocation map or its checksum/count: only the allocator and free paths look at it; read, readdir and lookup never load a bitmap, so no reader result depends on it and there is no leniency. | Kernel reads ignore the bitmap; a reader trusting it would hide the file, so rule 1's exception
+  - Mistake of a careless reader: A reader that trusts the inode bitmap hides a named file whose bit is clear.
+  - Old name: EXT4-INV-ALLOC-007
+  - Where it comes from: Documentation/filesystems/ext4/bitmaps.rst:9
+- **On a metadata_csum volume the crc32c of the first clusters_per_group/8 bytes of a group's**: On a metadata_csum volume the crc32c of the first clusters_per_group/8 bytes of a group's block bitmap, seeded with the filesystem checksum seed, equals bg_block_bitmap_csum_lo; on a volume with the 64bit feature (descriptor size 64 or more) bg\_\*\_csum_hi holds the upper 16 bits; with 32-byte descriptors only the low 16 bits of the crc32c are stored
+  - Reason: rule 1: r5: Allocation map or its checksum/count: only the allocator and free paths look at it; read, readdir and lookup never load a bitmap, so no reader result depends on it and there is no leniency. | Free map read only by writer and checker; a read-only reader that skips it is right. No reader-v
+  - Mistake of a careless reader: A reader that skips the block bitmap checksum allocates from group 0 without complaint; the driver reports a bad block bitmap checksum when it loads the bitmap. File reads are the same.
+  - Old name: EXT4-INV-ALLOC-001
+  - Where it comes from: lib/ext2fs/csum.c:583 ext2fs_block_bitmap_csum_verify
+- **On a metadata_csum volume the crc32c of the first inodes_per_group/8 bytes of an inode**: On a metadata_csum volume the crc32c of the first inodes_per_group/8 bytes of an inode bitmap (seeded with the filesystem checksum seed) equals bg_inode_bitmap_csum_lo, with bg_inode_bitmap_csum_hi as the upper half on descriptors of 64 bytes or more
+  - Reason: rule 1: r5: Allocation map or its checksum/count: only the allocator and free paths look at it; read, readdir and lookup never load a bitmap, so no reader result depends on it and there is no leniency. | Inode bitmap is an allocation map; read paths never load it, so ignoring its checksum is right.
+  - Old name: EXT4-INV-ALLOC-006
+  - Where it comes from: Documentation/filesystems/ext4/checksums.rst:62
+- **on a volume made with lazy_itable_init=1 (group 0 has neither INODE_UNINIT nor ITABLE_ZERO** (guard): on a volume made with lazy_itable_init=1 (group 0 has neither INODE_UNINIT nor ITABLE_ZEROED): group 0's bg_itable_unused set to 60000 (above both the free inode count and s_inodes_per_group), checksum recomputed.
+  - Reason: NOTE-14 (2026-12-31): a descriptor count under a checksum; only volumes with that checksum use the field
+  - Mistake of a careless reader: A reader that scans only the initialised part of an inode table computes inodes_per_group - itable_unused, wraps, and reads far past the inode table.
+  - Old name: EXT4-GRD-GROUP-037 EXT4-INV-LAYOUT-021
+  - Where it comes from: Documentation/filesystems/ext4/group_descr.rst:94 bg_itable_unused
+- **On a volume with uninit_bg or metadata_csum (a group-descriptor checksum feature) group 0**: On a volume with uninit_bg or metadata_csum (a group-descriptor checksum feature), group 0 does not carry BLOCK_UNINIT
+  - Reason: rule 1: r5: Allocation map or its checksum/count: only the allocator and free paths look at it; read, readdir and lookup never load a bitmap, so no reader result depends on it and there is no leniency. | Only the block bitmap path reacts; readers never load block bitmaps.
+  - Old name: EXT4-INV-ALLOC-017
+  - Where it comes from: Documentation/filesystems/ext4/group_descr.rst:170
+- **On a volume without flex_bg the bits of a group's own block bitmap block inode bitmap**: On a volume without flex_bg, the bits of a group's own block bitmap block, inode bitmap block and every block of its inode table are set in that group's block bitmap
+  - Reason: rule 1: r5: Allocation map or its checksum/count: only the allocator and free paths look at it; read, readdir and lookup never load a bitmap, so no reader result depends on it and there is no leniency. | Free map only; reads never load the block bitmap.
+  - Old name: EXT4-INV-ALLOC-004
+  - Where it comes from: fs/ext4/balloc.c:348 ext4_valid_block_bitmap
+- **On a volume without the shared_blocks feature no block (cluster) is named by the block**: On a volume without the shared_blocks feature, no block (cluster) is named by the block map or extent tree of two different inodes
+  - Reason: rule 2: r5: Two inodes naming one block: the kernel reads each mapping as stored with no ownership check; that is no check rather than another way to write a value, and a careless reader does the same. | r4: Two inodes mapping one block: every reader reads both mappings as stored; no reader shows so
+  - Old name: EXT4-INV-ALLOC-022
+  - Where it comes from: debugfs/debug_cmds.ct:143
+- **resize_inode: inode 7 maps the reserved GDT blocks** (valid): resize_inode: inode 7 maps the reserved GDT blocks
+  - Reason: r7 step 7: blind check r7b: no mistake a reader can make that this case alone catches: Inode 7 and the reserved GDT blocks are writer-only; no reader lists or reads them.
+  - Mistake of a careless reader: resize_inode: inode 7 maps the reserved GDT blocks
+  - Old name: EXT4-RESIZE-001
+  - Where it comes from: lib/ext2fs/res_gdt.c:242 ext2fs_create_resize_inode
+- **s_blocks_count_hi set to 32768 on the 64bit volume.** (guard): s_blocks_count_hi set to 32768 on the 64bit volume.
+  - Reason: NOTE-14 (2026-12-31): superblock: signature and field share the block, and copies exist; the kernel never writes such a count
+  - Mistake of a careless reader: A reader that counts 2^32 + 1 groups from s_blocks_count without a limit allocates 2^32 + 1 group descriptors (256 GiB) and runs out of memory.
+  - Old name: EXT4-GRD-GROUP-033 EXT4-INV-LAYOUT-013
+  - Where it comes from: fs/ext4/super.c:4899 ext4_check_geometry
+- **s_blocks_per_group (without bigalloc) and s_clusters_per_group do not exceed 8 x the**: s_blocks_per_group (without bigalloc) and s_clusters_per_group do not exceed 8 x the block size, so one group's bitmap fits one block; e2fsprogs also caps s_blocks_per_group at EXT2_MAX_BLOCKS_PER_GROUP, which is below 8 x the block size from 8 KiB blocks upward
+  - Reason: rule 1: Bitmap size bound is writer-side; a reader listing or reading files is unaffected.
+  - Mistake of a careless reader: A strict reader that does not test the blocks per group against the size of the bitmap opens the volume without a word of the fault.
+  - Old name: EXT4-INV-LAYOUT-001
+  - Where it comes from: Documentation/filesystems/ext4/super.rst:65 s_blocks_per_group
+- **s_blocks_per_group and s_clusters_per_group are at least 8 (0 included)** (guard): s_blocks_per_group and s_clusters_per_group are at least 8 (0 included)
+  - Reason: Zero divisor in the superblock; merged under the one superblock zero-size guard. | NOTE-14 (2026-12-31): judged again when EXT4-GRD-GROUP-031 went: the same protection holds here, stays out
+  - Mistake of a careless reader: A reader that computes the group count as blocks_count / blocks_per_group divides by zero instead of refusing or using a backup superblock.
+  - Old name: EXT4-INV-LAYOUT-031
+  - Where it comes from: e2fsprogs:lib/ext2fs/openfs.c:395@v1.47.4 ext2fs_open2 (blocks_per_group \< 8 gives EXT2_ET_CORRUPT_SUPERBLOCK)
+- **s_blocks_per_group equals s_clusters_per_group times the cluster ratio (cluster size /**: s_blocks_per_group equals s_clusters_per_group times the cluster ratio (cluster size / block size)
+  - Reason: rule 1: Out 1, with out 5 possible: the image holds a second unrelated edit (blocks_count 8191).
+  - Old name: EXT4-INV-LAYOUT-003
+  - Where it comes from: Documentation/filesystems/ext4/super.rst:69 s_clusters_per_group
+- **s_clusters_per_group is a multiple of 8 so the bitmap of a group ends on a byte boundary**: s_clusters_per_group is a multiple of 8, so the bitmap of a group ends on a byte boundary
+  - Reason: rule 1: Only a writer reads the bitmap; a reader is unaffected by clusters_per_group alignment.
+  - Mistake of a careless reader: A reader that does not test the alignment mounts the volume and lists and reads the subject file; the driver refuses the mount.
+  - Old name: EXT4-INV-LAYOUT-002
+  - Where it comes from: Documentation/filesystems/ext4/super.rst:69 s_clusters_per_group
+- **s_desc_size set to 129 on a 64bit volume (descriptor size 64).** (guard): s_desc_size set to 129 on a 64bit volume (descriptor size 64).
+  - Reason: NOTE-14 (2026-12-31): superblock: signature and field share one sector
+  - Mistake of a careless reader: A reader that trusts s_desc_size 129 reads group descriptors at a 129-byte stride and finds inode tables in the wrong place.
+  - Old name: EXT4-GRD-GROUP-041 EXT4-INV-LAYOUT-006#0 EXT4-GRD-GROUP-030
+  - Where it comes from: Documentation/filesystems/ext4/super.rst:249 s_desc_size
+- **s_first_data_block 2049 on a volume of 2048 blocks of 4 KiB.** (guard): s_first_data_block 2049 on a volume of 2048 blocks of 4 KiB.
+  - Reason: NOTE-14 (2026-12-31): superblock: signature and field share one sector
+  - Mistake of a careless reader: A reader that places the descriptor table after s_first_data_block reads past the end of the volume.
+  - Old name: EXT4-GRD-GROUP-039 EXT4-INV-LAYOUT-033
+  - Where it comes from: Documentation/filesystems/ext4/super.rst:51 s_first_data_block
+- **s_first_data_block is 1 for a 1 KiB block size without bigalloc and 0 for every other**: s_first_data_block is 1 for a 1 KiB block size without bigalloc and 0 for every other geometry
+  - Reason: rule B-none: r4: first_data_block 0 with checksum right: no cause writes it; a careless reader takes the superblock for descriptors and reads garbage, quiet wrong data of no guard kind. | r3: Quietly wrong data, cause not named, not one of the four guard kinds: candidate list.
+  - Mistake of a careless reader: A reader that trusts s_first_data_block 0 on a 1 KiB volume reads the superblock block as group descriptors and shows a garbage tree.
+  - Old name: EXT4-INV-LAYOUT-011
+  - Where it comes from: Documentation/filesystems/ext4/super.rst:51 s_first_data_block
+- **s_inodes_count equals the number of groups times s_inodes_per_group** (guard): s_inodes_count equals the number of groups times s_inodes_per_group
+  - Reason: Torn between guard length-past and out B-none (no entry names the extra inodes); merged under the superblock length-past guard. | NOTE-14 (2026-12-31): judged again when EXT4-GRD-GROUP-033 went: the same protection holds here, stays out
+  - Mistake of a careless reader: A reader that iterates inodes up to s_inodes_count reads a descriptor and inode table of a group that does not exist.
+  - Old name: EXT4-INV-LAYOUT-009
+  - Where it comes from: Documentation/filesystems/ext4/super.rst:31 s_inodes_count
+- **s_inodes_per_group 66048 on a volume that uses no inode above 17** (valid): s_inodes_per_group set from 65024 to 66048 and s_inodes_count to 66048 (two superblock fields; the record's move of the inode table is not built).
+  - Reason: rebuilt: round 11, round 10 judged (r10/ext4.tsv): no inode above 17 in use, so the wrap showed nothing; rebuilt with 600 files
+  - Mistake of a careless reader: A reader that keeps the per-group inode count in 16 bits wraps 66048 to 512
+  - Same as: EXT4-VAL-GROUP-042
+  - Old name: EXT4-VAL-GROUP-038
+- **s_inodes_per_group 8 x block size with the last inodes free** (valid): s_inodes_per_group at its maximum, 8 times the block size: every bit of one inode bitmap block is a usable inode
+  - Reason: rebuilt: round 11, round 10 judged (r10/ext4.tsv): the last inodes were free, so a clipping reader read the same; rebuilt with group 0 full
+  - Mistake of a careless reader: A reader that sizes the bitmap by ipg / 8 or clips at ipg - 1 mis-reads the last inode
+  - Same as: EXT4-VAL-GROUP-043
+  - Old name: EXT4-VAL-GROUP-025
+- **s_inodes_per_group is a multiple of 8 and of the inodes per block so the inode table**: s_inodes_per_group is a multiple of 8 and of the inodes per block, so the inode table fills whole blocks and the bitmap ends on a byte boundary
+  - Reason: rule B-none: r4: inodes_per_group 4095 on one group: the inodes in use sit where they sat, so a careless reader reads them right; no cause; no guard kind. | r3: No hang or outside read for a reader; torn between out B-none and out 1 (bitmap alignment is writer-side).
+  - Mistake of a careless reader: A reader that does not test the alignment mounts the volume and lists and reads the subject file; the driver refuses the mount.
+  - Old name: EXT4-INV-LAYOUT-008
+  - Where it comes from: Documentation/filesystems/ext4/super.rst:74 s_inodes_per_group
+- **s_inodes_per_group set to 0.** (guard): s_inodes_per_group set to 0.
+  - Reason: NOTE-14 (2026-12-31): superblock: signature, checksum and field share one sector, and copies exist
+  - Mistake of a careless reader: A reader that divides an inode number by s_inodes_per_group crashes with a division by zero instead of refusing the volume.
+  - Old name: EXT4-GRD-GROUP-031 EXT4-INV-LAYOUT-007
+  - Where it comes from: Documentation/filesystems/ext4/super.rst:74 s_inodes_per_group
+- **s_log_block_size is at most 6 (64 KiB blocks) and s_log_cluster_size is at most 18 for** (guard): s_log_block_size is at most 6 (64 KiB blocks) and s_log_cluster_size is at most 18 for the Linux driver; e2fsprogs accepts s_log_cluster_size 19 (512 MiB), which the driver refuses
+  - Reason: Impossible size in the superblock; merged under the one superblock zero-size guard. | NOTE-14 (2026-12-31): judged again when EXT4-GRD-GROUP-031 went: the same protection holds here, stays out
+  - Mistake of a careless reader: A reader that trusts s_log_block_size 7 reads 128 KiB blocks and shows garbage or allocates oversized buffers instead of refusing.
+  - Old name: EXT4-INV-LAYOUT-005
+  - Where it comes from: fs/ext4/super.c:5208 ext4_load_super
+- **s_reserved_gdt_blocks is at most block size / 4 the number of entries one**: s_reserved_gdt_blocks is at most block size / 4, the number of entries one double-indirect-block slot of the resize inode can map
+  - Reason: rule 1: Only a resizer reads reserved GDT blocks; a reader is unaffected.
+  - Mistake of a careless reader: A strict reader that does not test the number of reserved descriptor blocks opens the volume without a word of the fault.
+  - Old name: EXT4-INV-LAYOUT-010
+  - Where it comes from: fs/ext4/super.c:4851 ext4_check_geometry
+- **s_reserved_gdt_blocks is non-zero only when the resize_inode feature is set except in the**: s_reserved_gdt_blocks is non-zero only when the resize_inode feature is set, except in the state tune2fs -O ^resize_inode leaves
+  - Reason: no disk was ever built (catalog hypothesis); candidate list
+  - Old name: EXT4-INV-LAYOUT-028
+  - Where it comes from: fs/ext4/resize.c:60 ext4_resize_begin
+- **s_want_extra_isize and s_min_extra_isize non-zero while the extra_isize ro_compat feature** (valid): s_want_extra_isize and s_min_extra_isize non-zero while the extra_isize ro_compat feature is clear (both fields ignored by the reader)
+  - Reason: rule 1: s_want_extra_isize and s_min_extra_isize steer how the writer grows inodes; a reader uses each inode's own i_extra_isize
+  - Mistake of a careless reader: s_want_extra_isize and s_min_extra_isize non-zero while the extra_isize ro_compat feature is clear (both fields ignored by the reader)
+  - Old name: EXT4-GEOM-010
+  - Where it comes from: linux:fs/ext4/super.c:4627 ext4_has_feature_extra_isize gate
+- **The bad block inode (inode 1) lists no block of the primary superblock the primary group**: The bad block inode (inode 1) lists no block of the primary superblock, the primary group descriptors or a bitmap of the layout
+  - Reason: rule 1: r5: The bad block inode is not read by the kernel when reading names or data. | Bad block list is not read by a reader.
+  - Old name: EXT4-INV-LAYOUT-030
+  - Where it comes from: Documentation/filesystems/ext4/special_inodes.rst:17 bad block inode
+- **The bit in its group's block bitmap of every cluster that an inode or filesystem metadata**: The bit in its group's block bitmap of every cluster that an inode or filesystem metadata uses is set; the ext4 driver refuses a free of a cluster whose bit is already clear and an allocation onto a system-zone cluster whose bit is clear
+  - Reason: rule 1: r5: Allocation map or its checksum/count: only the allocator and free paths look at it; read, readdir and lookup never load a bitmap, so no reader result depends on it and there is no leniency. | Block bitmap is a free map; reads never load it, ignoring it returns nothing wrong.
+  - Old name: EXT4-INV-ALLOC-002
+  - Where it comes from: Documentation/filesystems/ext4/bitmaps.rst:11
+- **The last block group does not carry BLOCK_UNINIT**: The last block group does not carry BLOCK_UNINIT
+  - Reason: rule 1: r5: BLOCK_UNINIT only changes the block bitmap the allocator synthesises; the read path never looks at it. | Block bitmap state; a reader is unaffected.
+  - Old name: EXT4-INV-LAYOUT-020
+  - Where it comes from: Documentation/filesystems/ext4/group_descr.rst:170 EXT4_BG_BLOCK_UNINIT
+- **The superblock backup and the group descriptor blocks of a group take no more blocks than**: The superblock backup and the group descriptor blocks of a group take no more blocks than the group holds
+  - Reason: rule E: r5: Needs a changed mkfs; the kernel reaction is unobserved (count_overhead or block_validity may refuse), so no source line shows that it reads the spilled layout and gives it a meaning. | r4: Needs a changed mkfs; no consistent image can be built from a real writer. | r3: Torn between out
+  - Old name: EXT4-INV-LAYOUT-025
+  - Where it comes from: fs/ext4/super.c:4240 count_overhead
+- **With flex_bg s_log_groups_per_flex is at most 31**: With flex_bg, s_log_groups_per_flex is at most 31
+  - Reason: rule 1: Torn with guard zero-size (1\<\<32 gives 0 groups per flex) but no reader divides by it on reads.
+  - Old name: EXT4-INV-LAYOUT-026
+  - Where it comes from: Documentation/filesystems/ext4/super.rst:324 s_log_groups_per_flex
+- **With meta_bg s_first_meta_bg is at most the number of group descriptor blocks**: With meta_bg, s_first_meta_bg is at most the number of group descriptor blocks
+  - Reason: rule 2: r4: first_meta_bg above the descriptor count leaves every descriptor in the classic place for this volume; a careless reader reads correctly. | r3: No reader reads outside or hangs; only a strict refusal differs; fits no class.
+  - Mistake of a careless reader: A reader that does not bound s_first_meta_bg by the number of descriptor blocks reads the same descriptors from the classic place and mounts; Linux refuses the mount.
+  - Old name: EXT4-INV-LAYOUT-014
+  - Where it comes from: fs/ext4/super.c:4936 ext4_group_desc_init
+- **With resize_inode inode 7 is a regular file whose only block pointer is a double-indirect**: With resize_inode, inode 7 is a regular file whose only block pointer is a double-indirect block; that block lists the reserved GDT blocks that follow the descriptors, and each of those lists the backup copy of itself in every group that carries a backup
+  - Reason: rule 1: r5: The resize inode is opened only by online resize, not by a reader. | Resize inode is a writer structure.
+  - Old name: EXT4-INV-LAYOUT-027
+  - Where it comes from: Documentation/filesystems/ext4/special_inodes.rst:29 resize inode
+- **Without bigalloc the cluster size equals the block size (s_log_cluster_size =** (guard): Without bigalloc the cluster size equals the block size (s_log_cluster_size = s_log_block_size); with bigalloc it is not smaller than the block size
+  - Reason: rule B-none: r4: s_log_cluster_size alone on a non-bigalloc volume: no cause; a reader that reads by block reads correctly; only a strict refusal. | r3: No hang, crash or outside read; no cause named; a reader that ignores the field reads correctly. No mistake sentence beyond a strict refusal. | NOTE-14 (2026-12-31): judged again when EXT4-GRD-GROUP-031 went: the same protection holds here, stays out
+  - Mistake of a careless reader: A reader that computes the cluster ratio as 1 \<\< (log_cluster - log_block) gets a zero or undefined ratio and divides by it or misplaces every block.
+  - Old name: EXT4-INV-LAYOUT-004
+  - Where it comes from: fs/ext4/super.c:4480 ext4_handle_clustersize
+- **Without the resize_inode feature and with s_reserved_gdt_blocks zero inode 7 holds no**: Without the resize_inode feature, and with s_reserved_gdt_blocks zero, inode 7 holds no block pointers
+  - Reason: rule 1: r5: Inode 7 is never opened by a reader; s_reserved_gdt_blocks 0 with resize_inode clear is the normal form. | Reserved inode 7 is not opened by a reader.
+  - Old name: EXT4-INV-LAYOUT-029
+  - Where it comes from: Documentation/filesystems/ext4/special_inodes.rst:29 resize inode
+
+### HTREE: hashed directory index
+
+- **Bit 0 of the dx_root_info unused_flags field (EXT2_HASH_FLAG_INCOMPAT) is clear.** (check): Bit 0 of the dx_root_info unused_flags field (EXT2_HASH_FLAG_INCOMPAT) is clear.
+  - Reason: Required feature of the dx_root; same structure and kind as EXT4-CHK-HTREE-024.
+  - Mistake of a careless reader: A reader that ignores the incompat hash flag uses the index anyway and misses names, where the driver falls back to a linear scan.
+  - Same as: EXT4-CHK-HTREE-024
+  - Old name: EXT4-INV-HTREE-006
+  - Where it comes from: lib/ext2fs/ext2_fs.h:255 EXT2_HASH_FLAG_INCOMPAT
+- **dx_root_info.indirect_levels (block offset 30) of a two-level htree directory of 7500 name** (guard): dx_root_info.indirect_levels (block offset 30) of a two-level htree directory of 7500 names becomes 8.
+  - Reason: NOTE-14 (2026-12-31): the level count shares a sector with the hash version and the limit, which garbage spoils first
+  - Mistake of a careless reader: A reader that walks indirect_levels without a limit overruns its frame array or follows leaves as nodes and crashes.
+  - Old name: EXT4-GRD-HTREE-025 EXT4-INV-HTREE-007
+  - Where it comes from: fs/ext4/ext4.h:2757 ext4_dir_htree_level
+- **dx_root_info.unused_flags with bits 1-7 set and bit 0 clear: ignored by the reader (bit 0**: dx_root_info.unused_flags with bits 1-7 set and bit 0 clear: ignored by the reader (bit 0, EXT2_HASH_FLAG_INCOMPAT, is the only bit tested)
+  - Reason: rule E: r5: dx_root unused_flags bits 1-7: the driver tests only bit 0 (namei.c:835); the other bits are never looked at. | r4: dx_root unused_flags bits 1-7: flag bits no reader acts on (only bit 0 is tested). | r3: Bits 1-7 are unused; only bit 0 has meaning (EXT4-CHK-HTREE-024).
+  - Mistake of a careless reader: dx_root_info.unused_flags with bits 1-7 set and bit 0 clear: ignored by the reader (bit 0, EXT2_HASH_FLAG_INCOMPAT, is the only bit tested)
+  - Old name: EXT4-HTREE-017
+  - Where it comes from: linux:fs/ext4/namei.c:835 dx_probe (unused_flags \& 1 fails the lookup, other bits not tested)
+- **Every leaf is reached through exactly indirect_levels dx_node blocks below the root: a**: Every leaf is reached through exactly indirect_levels dx_node blocks below the root: a dx_entry above the leaf level names a dx_node (inode 0, rec_len equal to the block size), and a dx_entry at the leaf level names a leaf block.
+  - Reason: rule B-none: r5: indirect_levels 0 over dx_node blocks: the kernel reads the node as an empty leaf and loses names; incidental result, no leniency. | r4: indirect_levels 0 over dx_node blocks; no cause leaves this one byte. | r3: Quiet wrong data with no nameable cause goes to candidates.
+  - Mistake of a careless reader: A reader that takes the index at its word reads dx_node blocks as leaves: each is one unused entry, so it lists none of the 300 names, without an error.
+  - Old name: EXT4-INV-HTREE-017
+  - Where it comes from: e2fsck/pass2.c:1259 check_dir_block
+- **Every name in a leaf block hashes to a value at or above the hash of the dx_entry that**: Every name in a leaf block hashes to a value at or above the hash of the dx_entry that points to the leaf and below the hash of the next dx_entry (the low bit of an entry hash is masked).
+  - Reason: rule B-none: r5: Changed s_hash_seed: the kernel uses the seed literally and names fall out of their ranges; a literal reader does the same, no leniency. | r4: s_hash_seed changed: no writer or cause changes the seed of an existing volume. | r3: Quiet missing names; no writer or cause leaves a chang
+  - Old name: EXT4-INV-HTREE-014
+  - Where it comes from: e2fsck/pass2.c:743 parse_int_node
+- **EXT4-CONVERT-002 a case of an earlier round**: EXT4-CONVERT-002, a case of an earlier round
+  - Reason: The record describes the form of EXT4-VAL-HTREE-002 (no metadata_csum), which Linux reads; its disk has metadata_csum, where Linux refuses the folder, and that form is rule EXT4-VAL-HTREE-023.
+  - Same as: EXT4-VAL-HTREE-002
+  - Old name: EXT4-CONVERT-002
+- **EXT4-DIR-022 a case of an earlier round**: EXT4-DIR-022, a case of an earlier round
+  - Reason: EXT4-VAL-HTREE-018 also has old index blocks under a cleared flag and catches a reader that parses them as names.
+  - Same as: EXT4-VAL-HTREE-018
+  - Old name: EXT4-DIR-022
+- **EXT4-GRD-HTREE-032 logical block 1 (the first lea** (guard): logical block 1 (the first leaf, named by the root's first dx_entry) of an htree directory of 300 entries is punched out.
+  - Reason: round 11 batch 5, both judges (r11/batch5-verdicts.md row 10): not a guard: the dx_entry names logical block 1 inside i_size, a hole, not outside; no reader loops or crashes (Linux: Directory hole found, error-on-access) (case-rules B guard). No cause of causes.md fits: dir-block0-hole is block 0 with . and .. lost, this is leaf block 1 named by the index; htree-split-index-unwritten leaves the index unwritten, not a leaf. Its disk ext4-grd-htree-032 held no other case and went to removed/si144-round-11/ext4
+  - Mistake of a careless reader: A reader that reads a hole named by the index as a zero leaf loops on rec_len 0 or lists nothing.
+  - Old name: EXT4-GRD-HTREE-032
+  - Where it comes from: fs/ext4/namei.c:155 \__ext4_read_dirblock
+- **EXT4-HTREE-007 a case of an earlier round**: EXT4-HTREE-007, a case of an earlier round
+  - Reason: EXT4-VAL-HTREE-019 has all three methods on one volume with signed bytes, and EXT4-VAL-HTREE-020 has the unsigned variant.
+  - Same as: EXT4-VAL-HTREE-019
+  - Old name: EXT4-HTREE-007
+- **EXT4-HTREE-011 a case of an earlier round**: EXT4-HTREE-011, a case of an earlier round
+  - Reason: mke2fs gives every volume a random seed, so a reader that ignores it already misses names on EXT4-VAL-HTREE-004.
+  - Same as: EXT4-VAL-HTREE-004
+  - Old name: EXT4-HTREE-011
+- **EXT4-HTREE-018 a case of an earlier round**: EXT4-HTREE-018, a case of an earlier round
+  - Reason: The top block of EXT4-VAL-HTREE-006 also has exactly one entry, so a search that fails at count 1 fails there.
+  - Same as: EXT4-VAL-HTREE-006
+  - Old name: EXT4-HTREE-018
+- **EXT4-HTREE-020 a case of an earlier round**: EXT4-HTREE-020, a case of an earlier round
+  - Reason: EXT4-VAL-HTREE-005 on a default volume has checksums and the same full block; a limit computed without the checksum tail fails on any checksummed index.
+  - Same as: EXT4-VAL-HTREE-005
+  - Old name: EXT4-HTREE-020
+- **EXT4-HTREE-023 a case of an earlier round**: EXT4-HTREE-023, a case of an earlier round
+  - Reason: Reading leftover index bytes as entries, or not skipping a wholly unused block, already shows on the kept directory with a cleared index flag and rewritten index blocks.
+  - Same as: EXT4-VAL-HTREE-018
+  - Old name: EXT4-HTREE-023
+- **EXT4_CASEFOLD_FL is set on an inode only on a volume that has the casefold feature.**: EXT4_CASEFOLD_FL is set on an inode only on a volume that has the casefold feature.
+  - Reason: rule B-none: r4: casefold feature cleared over casefolded directories; no tool or cause; not an unknown required feature. | r3: Between check (required feature) and out; the inode carries no feature of its own.
+  - Old name: EXT4-INV-HTREE-021
+  - Where it comes from: fs/ext4/ext4.h:512 EXT4_CASEFOLD_FL
+- **EXT4_CASEFOLD_FL is set only on a directory inode.**: EXT4_CASEFOLD_FL is set only on a directory inode.
+  - Reason: rule E: r5: Casefold flag on a regular file: the driver acts on it only for directories; never used here. | r4: Casefold flag on a regular file: a flag no reader acts on. | r3: Driver does not detect it; e2fsck clears the flag.
+  - Old name: EXT4-INV-HTREE-020
+  - Where it comes from: fs/ext4/ext4.h:512 EXT4_CASEFOLD_FL
+- **EXT4_INDEX_FL is set only on a directory inode.**: EXT4_INDEX_FL is set only on a directory inode.
+  - Reason: rule E: r5: INDEX_FL on a regular file on a dir_index volume: no file-type check and the flag is never acted on for a regular file. | r4: INDEX_FL on a regular file: a flag no reader acts on in this volume. | r3: Driver ignores it on this volume, e2fsck clears it; between E and B-none.
+  - Old name: EXT4-INV-HTREE-002
+  - Where it comes from: fs/ext4/ext4.h:496 EXT4_INDEX_FL
+- **Interior dx_node at capacity: count equals limit so the next leaf split below it splits** (valid): Interior dx_node at capacity: count equals limit, so the next leaf split below it splits the node (parent has room), adds an index level (parent also full) or fails at the depth limit
+  - Reason: Same edge (count equal to limit is accepted), only another position (an interior dx_node instead of the root)
+  - Mistake of a careless reader: Interior dx_node at capacity: count equals limit, so the next leaf split below it splits the node (parent has room), adds an index level (parent also full) or fails at the depth limit
+  - Same as: EXT4-VAL-HTREE-005
+  - Old name: EXT4-HTREE-019
+  - Where it comes from: linux:fs/ext4/namei.c:588 dx_node_limit
+- **Linear directory of several blocks on a volume without dir_index** (valid): Linear directory of several blocks on a volume without dir_index
+  - Reason: A multi-block linear folder is walked the same way with or without dir_index. HTREE-001 is in ext4-val-1k-tree-shapes
+  - Mistake of a careless reader: Linear directory of several blocks on a volume without dir_index
+  - Same as: EXT4-VAL-HTREE-003
+  - Old name: EXT4-DIR-015
+  - Where it comes from: fs/ext4/namei.c:86 ext4_append
+- **No block of an indexed directory is named by more than one dx_entry of the index.**: No block of an indexed directory is named by more than one dx_entry of the index.
+  - Reason: rule B-none: r5: Two dx_entries naming one leaf: readdir returns the block twice and one leaf is unreachable; missing check with incidental result, no leniency. | r4: Two dx_entries name one leaf: an interrupted split leaves an unreferenced block, not a duplicate reference. | r3: Cross-links are gua
+  - Old name: EXT4-INV-HTREE-015
+  - Where it comes from: e2fsck/pass2.c:729 parse_int_node
+- **On a volume with dir_index s_flags has EXT2_FLAGS_SIGNED_HASH or EXT2_FLAGS_UNSIGNED_HASH** (valid): On a volume with dir_index, s_flags has EXT2_FLAGS_SIGNED_HASH or EXT2_FLAGS_UNSIGNED_HASH set (the signedness of char used when the hashes were written).
+  - Reason: Older mke2fs left neither bit and the driver handles it (f99b25897a86); between valid and out B-none. | set merge: Same mistake, another flag value: wrong hash signedness, names missed through the index.
+  - Mistake of a careless reader: A reader that refuses a volume with neither hash-signedness flag, or picks the wrong signedness, misses names through the index.
+  - Same as: EXT4-VAL-HTREE-020
+  - Old name: EXT4-INV-HTREE-018
+  - Where it comes from: fs/ext4/super.c:5285 ext4_hash_info_init
+- **The dx_root hash_version is 6 (siphash) exactly when the directory is both encrypted and** (check): The dx_root hash_version is 6 (siphash) exactly when the directory is both encrypted and casefolded, and in no other directory.
+  - Reason: Same structure and kind as EXT4-CHK-HTREE-024; one check per structure.
+  - Mistake of a careless reader: A reader that hashes a plain folder with siphash because the root says 6 misses names, where the driver falls back to a linear scan.
+  - Same as: EXT4-CHK-HTREE-024
+  - Old name: EXT4-INV-HTREE-005
+  - Where it comes from: fs/ext4/namei.c:804 dx_probe
+- **The dx_root_info of block 0 has reserved_zero equal to 0 and info_length of at least 8**: The dx_root_info of block 0 has reserved_zero equal to 0 and info_length of at least 8 (the writers write 8; the checksum code of the driver and of libext2fs needs exactly 8).
+  - Reason: rule E: r5: reserved_zero is read only by get_dx_countlimit, which runs only with metadata_csum; on this volume it is never looked at. | r4: dx_root reserved_zero on a volume without metadata_csum: reserved byte nobody reads here. | r3: Reserved bytes are never a case; no csum on this image so nothi
+  - Old name: EXT4-INV-HTREE-003
+  - Where it comes from: fs/ext4/namei.c:255 struct dx_root
+- **the entry count of an htree directory's root is 0xffff; above its limit.** (guard): the entry count of an htree directory's root is 0xffff, above its limit.
+  - Reason: NOTE-14 (2026-12-31): the count shares a sector with the limit, which every reader compares first
+  - Mistake of a careless reader: A reader that walks count dx_entries without checking the limit reads past the index block.
+  - Old name: EXT4-GRD-HTREE-026 EXT4-INV-HTREE-010
+  - Where it comes from: fs/ext4/namei.c:870 dx_probe
+- **the first index entry of the second-level index node of a 7500-name directory points at th** (guard): the first index entry of the second-level index node of a 7500-name directory points at that same node (logical block 509).
+  - Reason: NOTE-14 (2026-12-31): a loop: garbage does not lead back to the block it stands in
+  - Mistake of a careless reader: A reader that walks the index without a cycle check loops forever.
+  - Old name: EXT4-GRD-HTREE-029 EXT4-INV-HTREE-016
+  - Where it comes from: fs/ext4/namei.c:788 dx_probe
+- **The large_dir incompat feature is set on a volume that has an indexed directory of 2 GiB** (guard): The large_dir incompat feature is set on a volume that has an indexed directory of 2 GiB or more
+  - Reason: Record is about the large_dir feature; image shows size past blocks. Between guard and out B-none. | set merge: Same structure and kind: directory i_size length-past over few mapped blocks; one kept. | NOTE-14 (2026-12-31): judged again when EXT4-GRD-INODE-033 went: the same protection holds here, stays out
+  - Mistake of a careless reader: A reader that sizes a directory buffer from i_size allocates 2 GiB for a folder of a few blocks.
+  - Old name: EXT4-INV-HTREE-008
+  - Where it comes from: fs/ext4/ext4.h:2232 EXT4_FEATURE_INCOMPAT_LARGEDIR
+- **The limit field of a dx_root and of a dx_node of a directory that is not both encrypted** (guard): The limit field of a dx_root, and of a dx_node of a directory that is not both encrypted and casefolded, equals the number of 8-byte dx_entry slots that fit after its header in the block (the header of a dx_node is its 8-byte fake entry), less one slot for the dx_tail when metadata_csum is set
+  - Reason: Same structure and kind as EXT4-GRD-HTREE-026; count is what a reader walks. | NOTE-14 (2026-12-31): judged again when EXT4-GRD-HTREE-026 went: the same protection holds here, stays out
+  - Mistake of a careless reader: A reader that trusts the stored limit reads dx_entries past the block end.
+  - Old name: EXT4-INV-HTREE-009
+  - Where it comes from: fs/ext4/namei.c:577 dx_root_limit
+- **the rec_len of the dot-dot fake dirent of the dx_root (block offset 16) goes from 4084 to** (guard): the rec_len of the dot-dot fake dirent of the dx_root (block offset 16) goes from 4084 to 4080, so the entry ends 4 bytes before the block end.
+  - Reason: NOTE-14 (2026-12-31): one length off by four beside sound neighbours: chosen
+  - Mistake of a careless reader: A reader that walks the dx_root block as plain entries steps from '..' to an entry header 4 bytes before the block end and reads it past the block.
+  - Old name: EXT4-GRD-HTREE-030 EXT4-INV-HTREE-023#0
+  - Where it comes from: linux:fs/ext4/namei.c:247 struct dx_root
+- **The superblock s_def_hash_version is 0 1 2 3 4 or 5 (not above DX_HASH_LAST and not 6**: The superblock s_def_hash_version is 0, 1, 2, 3, 4 or 5 (not above DX_HASH_LAST and not 6, siphash).
+  - Reason: rule 1: Ignoring it reads every folder right; driver refuses mount. Between check version (superblock) and rule 1.
+  - Old name: EXT4-INV-HTREE-019
+  - Where it comes from: fs/ext4/super.c:5270 ext4_hash_info_init
+- **Within a dx_root or dx_node the hash values of entries 1 to count-1 do not decrease**: Within a dx_root or dx_node the hash values of entries 1 to count-1 do not decrease (entry 0 holds no hash).
+  - Reason: rule B-none: r5: dx_entry hashes out of order: dx_probe binary-searches without an order check and lookups miss names; incidental wrong result, not a meaning given to the value. | r4: dx_entry hashes out of order by one field edit; no cause named. | r3: No hang or overrun; quiet wrong data with no n
+  - Old name: EXT4-INV-HTREE-013
+  - Where it comes from: fs/ext4/namei.c:882 dx_probe
+
+### INLINE: file or directory data inside the inode
+
+- **A directory with EXT4_INLINE_DATA_FL does not have EXT4_INDEX_FL set because an inline**: A directory with EXT4_INLINE_DATA_FL does not have EXT4_INDEX_FL set, because an inline directory has no dx_root block for the index flag to describe.
+  - Reason: rule B-none: r4: INDEX_FL on an inline directory: no writer, no cause; a reader that ignores the flag lists correctly and Linux only refuses; no loop, pointer-outside, size or length kind. | r3: Driver refuses readdir; fits no class.
+  - Old name: EXT4-INV-INLINE-009
+  - Where it comes from: e2fsck/pass1.c:3580 check_blocks
+- **An inode with EXT4_INLINE_DATA_FL is stored in an inode record larger than 128 bytes the**: An inode with EXT4_INLINE_DATA_FL is stored in an inode record larger than 128 bytes, the only records that hold the system.data entry of the in-inode xattr area.
+  - Reason: rule B-none: r4: Inline flag on a 128-byte inode with a raw feature edit; mke2fs refuses, no cause. | r3: Needs raw feature and flag edits; driver refuses as block pointers outside.
+  - Old name: EXT4-INV-INLINE-003
+  - Where it comes from: e2fsck/pass1.c:1630 e2fsck_pass1
+- **An inode without EXT4_INLINE_DATA_FL has no system.data entry in its inode body.**: An inode without EXT4_INLINE_DATA_FL has no system.data entry in its inode body.
+  - Reason: rule 2: r5: Leftover system.data on an unflagged empty inode: the kernel never looks for it without the flag and the file is empty either way. | r4: The file is empty either way; no reader shows anything different for a leftover system.data entry on an unflagged empty inode. | r3: No reader returns
+  - Old name: EXT4-INV-INLINE-005
+  - Where it comes from: fs/ext4/inline.c:306 ext4_create_inline_data
+- **EXT4-INLINE-005 a case of an earlier round**: EXT4-INLINE-005, a case of an earlier round
+  - Reason: The survivor is also an empty file with the inline flag, and harder since its attribute is missing; an empty attribute value is in the 1 to 59 byte case.
+  - Same as: EXT4-VAL-INLINE-006
+  - Old name: EXT4-INLINE-005
+- **EXT4-INLINE-006 a case of an earlier round**: EXT4-INLINE-006, a case of an earlier round
+  - Reason: Finding the inline value among other attributes is the survivor's lookup, and its order is the one that breaks a reader that takes the first entry.
+  - Same as: EXT4-VAL-INLINE-010
+  - Old name: EXT4-INLINE-006
+- **EXT4-INLINE-007 a case of an earlier round**: EXT4-INLINE-007, a case of an earlier round
+  - Reason: The inline bytes come from the inode and the attribute from its block, by two pieces of code that kept cases test alone.
+  - Same as: EXT4-VAL-INLINE-003
+  - Old name: EXT4-INLINE-007
+- **EXT4-INLINE-011 a case of an earlier round**: EXT4-INLINE-011, a case of an earlier round
+  - Reason: Listing an entry with inode 0 is the survivor's bug, and the merged entry is stepped over by its record length as everywhere.
+  - Same as: EXT4-VAL-INLINE-004
+  - Old name: EXT4-INLINE-011
+- **EXT4-INLINE-012 a case of an earlier round**: EXT4-INLINE-012, a case of an earlier round
+  - Reason: The survivor is built with the default profile, which has metadata checksums, so a reader expecting a checksum tail in it already fails there.
+  - Same as: EXT4-VAL-INLINE-005
+  - Old name: EXT4-INLINE-012
+- **EXT4-INLINE-013 a case of an earlier round**: EXT4-INLINE-013, a case of an earlier round
+  - Reason: Stored names and layout do not change with the flag, and comparing names by folded case is the same step after either parser.
+  - Same as: EXT4-VAL-INLINE-005
+  - Old name: EXT4-INLINE-013
+- **EXT4-INLINE-014 a case of an earlier round**: EXT4-INLINE-014, a case of an earlier round
+  - Reason: Every volume with the feature has such a root, so a reader deciding by the feature instead of the inode flag already fails to list the survivor's root.
+  - Same as: EXT4-VAL-INLINE-001
+  - Old name: EXT4-INLINE-014
+- **EXT4-INLINE-019 a case of an earlier round**: EXT4-INLINE-019, a case of an earlier round
+  - Reason: No reader looks lost+found up by name, so it lists like the inline folder of EXT4-VAL-INLINE-005; only the checker treats the name specially.
+  - Same as: EXT4-VAL-INLINE-005
+  - Old name: EXT4-INLINE-019
+- **EXT4_INLINE_DATA_FL and EXT4_EXTENTS_FL are never both set on an inode.**: EXT4_INLINE_DATA_FL and EXT4_EXTENTS_FL are never both set on an inode.
+  - Reason: rule B-none: r4: INLINE_DATA_FL plus EXTENTS_FL: no writer, no cause, no crash shown. | r3: Driver refuses since v6.18, e2fsck fixes; fits no class.
+  - Old name: EXT4-INV-INLINE-001
+  - Where it comes from: fs/ext4/inode.c:5475 \__ext4_iget
+- **i_size of the empty inline directory /cases/EXT4-INLINE-008/subject becomes 120 (it was 60** (guard): i_size of the empty inline directory /cases/EXT4-INLINE-008/subject becomes 120 (it was 60 plus an empty system.data).
+  - Reason: NOTE-14 (2026-12-31): one chosen size in a sound inode, checksum made right
+  - Mistake of a careless reader: A reader that sizes an inline folder from i_size reads past i_block and system.data.
+  - Old name: EXT4-GRD-INLINE-013 EXT4-INV-INLINE-007
+  - Where it comes from: e2fsck/pass1.c:3638 check_blocks
+- **Inline regular file at the largest size the inode body allows** (valid): Inline regular file at the largest size the inode body allows
+  - Reason: r7 step 7: blind check r7b: no mistake a reader can make that this case alone catches: Reading past the 60 bytes of i_block into system.data is the mistake of every inline file over 60 bytes; the maximum is only another length of it.
+  - Mistake of a careless reader: Inline regular file at the largest size the inode body allows
+  - Old name: EXT4-INLINE-004
+  - Where it comes from: fs/ext4/inline.c:58 get_max_inline_xattr_value_size
+- **The system.data value is stored in the inode body never in an external xattr inode (the**: The system.data value is stored in the inode body, never in an external xattr inode (the entry's e_value_inum is 0).
+  - Reason: rule 5: Title, edit and result describe different things.
+  - Mistake of a careless reader: a reader that takes a missing entry as an empty tail returns 60 right bytes and 40 others without an error
+  - Old name: EXT4-INV-INLINE-004
+  - Where it comes from: fs/ext4/inline.c:166 ext4_find_inline_data_nolock
+
+### INODE: inode record: size, mode, owner, project, flags, extra fields, Hurd fields; quota
+
+- **A character device block device FIFO or socket inode does not have INDEX_FL and when**: A character device, block device, FIFO or socket inode does not have INDEX_FL, and when IMMUTABLE or APPEND is set i_block\[4\] to i_block\[14\] are zero
+  - Reason: rule E: r5: INDEX_FL on a device on a dir_index volume: the special-file branch never looks at it. | r4: INDEX_FL or IMMUTABLE plus i_block words on a device: flag combination no reader acts on on this volume. | r3: Flag combination no reader acts on (rule E).
+  - Old name: EXT4-INV-INODES-016
+  - Where it comes from: Documentation/filesystems/ext4/inodes.rst:210
+- **A character device block device FIFO or socket inode has i_size 0**: A character device, block device, FIFO or socket inode has i_size 0
+  - Reason: rule 2: r5: i_size 4096 on a device is reported as st_size unchecked; a passthrough with no deliberate handling, not another way to write a value. Torn: user space does see it. | r4: A device carries no data; the stored i_size is shown as stored and nothing is read wrongly. | r3: Devices have no dat
+  - Old name: EXT4-INV-INODES-014
+  - Where it comes from: Documentation/filesystems/ext4/inodes.rst:51
+- **A directory's i_size_high is zero unless the volume has the largedir feature** (guard): A directory's i_size_high is zero unless the volume has the largedir feature
+  - Reason: Sentence from expected (v2.6.28 driver). Between out and guard; one directory length-past guard kept in the -018 huge-dir image. | NOTE-14 (2026-12-31): judged again when EXT4-GRD-INODE-033 went: back as a valid form (r13-rules/list.tsv) | back as EXT4-VAL-INODE-035: Linux reads the form in full (approved list)
+  - Mistake of a careless reader: A reader that adds i_size_high to a directory's size without large_dir sees an 8 GiB root folder and walks millions of holes.
+  - Same as: EXT4-VAL-INODE-035
+  - Old name: EXT4-INV-INODES-020
+  - Where it comes from: Documentation/filesystems/ext4/inodes.rst:126
+- **A nonzero s_usr_quota_inum s_grp_quota_inum or s_prj_quota_inum is not above**: A nonzero s_usr_quota_inum, s_grp_quota_inum or s_prj_quota_inum is not above s_inodes_count and is not the number of a reserved inode (below 11) other than 3 in the user slot and 4 in the group slot; the ordinary inode numbers that tune2fs v1.42 to v1.42.4 stored in the user and group slots are not covered
+  - Reason: rule 1: r5: Quota inodes are opened only by a read-write mount (ext4_enable_quotas) and the checker. | Only rw mount and checker open quota files.
+  - Old name: EXT4-INV-QUOTA-001
+  - Where it comes from: commit d202f46d e2fsck: check for invalid quota inode numbers
+- **A quota file named in the superblock is at least 32 bytes long: the 8-byte header plus**: A quota file named in the superblock is at least 32 bytes long: the 8-byte header plus the 24-byte info block.
+  - Reason: no disk was ever built (catalog hypothesis); candidate list
+  - Old name: EXT4-INV-QUOTA-011
+  - Where it comes from: linux:fs/quota/quota_v2.c:57 v2_read_header
+- **A quota inode named in the superblock is a regular file (the all-zero inode left by an**: A quota inode named in the superblock is a regular file (the all-zero inode left by an interrupted tune2fs -O ^quota is not this rule)
+  - Reason: no disk was ever built (catalog hypothesis); candidate list
+  - Old name: EXT4-INV-QUOTA-002
+  - Where it comes from: commit 624e4a64 e2fsck: add support for checking the built-in quota files
+- **A reserved inode below s_first_ino that is not the bad blocks root journal or quota inode**: A reserved inode below s_first_ino that is not the bad blocks, root, journal or quota inode has mode 0, except the resize inode (a regular file or mode 0) and the boot loader inode (any mode but a directory)
+  - Reason: rule 1: r5: Reserved inode (undelete dir or bad blocks inode 1) that the driver never reads; nothing a reader shows depends on it. | The driver never reads inode 6; only the checker opens it, and no reader returns wrong data by ignoring it.
+  - Old name: EXT4-INV-INODES-005
+  - Where it comes from: Documentation/filesystems/ext4/special_inodes.rst:27
+- **A symbolic link device FIFO or socket inode does not have EXT4_IMMUTABLE_FL or**: A symbolic link, device, FIFO or socket inode does not have EXT4_IMMUTABLE_FL or EXT4_APPEND_FL set.
+  - Reason: rule B-none: r4: IMMUTABLE on a symlink: no writer or cause (chattr cannot open a symlink); a careless reader reads the target correctly; no guard or check shape. | r3: Careless reader still reads the link target correctly; only the strict driver refuses; fits no class.
+  - Old name: EXT4-INV-INODES-013
+  - Where it comes from: Documentation/filesystems/ext4/inodes.rst:246
+- **An entry of a quota data block holds the id whose tree path leads to the block (dqb_id)**: An entry of a quota data block holds the id whose tree path leads to the block (dqb_id), and a leaf block reached for an id holds an entry for that id.
+  - Reason: rule 1: r5: Quota entries read only by a read-write mount and the checker. | Only rw mount and checker open quota files.
+  - Old name: EXT4-INV-QUOTA-013
+  - Where it comes from: linux:fs/quota/quota_tree.c:622 find_block_dqentry
+- **An inode that is not on the orphan list has i_dtime zero or at or above s_inodes_count**: An inode that is not on the orphan list has i_dtime zero or at or above s_inodes_count (e2fsck's test is i_dtime below s_inodes_count)
+  - Reason: rule 1: r5: i_dtime of an unlinked inode in no directory is read only by e2fsck and lsdel; ext4_iget never tests i_dtime against s_inodes_count, so no reader meets the value. | Unlinked inode outside the orphan chain is read only by e2fsck and lsdel.
+  - Old name: EXT4-INV-INODES-024
+  - Where it comes from: Documentation/filesystems/ext4/inodes.rst:75
+- **An inode whose i_links_count is nonzero has i_dtime 0**: An inode whose i_links_count is nonzero has i_dtime 0
+  - Reason: rule B-none: r5: i_dtime on a linked inode: \__ext4_iget looks at dtime only when i_nlink is 0; the changed value is never used. | r4: dtime set on a live plain file with the checksum right: no cause writes dtime alone on a linked inode (orphan-chain dtime holds an inode number, not a time); the old-
+  - Mistake of a careless reader: A reader that takes a nonzero i_dtime as deleted hides a linked file that the driver lists.
+  - Old name: EXT4-INV-INODES-009
+  - Where it comes from: Documentation/filesystems/ext4/inodes.rst:75
+- **Every block number listed in the bad blocks inode lies from s_first_data_block up to**: Every block number listed in the bad blocks inode lies from s_first_data_block up to s_blocks_count - 1
+  - Reason: rule 1: r5: Reserved inode (undelete dir or bad blocks inode 1) that the driver never reads; nothing a reader shows depends on it. | Pointer is outside the volume but only e2fsck walks the bad-blocks list; reader never meets it.
+  - Old name: EXT4-INV-INODES-007
+  - Where it comes from: Documentation/filesystems/ext4/special_inodes.rst:17
+- **Every block of a quota file below dqi_blocks is mapped and written: the quota inode's**: Every block of a quota file below dqi_blocks is mapped and written: the quota inode's extent map has no hole and no unwritten extent before dqi_blocks blocks of 1024 bytes.
+  - Reason: rule 1: r5: Quota file read only by a read-write mount and the checker. | Only rw mount and checker open quota files.
+  - Old name: EXT4-INV-QUOTA-014
+  - Where it comes from: linux:fs/ext4/super.c:7379 ext4_quota_read memset on hole
+- **Every nonzero slot of a quota tree block is a block number between 1 and dqi_blocks - 1**: Every nonzero slot of a quota tree block is a block number between 1 and dqi_blocks - 1
+  - Reason: rule 1: r5: Quota tree read only by a read-write mount and quota tools; a filesystem reader never opens it. | Torn with guard pointer-outside for a quota tool; a filesystem reader never opens it.
+  - Old name: EXT4-INV-QUOTA-008
+  - Where it comes from: commit 9bf3d2033129 quota: check block number when reading the block in quota file
+- **EXT2_IMAGIC_FL (0x2000) is set only on a volume with the imagic_inodes feature (e2fsck**: EXT2_IMAGIC_FL (0x2000) is set only on a volume with the imagic_inodes feature (e2fsck pass 1 tests every inode whose i_links_count is nonzero; an unlinked inode is skipped before the test, pass1.c:1907-1910)
+  - Reason: rule E: r5: IMAGIC flag: nothing in fs/ext4 tests the flag or the feature. | r4: IMAGIC flag that no reader acts on; listing and data unchanged. | r3: Flag no reader acts on (rule E).
+  - Old name: EXT4-INV-INODES-010
+  - Where it comes from: Documentation/filesystems/ext4/inodes.rst:265
+- **EXT4-EXTENTS-001 a case of an earlier round**: EXT4-EXTENTS-001, a case of an earlier round
+  - Reason: EXT4-VAL-INODE-006 is the empty file with nothing mapped, so a reader that refuses zero entries fails there.
+  - Same as: EXT4-VAL-INODE-006
+  - Old name: EXT4-EXTENTS-001
+- **EXT4-FILESIZE-002 a case of an earlier round**: EXT4-FILESIZE-002, a case of an earlier round
+  - Reason: The walk through three pointer levels is that of EXT4-VAL-INODE-001, and the lower limit is only the writer's.
+  - Same as: EXT4-VAL-INODE-001
+  - Old name: EXT4-FILESIZE-002
+- **EXT4-FILESIZE-005 a case of an earlier round**: EXT4-FILESIZE-005, a case of an earlier round
+  - Reason: Signed 32-bit storage or rounding that overflows here also fails at 2^31 bytes in EXT4-VAL-INODE-004.
+  - Same as: EXT4-VAL-INODE-004
+  - Old name: EXT4-FILESIZE-005
+- **EXT4-FILESIZE-010 a case of an earlier round**: EXT4-FILESIZE-010, a case of an earlier round
+  - Reason: A reader that lets the missing large-file mark decide how it reads the size fails on EXT4-VAL-INODE-008; the unsigned low word is in EXT4-VAL-INODE-004.
+  - Same as: EXT4-VAL-INODE-008
+  - Old name: EXT4-FILESIZE-010
+- **EXT4-FILESIZE-011 a case of an earlier round**: EXT4-FILESIZE-011, a case of an earlier round
+  - Reason: Scaling the count by the cluster size, or counting blocks instead, gives a wrong allocated size for the ordinary files of BIGALLOC-001 as well.; kept: EXT4-BIGALLOC-001
+  - Old name: EXT4-FILESIZE-011
+- **EXT4-HURD-002 a case of an earlier round**: EXT4-HURD-002, a case of an earlier round
+  - Reason: The word is part of no returned value, and the driver ignores it.; kept: -
+  - Old name: EXT4-HURD-002
+- **EXT4-HURD-004 a case of an earlier round**: EXT4-HURD-004, a case of an earlier round
+  - Reason: The number is outside the file's block pointers and is part of no returned value.; kept: -
+  - Old name: EXT4-HURD-004
+- **EXT4-HURD-006 a case of an earlier round**: EXT4-HURD-006, a case of an earlier round
+  - Reason: No returned value uses the field, and the bytes are a valid inode checksum for a reader that checks it.; kept: -
+  - Old name: EXT4-HURD-006
+- **EXT4-HURD-009 a case of an earlier round**: EXT4-HURD-009, a case of an earlier round
+  - Reason: Reading the shared upper-half fields only for creator Linux is the mistake of EXT4-VAL-INODE-009, and EXT4-VAL-INODE-017 has the high word itself.
+  - Same as: EXT4-VAL-INODE-009
+  - Old name: EXT4-HURD-009
+- **EXT4-HURD-012 a case of an earlier round**: EXT4-HURD-012, a case of an earlier round
+  - Reason: Replacing the stated size 0 by 32 too early already shows in EXT4-VAL-INODE-012, and reading the id without a size test shows in EXT4-VAL-INODE-014.
+  - Same as: EXT4-VAL-INODE-012
+  - Old name: EXT4-HURD-012
+- **EXT4-HURD-013 a case of an earlier round**: EXT4-HURD-013, a case of an earlier round
+  - Reason: The stored block count is returned as it is and the content is unaffected; only a check for ownerless blocks would show a mistake.; kept: -
+  - Old name: EXT4-HURD-013
+- **EXT4-INODE-006 a case of an earlier round**: EXT4-INODE-006, a case of an earlier round
+  - Reason: The survivor's own values already include records equal to the block size (4096 with 4096, up to 32768 with 32768).
+  - Same as: EXT4-VAL-INODE-015
+  - Old name: EXT4-INODE-006
+- **EXT4-INODE-009 a case of an earlier round**: EXT4-INODE-009, a case of an earlier round
+  - Reason: The low word is read the same way for every ordinary file; the wrong use of the high word without the feature is EXT4-INODE-033.; kept: -
+  - Old name: EXT4-INODE-009
+- **EXT4-INODE-013 a case of an earlier round**: EXT4-INODE-013, a case of an earlier round
+  - Reason: A zero is returned right even by a reader that never reads the field; the non-zero value is the test.; kept: -
+  - Old name: EXT4-INODE-013
+- **EXT4-INODE-015 a case of an earlier round**: EXT4-INODE-015, a case of an earlier round
+  - Reason: The change counter is not among the returned values.; kept: -
+  - Old name: EXT4-INODE-015
+- **EXT4-INODE-016 a case of an earlier round**: EXT4-INODE-016, a case of an earlier round
+  - Reason: The change counter is not among the returned values.; kept: -
+  - Old name: EXT4-INODE-016
+- **EXT4-INODE-019 a case of an earlier round**: EXT4-INODE-019, a case of an earlier round
+  - Reason: The bit is returned with the whole flags word as in the survivor, and data read back from the log is EXT4-VAL-JOURNAL-043.; kept: EXT4-INODE-018
+  - Old name: EXT4-INODE-019
+- **EXT4-INODE-021 a case of an earlier round**: EXT4-INODE-021, a case of an earlier round
+  - Reason: A reader that refuses or drops flag bits it does not know fails the same way on the survivor's bits.; kept: EXT4-INODE-020
+  - Old name: EXT4-INODE-021
+- **EXT4-INODE-022 a case of an earlier round**: EXT4-INODE-022, a case of an earlier round
+  - Reason: The bit changes no layout and is returned with the raw flags word like any other flag.; kept: EXT4-INODE-018
+  - Old name: EXT4-INODE-022
+- **EXT4-INODE-023 a case of an earlier round**: EXT4-INODE-023, a case of an earlier round
+  - Reason: The bit changes no layout and is returned with the raw flags word like any other flag.; kept: EXT4-INODE-018
+  - Old name: EXT4-INODE-023
+- **EXT4-INODE-024 a case of an earlier round**: EXT4-INODE-024, a case of an earlier round
+  - Reason: The flag matters only when files are created; a reader returns it with the raw flags word.; kept: EXT4-INODE-018
+  - Old name: EXT4-INODE-024
+- **EXT4-INODE-025 a case of an earlier round**: EXT4-INODE-025, a case of an earlier round
+  - Reason: No folder entry names the inode, so a reader that walks the folders never meets it.; kept: -
+  - Old name: EXT4-INODE-025
+- **EXT4-INODE-028 a case of an earlier round**: EXT4-INODE-028, a case of an earlier round
+  - Reason: It is the same mistake of testing time fields together instead of one by one, but only this value shows it for the creation time.
+  - Same as: EXT4-VAL-INODE-014
+  - Old name: EXT4-INODE-028
+- **EXT4-INODE-029 a case of an earlier round**: EXT4-INODE-029, a case of an earlier round
+  - Reason: All times are complete here, and the only missing field, the change counter's high half, is not returned.
+  - Same as: EXT4-VAL-INODE-014
+  - Old name: EXT4-INODE-029
+- **EXT4-INODE-031 a case of an earlier round**: EXT4-INODE-031, a case of an earlier round
+  - Reason: A reader that refuses or caps a large extra size fails on the survivor too; the last value before the end of the record is worth keeping beside it.
+  - Same as: EXT4-VAL-INODE-014
+  - Old name: EXT4-INODE-031
+- **EXT4-INODE-037 a case of an earlier round**: EXT4-INODE-037, a case of an earlier round
+  - Reason: A reader takes the decision to verify from the feature, and one that verifies without the feature already fails on EXT4-VAL-CSUM-001.; kept: -
+  - Old name: EXT4-INODE-037
+- **EXT4-INODE-038 a case of an earlier round**: EXT4-INODE-038, a case of an earlier round
+  - Reason: No folder entry names a free record, so a reader never loads it.; kept: -
+  - Old name: EXT4-INODE-038
+- **EXT4-INODE-039 a case of an earlier round**: EXT4-INODE-039, a case of an earlier round
+  - Reason: No folder entry names the freed record, so nothing of it is returned.; kept: -
+  - Old name: EXT4-INODE-039
+- **EXT4-INODE-040 a case of an earlier round**: EXT4-INODE-040, a case of an earlier round
+  - Reason: The bits come back with the same flags word, but the compress bit on plain data is worth a place beside the survivor's.; kept: EXT4-INODE-018
+  - Old name: EXT4-INODE-040
+- **EXT4-INODE-041 a case of an earlier round**: EXT4-INODE-041, a case of an earlier round
+  - Reason: The checker removes the folder entry in the same run, so a reader never reaches the record.; kept: -
+  - Old name: EXT4-INODE-041
+- **EXT4-INODE-042 a case of an earlier round**: EXT4-INODE-042, a case of an earlier round
+  - Reason: Only the e2fsprogs programs load this list; a reader returns nothing from it.; kept: EXT4-SPECIAL-002
+  - Old name: EXT4-INODE-042
+- **EXT4-INODE-043 a case of an earlier round**: EXT4-INODE-043, a case of an earlier round
+  - Reason: Each file is selected by its own flag, which none has here, and a reader that assumes extra fields fails on any volume of 128-byte inodes.
+  - Same as: EXT4-VAL-INODE-013
+  - Old name: EXT4-INODE-043
+- **EXT4-INODE-044 a case of an earlier round**: EXT4-INODE-044, a case of an earlier round
+  - Reason: Only the checker reads this list, so all files and names read as before.; kept: EXT4-SPECIAL-002
+  - Old name: EXT4-INODE-044
+- **EXT4-INODE-045 a case of an earlier round**: EXT4-INODE-045, a case of an earlier round
+  - Reason: A reader does not consult the list and loads the inodes of that block as ordinary ones.; kept: EXT4-SPECIAL-002
+  - Old name: EXT4-INODE-045
+- **EXT4-INODE-046 a case of an earlier round**: EXT4-INODE-046, a case of an earlier round
+  - Reason: No folder entry and no orphan list names the inode, so a reader never meets it.; kept: -
+  - Old name: EXT4-INODE-046
+- **EXT4-INODE-047 a case of an earlier round**: EXT4-INODE-047, a case of an earlier round
+  - Reason: A reader that refuses a flag it does not know fails on the survivor's bits too, and the blocks past the end are EXT4-VAL-EXTENT-011.; kept: EXT4-INODE-020
+  - Old name: EXT4-INODE-047
+- **EXT4-OWNER-001 a case of an earlier round**: EXT4-OWNER-001, a case of an earlier round
+  - Reason: Zero in all owner fields is on nearly every volume and is read by the same code as EXT4-VAL-INODE-023.
+  - Same as: EXT4-VAL-INODE-023
+  - Old name: EXT4-OWNER-001
+- **EXT4-OWNER-005 a case of an earlier round**: EXT4-OWNER-005, a case of an earlier round
+  - Reason: The inode is free and has no name, so its owner is never returned.; kept: -
+  - Old name: EXT4-OWNER-005
+- **EXT4-OWNER-006 a case of an earlier round**: EXT4-OWNER-006, a case of an earlier round
+  - Reason: A reader that assumes user 0 for the root folder already fails on EXT4-VAL-INODE-028, whose root has another owner.
+  - Same as: EXT4-VAL-INODE-028
+  - Old name: EXT4-OWNER-006
+- **EXT4-QUOTA-002 a case of an earlier round**: EXT4-QUOTA-002, a case of an earlier round
+  - Reason: The hidden quota files serve only usage accounting, so a missing one changes nothing returned.; kept: EXT4-QUOTA-001
+  - Old name: EXT4-QUOTA-002
+- **EXT4-QUOTA-003 a case of an earlier round**: EXT4-QUOTA-003, a case of an earlier round
+  - Reason: The inode is in no folder and only quota accounting looks it up through the superblock field.; kept: EXT4-QUOTA-001
+  - Old name: EXT4-QUOTA-003
+- **EXT4-QUOTA-004 a case of an earlier round**: EXT4-QUOTA-004, a case of an earlier round
+  - Reason: A third hidden accounting file changes nothing a reader returns.; kept: EXT4-QUOTA-001
+  - Old name: EXT4-QUOTA-004
+- **EXT4-QUOTA-005 a case of an earlier round**: EXT4-QUOTA-005, a case of an earlier round
+  - Reason: Only accounting is missing; reading the project id of a file is EXT4-VAL-INODE-019.
+  - Same as: EXT4-VAL-INODE-019
+  - Old name: EXT4-QUOTA-005
+- **EXT4-QUOTA-006 a case of an earlier round**: EXT4-QUOTA-006, a case of an earlier round
+  - Reason: The zero field means only that project usage is not counted; the ids are read from the inodes as in EXT4-VAL-INODE-019.; kept: EXT4-QUOTA-001
+  - Old name: EXT4-QUOTA-006
+- **EXT4-QUOTA-007 a case of an earlier round**: EXT4-QUOTA-007, a case of an earlier round
+  - Reason: The file is in no folder, so its attributes are never returned, and EXT4-QUOTA-001 has the same inodes.; kept: EXT4-QUOTA-001
+  - Old name: EXT4-QUOTA-007
+- **EXT4-QUOTA-008 a case of an earlier round**: EXT4-QUOTA-008, a case of an earlier round
+  - Reason: Only quota code opens the file, and old block pointers are tested on ordinary files by EXT4-VAL-BLOCKMAP-001.; kept: EXT4-QUOTA-001
+  - Old name: EXT4-QUOTA-008
+- **EXT4-QUOTA-009 a case of an earlier round**: EXT4-QUOTA-009, a case of an earlier round
+  - Reason: Only turning quotas on for a writable mount looks at the number; a reader lists and reads the visible file like any other.; kept: EXT4-QUOTA-001
+  - Old name: EXT4-QUOTA-009
+- **EXT4-QUOTA-010 a case of an earlier round**: EXT4-QUOTA-010, a case of an earlier round
+  - Reason: The records matter only to quota accounting; a reader returns the file's bytes without interpreting them.; kept: EXT4-QUOTA-001
+  - Old name: EXT4-QUOTA-010
+- **EXT4-QUOTA-011 a case of an earlier round**: EXT4-QUOTA-011, a case of an earlier round
+  - Reason: A reader hands the file back as ordinary bytes with holes; only quota code parses its records.; kept: -
+  - Old name: EXT4-QUOTA-011
+- **EXT4-QUOTA-012 a case of an earlier round**: EXT4-QUOTA-012, a case of an earlier round
+  - Reason: The file is ordinary content to a reader; its tree is used only to enforce and count quotas.; kept: -
+  - Old name: EXT4-QUOTA-012
+- **EXT4-QUOTA-013 a case of an earlier round**: EXT4-QUOTA-013, a case of an earlier round
+  - Reason: The flags stop writers only, and returning an immutable flag is already compared in EXT4-INODE-018.; kept: -
+  - Old name: EXT4-QUOTA-013
+- **EXT4-QUOTA-014 a case of an earlier round**: EXT4-QUOTA-014, a case of an earlier round
+  - Reason: Only a stored usage total differs, and no reader returns or compares usage totals.; kept: -
+  - Old name: EXT4-QUOTA-014
+- **EXT4-QUOTA-015 a case of an earlier round**: EXT4-QUOTA-015, a case of an earlier round
+  - Reason: The rule matters to a program that recomputes usage; the files' own block counts are tested by EXT4-VAL-INODE-017 and EXT4-VAL-INODE-018.; kept: -
+  - Old name: EXT4-QUOTA-015
+- **EXT4-QUOTA-016 a case of an earlier round**: EXT4-QUOTA-016, a case of an earlier round
+  - Reason: Only a usage total in the quota file is affected, which a reader never returns.; kept: -
+  - Old name: EXT4-QUOTA-016
+- **EXT4-QUOTA-017 a case of an earlier round**: EXT4-QUOTA-017, a case of an earlier round
+  - Reason: Only a usage total in the quota file is affected, which a reader never returns.; kept: -
+  - Old name: EXT4-QUOTA-017
+- **EXT4-QUOTA-018 a case of an earlier round**: EXT4-QUOTA-018, a case of an earlier round
+  - Reason: The form is a counting rule of the quota file; reading short inode records is tested by EXT4-VAL-INODE-014 and EXT4-VAL-INODE-014.; kept: -
+  - Old name: EXT4-QUOTA-018
+- **EXT4-QUOTA-019 a case of an earlier round**: EXT4-QUOTA-019, a case of an earlier round
+  - Reason: Only quota code opens the hidden file and checks this header; QUOTA-001 keeps the plain structure.; kept: -
+  - Old name: EXT4-QUOTA-019
+- **EXT4-QUOTA-020 a case of an earlier round**: EXT4-QUOTA-020, a case of an earlier round
+  - Reason: A reader of files never looks up a quota record, so a wrong tree walk shows nowhere.; kept: -
+  - Old name: EXT4-QUOTA-020
+- **EXT4-QUOTA-021 a case of an earlier round**: EXT4-QUOTA-021, a case of an earlier round
+  - Reason: A full block changes only where the next record is written.; kept: -
+  - Old name: EXT4-QUOTA-021
+- **EXT4-QUOTA-022 a case of an earlier round**: EXT4-QUOTA-022, a case of an earlier round
+  - Reason: Record placement inside the quota file is seen only by quota code.; kept: -
+  - Old name: EXT4-QUOTA-022
+- **EXT4-QUOTA-023 a case of an earlier round**: EXT4-QUOTA-023, a case of an earlier round
+  - Reason: The list of blocks with free slots is used only when a record is added.; kept: -
+  - Old name: EXT4-QUOTA-023
+- **EXT4-QUOTA-024 a case of an earlier round**: EXT4-QUOTA-024, a case of an earlier round
+  - Reason: The chain is used only when a record is added or deleted.; kept: -
+  - Old name: EXT4-QUOTA-024
+- **EXT4-QUOTA-025 a case of an earlier round**: EXT4-QUOTA-025, a case of an earlier round
+  - Reason: The chain of emptied blocks is used only when the quota file needs a new block.; kept: -
+  - Old name: EXT4-QUOTA-025
+- **EXT4-QUOTA-026 a case of an earlier round**: EXT4-QUOTA-026, a case of an earlier round
+  - Reason: The marker only tells quota code that the slot is in use; no compared value depends on it.; kept: -
+  - Old name: EXT4-QUOTA-026
+- **EXT4-QUOTA-027 a case of an earlier round**: EXT4-QUOTA-027, a case of an earlier round
+  - Reason: Limits are enforced on writes only and are not among the values a reader returns.; kept: -
+  - Old name: EXT4-QUOTA-027
+- **EXT4-QUOTA-028 a case of an earlier round**: EXT4-QUOTA-028, a case of an earlier round
+  - Reason: A truncated limit would show only in quota tools, not in anything a reader returns.; kept: -
+  - Old name: EXT4-QUOTA-028
+- **EXT4-QUOTA-029 a case of an earlier round**: EXT4-QUOTA-029, a case of an earlier round
+  - Reason: Mixing up the two block units breaks only the quota lookup; the file's bytes are mapped like any other file's.; kept: -
+  - Old name: EXT4-QUOTA-029
+- **EXT4-QUOTA-030 a case of an earlier round**: EXT4-QUOTA-030, a case of an earlier round
+  - Reason: Only a stored usage total differs, and no reader returns or compares it.; kept: -
+  - Old name: EXT4-QUOTA-030
+- **EXT4-QUOTA-031 a case of an earlier round**: EXT4-QUOTA-031, a case of an earlier round
+  - Reason: A reader accepts the feature as for QUOTA-001 and never opens a quota file, so its absence shows nowhere.; kept: -
+  - Old name: EXT4-QUOTA-031
+- **EXT4-QUOTA-032 a case of an earlier round**: EXT4-QUOTA-032, a case of an earlier round
+  - Reason: The leftover numbers are used only when quotas are enabled for writing; no returned value comes from them.; kept: -
+  - Old name: EXT4-QUOTA-032
+- **EXT4-QUOTA-033 a case of an earlier round**: EXT4-QUOTA-033, a case of an earlier round
+  - Reason: The file is mapped like every other file there, which BIGALLOC-001 tests; the rest is usage counting.; kept: -
+  - Old name: EXT4-QUOTA-033
+- **EXT4-QUOTA-034 a case of an earlier round**: EXT4-QUOTA-034, a case of an earlier round
+  - Reason: No name and no superblock field leads a reader to the inode; only the checker clears it.; kept: -
+  - Old name: EXT4-QUOTA-034
+- **EXT4-QUOTA-035 a case of an earlier round**: EXT4-QUOTA-035, a case of an earlier round
+  - Reason: An interrupted tune2fs leaves it, so it is no plain damage, but only a writable mount opens the quota file and a reader never does.; kept: -
+  - Old name: EXT4-QUOTA-035
+- **EXT4-QUOTA-036 a case of an earlier round**: EXT4-QUOTA-036, a case of an earlier round
+  - Reason: A reader returns the visible file by its own block map; only enabling quotas or checking for shared blocks notices the second owner.; kept: -
+  - Old name: EXT4-QUOTA-036
+- **EXT4-QUOTA-037 a case of an earlier round**: EXT4-QUOTA-037, a case of an earlier round
+  - Reason: The extra block matters only to the next quota allocation; as file content it is an ordinary unwritten block.; kept: -
+  - Old name: EXT4-QUOTA-037
+- **EXT4-QUOTA-038 a case of an earlier round**: EXT4-QUOTA-038, a case of an earlier round
+  - Reason: Only usage totals are stale, and opening a volume not marked clean is tested by STATE-003.; kept: -
+  - Old name: EXT4-QUOTA-038
+- **EXT4-QUOTA-040 a case of an earlier round**: EXT4-QUOTA-040, a case of an earlier round
+  - Reason: The limit belongs to the quota tools; a file size of 2^31 read as negative is caught by EXT4-VAL-INODE-004.; kept: -
+  - Old name: EXT4-QUOTA-040
+- **EXT4-QUOTA-041 a case of an earlier round**: EXT4-QUOTA-041, a case of an earlier round
+  - Reason: The limit value is used only to refuse writes and is not returned by a reader.; kept: -
+  - Old name: EXT4-QUOTA-041
+- **EXT4-QUOTA-042 a case of an earlier round**: EXT4-QUOTA-042, a case of an earlier round
+  - Reason: Record placement inside a quota file is seen only by quota code; as a file it is ordinary bytes.; kept: -
+  - Old name: EXT4-QUOTA-042
+- **EXT4-QUOTA-043 a case of an earlier round**: EXT4-QUOTA-043, a case of an earlier round
+  - Reason: Only usage totals differ; reading such attributes is tested by XATTR-017.; kept: -
+  - Old name: EXT4-QUOTA-043
+- **EXT4-QUOTA-044 a case of an earlier round**: EXT4-QUOTA-044, a case of an earlier round
+  - Reason: Swapped limits or grace times show only in a quota tool; the files' bytes and holes past 4 GiB are read as in EXT4-VAL-INODE-005 and EXT4-VAL-EXTENT-018.; kept: -
+  - Old name: EXT4-QUOTA-044
+- **EXT4-SB-035 a case of an earlier round**: EXT4-SB-035, a case of an earlier round
+  - Reason: The hint serves whoever writes an inode; a reader that wrongly uses it instead of the inode's own size fails on the inode whose own size is 0.
+  - Same as: EXT4-VAL-INODE-014
+  - Old name: EXT4-SB-035
+- **EXT4-SB-036 a case of an earlier round**: EXT4-SB-036, a case of an earlier round
+  - Reason: Only writers use the hint; the reader's side, inodes that really have 28 extra bytes, is the survivor.
+  - Same as: EXT4-VAL-INODE-014
+  - Old name: EXT4-SB-036
+- **EXT4-SB-037 a case of an earlier round**: EXT4-SB-037, a case of an earlier round
+  - Reason: Every volume with 128-byte inodes has it, and a mistake about missing extra fields shows on the survivor.
+  - Same as: EXT4-VAL-INODE-013
+  - Old name: EXT4-SB-037
+- **EXT4-SPECIAL-003 a case of an earlier round**: EXT4-SPECIAL-003, a case of an earlier round
+  - Reason: Every volume has the default root, and a reader that invents the root's metadata is caught by the root with a changed mode and attributes.
+  - Same as: EXT4-VAL-INODE-028
+  - Old name: EXT4-SPECIAL-003
+- **EXT4-SPECIALFILE-003 a case of an earlier round**: EXT4-SPECIALFILE-003, a case of an earlier round
+  - Reason: EXT4-VAL-INODE-022 has one pipe and one socket with the same empty inode.
+  - Same as: EXT4-VAL-INODE-022
+  - Old name: EXT4-SPECIALFILE-003
+- **EXT4-TIME-010 a case of an earlier round**: EXT4-TIME-010, a case of an earlier round
+  - Reason: EXT4-VAL-INODE-014 has creation time bytes beyond the stated extra size, so a reader that skips the size test returns them there; EXT4-VAL-INODE-013 has the 128-byte form.
+  - Same as: EXT4-VAL-INODE-014
+  - Old name: EXT4-TIME-010
+- **EXT4_HUGE_FILE_FL set and i_blocks_high non-zero on a volume without huge_file: the**: EXT4_HUGE_FILE_FL set and i_blocks_high non-zero on a volume without huge_file: the driver reads neither
+  - Reason: rule E: r5: Without huge_file ext4_inode_blocks returns i_blocks_lo before looking at i_blocks_hi or HUGE_FILE_FL; both changed values are never used. | r4: i_blocks_hi and HUGE_FILE_FL without huge_file on a small file; tune2fs ^huge_file clears only the bit but cannot leave this count on a small f | back as EXT4-VAL-INODE-036: Linux reads the form in full (approved list)
+  - Mistake of a careless reader: EXT4_HUGE_FILE_FL set and i_blocks_high non-zero on a volume without huge_file: the driver reads neither
+  - Same as: EXT4-VAL-INODE-036
+  - Old name: EXT4-INODE-033
+  - Where it comes from: fs/ext4/inode.c:5479 \__ext4_iget
+- **Flag bits DIRTY COMPRBLK and NOCOMPR (0x100 0x200 0x400) NOCOW (0x00800000 no ext4**: Flag bits DIRTY, COMPRBLK and NOCOMPR (0x100, 0x200, 0x400), NOCOW (0x00800000, no ext4 meaning), SNAPFILE (0x01000000), SNAPFILE_DELETED (0x04000000), SNAPFILE_SHRUNK (0x08000000) or RESERVED (0x80000000) present in i_flags: bits the driver stores and does not act on
+  - Reason: rule E: r5: Unused i_flags bits are kept and returned by FS_IOC_GETFLAGS as stored; no code gives them a meaning and a literal reader passes them the same way. | r4: Unused i_flags bits: no driver or e2fsck behaviour, flags no reader acts on. | r3: Flags with no behaviour in the driver or e2fsck.
+  - Mistake of a careless reader: Flag bits DIRTY, COMPRBLK and NOCOMPR (0x100, 0x200, 0x400), NOCOW (0x00800000, no ext4 meaning), SNAPFILE (0x01000000), SNAPFILE_DELETED (0x04000000), SNAPFILE_SHRUNK (0x08000000) or RESERVED (0x80000000) present in i_flags: bits the driver stores and does not act on
+  - Old name: EXT4-INODE-020
+  - Where it comes from: fs/ext4/ext4.h:490 EXT4_DIRTY_FL
+- **i_blocks equals the number of blocks (in 512-byte units or filesystem blocks with**: i_blocks equals the number of blocks (in 512-byte units, or filesystem blocks with EXT4_HUGE_FILE_FL) that the inode maps, including its xattr block and, with ea_inode, the quota blocks charged for each xattr value stored in an EA inode (size_to_quota_blocks of the value size, for entries in the inode body and in the xattr block; 0 for an old Lustre-style reference; pass1.c:361-368,2701,3482-3509), except the old indirect blocks an interrupted migration to extents still counts
+  - Reason: rule E: r5: i_blocks is a statistic passed through to st_blocks; no read path depends on it. | r4: i_blocks is a statistic; nothing in the read path compares it, listing and data unchanged. | r3: i_blocks is a statistic (rule E); driver never compares it; listing and data unchanged.
+  - Old name: EXT4-INV-INODES-019
+  - Where it comes from: Documentation/filesystems/ext4/inodes.rst:93
+- **i_extra_isize 28 (fields through i_version_hi no i_projid)** (valid): i_extra_isize 28 (fields through i_version_hi, no i_projid)
+  - Reason: Same mistake: i_extra_isize 28 leaves no i_projid, and the in-inode xattr magic is at 156. EXT4-VAL-INODE-014 is writer-made in ext4-val-4k-odd-super-values
+  - Mistake of a careless reader: A reader that takes i_projid from every 256-byte inode misreads these inodes
+  - Same as: EXT4-VAL-INODE-014
+  - Old name: EXT4-INODE-003
+  - Where it comes from: fs/ext4/ext4.h:851 struct ext4_inode
+- **In a quota data block header dqdh_next_free and dqdh_prev_free are at most dqi_blocks - 1**: In a quota data block header, dqdh_next_free and dqdh_prev_free are at most dqi_blocks - 1 and dqdh_entries is at most the number of entries a block holds
+  - Reason: rule 1: r5: Quota free lists are used only by inserts. | Free lists are only used by inserts.
+  - Old name: EXT4-INV-QUOTA-010
+  - Where it comes from: commit 6c8ea8b8cd47 quota: Check next/prev free block number after reading from quota file
+- **In the quota file info block dqi_blocks is at least QT_TREEOFF + 1 = 2: the root tree**: In the quota file info block, dqi_blocks is at least QT_TREEOFF + 1 = 2: the root tree block 1 is counted, so a file that holds a tree has dqi_blocks above 1
+  - Reason: rule 1: r5: Quota file header read only by a read-write mount and the checker. | Only rw mount and checker open quota files.
+  - Old name: EXT4-INV-QUOTA-016
+  - Where it comes from: linux:fs/quota/quota_tree.c:423 dq_insert_tree
+- **In the quota file info block dqi_blocks times 1024 is at most the file size and**: In the quota file info block, dqi_blocks times 1024 is at most the file size and dqi_free_blk and dqi_free_entry are 0 or lie strictly between block 1 and dqi_blocks; e2fsprogs compares dqi_blocks with the file size rounded up to 1024 bytes ((i_size + 1023) >> 10, quotaio_v2.c:271-272), so a file with i_size not a multiple of 1024 and dqi_blocks\*1024 at most i_size + 1023 is refused by the kernel but opened by e2fsprogs, and e2fsprogs also refuses a file above 2 GiB, which the kernel does not
+  - Reason: rule 1: r5: Quota file header read only by a read-write mount and the checker. | Only rw mount and checker open quota files.
+  - Old name: EXT4-INV-QUOTA-007
+  - Where it comes from: commit 11c514a99bb9 quota: Sanity-check quota file headers on load
+- **Inode 2 is an allocated directory with nonzero i_size and i_blocks**: Inode 2 is an allocated directory with nonzero i_size and i_blocks
+  - Reason: rule B-none: r4: Root i_size 0 alone with the checksum right: no cause writes it; an empty listing is no hang, crash, outside read or unbounded allocation. | r3: Between guard zero-size and out: size 0 gives an empty listing, not a hang, crash or unbounded allocation; no cause for damage.
+  - Mistake of a careless reader: A reader that trusts root i_size 0 lists an empty volume although the root block holds every folder.
+  - Old name: EXT4-INV-INODES-003
+  - Where it comes from: Documentation/filesystems/ext4/special_inodes.rst:19
+- **Inode flag EXT4_IMMUTABLE_FL (0x00000010) or EXT4_APPEND_FL (0x00000020) set on the inode** (valid): Inode flag EXT4_IMMUTABLE_FL (0x00000010) or EXT4_APPEND_FL (0x00000020) set on the inode
+  - Reason: r7 step 7: blind check r7b: no mistake a reader can make that this case alone catches: IMMUTABLE and APPEND change no layout and nothing a reader lists or reads; a flag no reader acts on.
+  - Mistake of a careless reader: Inode flag EXT4_IMMUTABLE_FL (0x00000010) or EXT4_APPEND_FL (0x00000020) set on the inode
+  - Old name: EXT4-INODE-018
+  - Where it comes from: fs/ext4/ext4.h:485 EXT4_IMMUTABLE_FL
+- **Inode record of 256 bytes with i_extra_isize 32 (fields through i_projid)** (valid): Inode record of 256 bytes with i_extra_isize 32 (fields through i_projid)
+  - Reason: r7 step 7: blind check r7b: no mistake a reader can make that this case alone catches: i_extra_isize 32 on a 256-byte inode is the ordinary record every default disk shows; no mistake is caught here alone.
+  - Mistake of a careless reader: Inode record of 256 bytes with i_extra_isize 32 (fields through i_projid)
+  - Old name: EXT4-INODE-002
+  - Where it comes from: Documentation/filesystems/ext4/inodes.rst:478 Inode Size
+- **Inode record with non-zero reserved bytes: l_i_reserved (bytes 126-127) or in a large**: Inode record with non-zero reserved bytes: l_i_reserved (bytes 126-127) or, in a large inode, the bytes of the extra area past the last defined field (0xA0 up to 128 + i_extra_isize), read as a valid inode
+  - Reason: rule E: r5: l_i_reserved and the extra-area bytes past i_projid are read by no code of the driver. | r4: Reserved inode bytes (l_i_reserved, extra area) that no reader reads. | r3: Reserved bytes are never a case.
+  - Mistake of a careless reader: Breaks this: They have no meaning, so a reader must ignore them
+  - Old name: EXT4-INODE-035
+  - Where it comes from: fs/ext4/ext4.h:829 ext4_inode
+- **Inode with a nonzero i_generation (counter or random value assigned at creation)** (valid): Inode with a nonzero i_generation (counter or random value assigned at creation)
+  - Reason: r7 step 7: blind check r7b: no mistake a reader can make that this case alone catches: A reader only passes i_generation through; every disk has nonzero generations and the inode checksum seed use is shown by every metadata_csum disk.
+  - Mistake of a careless reader: Inode with a nonzero i_generation (counter or random value assigned at creation)
+  - Old name: EXT4-INODE-012
+  - Where it comes from: fs/ext4/ialloc.c:1294 \__ext4_new_inode
+- **Large inode with i_extra_isize 4: only i_extra_isize and i_checksum_hi present timestamps** (valid): Large inode with i_extra_isize 4: only i_extra_isize and i_checksum_hi present, timestamps are 32-bit seconds
+  - Reason: Written by debug_want_extra_isize; same mistake as EXT4-VAL-INODE-014, another value.
+  - Mistake of a careless reader: A reader that decodes extension words past 128 + i_extra_isize shows wrong nanoseconds and epochs for ctime, mtime and atime.
+  - Same as: EXT4-VAL-INODE-014
+  - Old name: EXT4-INODE-026
+  - Where it comes from: fs/ext4/inode.c:5387 \__ext4_iget
+- **Large inode with i_extra_isize 8 12 or 16: only some of the ctime mtime and atime** (valid): Large inode with i_extra_isize 8, 12 or 16: only some of the ctime, mtime and atime extension words present
+  - Reason: Written by debug_want_extra_isize=8; kept for the three field boundaries. | set merge: Same mistake: reading inode extra fields at fixed offsets instead of within 128 + i_extra_isize.
+  - Mistake of a careless reader: A reader that decodes extension words past 128 + i_extra_isize shows wrong nanoseconds and epochs for ctime, mtime and atime.
+  - Same as: EXT4-VAL-INODE-014
+  - Old name: EXT4-INODE-027
+  - Where it comes from: fs/ext4/inode.c:5387 \__ext4_iget
+- **Large inode with i_extra_isize above 32: extra area longer than the known fields in-inode** (valid): Large inode with i_extra_isize above 32: extra area longer than the known fields, in-inode xattr area starts later
+  - Reason: Written by debug_want_extra_isize and the kernel's expand path. | set merge: Another position of the same mistake: in-inode xattr area at a fixed offset, not 128 + i_extra_isize.
+  - Mistake of a careless reader: A reader that looks for the in-inode xattr magic at offset 160 instead of 128 + i_extra_isize misses the file's attributes.
+  - Same as: EXT4-VAL-INODE-014
+  - Old name: EXT4-INODE-030
+  - Where it comes from: fs/ext4/inode.c:5387 \__ext4_iget
+- **On a Hurd-creator volume without the huge_file feature the obsolete fragment fields**: On a Hurd-creator volume without the huge_file feature, the obsolete fragment fields h_i_frag and h_i_fsize in the Hurd's osd2 (inode bytes 116 and 117) are zero
+  - Reason: rule E: r5: The Hurd fragment byte h_i_frag is read by no kernel code; obsolete field. | r4: Obsolete Hurd fragment bytes, read by no code. | r3: Reserved/obsolete field.
+  - Old name: EXT4-INV-OWNER-001
+  - Where it comes from: e2fsck/pass2.c:2050 e2fsck_process_bad_inode
+- **On a revision 1 volume s_first_ino is at least 11 (EXT4_GOOD_OLD_FIRST_INO)**: On a revision 1 volume s_first_ino is at least 11 (EXT4_GOOD_OLD_FIRST_INO)
+  - Reason: rule 2: r4: s_first_ino 5 changes nothing a reader does when listing or reading; only the strict mount refuses, and the format forbids the value. | r3: Only a needless-refusal question for strict readers; careless reader reads the same; fits no class.
+  - Mistake of a careless reader: A strict reader that does not test the first inode number opens the volume without a word of the fault.
+  - Old name: EXT4-INV-INODES-002
+  - Where it comes from: Documentation/filesystems/ext4/super.rst:148
+- **On a volume with the extents feature a regular file or directory whose i_block holds a**: On a volume with the extents feature, a regular file or directory whose i_block holds a valid extent header has EXT4_EXTENTS_FL set, when its i_links_count is nonzero or it is the bad blocks, root or journal inode (e2fsck pass 1 skips an unlinked inode at or above s_first_ino)
+  - Reason: rule B-none: r4: Flag cleared alone with checksum right: no cause (migration is journaled and atomic; the causes line 21 shape differs); the header words stay inside the volume, so no pointer-outside; quiet wrong data with no cause stays out. | r3: Between guard pointer-outside and out: the image de
+  - Mistake of a careless reader: A reader that trusts the cleared extents flag reads the extent header words as block numbers and returns other blocks' bytes as file data.
+  - Old name: EXT4-INV-INODES-011
+  - Where it comes from: Documentation/filesystems/ext4/inodes.rst:279
+- **one block of a group's inode table (eight 128-byte inodes of the case files) is filled wit** (damage): one block of a group's inode table (eight 128-byte inodes of the case files) is filled with 0x55 and their checksums are stale.
+  - Reason: NOTE-14 (2026-12-31): only the inode checksum tells; EXT4-CHK-CSUM-017 holds that
+  - Mistake of a careless reader: A reader that does not test inode checksums shows eight garbage inodes as files with invented sizes and mappings.
+  - Old name: EXT4-DMG-INODE-034 EXT4-INV-INODES-023
+  - Where it comes from: lib/ext2fs/inode.c:433 check_inode_block_sanity
+- **Project feature set on a volume with 128-byte inodes: no inode holds i_projid** (valid): Project feature set on a volume with 128-byte inodes: no inode holds i_projid
+  - Reason: r5 valid: A reader that reads i_projid at offset 156 whenever the project feature is set reads bytes of the next inode as the project id. | Same leniency as the field past i_extra_isize (EXT4-VAL-INODE-014, merged into EXT4-VAL-INODE-014): same test, same default, same mistake. | r4 out: r4: project feature
+  - Mistake of a careless reader: Project feature set on a volume with 128-byte inodes: no inode holds i_projid
+  - Same as: EXT4-VAL-INODE-014
+  - Old name: EXT4-INODE-034
+  - Where it comes from: fs/ext4/inode.c:5425 \__ext4_iget
+- **Project volume with an inode whose i_extra_isize 28 leaves no room for i_projid the** (valid): Project volume with an inode whose i_extra_isize 28 leaves no room for i_projid, the in-inode attribute magic lying at offset 156
+  - Reason: Same mistake as EXT4-VAL-INODE-014 (field past i_extra_isize), another field; extra_isize 28 is writer-made.
+  - Mistake of a careless reader: A program that reads offset 156 unconditionally shows project 0xEA020000.
+  - Same as: EXT4-VAL-INODE-014
+  - Old name: EXT4-INODE-048
+  - Where it comes from: fs/ext4/inode.c:5425 \__ext4_iget (EXT4_FITS_IN_INODE i_projid)
+- **Quota feature with user quota inode 3 and group quota inode 4** (valid): Quota feature with user quota inode 3 and group quota inode 4
+  - Reason: rule 1: The quota inodes 3 and 4 are not reachable through any directory; only the writer and quota tools open them
+  - Mistake of a careless reader: Quota feature with user quota inode 3 and group quota inode 4
+  - Old name: EXT4-QUOTA-001
+  - Where it comes from: Documentation/filesystems/ext4/special_inodes.rst:21 Special inodes
+- **The bad blocks inode (inode 1) has mode 0 uid 0 gid 0 links_count 0 no inline-data flag**: The bad blocks inode (inode 1) has mode 0, uid 0, gid 0, links_count 0, no inline-data flag and no extended attribute block
+  - Reason: rule 1: r5: Reserved inode (undelete dir or bad blocks inode 1) that the driver never reads; nothing a reader shows depends on it. | Inode 1 is only for checkers and writers; the driver never reads it.
+  - Old name: EXT4-INV-INODES-006
+  - Where it comes from: Documentation/filesystems/ext4/special_inodes.rst:17
+- **The free-entry list (dqi_free_entry then dqdh_next_free of each block) and the free-block**: The free-entry list (dqi_free_entry, then dqdh_next_free of each block) and the free-block list (dqi_free_blk, then dqdh_next_free) each end at 0 and never revisit a block.
+  - Reason: rule 1: r5: Quota free lists are used only by inserts. | Free lists are only used by inserts.
+  - Old name: EXT4-INV-QUOTA-012
+  - Where it comes from: linux:fs/quota/quota_tree.c:115 get_free_dqblk
+- **The header version of the hidden quota file of an ext4 volume is 1: a version 0 header**: The header version of the hidden quota file of an ext4 volume is 1: a version 0 header does not match the format ext4 opens the file as
+  - Reason: rule 1: r5: Quota file header read only by a read-write mount and the checker. | Only rw mount and checker open quota files.
+  - Old name: EXT4-INV-QUOTA-006
+  - Where it comes from: commit 869835dfad3e quota: Improve checking of quota file header
+- **The inode table block that holds the bad blocks inode is not itself listed as a bad block**: The inode table block that holds the bad blocks inode is not itself listed as a bad block
+  - Reason: rule 1: r5: Reserved inode (undelete dir or bad blocks inode 1) that the driver never reads; nothing a reader shows depends on it. | Only the checker reads the bad-blocks list; nothing a reader returns changes.
+  - Old name: EXT4-INV-INODES-008
+  - Where it comes from: Documentation/filesystems/ext4/special_inodes.rst:17
+- **The obsolete fragment address i_faddr (i_obso_faddr) is zero**: The obsolete fragment address i_faddr (i_obso_faddr) is zero
+  - Reason: rule E: r5: i_obso_faddr is read by no code in fs/ext4. | r4: Obsolete fragment address i_faddr, read by no code. | r3: Reserved/obsolete field (rule E).
+  - Old name: EXT4-INV-INODES-022
+  - Where it comes from: Documentation/filesystems/ext4/inodes.rst:131
+- **The quota file header magic is the magic of the quota type (user 0xd9c01f11 group**: The quota file header magic is the magic of the quota type (user 0xd9c01f11, group 0xd9c01927, project 0xd9c03f14)
+  - Reason: rule 1: r5: Quota file header read only by a read-write mount and the checker. | Only rw mount and checker open quota files.
+  - Old name: EXT4-INV-QUOTA-004
+  - Where it comes from: fs/quota/quotaio_v2.h:15 V2_INITQMAGICS
+- **The quota file header version is 0 or 1 (a version above 1 is not a known format)**: The quota file header version is 0 or 1 (a version above 1 is not a known format)
+  - Reason: rule 1: r5: Quota file header read only by a read-write mount and the checker. | Only rw mount and checker open quota files.
+  - Old name: EXT4-INV-QUOTA-005
+  - Where it comes from: fs/quota/quotaio_v2.h:21 V2_INITQVERSIONS
+- **The quota tree has no cycle: a slot never names a block already on the path from the root**: The quota tree has no cycle: a slot never names a block already on the path from the root
+  - Reason: rule 1: r5: Quota tree read only by a read-write mount and quota tools; a filesystem reader never opens it. | Torn with guard loop for a quota tool; a filesystem reader never opens it.
+  - Old name: EXT4-INV-QUOTA-009
+  - Where it comes from: commit a898cb621ac5 quota: Detect loops in quota tree
+- **The root inode the journal inode the resize inode and the quota inodes named in the**: The root inode, the journal inode, the resize inode and the quota inodes named in the superblock, which the driver loads with EXT4_IGET_SPECIAL, have a nonzero i_links_count (the all-zero quota inode left by an interrupted quota disable, tune2fs -O ^quota on reserved inode 3 or 4 or the zeroed project quota inode, is outside this rule)
+  - Reason: no disk was ever built (catalog hypothesis); candidate list
+  - Old name: EXT4-INV-INODES-004
+  - Where it comes from: Documentation/filesystems/ext4/special_inodes.rst:31
+- **the size of a one-block directory on a large_dir volume becomes 8 TiB plus one block.** (guard): the size of a one-block directory on a large_dir volume becomes 8 TiB plus one block.
+  - Reason: NOTE-14 (2026-12-31): same field as INODE-032, for a directory
+  - Mistake of a careless reader: A reader that trusts a directory i_size of 8 TiB walks two billion unmapped blocks while listing one folder and hangs.
+  - Old name: EXT4-GRD-INODE-033 EXT4-INV-INODES-018#1
+  - Where it comes from: Documentation/filesystems/ext4/inodes.rst:51
+- **The usage in every entry of a quota file (space and inode count per id) equals the usage**: The usage in every entry of a quota file (space and inode count per id) equals the usage computed from the inodes by the counting rule (root and the inodes from s_first_ino with a nonzero link count, in bytes of i_blocks; the project quota and orphan file inodes left out), and every id that owns an inode has an entry; the counts a writer leaves (old tune2fs counting the project quota file's own inode in its owner's usage, and the stale usage after an unclean shutdown without a journal) are not breaks of this rule
+  - Reason: rule 1: r5: Quota usage is read only by a read-write mount and the checker; the file reads with owner 105. | Only rw mount and checker open quota files.
+  - Old name: EXT4-INV-QUOTA-003
+  - Where it comes from: commit 7943ccf5 e2fsck,libquota: Update quota only if its inconsistent
+- **Volume whose s_creator_os is the Hurd (1) and that carries huge_file metadata_csum or** (valid): Volume whose s_creator_os is the Hurd (1) and that carries huge_file, metadata_csum or casefold, features mke2fs masks and refuses for the Hurd, set afterwards by tune2fs
+  - Reason: r7 step 7: blind check r7b: no mistake a reader can make that this case alone catches: Every expected answer is unobserved and the record says the reader class is unknown, so no mistake with a known right answer can be named.
+  - Mistake of a careless reader: Volume whose s_creator_os is the Hurd (1) and that carries huge_file, metadata_csum or casefold, features mke2fs masks and refuses for the Hurd, set afterwards by tune2fs
+  - Old name: EXT4-HURD-011
+  - Where it comes from: e2fsprogs:misc/tune2fs.c:199@v1.47.4 ok_features (CASEFOLD)
+- **With the quota feature clear the inode named by s_usr_quota_inum (the reserved inode 3)**: With the quota feature clear, the inode named by s_usr_quota_inum (the reserved inode 3), s_grp_quota_inum (4) or s_prj_quota_inum (the project quota inode) is unused: link count 0, no blocks, i_block\[0\] 0
+  - Reason: no disk was ever built (catalog hypothesis); candidate list
+  - Old name: EXT4-INV-QUOTA-015
+  - Where it comes from: e2fsprogs:e2fsck/pass1.c:1826 e2fsck_pass1 quota_inum_is_reserved branch
+
+### JOURNAL: jbd2 journal and its replay
+
+- **A dirty fast_commit volume without journal checksum whose journal superblock has s_num_fc\_** (guard): A dirty fast_commit volume without journal checksum whose journal superblock has s_num_fc_blks larger than s_maxlen.
+  - Reason: NOTE-14 (2026-12-31): journal superblock: signature and field share one sector
+  - Mistake of a careless reader: A reader that takes s_num_fc_blks larger than s_maxlen as the fast-commit area size gets a negative journal length and scans outside the journal.
+  - Old name: EXT4-GRD-JOURNAL-055 EXT4-INV-JOURNAL-004#1
+  - Where it comes from: fs/jbd2/journal.c:1712 journal_reset
+- **A dirty journal without checksums whose revoke block has r_count 0xffffffff.** (guard): A dirty journal without checksums whose revoke block has r_count 0xffffffff.
+  - Reason: NOTE-14 (2026-12-31): the count follows the signature of the revoke block in the same sector
+  - Mistake of a careless reader: A reader that reads revoke records up to r_count reads past the revoke block instead of refusing the replay.
+  - Old name: EXT4-GRD-JOURNAL-064 EXT4-INV-JOURNAL-032#1
+  - Where it comes from: fs/jbd2/recovery.c:970 scan_revoke_records
+- **A journal superblock does not set both checksum version 2 and checksum version 3**: A journal superblock does not set both checksum version 2 and checksum version 3 (`JBD2_FEATURE_INCOMPAT_CSUM_V2` and `JBD2_FEATURE_INCOMPAT_CSUM_V3`).
+  - Reason: rule B-none: r4: v2 and v3 bits together with a right checksum: both features are known, only the pair is forbidden; no cause sets the v2 bit on a v3 journal. | r3: Torn between check version and out: both features are known, only their pair is forbidden, and nobody names a cause.
+  - Mistake of a careless reader: A reader that picks the v2 tag layout when both bits are set steps tags by the wrong size and replays to wrong blocks; the kernel refuses.
+  - Old name: EXT4-INV-JOURNAL-009
+  - Where it comes from: fs/jbd2/journal.c:1363 journal_check_superblock
+- **A journal superblock with checksum version 2 or 3 does not also set checksum version 1**: A journal superblock with checksum version 2 or 3 does not also set checksum version 1 (`JBD2_FEATURE_COMPAT_CHECKSUM`).
+  - Reason: rule B-none: r4: v1 checksum bit beside v3 with a stale checksum: known features, forbidden pair, no cause, and two breaks. | r3: Forbidden feature pair without cause, not a guard kind or unknown feature; the stale checksum is a second break.
+  - Mistake of a careless reader: A reader that honours the v1 commit checksum on a v3 journal checks commit blocks by the wrong rule and drops sound transactions; the kernel refuses.
+  - Old name: EXT4-INV-JOURNAL-010
+  - Where it comes from: fs/jbd2/journal.c:1371 journal_check_superblock
+- **A journal superblock's s_nr_users is at most 49: JBD2_USERS_MAX (48) is the number of** (guard): A journal superblock's s_nr_users is at most 49: JBD2_USERS_MAX (48) is the number of 16-byte UUID slots in s_users, and the add path of libext2fs refuses only a stored count above 48, so a 49th user is counted (its UUID is not stored).
+  - Reason: Torn with out rule 1: no reader reads s_users of an internal journal. Same structure and kind as image ext4-grd-journal-055. | NOTE-14 (2026-12-31): judged again when EXT4-GRD-JOURNAL-069 went: the same protection holds here, stays out
+  - Mistake of a careless reader: A reader that walks s_users for s_nr_users entries reads past the slot array of the journal superblock.
+  - Old name: EXT4-INV-JOURNAL-033
+  - Where it comes from: e2fsprogs:lib/ext2fs/kernel-jbd.h:178 JBD2_USERS_MAX
+- **A journal with transactions in the log (`s_start` nonzero) has `needs_recovery` set in**: A journal with transactions in the log (`s_start` nonzero) has `needs_recovery` set in the filesystem superblock.
+  - Reason: rule B-none: r5: No leniency: the kernel reads needs_recovery as the letter says and discards the log (ext4_load_journal); a literal reader also skips it. Only a careless reader that replays on s_start alone differs, and r4 found no cause for the state. | r4: Dirty log with needs_recovery clear: no | back as EXT4-VAL-JOURNAL-083: Linux reads the form in full (approved list)
+  - Mistake of a careless reader: A reader that replays a log that needs_recovery does not ask for shows changes the kernel discards, or the reverse.
+  - Same as: EXT4-VAL-JOURNAL-083
+  - Old name: EXT4-INV-JOURNAL-026
+  - Where it comes from: fs/ext4/super.c:6199 ext4_load_journal
+- **A superblock with `needs_recovery` set also has `has_journal` and a journal to replay.**: A superblock with `needs_recovery` set also has `has_journal` and a journal to replay.
+  - Reason: no disk was ever built (catalog hypothesis); candidate list
+  - Old name: EXT4-INV-JOURNAL-025
+  - Where it comes from: fs/ext4/super.c:5569 \__ext4_fill_super
+- **A superblock without the `has_journal` feature does not name a journal: `s_journal_inum`**: A superblock without the `has_journal` feature does not name a journal: `s_journal_inum` is 0 and inode 8 is unused.
+  - Reason: rule 1: r5: With has_journal clear the kernel never opens inode 8 or reads s_journal_inum; nothing a reader of names or data sees depends on it. | Leftover only a checker opens; no reader shows anything different, no sentence exists.
+  - Old name: EXT4-INV-JOURNAL-024
+  - Where it comes from: fs/ext4/super.c:5541 \__ext4_fill_super
+- **A version 1 journal superblock (blocktype 3) has every version 2 field zero: the feature**: A version 1 journal superblock (blocktype 3) has every version 2 field zero: the feature words s_feature_compat, s_feature_incompat (the revoke bit and every other incompat bit) and s_feature_ro_compat, and the bytes after them, which a version 1 superblock does not define; the exceptions are what mke2fs -J v1_superblock stores there: s_nr_users 1, s_uuid (the volume UUID) and s_num_fc_blks (case EXT4-VAL-JOURNAL-005).
+  - Reason: rule E: r5: Same as the clean image: jbd2_format_support_feature (include/linux/jbd2.h:1329) makes the csum v3 bit of a v1 superblock unread, so the tags are parsed as v1; undefined bytes the kernel never looks at. | r4: Undefined v2 feature bit on a v1 superblock over a dirty log: no writer and no | back as EXT4-VAL-JOURNAL-084: Linux reads the form in full (approved list)
+  - Mistake of a careless reader: A reader that honours feature bits of a version 1 journal superblock steps tags as checksum v3 and replays the log to the wrong blocks.
+  - Same as: EXT4-VAL-JOURNAL-084
+  - Old name: EXT4-INV-JOURNAL-013
+  - Where it comes from: debugfs/journal.c:574 ext2fs_journal_load
+- **Committed transaction followed by a transaction without a commit block** (valid): Committed transaction followed by a transaction without a commit block
+  - Reason: Format marks it unfinished; same sentence is the first half of EXT4-VAL-JOURNAL-041, which also tests the tail's revoke. Merge vs keep.
+  - Mistake of a careless reader: A reader that replays a transaction with no commit block shows its data blocks in their home locations.
+  - Same as: EXT4-VAL-JOURNAL-041
+  - Old name: EXT4-JOURNAL-041
+  - Where it comes from: debugfs/do_journal.c:578 do_journal_write
+- **Descriptor block whose tags after the first carry no JBD2_FLAG_SAME_UUID: a 16-byte UUID** (valid): Descriptor block whose tags after the first carry no JBD2_FLAG_SAME_UUID: a 16-byte UUID follows every such tag
+  - Reason: No writer clears SAME_UUID on a later tag, but writers write the form on every first tag and the flag's meaning is defined; valid vs out. | set merge: Same mistake as 018's second half: skipping the 16 UUID bytes not by the SAME_UUID flag.
+  - Mistake of a careless reader: A reader that skips the 16 UUID bytes only after the first tag, not by the SAME_UUID flag, replays the later tags to wrong blocks.
+  - Same as: EXT4-VAL-JOURNAL-010
+  - Old name: EXT4-JOURNAL-073
+  - Where it comes from: linux:fs/jbd2/recovery.c:578 jbd2_do_replay
+- **Dirty ordinary log whose tags name blocks above 2^32 (t_blocknr_high non-zero)**: Dirty ordinary log whose tags name blocks above 2^32 (t_blocknr_high non-zero)
+  - Reason: no disk was ever built (catalog hypothesis); candidate list
+  - Mistake of a careless reader: Dirty ordinary log whose tags name blocks above 2^32 (t_blocknr_high non-zero)
+  - Old name: EXT4-JOURNAL-108
+  - Where it comes from: fs/jbd2/recovery.c:395 read_tag_block
+- **EXT4-CHK-JOURNAL-060 the tail checksum of a one-bl** (check): the tail checksum of a one-block transaction's descriptor block is 0x5a5a5a5a, not the checksum of its content.
+  - Reason: rebuilt: round 13 (NOTE-13 item 3): on ext4-chk-journal-060 the log changed nothing, so the mistake could not show; EXT4-CHK-JOURNAL-079 logs a file block with other home bytes
+  - Mistake of a careless reader: A reader that meets the wrong descriptor tail checksum lists an empty or partial volume without an error, or crashes.
+  - Same as: EXT4-CHK-JOURNAL-079
+  - Old name: EXT4-CHK-JOURNAL-060
+  - Where it comes from: fs/jbd2/recovery.c:175 jbd2_descriptor_block_csum_verify
+- **EXT4-CHK-JOURNAL-061 the data block of a one-block** (check): the data block of a one-block checksummed transaction differs from what its tag checksum was computed over.
+  - Reason: rebuilt: round 13 (NOTE-13 item 3): on ext4-chk-journal-061 the log changed nothing, so the mistake could not show; EXT4-CHK-JOURNAL-080 logs a file block with other home bytes
+  - Mistake of a careless reader: A reader that meets the wrong tag checksum of a logged block lists an empty or partial volume without an error, or crashes.
+  - Same as: EXT4-CHK-JOURNAL-080
+  - Old name: EXT4-CHK-JOURNAL-061
+  - Where it comes from: fs/jbd2/recovery.c:470 jbd2_block_tag_csum_verify
+- **EXT4-CHK-JOURNAL-062 the checksum in the commit bl** (check): the checksum in the commit block of a one-block checksummed transaction is 0x5a5a5a5a, not the checksum of the transaction.
+  - Reason: rebuilt: round 13 (NOTE-13 item 3): on ext4-chk-journal-062 the log changed nothing, so the mistake could not show; EXT4-CHK-JOURNAL-081 logs a file block with other home bytes
+  - Mistake of a careless reader: A reader that meets the wrong commit block checksum lists an empty or partial volume without an error, or crashes.
+  - Same as: EXT4-CHK-JOURNAL-081
+  - Old name: EXT4-CHK-JOURNAL-062
+  - Where it comes from: fs/jbd2/recovery.c:431 jbd2_commit_block_csum_verify
+- **EXT4-CHK-JOURNAL-063 the checksum in the commit bl** (check): the checksum in the commit block of a transaction with the version 1 journal checksum is 0x5a5a5a5a, not the checksum of the transaction.
+  - Reason: rebuilt: round 13 (NOTE-13 item 3): on ext4-chk-journal-063 the log changed nothing, so the mistake could not show; EXT4-CHK-JOURNAL-082 logs a file block with other home bytes
+  - Mistake of a careless reader: A reader that meets the wrong version 1 commit checksum lists an empty or partial volume without an error, or crashes.
+  - Same as: EXT4-CHK-JOURNAL-082
+  - Old name: EXT4-CHK-JOURNAL-063
+  - Where it comes from: fs/jbd2/recovery.c:403 calc_chksums
+- **EXT4-CONVERT-005 a case of an earlier round**: EXT4-CONVERT-005, a case of an earlier round
+  - Reason: A reader that wants a log although the feature is off fails in the same line on any volume without one.
+  - Same as: EXT4-VAL-JOURNAL-002
+  - Old name: EXT4-CONVERT-005
+- **EXT4-CONVERT-006 a case of an earlier round**: EXT4-CONVERT-006, a case of an earlier round
+  - Reason: A reader that opens inode 8 instead of the named inode is caught by the same layout with a log to replay.
+  - Same as: EXT4-VAL-JOURNAL-042
+  - Old name: EXT4-CONVERT-006
+- **EXT4-GRD-JOURNAL-036 a case of an earlier round**: Revoke block whose r_count is below the 16-byte header (0 to 15): no record is read and nothing is revoked
+  - Reason: Rebuilt with its own disk ext4-grd-journal-068 as EXT4-GRD-JOURNAL-068: a case does not share its image (gap split). | NOTE-14 (2026-12-31): judged again when EXT4-GRD-JOURNAL-068 went: the same protection holds here, stays out
+  - Old name: EXT4-GRD-JOURNAL-036
+- **EXT4-JOURNAL-002 a case of an earlier round**: EXT4-JOURNAL-002, a case of an earlier round
+  - Reason: The default journal is extent-mapped, and the unreplayed one in the survivor can only be read by walking that same extent tree.
+  - Same as: EXT4-VAL-JOURNAL-021
+  - Old name: EXT4-JOURNAL-002
+- **EXT4-JOURNAL-005 a case of an earlier round**: EXT4-JOURNAL-005, a case of an earlier round
+  - Reason: Looking in block 1 instead of block 2 for the journal superblock is caught, with visible lost files, by the dirty 1 KiB device.
+  - Same as: EXT4-VAL-JOURNAL-049
+  - Old name: EXT4-JOURNAL-005
+- **EXT4-JOURNAL-008 a case of an earlier round**: EXT4-JOURNAL-008, a case of an earlier round
+  - Reason: Never testing the number of users of a shared journal device is caught by the survivor, which has 48 of them.; kept: EXT4-JOURNAL-083
+  - Old name: EXT4-JOURNAL-008
+- **EXT4-JOURNAL-011 a case of an earlier round**: EXT4-JOURNAL-011, a case of an earlier round
+  - Reason: A reader that refuses the revoke bit already fails on the survivor, whose driver-written log carries the same bit and live revokes.
+  - Same as: EXT4-VAL-JOURNAL-039
+  - Old name: EXT4-JOURNAL-011
+- **EXT4-JOURNAL-012 a case of an earlier round**: EXT4-JOURNAL-012, a case of an earlier round
+  - Reason: Refusing or ignoring the bit already fails on the survivor's live 12-byte tags; the empty log here shows nothing more.
+  - Same as: EXT4-VAL-JOURNAL-011
+  - Old name: EXT4-JOURNAL-012
+- **EXT4-JOURNAL-015 a case of an earlier round**: EXT4-JOURNAL-015, a case of an earlier round
+  - Reason: The survivor's journal has the same bit, so a reader that refuses the unknown bit fails there too.
+  - Same as: EXT4-VAL-JOURNAL-020
+  - Old name: EXT4-JOURNAL-015
+- **EXT4-JOURNAL-020 a case of an earlier round**: EXT4-JOURNAL-020, a case of an earlier round
+  - Reason: Stepping wrongly through 10-byte version 2 tags is caught by the survivor, whose unreplayed log makes it visible.
+  - Same as: EXT4-VAL-JOURNAL-052
+  - Old name: EXT4-JOURNAL-020
+- **EXT4-JOURNAL-021 a case of an earlier round**: EXT4-JOURNAL-021, a case of an earlier round
+  - Reason: The survivor is formatted with the default profile, which has 64bit, so its version 2 tags are these same 14-byte tags.
+  - Same as: EXT4-VAL-JOURNAL-009
+  - Old name: EXT4-JOURNAL-021
+- **EXT4-JOURNAL-023 a case of an earlier round**: EXT4-JOURNAL-023, a case of an earlier round
+  - Reason: The survivor uses the default profile with 64bit and metadata_csum, which writes exactly this tag layout.; kept: EXT4-JOURNAL-017
+  - Old name: EXT4-JOURNAL-023
+- **EXT4-JOURNAL-024 a case of an earlier round**: EXT4-JOURNAL-024, a case of an earlier round
+  - Reason: Every kernel-written descriptor has this identifier, so a reader that does not skip it misreads the second tag of the survivor's log.
+  - Same as: EXT4-VAL-JOURNAL-010
+  - Old name: EXT4-JOURNAL-024
+- **EXT4-JOURNAL-028 a case of an earlier round**: EXT4-JOURNAL-028, a case of an earlier round
+  - Reason: Reading 4-byte revoke records as 8 bytes is caught by the survivor, where it shows in the bytes of a file.
+  - Same as: EXT4-VAL-JOURNAL-039
+  - Old name: EXT4-JOURNAL-028
+- **EXT4-JOURNAL-030 a case of an earlier round**: EXT4-JOURNAL-030, a case of an earlier round
+  - Reason: The survivor is built on the default checksummed profile, so its live revoke block has the same tail and record count.
+  - Same as: EXT4-VAL-JOURNAL-039
+  - Old name: EXT4-JOURNAL-030
+- **EXT4-JOURNAL-034 a case of an earlier round**: EXT4-JOURNAL-034, a case of an earlier round
+  - Reason: The survivor writes revoke-only transactions of its own, so a reader that demands a descriptor first already returns wrong bytes there.
+  - Same as: EXT4-VAL-JOURNAL-045
+  - Old name: EXT4-JOURNAL-034
+- **EXT4-JOURNAL-035 a case of an earlier round**: EXT4-JOURNAL-035, a case of an earlier round
+  - Reason: The survivor's log is written without metadata_csum, so its commit block has no checksum, and a reader that demands one loses that transaction.
+  - Same as: EXT4-VAL-JOURNAL-010
+  - Old name: EXT4-JOURNAL-035
+- **EXT4-JOURNAL-037 a case of an earlier round**: EXT4-JOURNAL-037, a case of an earlier round
+  - Reason: The start field is 0, so a reader replays nothing; where the next mount restarts the log matters only to a writer.; kept: -
+  - Old name: EXT4-JOURNAL-037
+- **EXT4-JOURNAL-038 a case of an earlier round**: EXT4-JOURNAL-038, a case of an earlier round
+  - Reason: The recorded position serves the next writer; any volume cleanly unmounted by a current kernel has it and nothing returned depends on it.; kept: -
+  - Old name: EXT4-JOURNAL-038
+- **EXT4-JOURNAL-044 a case of an earlier round**: EXT4-JOURNAL-044, a case of an earlier round
+  - Reason: Treating the recorded error as an unusable journal is caught by the survivor, where the skipped replay also loses files.
+  - Same as: EXT4-VAL-JOURNAL-051
+  - Old name: EXT4-JOURNAL-044
+- **EXT4-JOURNAL-046 a case of an earlier round**: EXT4-JOURNAL-046, a case of an earlier round
+  - Reason: Reading on into leftover blocks without testing magic and sequence is caught by the survivor's stale block with a wrong sequence.
+  - Same as: EXT4-VAL-JOURNAL-046
+  - Old name: EXT4-JOURNAL-046
+- **EXT4-JOURNAL-047 a case of an earlier round**: EXT4-JOURNAL-047, a case of an earlier round
+  - Reason: A volume of 2048 to 32767 blocks gets a 1024-block journal by default, so small default images already sit at this minimum.
+  - Same as: EXT4-VAL-JOURNAL-021
+  - Old name: EXT4-JOURNAL-047
+- **EXT4-JOURNAL-048 a case of an earlier round**: EXT4-JOURNAL-048, a case of an earlier round
+  - Reason: Its only extra for a reader is a size above 32 bits, which the smaller 4 GiB journal tests; the log itself is empty and never read.
+  - Same as: EXT4-VAL-JOURNAL-025
+  - Old name: EXT4-JOURNAL-048
+- **EXT4-JOURNAL-049 a case of an earlier round**: EXT4-JOURNAL-049, a case of an earlier round
+  - Reason: A journal size held in a signed or 32-bit number also fails on the 4 GiB journal, and no reader needs the feature flag to use the size.
+  - Same as: EXT4-VAL-JOURNAL-025
+  - Old name: EXT4-JOURNAL-049
+- **EXT4-JOURNAL-050 a case of an earlier round**: EXT4-JOURNAL-050, a case of an earlier round
+  - Reason: A journal size cut to a 32-bit number also fails on the 4 GiB journal; the backup size words are for the checker.
+  - Same as: EXT4-VAL-JOURNAL-025
+  - Old name: EXT4-JOURNAL-050
+- **EXT4-JOURNAL-052 a case of an earlier round**: EXT4-JOURNAL-052, a case of an earlier round
+  - Reason: Opening inode 8 instead of the named inode is caught by the survivor, where the lost replay shows in the files.
+  - Same as: EXT4-VAL-JOURNAL-042
+  - Old name: EXT4-JOURNAL-052
+- **EXT4-JOURNAL-054 a case of an earlier round**: EXT4-JOURNAL-054, a case of an earlier round
+  - Reason: The survivor logs and revokes one block in one debugfs transaction, which gives this same order of data, revoke and commit.
+  - Same as: EXT4-VAL-JOURNAL-045
+  - Old name: EXT4-JOURNAL-054
+- **EXT4-JOURNAL-055 a case of an earlier round**: EXT4-JOURNAL-055, a case of an earlier round
+  - Reason: Comparing the slot with the journal's identifier is caught by the survivor, whose kernel-written slot is also zero.
+  - Same as: EXT4-VAL-JOURNAL-077
+  - Old name: EXT4-JOURNAL-055
+- **EXT4-JOURNAL-056 a case of an earlier round**: EXT4-JOURNAL-056, a case of an earlier round
+  - Reason: The commit time is not returned and is only compared after a checksum failure, so a sound replay never uses it.; kept: -
+  - Old name: EXT4-JOURNAL-056
+- **EXT4-JOURNAL-058 a case of an earlier round**: EXT4-JOURNAL-058, a case of an earlier round
+  - Reason: The survivor's debugfs transaction fills a first descriptor and reuses that buffer for the next, so its next descriptor has the same leftover tags.
+  - Same as: EXT4-VAL-JOURNAL-073
+  - Old name: EXT4-JOURNAL-058
+- **EXT4-JOURNAL-059 a case of an earlier round**: EXT4-JOURNAL-059, a case of an earlier round
+  - Reason: It writes nothing and no later transaction follows, so a reader that stops here or goes on returns the same files.; kept: -
+  - Old name: EXT4-JOURNAL-059
+- **EXT4-JOURNAL-060 a case of an earlier round**: EXT4-JOURNAL-060, a case of an earlier round
+  - Reason: Both transactions are empty, so stopping at the gap or passing it gives the same result.; kept: -
+  - Old name: EXT4-JOURNAL-060
+- **EXT4-JOURNAL-061 a case of an earlier round**: EXT4-JOURNAL-061, a case of an earlier round
+  - Reason: Taking a block of another sequence at the commit's place as the commit, and applying the unfinished transaction, is what the survivor catches.
+  - Same as: EXT4-VAL-JOURNAL-046
+  - Old name: EXT4-JOURNAL-061
+- **EXT4-JOURNAL-062 a case of an earlier round**: EXT4-JOURNAL-062, a case of an earlier round
+  - Reason: Keeping the first instead of the last logged copy, or failing on a repeated block number, is caught by the survivor's repeated blocks across transactions.
+  - Same as: EXT4-VAL-JOURNAL-021
+  - Old name: EXT4-JOURNAL-062
+- **EXT4-JOURNAL-063 a case of an earlier round**: EXT4-JOURNAL-063, a case of an earlier round
+  - Reason: A revoke table that fails on or mishandles a repeated block number is caught by the survivor, which revokes one block twice.
+  - Same as: EXT4-VAL-JOURNAL-045
+  - Old name: EXT4-JOURNAL-063
+- **EXT4-JOURNAL-064 a case of an earlier round**: EXT4-JOURNAL-064, a case of an earlier round
+  - Reason: It is the ordinary superblock checksum computed by the same code as on any volume, and the device returns no files.; kept: EXT4-CSUM-008
+  - Old name: EXT4-JOURNAL-064
+- **EXT4-JOURNAL-065 a case of an earlier round**: EXT4-JOURNAL-065, a case of an earlier round
+  - Reason: It is the survivor's own disk pair seen from the journal device, as the record says itself.
+  - Same as: EXT4-VAL-JOURNAL-004
+  - Old name: EXT4-JOURNAL-065
+- **EXT4-JOURNAL-066 a case of an earlier round**: EXT4-JOURNAL-066, a case of an earlier round
+  - Reason: A program that opens a bare journal device as a volume meets the same superblock and layout in the survivor's device.
+  - Same as: EXT4-VAL-JOURNAL-003
+  - Old name: EXT4-JOURNAL-066
+- **EXT4-JOURNAL-067 a case of an earlier round**: EXT4-JOURNAL-067, a case of an earlier round
+  - Reason: Only a checker uses the backup, and the survivor's journal, added by tune2fs while mounted, lacks it too.
+  - Same as: EXT4-VAL-JOURNAL-042
+  - Old name: EXT4-JOURNAL-067
+- **EXT4-JOURNAL-069 a case of an earlier round**: EXT4-JOURNAL-069, a case of an earlier round
+  - Reason: The log is empty and its stated length lies inside the file, so a reader has no reason to touch the unused rest.; kept: -
+  - Old name: EXT4-JOURNAL-069
+- **EXT4-JOURNAL-070 a case of an earlier round**: EXT4-JOURNAL-070, a case of an earlier round
+  - Reason: Extents count blocks on such volumes too, so the journal reads like any file, and the survivor's default volume already has one.; kept: EXT4-BIGALLOC-001
+  - Old name: EXT4-JOURNAL-070
+- **EXT4-JOURNAL-074 a case of an earlier round**: EXT4-JOURNAL-074, a case of an earlier round
+  - Reason: Keeping the superblock read before replay is caught by the survivor; the error fields that differ here are not compared.
+  - Same as: EXT4-VAL-JOURNAL-044
+  - Old name: EXT4-JOURNAL-074
+- **EXT4-JOURNAL-077 a case of an earlier round**: EXT4-JOURNAL-077, a case of an earlier round
+  - Reason: This is a broken commit checksum, which both listed damage rules state; replaying it without a check is also caught by the survivor.
+  - Same as: EXT4-VAL-JOURNAL-020
+  - Old name: EXT4-JOURNAL-077
+- **EXT4-JOURNAL-081 a case of an earlier round**: EXT4-JOURNAL-081, a case of an earlier round
+  - Reason: With the journal feature off a reader has no reason to look at the leftover byte, and the survivor tests a volume without a journal.
+  - Same as: EXT4-VAL-JOURNAL-002
+  - Old name: EXT4-JOURNAL-081
+- **EXT4-JOURNAL-082 a case of an earlier round**: EXT4-JOURNAL-082, a case of an earlier round
+  - Reason: The journal inode is unused, which is damage that the driver refuses and the rule for an existing journal inode already states.; kept: -
+  - Old name: EXT4-JOURNAL-082
+- **EXT4-JOURNAL-087 a case of an earlier round**: EXT4-JOURNAL-087, a case of an earlier round
+  - Reason: The survivor's default journal of 4096 blocks of 1 KiB already reaches the second pointer level through the same block-map code.
+  - Same as: EXT4-VAL-JOURNAL-001
+  - Old name: EXT4-JOURNAL-087
+- **EXT4-JOURNAL-088 a case of an earlier round**: EXT4-JOURNAL-088, a case of an earlier round
+  - Reason: A reader takes the log length from the journal superblock, so the unused rest of the last cluster never enters into what it reads.
+  - Same as: EXT4-VAL-JOURNAL-006
+  - Old name: EXT4-JOURNAL-088
+- **EXT4-JOURNAL-089 a case of an earlier round**: EXT4-JOURNAL-089, a case of an earlier round
+  - Reason: The default sizes are only other values of the length field that every journal case reads.
+  - Same as: EXT4-VAL-JOURNAL-006
+  - Old name: EXT4-JOURNAL-089
+- **EXT4-JOURNAL-090 a case of an earlier round**: EXT4-JOURNAL-090, a case of an earlier round
+  - Reason: An empty log is not read, and a reader that did read it would find zeros and stop, so no wrong result can show.; kept: -
+  - Old name: EXT4-JOURNAL-090
+- **EXT4-JOURNAL-091 a case of an earlier round**: EXT4-JOURNAL-091, a case of an earlier round
+  - Reason: A reader that refuses or drops a journal for its error number fails on the survivor too, and the stale state flag is not compared.
+  - Same as: EXT4-VAL-JOURNAL-051
+  - Old name: EXT4-JOURNAL-091
+- **EXT4-JOURNAL-092 a case of an earlier round**: EXT4-JOURNAL-092, a case of an earlier round
+  - Reason: It is the same block-map walk as the survivor, and the third level itself is tested on files by EXT4-VAL-BLOCKMAP-004.
+  - Same as: EXT4-VAL-JOURNAL-001
+  - Old name: EXT4-JOURNAL-092
+- **EXT4-JOURNAL-095 a case of an earlier round**: EXT4-JOURNAL-095, a case of an earlier round
+  - Reason: The refusal comes from the driver failing to switch on a journal feature for writing; a reader only has to read the version 1 superblock as in the survivor.
+  - Same as: EXT4-VAL-JOURNAL-005
+  - Old name: EXT4-JOURNAL-095
+- **EXT4-JOURNAL-096 a case of an earlier round**: EXT4-JOURNAL-096, a case of an earlier round
+  - Reason: The refusal comes from the driver failing to switch on journal checksums for writing; reading the version 1 superblock is the survivor's code.
+  - Same as: EXT4-VAL-JOURNAL-005
+  - Old name: EXT4-JOURNAL-096
+- **EXT4-JOURNAL-097 a case of an earlier round**: EXT4-JOURNAL-097, a case of an earlier round
+  - Reason: The same missing test of the user count opens the volume here as with 48 users, which is the plainer form.; kept: EXT4-JOURNAL-083
+  - Old name: EXT4-JOURNAL-097
+- **EXT4-JOURNAL-098 a case of an earlier round**: EXT4-JOURNAL-098, a case of an earlier round
+  - Reason: The refusal comes from the driver failing to switch on fast commits for writing; the clean version 1 journal is read as in the survivor.
+  - Same as: EXT4-VAL-JOURNAL-005
+  - Old name: EXT4-JOURNAL-098
+- **EXT4-JOURNAL-100 a case of an earlier round**: EXT4-JOURNAL-100, a case of an earlier round
+  - Reason: The limit exists only in the tools' size option, not in the format or its readers, so this is just a larger length field.
+  - Same as: EXT4-VAL-JOURNAL-004
+  - Old name: EXT4-JOURNAL-100
+- **EXT4-JOURNAL-101 a case of an earlier round**: EXT4-JOURNAL-101, a case of an earlier round
+  - Reason: Only the driver uses the head block, to choose where it writes next; a reader has no use for it, and refusing odd unused fields is tested by the survivor.; kept: EXT4-JOURNAL-099
+  - Old name: EXT4-JOURNAL-101
+- **EXT4-JOURNAL-103 a case of an earlier round**: EXT4-JOURNAL-103, a case of an earlier round
+  - Reason: A wrong step between 8-byte tags is the survivor's mistake; this disk makes it visible in file bytes, so it stays as a variant.
+  - Same as: EXT4-VAL-JOURNAL-010
+  - Old name: EXT4-JOURNAL-103
+- **EXT4-JOURNAL-106 a case of an earlier round**: EXT4-JOURNAL-106, a case of an earlier round
+  - Reason: Refusing at the bad descriptor checksum, or replaying without checking, gives the same wrong result on the survivor's stale transaction.
+  - Same as: EXT4-VAL-JOURNAL-048
+  - Old name: EXT4-JOURNAL-106
+- **EXT4-JOURNAL-107 a case of an earlier round**: EXT4-JOURNAL-107, a case of an earlier round
+  - Reason: Wrong tag steps and wrong 16-bit checksums are the survivor's mistakes; this disk makes them visible in file bytes, so it stays as a variant.
+  - Same as: EXT4-VAL-JOURNAL-009
+  - Old name: EXT4-JOURNAL-107
+- **EXT4-JOURNAL-116 a case of an earlier round**: EXT4-JOURNAL-116, a case of an earlier round
+  - Reason: Using the wrong CRC for version 1 is the survivor's mistake; this disk shows it as old file bytes, so it stays as a variant.
+  - Same as: EXT4-VAL-JOURNAL-008
+  - Old name: EXT4-JOURNAL-116
+- **EXT4-JOURNAL-120 a case of an earlier round**: EXT4-JOURNAL-120, a case of an earlier round
+  - Reason: The error log is a record for the running system and is not compared, so losing it in replay changes nothing a reader returns.; kept: EXT4-STATE-006
+  - Old name: EXT4-JOURNAL-120
+- **EXT4-SB-055 a case of an earlier round**: EXT4-SB-055, a case of an earlier round
+  - Reason: The number means nothing for an image file; a reader that mishandles a journal on another device fails on the survivor, which has the same field set.
+  - Same as: EXT4-VAL-JOURNAL-004
+  - Old name: EXT4-SB-055
+- **EXT4-STATE-002 a case of an earlier round**: EXT4-STATE-002, a case of an earlier round
+  - Reason: Ignoring the unreplayed journal returns old names and bytes on the survivor in just the same way.
+  - Same as: EXT4-VAL-JOURNAL-021
+  - Old name: EXT4-STATE-002
+- **EXT4-VAL-JOURNAL-007 Filesystem with `64bit` and f** (valid): Filesystem with `64bit` and fewer than 2^32 blocks (at most 2^32 - 1) whose journal lacks the 64bit feature (older form)
+  - Reason: rebuilt: round 13 (NOTE-13 item 3): on ext4-val-journal-007 the log changed nothing, so the mistake could not show; EXT4-VAL-JOURNAL-071 logs a file block with other home bytes
+  - Mistake of a careless reader: A reader that takes the tag size from the file system's 64bit feature instead of the journal's replays 12-byte tags and writes to wrong blocks.
+  - Same as: EXT4-VAL-JOURNAL-071
+  - Old name: EXT4-VAL-JOURNAL-007
+  - Where it comes from: fs/ext4/super.c:3495@v3.4 ext4_fill_super
+- **EXT4-VAL-JOURNAL-012 Descriptor tags of 16 bytes w** (valid): Descriptor tags of 16 bytes without the 64bit feature (checksum v3)
+  - Reason: rebuilt: round 13 (NOTE-13 item 3): on ext4-val-4k-no-64bit the log changed nothing, so the mistake could not show; EXT4-VAL-JOURNAL-072 logs a file block with other home bytes
+  - Mistake of a careless reader: A reader that sizes checksum-v3 descriptor tags by the 64bit feature (12 or 8 bytes) instead of 16 steps to the wrong tag and replays blocks to the wrong places.
+  - Same as: EXT4-VAL-JOURNAL-072
+  - Old name: EXT4-VAL-JOURNAL-012
+  - Where it comes from: fs/jbd2/journal.c:2680 journal_tag_bytes
+- **EXT4-VAL-JOURNAL-014 Descriptor block filled to it** (valid): Descriptor block filled to its end without a `JBD2_FLAG_LAST_TAG` tag (written by debugfs)
+  - Reason: rebuilt: round 13 (NOTE-13 item 3): on ext4-val-4k-journal-debugfs the log changed nothing, so the mistake could not show; EXT4-VAL-JOURNAL-073 logs a file block with other home bytes
+  - Mistake of a careless reader: A reader that stops only at LAST_TAG runs past the block.
+  - Same as: EXT4-VAL-JOURNAL-073
+  - Old name: EXT4-VAL-JOURNAL-014
+  - Where it comes from: debugfs/do_journal.c:322 journal_add_blocks_to_trans
+- **EXT4-VAL-JOURNAL-017 Revoke records that fill one** (valid): Revoke records that fill one revoke block and continue in a second revoke block of the same transaction
+  - Reason: rebuilt: round 13 (NOTE-13 item 3): on ext4-val-4k-state-recovery the log changed nothing, so the mistake could not show; EXT4-VAL-JOURNAL-074 logs a file block with other home bytes
+  - Mistake of a careless reader: A reader that reads only the first revoke block of a transaction, or miscounts records per block, misses revocations and replays revoked stale blocks over current data instead of skipping them.
+  - Same as: EXT4-VAL-JOURNAL-074
+  - Old name: EXT4-VAL-JOURNAL-017
+  - Where it comes from: fs/jbd2/revoke.c:605 write_one_revoke_record
+- **EXT4-VAL-JOURNAL-018 Revoke record whose transactio** (valid): Revoke record whose transaction id is at least that of a logged data block: the data block is not replayed
+  - Reason: round 11, round 10 judged (r10/ext4.tsv): not held on its image (2101 is logged again after the revoke); the first direction of EXT4-VAL-JOURNAL-039, which shows it
+  - Mistake of a careless reader: A reader that replays the journal without honouring revoke records writes the stale logged copy over block n instead of leaving it untouched.
+  - Same as: EXT4-VAL-JOURNAL-039
+  - Old name: EXT4-VAL-JOURNAL-018
+- **EXT4-VAL-JOURNAL-019 Block logged by a later trans** (valid): Block logged by a later transaction than the revoke that names it: the data block is replayed
+  - Reason: NOTE-13 item 3 (round 13): merged: on its disk the home block already holds the newest bytes, so a reader that lets a revoke cancel the later copy reads the right file; EXT4-VAL-JOURNAL-039 shows that mistake in file b (b keeps its old home bytes). Folder EXT4-JOURNAL-033 stays on ext4-val-4k-state-recovery-more.
+  - Mistake of a careless reader: A replaying reader that applies a revoke regardless of transaction order skips block n from the later transaction and shows the older content.
+  - Same as: EXT4-VAL-JOURNAL-039
+  - Old name: EXT4-VAL-JOURNAL-019, EXT4-JOURNAL-033
+  - Where it comes from: fs/jbd2/revoke.c:718 jbd2_journal_test_revoke
+- **EXT4-VAL-JOURNAL-024 Commit ids that cross 2^32 (`** (valid): Commit ids that cross 2^32 (`tid_gt` and `tid_geq` compare modulo 2^32)
+  - Reason: NOTE-13 item 3 (round 13): merged: its home blocks already hold the result of the log, so a reader that compares the ids as plain unsigned numbers and replays nothing shows the right files; EXT4-VAL-JOURNAL-047 shows the same unsigned comparison across the wrap in files a and b. The disk ext4-val-journal-024 keeps its bytes.
+  - Mistake of a careless reader: A reader that compares the ids as plain unsigned numbers sees the first id at or above the end id when the pass starts and replays nothing.
+  - Same as: EXT4-VAL-JOURNAL-047
+  - Old name: EXT4-VAL-JOURNAL-024, EXT4-JOURNAL-045
+  - Where it comes from: include/linux/jbd2.h:1742 tid_gt
+- **EXT4-VAL-JOURNAL-026 Second and later revoke block** (valid): Second and later revoke block of a transaction that keeps the first revoke block's records after `r_count`
+  - Reason: round 11, round 10 judged (r10/ext4.tsv): the stale tail of revoke block 623 holds only records of block 622 of the same transaction, so the replay is the same; debugfs reuses one buffer, so no disk of this writer shows it (case-rules A.2)
+  - Mistake of a careless reader: A reader that scans to the end of the block reads records of the first block again.
+  - Old name: EXT4-VAL-JOURNAL-026
+- **EXT4-VAL-JOURNAL-030 Journal with COMPAT_CHECKSUM** (valid): Journal with COMPAT_CHECKSUM whose commit block holds h_chksum_type 0, h_chksum_size 0 and h_chksum\[0\] 0 (a transaction committed without a checksum)
+  - Reason: rebuilt: round 13 (NOTE-13 item 3): on ext4-val-journal-030 the log changed nothing, so the mistake could not show; EXT4-VAL-JOURNAL-075 logs a file block with other home bytes
+  - Mistake of a careless reader: A reader that checks the v1 checksum against an all-zero commit triple rejects the transaction and loses the logged changes.
+  - Same as: EXT4-VAL-JOURNAL-075
+  - Old name: EXT4-VAL-JOURNAL-030
+  - Where it comes from: linux:fs/jbd2/recovery.c:844 do_one_pass
+- **EXT4-VAL-JOURNAL-031 Commit block torn by a crash** (valid): Commit block torn by a crash under checksum v2 or v3: its checksum is valid for the header with the rest of the block zero, while the rest of the block holds...
+  - Reason: rebuilt: round 13 (NOTE-13 item 3): on ext4-val-journal-031 the log changed nothing, so the mistake could not show; EXT4-VAL-JOURNAL-076 logs a file block with other home bytes
+  - Mistake of a careless reader: A reader without the partial commit checksum test drops or refuses a transaction the kernel replays; one that skips the checksum replays it.
+  - Same as: EXT4-VAL-JOURNAL-076
+  - Old name: EXT4-VAL-JOURNAL-031
+  - Where it comes from: linux:fs/jbd2/recovery.c:449 jbd2_commit_block_csum_verify_partial
+- **EXT4-VAL-JOURNAL-033 Log of several consecutive tr** (valid): Log of several consecutive transactions followed by stale blocks of an older pass whose h_sequence is not the next transaction id: the scan stops there
+  - Reason: NOTE-13 item 3 (round 13): merged: its stale transaction writes zeros over a free block that is zero already; do_one_pass compares h_sequence with the next id for every block kind (fs/jbd2/recovery.c:696 do_one_pass), and EXT4-VAL-JOURNAL-046 shows a reader that skips that comparison in file b. The disk ext4-val-journal-033 keeps its bytes.
+  - Mistake of a careless reader: A reader that does not compare a descriptor's sequence with the next expected id replays a stale transaction: old bytes over newer data.
+  - Same as: EXT4-VAL-JOURNAL-046
+  - Old name: EXT4-VAL-JOURNAL-033, EXT4-JOURNAL-079
+  - Where it comes from: linux:fs/jbd2/recovery.c:696 do_one_pass
+- **EXT4-VAL-JOURNAL-037 Descriptor block whose first-** (valid): Descriptor block whose first-tag UUID differs from the journal superblock s_uuid (shared or recreated journal)
+  - Reason: rebuilt: round 13 (NOTE-13 item 3): on ext4-val-journal-037 the log changed nothing, so the mistake could not show; EXT4-VAL-JOURNAL-077 logs a file block with other home bytes
+  - Mistake of a careless reader: A replaying reader that compares the first tag's UUID with the journal superblock s_uuid and skips the transaction shows the pre-replay data instead of the logged blocks at their home locations.
+  - Same as: EXT4-VAL-JOURNAL-077
+  - Old name: EXT4-VAL-JOURNAL-037
+  - Where it comes from: linux:fs/jbd2/recovery.c:215 count_tags
+- **EXT4-VAL-JOURNAL-038 Journal inode whose extents c** (valid): Journal inode whose extents carry the unwritten flag (ee_len above 32768 encodes length ee_len - 32768 and marks the extent unwritten): the journal blocks ar...
+  - Reason: rebuilt: round 13 (NOTE-13 item 3): on ext4-val-4k-journal-edit the log changed nothing, so the mistake could not show; EXT4-VAL-JOURNAL-078 logs a file block with other home bytes
+  - Mistake of a careless reader: A reader that treats unwritten extents as zero-filled would see an all-zero journal.
+  - Same as: EXT4-VAL-JOURNAL-078
+  - Old name: EXT4-VAL-JOURNAL-038
+  - Where it comes from: e2fsprogs:lib/ext2fs/mkjournal.c:285 falloc_flags
+- **External journal device shared by the maximum 48 filesystems (JBD2_USERS_MAX): s_nr_users** (valid): External journal device shared by the maximum 48 filesystems (JBD2_USERS_MAX): s_nr_users 48 and every slot of s_users filled
+  - Reason: r7 step 7: blind check r7b: no mistake a reader can make that this case alone catches: Both reference programs refuse an external journal with more than one user; for a reader of the filesystem the 48-user limit catches no further mistake.
+  - Mistake of a careless reader: External journal device shared by the maximum 48 filesystems (JBD2_USERS_MAX): s_nr_users 48 and every slot of s_users filled
+  - Old name: EXT4-JOURNAL-083
+  - Where it comes from: e2fsprogs:lib/ext2fs/mkjournal.c:459 ext2fs_add_journal_device
+- **Journal checksum version 3 (`JBD2_FEATURE_INCOMPAT_CSUM_V3`): 32-bit tag checksums** (valid): Journal checksum version 3 (`JBD2_FEATURE_INCOMPAT_CSUM_V3`): 32-bit tag checksums
+  - Reason: r7 step 7: blind check r7b: no mistake a reader can make that this case alone catches: On this clean default disk no reader replays the log, so the v3 tag format is read only by a writer or checker.
+  - Mistake of a careless reader: Journal checksum version 3 (`JBD2_FEATURE_INCOMPAT_CSUM_V3`): 32-bit tag checksums
+  - Old name: EXT4-JOURNAL-017
+  - Where it comes from: include/linux/jbd2.h:282 JBD2_FEATURE_INCOMPAT_CSUM_V3
+- **Journal inode copy in the superblock (`s_jnl_blocks` `s_jnl_backup_type` 1)** (valid): Journal inode copy in the superblock (`s_jnl_blocks`, `s_jnl_backup_type` 1)
+  - Reason: r7 step 7: blind check r7b: no mistake a reader can make that this case alone catches: s_jnl_blocks is a checker-only backup the kernel never reads; a reader that ignores it shows nothing different.
+  - Mistake of a careless reader: Journal inode copy in the superblock (`s_jnl_blocks`, `s_jnl_backup_type` 1)
+  - Old name: EXT4-JOURNAL-003
+  - Where it comes from: lib/ext2fs/mkjournal.c:341 write_journal_inode
+- **journal s_maxlen 0 with a committed transaction to replay** (guard): the journal superblock's s_maxlen (bytes 16-19) set to 0 on a journal without checksums.
+  - Reason: rebuilt: round 11, round 10 judged (r10/ext4.tsv): the journal was clean, so no reader walked the log; rebuilt on a dirty journal | NOTE-14 (2026-12-31): judged again when EXT4-GRD-JOURNAL-069 went: the same protection holds here, stays out
+  - Mistake of a careless reader: A reader that takes s_maxlen 0 as the log length gets a log end below s_first and wraps or reads outside the journal while replaying, instead of refusing the volume.
+  - Old name: EXT4-GRD-JOURNAL-054
+- **journal s_maxlen 0x7f7f7f7f with a committed transaction to replay** (guard): the journal superblock's block count is 0x7f7f7f7f, far above the 1024-block journal.
+  - Reason: rebuilt: round 11, round 10 judged (r10/ext4.tsv): the journal was clean, so no reader walked the log; rebuilt on a dirty journal | NOTE-14 (2026-12-31): judged again when EXT4-GRD-JOURNAL-070 went: the same protection holds here, stays out
+  - Mistake of a careless reader: A reader that trusts s_maxlen past the journal inode's size maps log blocks beyond the file and reads outside the journal.
+  - Old name: EXT4-GRD-JOURNAL-056
+- **Journal with one committed transaction not yet checkpointed (`needs_recovery` set** (valid): Journal with one committed transaction not yet checkpointed (`needs_recovery` set, `s_start` nonzero)
+  - Reason: Same mistake (ignores the journal and sees the old blocks), only another number of transactions (one instead of several)
+  - Mistake of a careless reader: A reader that ignores the journal sees the pre-transaction blocks
+  - Same as: EXT4-VAL-JOURNAL-021
+  - Old name: EXT4-JOURNAL-039
+  - Where it comes from: fs/ext4/super.c:3171 ext4_setup_super
+- **log blocks 1 to 1023 of a 1024-block journal are all revoke blocks of the transaction that** (guard): log blocks 1 to 1023 of a 1024-block journal are all revoke blocks of the transaction that s_start and s_sequence name, so a scan of the log finds no end.
+  - Reason: NOTE-14 (2026-12-31): a full circle of 1,023 revoke blocks of one number: no kernel writes that log
+  - Mistake of a careless reader: A program that walks the log like jbd2 circles for ever and hangs at opening.
+  - Old name: EXT4-GRD-JOURNAL-066 EXT4-INV-JOURNAL-036
+  - Where it comes from: linux:fs/jbd2/recovery.c:652 do_one_pass
+- **Revoke block whose r_count is below the 16-byte header (0 to 15): no record is read and no** (guard): Revoke block whose r_count is below the 16-byte header (0 to 15): no record is read and nothing is revoked
+  - Reason: NOTE-14 (2026-12-31): the count follows the signature, checksum made right
+  - Mistake of a careless reader: A reader that computes (r_count - 16) / record size unsigned gets a huge record count and loops or allocates without limit.
+  - Old name: EXT4-GRD-JOURNAL-068 EXT4-JOURNAL-085 EXT4-GRD-JOURNAL-036
+  - Where it comes from: linux:fs/jbd2/recovery.c:966 scan_revoke_records
+- **The journal inode is a regular file and does not carry the encrypt flag.**: The journal inode is a regular file and does not carry the encrypt flag.
+  - Reason: no disk was ever built (catalog hypothesis); candidate list
+  - Old name: EXT4-INV-JOURNAL-017
+  - Where it comes from: fs/ext4/super.c:5948 ext4_get_journal_inode
+- **The journal superblock header's `h_blocktype` is 3 (version 1 superblock) or 4 (version 2** (check): The journal superblock header's `h_blocktype` is 3 (version 1 superblock) or 4 (version 2 superblock).
+  - Reason: Unknown type of a structure that carries its own; one version check per structure, the incompat-bit image is kept.
+  - Mistake of a careless reader: A reader that does not test h_blocktype reads an unknown journal superblock type by guessed rules and replays wrongly; the right answer refuses the journal.
+  - Same as: EXT4-CHK-JOURNAL-057
+  - Old name: EXT4-INV-JOURNAL-003
+  - Where it comes from: fs/jbd2/journal.c:1322 journal_check_superblock
+- **The journal superblock of a version 2 journal sets no `s_feature_ro_compat` bit (the set** (check): The journal superblock of a version 2 journal sets no `s_feature_ro_compat` bit (the set the journal layer knows is empty).
+  - Reason: Round 11: another field than EXT4-CHK-JOURNAL-057 (ro_compat, not incompat), but the journal superblock already has its one unknown required feature check (case-rules.md:25: one unknown required feature per structure); an unknown ro_compat bit is a second feature word of the same structure. Stays out.
+  - Mistake of a careless reader: A reader that ignores unknown ro_compat bits of the journal replays a log it cannot understand; the right answer refuses the journal.
+  - Old name: EXT4-INV-JOURNAL-008
+  - Where it comes from: fs/jbd2/journal.c:1347 journal_check_superblock
+- **The journal superblock's `s_blocksize` equals the block size of the filesystem.** (guard): The journal superblock's `s_blocksize` equals the block size of the filesystem.
+  - Reason: Impossible size; same structure and kind as s_maxlen 0 (image ext4-grd-journal-054), kept there. | NOTE-14 (2026-12-31): judged again when EXT4-GRD-JOURNAL-069 went: the same protection holds here, stays out
+  - Mistake of a careless reader: A reader that trusts the journal's s_blocksize sizes buffers and offsets from 0x55555555: huge allocation or reads outside the journal.
+  - Old name: EXT4-INV-JOURNAL-002
+  - Where it comes from: fs/jbd2/journal.c:1316 journal_check_superblock
+- **The journal superblock's `s_first` is nonzero and lies inside the journal (below the**: The journal superblock's `s_first` is nonzero and lies inside the journal (below the journal size).
+  - Reason: rule 1: No reader mistake on a clean log, no sentence exists; torn with guard pointer-outside, but 0 points inside the journal.
+  - Old name: EXT4-INV-JOURNAL-006
+  - Where it comes from: fs/jbd2/journal.c:1331 journal_check_superblock
+- **the journal superblock's block count is 0x7f7f7f7f; far above the 1024-block journal; on a** (guard): the journal superblock's block count is 0x7f7f7f7f, far above the 1024-block journal, on a volume whose log holds a committed transaction to replay (needs_recovery, s_start not 0).
+  - Reason: NOTE-14 (2026-12-31): journal superblock: signature and field share one sector
+  - Mistake of a careless reader: A reader that trusts s_maxlen past the journal inode's size maps log blocks beyond the file and reads outside the journal.
+  - Old name: EXT4-GRD-JOURNAL-070 EXT4-INV-JOURNAL-005
+  - Where it comes from: fs/jbd2/journal.c:1327 journal_check_superblock
+- **the journal superblock's s_maxlen (bytes 16-19) set to 0 on a journal without checksums; o** (guard): the journal superblock's s_maxlen (bytes 16-19) set to 0 on a journal without checksums, on a volume whose log holds a committed transaction to replay (needs_recovery, s_start not 0).
+  - Reason: NOTE-14 (2026-12-31): journal superblock: signature and field share one sector
+  - Mistake of a careless reader: A reader that takes s_maxlen 0 as the log length gets a log end below s_first and wraps or reads outside the journal while replaying, instead of refusing the volume.
+  - Old name: EXT4-GRD-JOURNAL-069 EXT4-INV-JOURNAL-004#0
+  - Where it comes from: fs/jbd2/journal.c:1712 journal_reset
+- **the start block of a dirty journal without checksums is 0xffffffff; past the end of the jo** (guard): the start block of a dirty journal without checksums is 0xffffffff, past the end of the journal.
+  - Reason: NOTE-14 (2026-12-31): journal superblock: signature and field share one sector
+  - Mistake of a careless reader: A reader that trusts s_start reads the first log block beyond the journal file instead of refusing the replay.
+  - Old name: EXT4-GRD-JOURNAL-059 EXT4-INV-JOURNAL-014
+  - Where it comes from: fs/jbd2/recovery.c:134 jread
+- **The superblock does not name both a journal inode (`s_journal_inum`) and a journal device**: The superblock does not name both a journal inode (`s_journal_inum`) and a journal device (`s_journal_dev`).
+  - Reason: rule B-none: r4: s_journal_dev set beside s_journal_inum with checksum right: no cause; a reader using the inode reads correctly. | r3: One chosen field with the checksum made right, no named cause; a careless reader using the inode reads correctly.
+  - Mistake of a careless reader: A strict reader refuses a volume whose journal inode is sound because s_journal_dev is also set.
+  - Old name: EXT4-INV-JOURNAL-015
+  - Where it comes from: fs/ext4/super.c:6148 ext4_load_journal
+- **The UUID of the external journal device (`s_uuid` of its superblock) equals the**: The UUID of the external journal device (`s_uuid` of its superblock) equals the filesystem's `s_journal_uuid`.
+  - Reason: rule B-none: r4: s_journal_uuid edited alone: no cause in the list leaves it; the external journal is not part of the image and no guard or check shape applies. | r3: Fits no class: not a loop, size or pointer outside, nor an unknown version; no cause named.
+  - Mistake of a careless reader: A reader that does not compare UUIDs replays another file system's journal into this volume.
+  - Old name: EXT4-INV-JOURNAL-022
+  - Where it comes from: fs/ext4/super.c:6070 ext4_get_journal_blkdev
+- **Unless a mount option (journal_path= or journal_dev=) names the journal device the**: Unless a mount option (journal_path= or journal_dev=) names the journal device, the superblock's s_journal_dev holds the device number of the attached external journal device
+  - Reason: rule E: r5: s_journal_dev is read (super.c:6141-6146) only as a device number hint to open the external device; it is no other way to write a value and a reader of an image finds the journal by UUID. | r4: s_journal_dev is a hint; a reader finds the journal by UUID. | r3: Hints are never a case; a r
+  - Old name: EXT4-INV-JOURNAL-023
+  - Where it comes from: fs/ext4/super.c:6146 ext4_load_journal
+- **Version 2 journal superblock whose unused or reserved fields (s_dynsuper**: Version 2 journal superblock whose unused or reserved fields (s_dynsuper, s_max_transaction, s_max_trans_data, s_padding2, s_padding) are non-zero, read as a valid journal
+  - Reason: rule E: r5: Reserved and padding fields of the journal superblock, read by no code. | r4: Reserved and padding fields of the journal superblock, read by no code. | r3: Reserved bytes and padding are never a case.
+  - Mistake of a careless reader: Refuses the volume or fails an object because an unused journal superblock field (s_dynsuper, s_max_transaction, s_max_trans_data, s_padding2, s_padding) is non-zero. journal_check_superblock and e2fsck_journal_load never test these fields; they only enter the superblock checksum as plain bytes.
+  - Old name: EXT4-JOURNAL-099
+  - Where it comes from: linux:include/linux/jbd2.h:254 journal_superblock_s s_dynsuper
+- **When `s_jnl_backup_type` is 1 (`EXT3_JNL_BACKUP_BLOCKS`) `s_jnl_blocks` holds a copy of**: When `s_jnl_backup_type` is 1 (`EXT3_JNL_BACKUP_BLOCKS`), `s_jnl_blocks` holds a copy of the journal inode's 15 `i_block` words, `i_size_high` and `i_size`.
+  - Reason: rule 1: r5: s_jnl_blocks is not read by fs/ext4 (no match at v7.3); the journal is found through inode 8, so the stale backup copy changes nothing a reader shows. | Torn with damage d (second copy differs), but a reader skips the copy and nothing is replayed.
+  - Mistake of a careless reader: A reader that finds the journal through s_jnl_blocks instead of inode 8 reads the wrong blocks as the journal.
+  - Old name: EXT4-INV-JOURNAL-019
+  - Where it comes from: fs/ext4/ext4.h:1439 struct ext4_super_block
+- **With `has_journal` and no external journal UUID `s_journal_inum` names an inode that** (guard): With `has_journal` and no external journal UUID, `s_journal_inum` names an inode that exists and is in use (`i_links_count` nonzero).
+  - Reason: Dirty log; pointer outside the inode table, superblock checksum recomputed by debugfs. | set merge: Second pointer-outside guard on the superblock (s_journal_inum); s_first_data_block one kept. | NOTE-14 (2026-12-31): judged again when EXT4-GRD-GROUP-039 went: the same protection holds here, stays out
+  - Mistake of a careless reader: A reader that trusts s_journal_inum reads an inode far past the inode tables to find the journal.
+  - Old name: EXT4-INV-JOURNAL-016
+  - Where it comes from: fs/ext4/super.c:5945 ext4_get_journal_inode
+- **With checksum version 2 or 3 every revoke block ends in a 4-byte tail whose `t_checksum`** (check): With checksum version 2 or 3 every revoke block ends in a 4-byte tail whose `t_checksum` is the crc32c, seeded with the journal UUID checksum, of the block with the tail zeroed.
+  - Reason: Same tail checksum (jbd2_descriptor_block_csum) as descriptor blocks: one check per kind.
+  - Mistake of a careless reader: A reader that does not test the revoke tail checksum heeds revokes from a block it cannot trust; strict refuses the replay, lenient replays.
+  - Same as: EXT4-CHK-JOURNAL-079
+  - Old name: EXT4-INV-JOURNAL-028
+  - Where it comes from: fs/jbd2/recovery.c:175 jbd2_descriptor_block_csum_verify
+- **With checksum version 2 or 3 the journal superblock's `s_checksum_type` is 4 (crc32c**: With checksum version 2 or 3 the journal superblock's `s_checksum_type` is 4 (crc32c, `JBD2_CRC32C_CHKSUM`).
+  - Reason: rule B-none: r4: s_checksum_type 1 is a known type, and the checksum is left stale too; no cause writes the byte alone. | r3: Torn with check version (a type field), but 1 is a known type; the stale checksum is a second break.
+  - Mistake of a careless reader: A reader that takes s_checksum_type 1 for crc32 on a v3 journal checks with the wrong algorithm and rejects every block; the kernel refuses.
+  - Old name: EXT4-INV-JOURNAL-011
+  - Where it comes from: fs/jbd2/journal.c:1380 journal_check_superblock
+- **With the has_journal feature set and s_journal_inum not 8 (the journal is in another**: With the has_journal feature set and s_journal_inum not 8 (the journal is in another inode or on an external device), inode 8 is unused: i_links_count, i_blocks and i_block\[0\] are 0.
+  - Reason: rule 1: r5: Inode 8 with s_journal_inum 0 is never opened by the kernel; only e2fsck clears it. | Reserved inode a reader never meets; only e2fsck clears it. No sentence exists.
+  - Old name: EXT4-INV-JOURNAL-035
+  - Where it comes from: e2fsprogs:e2fsck/pass1.c:1800 pass 1 inode 8 case
+
+### LINK: link counts and the names of an inode
+
+- **A directory's i_links_count is 2 plus the number of its subdirectories (the entry in its**: A directory's i_links_count is 2 plus the number of its subdirectories (the entry in its parent, its own '.', and one '..' per subdirectory), written literally by the e2fsprogs library up to 65535; an empty directory has 2, or 1 where the count overflowed earlier (EXT4_DIR_LINK_EMPTY accepts both); the one exception is that the ext4 driver (ext4_inc_count, indexed directories) and e2fsck pass 4 store 1 once that sum exceeds 65000 (EXT4-VAL-LINK-002; the 1 stays after the subdirectories are removed); the library's literal form is a count of 65001 to 65535, written without the collapse to 1.
+  - Reason: rule 2: r5: The directory link count is passed through to stat unchanged; the kernel lists and reads the same entries whatever it holds. | r4: A directory link count is passed through; no reader lists or reads anything differently. | r3: No mistake sentence: the count is a statistic a reader passes
+  - Old name: EXT4-INV-LINKS-006
+  - Where it comes from: fs/ext4/namei.c:3192 ext4_rmdir
+- **A non-directory inode named by at most 65535 directory entries has an i_links_count equal**: A non-directory inode named by at most 65535 directory entries has an i_links_count equal to the number of entries that name it.
+  - Reason: rule 2: r5: The count is passed through to stat; every name resolves and reads the same. | r4: A count above the names changes nothing for a reader; every name resolves and reads. | r3: No mistake sentence for a reader; only a writer that unlinks is affected.
+  - Old name: EXT4-INV-LINKS-010
+  - Where it comes from: e2fsprogs:e2fsck/pass4.c:293 e2fsck_pass4
+- **A slow symlink maps its logical block 0 to a data block inside the volume; the target is**: A slow symlink maps its logical block 0 to a data block inside the volume; the target is read from that block.
+  - Reason: rule 5: Title/break (i_blocks kept) and image (i_blocks 0) differ; torn with guard pointer-outside.
+  - Old name: EXT4-INV-LINKS-002
+  - Where it comes from: fs/ext4/symlink.c:106 ext4_get_link
+- **A slow symlink uses exactly one data block: block 0 only and for an extent-mapped symlink**: A slow symlink uses exactly one data block: block 0 only, and for an extent-mapped symlink a single extent of length 1 at depth 0.
+  - Reason: rule 2: r5: The slow symlink is read up to i_size from block 0; the kernel never reads logical block 1. | r4: i_size limits the symlink read to block 0; the extra block changes nothing a reader shows. | r3: No reader mistake; i_size limits the read to block 0.
+  - Old name: EXT4-INV-LINKS-011
+  - Where it comes from: e2fsprogs:e2fsck/pass1.c:3859 process_block
+- **During orphan processing a fast symlink inode has i_links_count 0; an orphan-list fast**: During orphan processing a fast symlink inode has i_links_count 0; an orphan-list fast symlink with a non-zero count is refused.
+  - Reason: rule 1: r5: Only orphan processing at mount reads s_last_orphan, and it refuses the symlink (warn-continue); a refusal is no leniency and a reader of names never walks the list. | Only orphan processing reads the list; torn between out 3 and out 1.
+  - Old name: EXT4-INV-LINKS-004
+  - Where it comes from: fs/ext4/inode.c:5629 \__ext4_iget
+- **Every in-use inode is named by at least one directory entry; an allocated inode with a**: Every in-use inode is named by at least one directory entry; an allocated inode with a nonzero link count and no entry is unattached.
+  - Reason: rule 1: r5: An inode no directory names is never met while listing or reading. | Not met while listing names or reading data.
+  - Old name: EXT4-INV-LINKS-007
+  - Where it comes from: e2fsck/pass4.c:78 disconnect_inode
+- **EXT4-LINK-003 a case of an earlier round**: EXT4-LINK-003, a case of an earlier round
+  - Reason: The stored number is returned as it is, and the root of every volume already has such a count (3).; kept: -
+  - Old name: EXT4-LINK-003
+- **EXT4-LINK-005 a case of an earlier round**: EXT4-LINK-005, a case of an earlier round
+  - Reason: Refusing or correcting a folder link count of 1 is the mistake that EXT4-VAL-LINK-002 catches; the field and value are the same.
+  - Same as: EXT4-VAL-LINK-002
+  - Old name: EXT4-LINK-005
+- **EXT4-LINK-007 a case of an earlier round**: EXT4-LINK-007, a case of an earlier round
+  - Reason: The count 1 is read as in EXT4-VAL-LINK-002; the feature matters only when a subfolder is added.
+  - Same as: EXT4-VAL-LINK-002
+  - Old name: EXT4-LINK-007
+- **EXT4-LINK-009 a case of an earlier round**: EXT4-LINK-009, a case of an earlier round
+  - Reason: Validating the count against 65000 is the mistake of EXT4-VAL-LINK-001 on the same field; a count wrapped to 0 is held by EXT4-DMG-LINK-003.
+  - Same as: EXT4-VAL-LINK-001
+  - Old name: EXT4-LINK-009
+- **Hard-linked file: several directory entries name one inode i_links_count equals the** (valid): Hard-linked file: several directory entries name one inode, i_links_count equals the number of entries
+  - Reason: r7 step 7: blind check r7b: no mistake a reader can make that this case alone catches: Each name of a hard-linked inode reads like any other entry; no reader mistake is caught by this disk alone.
+  - Mistake of a careless reader: Hard-linked file: several directory entries name one inode, i_links_count equals the number of entries
+  - Old name: EXT4-LINK-001
+  - Where it comes from: fs/ext4/namei.c:3473 \__ext4_link
+- **i_links_count 0 on a file with three names; on a disk with a journal** (damage): i_links_count of a file with three names becomes 0, the three entries staying.
+  - Reason: rebuilt: round 11, round 10 judged (r10/ext4.tsv): cause a needs a volume without a journal, its disk had one; rebuilt with -O ^has_journal
+  - Mistake of a careless reader: A reader that does not test i_links_count lists subject, subject-b and subject-c of /cases/EXT4-INV-LINKS-005 as one empty regular file (inode 26), where Linux refuses all three names with EUCLEAN.
+  - Same as: EXT4-DMG-LINK-007
+  - Old name: EXT4-DMG-LINK-004
+- **The first entry of block 0 of a directory is '.' with name_len 1 and the directory's own** (guard): The first entry of block 0 of a directory is '.' with name_len 1 and the directory's own inode number
+  - Reason: An entry named X that names its own folder makes a tree walk loop; torn between guard and out B-none. | set merge: Second loop guard on the directory tree; entry naming the root kept as the clearer answer.
+  - Mistake of a careless reader: A reader that skips self and parent by name, not by position, recurses into X, the folder itself, and never ends.
+  - Same as: EXT4-GRD-LINK-006
+  - Old name: EXT4-INV-DIR-006
+  - Where it comes from: fs/ext4/namei.c:1879@v2.6.28 empty_dir
+- **The second entry of block 0 of a directory is '..' with name_len 2 and a non-zero inode** (guard): The second entry of block 0 of a directory is '..' with name_len 2 and a non-zero inode number
+  - Reason: Same loop of the directory tree as the dot-entry image; one loop guard per structure.
+  - Mistake of a careless reader: A reader that skips the parent entry by name recurses into X., the parent, and never ends.
+  - Same as: EXT4-GRD-LINK-006
+  - Old name: EXT4-INV-DIR-008
+  - Where it comes from: fs/ext4/namei.c:1879@v2.6.28 empty_dir
+
+### NAME: bytes and length of file names
+
+- **Directory entry padding at the 4-byte boundary: a name whose length is not a multiple of** (valid): Directory entry padding at the 4-byte boundary: a name whose length is not a multiple of 4 is followed by padding up to the boundary, one whose length is a multiple of 4 has none (rec_len = name_len + 8 rounded up to 4)
+  - Reason: r7 step 7: blind check r7b: no mistake a reader can make that this case alone catches: Name padding to 4 bytes is on every directory of every disk; nothing is caught here alone.
+  - Mistake of a careless reader: Directory entry padding at the 4-byte boundary: a name whose length is not a multiple of 4 is followed by padding up to the boundary, one whose length is a multiple of 4 has none (rec_len = name_len + 8 rounded up to 4)
+  - Old name: EXT4-NAME-003
+  - Where it comes from: fs/ext4/ext4.h:2604 ext4_dir_rec_len
+- **Encrypted directory entry whose ciphertext name is exactly 149 bytes (longest name the**: Encrypted directory entry whose ciphertext name is exactly 149 bytes (longest name the no-key form holds verbatim, with no SHA-256 tail)
+  - Reason: rule 3: r5: The kernel takes any ciphertext length of 16 or more (fscrypt_fname_disk_to_usr), but the image sentence, the 149-byte bound of the no-key name, is the writer-built neighbours (148, 152, EXT4-VAL-NAME-008); the length 255 already shows an unpadded length a writer makes, and with the key the Round 13: EXT4-VAL-NAME-008 went to candidates, so this row leads to its candidate.
+  - Mistake of a careless reader: Encrypted directory entry whose ciphertext name is exactly 149 bytes (longest name the no-key form holds verbatim, with no SHA-256 tail)
+  - Same as: EXT4-VAL-NAME-008 Encrypted directory entry whose
+  - Old name: EXT4-NAME-012
+  - Where it comes from: linux:fs/crypto/fname.c:60 struct fscrypt_nokey_name
+- **EXT4-NAME-001 a case of an earlier round**: EXT4-NAME-001, a case of an earlier round
+  - Reason: The smallest length is already in the dot entry of every folder, and the name is read by the same code as in EXT4-VAL-NAME-001.
+  - Same as: EXT4-VAL-NAME-001
+  - Old name: EXT4-NAME-001
+- **EXT4-NAME-009 a case of an earlier round**: EXT4-NAME-009, a case of an earlier round
+  - Reason: Every folder that is not inline has it, so any mistake shows on all plain volumes.; kept: -
+  - Old name: EXT4-NAME-009
+- **EXT4-NAME-010 a case of an earlier round**: EXT4-NAME-010, a case of an earlier round
+  - Reason: Every folder that is not inline has it, so any mistake shows on all plain volumes.; kept: -
+  - Old name: EXT4-NAME-010
+
+### SPECIAL: device nodes, FIFOs and sockets
+
+- **Device number maxima: major 0xFFF with minor 0xFFFFF in the new encoding (i_block\[0\] = 0** (valid): Device number maxima: major 0xFFF with minor 0xFFFFF in the new encoding (i_block\[0\] = 0, i_block\[1\] = 0xFFFFFFFF, every bit of the word set); major 255 with minor 255 as the largest old-encoding value (i_block\[0\] = 0xFFFF); and 0:0
+  - Reason: Limit values of the same decoding mistake (rule 3); torn between merge and keeping as its own bit-packing case.
+  - Mistake of a careless reader: A reader that decodes the device number with the wrong encoding, or from the wrong i_block word, reports a wrong major:minor for a device node.
+  - Same as: EXT4-VAL-SPECIAL-001
+  - Old name: EXT4-SPECIALFILE-005
+  - Where it comes from: linux:include/linux/kdev_t.h:39 new_encode_dev
+- **EXT4-SPECIAL-001 a case of an earlier round**: EXT4-SPECIAL-001, a case of an earlier round
+  - Reason: Every volume has it, no folder names it, and only writers and checkers use the list.; kept: EXT4-SPECIAL-002
+  - Old name: EXT4-SPECIAL-001
+- **EXT4-SPECIAL-004 a case of an earlier round**: EXT4-SPECIAL-004, a case of an earlier round
+  - Reason: No folder entry and no super block field leads a reader to these empty records.; kept: -
+  - Old name: EXT4-SPECIAL-004
+- **EXT4-SPECIAL-005 a case of an earlier round**: EXT4-SPECIAL-005, a case of an earlier round
+  - Reason: No folder entry leads to these records, and the checksum code is the one used for every other inode.; kept: -
+  - Old name: EXT4-SPECIAL-005
+- **EXT4-SPECIAL-006 a case of an earlier round**: EXT4-SPECIAL-006, a case of an earlier round
+  - Reason: No folder entry names the record, so its content never appears in what a reader returns.; kept: -
+  - Old name: EXT4-SPECIAL-006
+- **Inode 1 listing bad blocks (block-mapped sorted count in i_blocks and i_size)** (valid): Inode 1 listing bad blocks (block-mapped, sorted, count in i_blocks and i_size)
+  - Reason: rule 1: The bad-blocks inode 1 and the bitmap bits it sets are opened only by the writer and e2fsck; no name leads to it
+  - Mistake of a careless reader: Inode 1 listing bad blocks (block-mapped, sorted, count in i_blocks and i_size)
+  - Old name: EXT4-SPECIAL-002
+  - Where it comes from: lib/ext2fs/bb_inode.c:103 ext2fs_update_bb_inode
+
+### SUPER: superblock: feature flags (also after conversion), state, orphan list, MMP
+
+- **An inode number appears at most once across the s_last_orphan chain and the slots of the**: An inode number appears at most once across the s_last_orphan chain and the slots of the orphan file
+  - Reason: rule 1: r5: Orphan file slots and the orphan list are read only by mount cleanup; a reader ignoring both shows the same files. | Recovery structures only; a reader ignoring both returns nothing wrong.
+  - Old name: EXT4-INV-STATE-012
+  - Where it comes from: linux:fs/ext4/orphan.c:466@v7.3 ext4_orphan_cleanup (list walk first)
+- **An orphan list member or orphan file entry with a link count above zero is a regular file**: An orphan list member or orphan file entry with a link count above zero is a regular file, a directory or a slow symlink (ext4_can_truncate) and is not a bad inode
+  - Reason: rule 1: r5: The orphan head is walked only by mount cleanup and e2fsck; no directory names the inode. | The orphan list is walked only by mount cleanup and e2fsck; no directory names the inode.
+  - Old name: EXT4-INV-STATE-003
+  - Where it comes from: fs/ext4/ialloc.c:931@v2.6.28 ext4_orphan_get
+- **Backup superblock and group descriptor copies newer than the primary: the volume was** (valid): Backup superblock and group descriptor copies newer than the primary: the volume was mounted read-write at the backup location (mount option sb=)
+  - Reason: r7 step 7: blind check r7b: no mistake a reader can make that this case alone catches: Only counts, flags and mount stamps differ between primary and backup; a reader that reads the primary still lists every name and file, so no reader mistake is caught.
+  - Mistake of a careless reader: Backup superblock and group descriptor copies newer than the primary: the volume was mounted read-write at the backup location (mount option sb=)
+  - Old name: EXT4-SB-056
+  - Where it comes from: Documentation/admin-guide/ext4.rst:260 Options
+- **Every backup superblock agrees with the primary on s_inodes_count s_blocks_count (with**: Every backup superblock agrees with the primary on s_inodes_count, s_blocks_count (with its high word), s_uuid and the three feature words, except the feature bits the kernel sets only in the primary at run time (large_file, dir_nlink, orphan_present, extents, needs_recovery)
+  - Reason: rule 1: r5: A backup superblock is not read when the primary is sound. | Redundant copy a reader skips when the primary is sound.
+  - Old name: EXT4-INV-SUPERBLOCK-010
+  - Where it comes from: e2fsprogs:e2fsck/super.c:1411@v1.47.4 check_backup_super_block
+- **Every block of an orphan inode that is being deleted or truncated lies inside the**: Every block of an orphan inode that is being deleted or truncated lies inside the volume's data zone (at or above s_first_data_block and below the block count)
+  - Reason: rule 1: r5: The orphan inode is in no directory; only orphan cleanup frees its blocks. | The inode is in no directory; only orphan cleanup frees its blocks.
+  - Old name: EXT4-INV-STATE-004
+  - Where it comes from: fs/ext4/mballoc.c:4519@v2.6.28 ext4_mb_free_blocks
+- **EXT4-CONVERT-003 a case of an earlier round**: EXT4-CONVERT-003, a case of an earlier round
+  - Reason: A reader needs neither the flags nor the unused count to find an inode, and the checksum over them is tested by CSUM-002.; kept: -
+  - Old name: EXT4-CONVERT-003
+- **EXT4-CONVERT-004 a case of an earlier round**: EXT4-CONVERT-004, a case of an earlier round
+  - Reason: A stored exponent of 0 gives groups of one, and all table positions come from the descriptors as always.; kept: -
+  - Old name: EXT4-CONVERT-004
+- **EXT4-CONVERT-007 a case of an earlier round**: EXT4-CONVERT-007, a case of an earlier round
+  - Reason: With the log feature off and no recovery flag no reader has cause to look at the backup of the log's block map.; kept: -
+  - Old name: EXT4-CONVERT-007
+- **EXT4-CONVERT-009 a case of an earlier round**: EXT4-CONVERT-009, a case of an earlier round
+  - Reason: The content reads through a normal extent tree and the stored block count is returned as it stands; only a checker sees the leaked blocks.; kept: -
+  - Old name: EXT4-CONVERT-009
+- **EXT4-CONVERT-011 a case of an earlier round**: EXT4-CONVERT-011, a case of an earlier round
+  - Reason: The left-over copies are used blocks that no file names, and the cleared clean flag is held by EXT4-VAL-SUPER-020.; kept: -
+  - Old name: EXT4-CONVERT-011
+- **EXT4-CONVERT-012 a case of an earlier round**: EXT4-CONVERT-012, a case of an earlier round
+  - Reason: The reserved blocks matter only for growing and checking; a reader takes the table positions from the descriptors.; kept: EXT4-RESIZE-001
+  - Old name: EXT4-CONVERT-012
+- **EXT4-CONVERT-015 a case of an earlier round**: EXT4-CONVERT-015, a case of an earlier round
+  - Reason: The volume is broken and the driver refuses it, because the root or log inode reads as zeros at the old record size.; kept: -
+  - Old name: EXT4-CONVERT-015
+- **EXT4-CONVERT-017 a case of an earlier round**: EXT4-CONVERT-017, a case of an earlier round
+  - Reason: Files read through their pointers as usual, and a reader does not ask the block bitmap whether a mapped block is in use.; kept: -
+  - Old name: EXT4-CONVERT-017
+- **EXT4-EXTENTS-028 a case of an earlier round**: EXT4-EXTENTS-028, a case of an earlier round
+  - Reason: Refusing the feature or calling shared blocks damage is the survivor's mistake, but its disk need not hold a really shared block, so this form belongs on it.
+  - Same as: EXT4-VAL-SUPER-010
+  - Old name: EXT4-EXTENTS-028
+- **EXT4-HURD-003 a case of an earlier round**: EXT4-HURD-003, a case of an earlier round
+  - Reason: It states what the driver does not write; the fields stay zero, so the disk is that of EXT4-VAL-SUPER-007.
+  - Same as: EXT4-VAL-SUPER-007
+  - Old name: EXT4-HURD-003
+- **EXT4-MMP-002 a case of an earlier round**: EXT4-MMP-002, a case of an earlier round
+  - Reason: The interval only times the wait and heartbeat of a program that mounts for writing; EXT4-MMP-001 holds the plain structure.; kept: -
+  - Old name: EXT4-MMP-002
+- **EXT4-MMP-003 a case of an earlier round**: EXT4-MMP-003, a case of an earlier round
+  - Reason: The interval only sets how long a writing mounter waits; no returned value depends on it.; kept: -
+  - Old name: EXT4-MMP-003
+- **EXT4-MMP-004 a case of an earlier round**: EXT4-MMP-004, a case of an earlier round
+  - Reason: The interval only sets how long a writing mounter waits; the block is clean and the volume reads the same.; kept: -
+  - Old name: EXT4-MMP-004
+- **EXT4-MMP-005 a case of an earlier round**: EXT4-MMP-005, a case of an earlier round
+  - Reason: The number only sets the next writing mounter's wait and is not returned.; kept: -
+  - Old name: EXT4-MMP-005
+- **EXT4-MMP-006 a case of an earlier round**: EXT4-MMP-006, a case of an earlier round
+  - Reason: A reader that refuses a volume not marked free is caught by the survivor's marker as well.
+  - Same as: EXT4-VAL-SUPER-003
+  - Old name: EXT4-MMP-006
+- **EXT4-MMP-007 a case of an earlier round**: EXT4-MMP-007, a case of an earlier round
+  - Reason: The block is in the same clean state as in the plain case EXT4-MMP-001.; kept: -
+  - Old name: EXT4-MMP-007
+- **EXT4-MMP-008 a case of an earlier round**: EXT4-MMP-008, a case of an earlier round
+  - Reason: The host name is informational and is not a returned value.; kept: -
+  - Old name: EXT4-MMP-008
+- **EXT4-MMP-009 a case of an earlier round**: EXT4-MMP-009, a case of an earlier round
+  - Reason: The host name is informational and is not a returned value.; kept: -
+  - Old name: EXT4-MMP-009
+- **EXT4-MMP-010 a case of an earlier round**: EXT4-MMP-010, a case of an earlier round
+  - Reason: A reader that wrongly applies the in-use check to reading refuses the survivor too, and the unreplayed log has its own case EXT4-VAL-JOURNAL-021.
+  - Same as: EXT4-VAL-SUPER-003
+  - Old name: EXT4-MMP-010
+- **EXT4-MMP-012 a case of an earlier round**: EXT4-MMP-012, a case of an earlier round
+  - Reason: The rest of the block is unused zeros and a reader has no need of the block at all.; kept: -
+  - Old name: EXT4-MMP-012
+- **EXT4-MMP-013 a case of an earlier round**: EXT4-MMP-013, a case of an earlier round
+  - Reason: The device name is informational and not returned, so a reader has no reason to decode it.; kept: -
+  - Old name: EXT4-MMP-013
+- **EXT4-MMP-014 a case of an earlier round**: EXT4-MMP-014, a case of an earlier round
+  - Reason: With the feature bit clear nothing points to the block, so it is ordinary free space.; kept: -
+  - Old name: EXT4-MMP-014
+- **EXT4-MMP-015 a case of an earlier round**: EXT4-MMP-015, a case of an earlier round
+  - Reason: The interval only times a writing mounter; no returned value depends on it.; kept: -
+  - Old name: EXT4-MMP-015
+- **EXT4-MMP-016 a case of an earlier round**: EXT4-MMP-016, a case of an earlier round
+  - Reason: The interval only times a writing mounter, and the driver accepts any value.; kept: -
+  - Old name: EXT4-MMP-016
+- **EXT4-MMP-017 a case of an earlier round**: EXT4-MMP-017, a case of an earlier round
+  - Reason: The mistake is again running the multi-mount check when only reading, which refuses the survivor's volume as well.
+  - Same as: EXT4-VAL-SUPER-003
+  - Old name: EXT4-MMP-017
+- **EXT4-MMP-018 a case of an earlier round**: EXT4-MMP-018, a case of an earlier round
+  - Reason: A reader needs no multi-mount block, and its position changes nothing that is returned.; kept: -
+  - Old name: EXT4-MMP-018
+- **EXT4-MMP-019 a case of an earlier round**: EXT4-MMP-019, a case of an earlier round
+  - Reason: Both programs ignore the small value, and it only concerns the wait of a writing mounter.; kept: -
+  - Old name: EXT4-MMP-019
+- **EXT4-MMP-020 a case of an earlier round**: EXT4-MMP-020, a case of an earlier round
+  - Reason: A reader needs no multi-mount block; 1 KiB block layout is tested by EXT4-VAL-GROUP-018.; kept: -
+  - Old name: EXT4-MMP-020
+- **EXT4-MMP-021 a case of an earlier round**: EXT4-MMP-021, a case of an earlier round
+  - Reason: Only an allocator or checker cares that a whole cluster is taken; the block number is a plain one.; kept: -
+  - Old name: EXT4-MMP-021
+- **EXT4-MMP-022 a case of an earlier round**: EXT4-MMP-022, a case of an earlier round
+  - Reason: The host name is informational and not returned, so a reader has no reason to decode it.; kept: -
+  - Old name: EXT4-MMP-022
+- **EXT4-MMP-023 a case of an earlier round**: EXT4-MMP-023, a case of an earlier round
+  - Reason: A reader that refuses a volume not marked free is caught by the survivor, whose marker is the very next value.
+  - Same as: EXT4-VAL-SUPER-003
+  - Old name: EXT4-MMP-023
+- **EXT4-MMP-024 a case of an earlier round**: EXT4-MMP-024, a case of an earlier round
+  - Reason: Only a program that uses the block verifies it; verifying checksums without the feature is caught by EXT4-VAL-CSUM-001.; kept: -
+  - Old name: EXT4-MMP-024
+- **EXT4-MMP-025 a case of an earlier round**: EXT4-MMP-025, a case of an earlier round
+  - Reason: This is every ordinary volume, so nearly all kept cases hold it.; kept: -
+  - Old name: EXT4-MMP-025
+- **EXT4-MMP-026 a case of an earlier round**: EXT4-MMP-026, a case of an earlier round
+  - Reason: The number only lengthens a writing mounter's wait; the in-use marker beside it is tested by EXT4-VAL-SUPER-003.; kept: -
+  - Old name: EXT4-MMP-026
+- **EXT4-MMP-027 a case of an earlier round**: EXT4-MMP-027, a case of an earlier round
+  - Reason: Only a program that mounts for writing opens this block; a reader of an image returns nothing from it.; kept: EXT4-MMP-001
+  - Old name: EXT4-MMP-027
+- **EXT4-ORPHAN-002 a case of an earlier round**: EXT4-ORPHAN-002, a case of an earlier round
+  - Reason: The files have no name and only the cleanup follows the chain; the pointer kept in the deletion time is seen on live files in EXT4-VAL-SUPER-005.
+  - Same as: EXT4-VAL-SUPER-004
+  - Old name: EXT4-ORPHAN-002
+- **EXT4-ORPHAN-004 a case of an earlier round**: EXT4-ORPHAN-004, a case of an earlier round
+  - Reason: Returning bytes past the size, or hiding a listed live file, is caught by EXT4-VAL-SUPER-005, whose files also have written blocks past the size.
+  - Same as: EXT4-VAL-SUPER-005
+  - Old name: EXT4-ORPHAN-004
+- **EXT4-ORPHAN-005 a case of an earlier round**: EXT4-ORPHAN-005, a case of an earlier round
+  - Reason: No directory entry names the symlink, so a reader never returns it; only the cleanup opens it.
+  - Same as: EXT4-VAL-SUPER-004
+  - Old name: EXT4-ORPHAN-005
+- **EXT4-ORPHAN-006 a case of an earlier round**: EXT4-ORPHAN-006, a case of an earlier round
+  - Reason: Which of two places records the deleted files matters only to the cleanup; none of the files has a name to return.; kept: EXT4-ORPHAN-014
+  - Old name: EXT4-ORPHAN-006
+- **EXT4-ORPHAN-007 a case of an earlier round**: EXT4-ORPHAN-007, a case of an earlier round
+  - Reason: EXT4-ORPHAN-014 has the same hidden file, and a reader that walks directories never meets it.; kept: EXT4-ORPHAN-014
+  - Old name: EXT4-ORPHAN-007
+- **EXT4-ORPHAN-008 a case of an earlier round**: EXT4-ORPHAN-008, a case of an earlier round
+  - Reason: Only the cleanup reads the file, and the older block pointers have their own cases in EXT4-VAL-BLOCKMAP-001 and EXT4-VAL-BLOCKMAP-002.; kept: EXT4-ORPHAN-014
+  - Old name: EXT4-ORPHAN-008
+- **EXT4-ORPHAN-009 a case of an earlier round**: EXT4-ORPHAN-009, a case of an earlier round
+  - Reason: The slots and the magic number are used only by cleanup and checker; a wrong slot count changes nothing a reader returns.; kept: EXT4-ORPHAN-014
+  - Old name: EXT4-ORPHAN-009
+- **EXT4-ORPHAN-010 a case of an earlier round**: EXT4-ORPHAN-010, a case of an earlier round
+  - Reason: Only a program that processes pending deletions verifies this checksum, and EXT4-ORPHAN-014 keeps one such file.; kept: EXT4-ORPHAN-014
+  - Old name: EXT4-ORPHAN-010
+- **EXT4-ORPHAN-011 a case of an earlier round**: EXT4-ORPHAN-011, a case of an earlier round
+  - Reason: The checksum is unused, and verifying checksums without the feature is caught by EXT4-VAL-CSUM-001.; kept: EXT4-ORPHAN-014
+  - Old name: EXT4-ORPHAN-011
+- **EXT4-ORPHAN-012 a case of an earlier round**: EXT4-ORPHAN-012, a case of an earlier round
+  - Reason: The size of the file sets only how many deletions a writer can record; no value returned to a user depends on it.; kept: EXT4-ORPHAN-014
+  - Old name: EXT4-ORPHAN-012
+- **EXT4-ORPHAN-013 a case of an earlier round**: EXT4-ORPHAN-013, a case of an earlier round
+  - Reason: The limit guards the driver's own bookkeeping; a program that only reads has no need of the file, and opening the sound volume returns no wrong value.; kept: EXT4-ORPHAN-014
+  - Old name: EXT4-ORPHAN-013
+- **EXT4-ORPHAN-015 a case of an earlier round**: EXT4-ORPHAN-015, a case of an earlier round
+  - Reason: A reader that refuses the flag already fails on EXT4-ORPHAN-014; that the file is empty matters only to the cleanup.; kept: EXT4-ORPHAN-014
+  - Old name: EXT4-ORPHAN-015
+- **EXT4-ORPHAN-016 a case of an earlier round**: EXT4-ORPHAN-016, a case of an earlier round
+  - Reason: Missing the later block leaves only a nameless deleted file uncleaned, which no reader returns.; kept: EXT4-ORPHAN-014
+  - Old name: EXT4-ORPHAN-016
+- **EXT4-ORPHAN-017 a case of an earlier round**: EXT4-ORPHAN-017, a case of an earlier round
+  - Reason: The leftover file is empty and unnamed; volumes without a journal are read in EXT4-VAL-JOURNAL-002.; kept: EXT4-ORPHAN-014
+  - Old name: EXT4-ORPHAN-017
+- **EXT4-ORPHAN-018 a case of an earlier round**: EXT4-ORPHAN-018, a case of an earlier round
+  - Reason: Only a program about to process deletions needs the checksum; the driver refuses for its own bookkeeping, and a reader that skips the file returns every value right.; kept: EXT4-ORPHAN-014
+  - Old name: EXT4-ORPHAN-018
+- **EXT4-ORPHAN-019 a case of an earlier round**: EXT4-ORPHAN-019, a case of an earlier round
+  - Reason: The leftover value sits in a block that only the cleanup reads; verifying checksums without the feature is caught by EXT4-VAL-CSUM-001.; kept: EXT4-ORPHAN-014
+  - Old name: EXT4-ORPHAN-019
+- **EXT4-ORPHAN-020 a case of an earlier round**: EXT4-ORPHAN-020, a case of an earlier round
+  - Reason: Whether the cleanup is skipped on a volume with errors is a decision of the driver; the pending files have no names, so names and contents stay the same.; kept: EXT4-ORPHAN-014
+  - Old name: EXT4-ORPHAN-020
+- **EXT4-ORPHAN-021 a case of an earlier round**: EXT4-ORPHAN-021, a case of an earlier round
+  - Reason: This is the state of nearly every plain volume, and there is nothing in it to misread.; kept: -
+  - Old name: EXT4-ORPHAN-021
+- **EXT4-ORPHAN-022 a case of an earlier round**: EXT4-ORPHAN-022, a case of an earlier round
+  - Reason: Only the cleanup walks the list; a reader that seeks a journal which is not there is caught by EXT4-VAL-SUPER-001 and EXT4-VAL-JOURNAL-002.
+  - Same as: EXT4-VAL-SUPER-004
+  - Old name: EXT4-ORPHAN-022
+- **EXT4-ORPHAN-023 a case of an earlier round**: EXT4-ORPHAN-023, a case of an earlier round
+  - Reason: Default volumes have this file, and an empty list gives a reader nothing to get wrong.; kept: EXT4-ORPHAN-014
+  - Old name: EXT4-ORPHAN-023
+- **EXT4-ORPHAN-024 a case of an earlier round**: EXT4-ORPHAN-024, a case of an earlier round
+  - Reason: The limit applies to a driver that loads the file for cleanup; a reader returns nothing that depends on its size.; kept: EXT4-ORPHAN-014
+  - Old name: EXT4-ORPHAN-024
+- **EXT4-ORPHAN-025 a case of an earlier round**: EXT4-ORPHAN-025, a case of an earlier round
+  - Reason: With no slots there is nothing to clean up or read, and the file has no name in any directory.; kept: EXT4-ORPHAN-014
+  - Old name: EXT4-ORPHAN-025
+- **EXT4-ORPHAN-026 a case of an earlier round**: EXT4-ORPHAN-026, a case of an earlier round
+  - Reason: Releasing the attribute block is the work of deletion; the file has no name, so its attributes are never returned.
+  - Same as: EXT4-VAL-SUPER-004
+  - Old name: EXT4-ORPHAN-026
+- **EXT4-ORPHAN-027 a case of an earlier round**: EXT4-ORPHAN-027, a case of an earlier round
+  - Reason: Only a program that frees blocks can take the inline bytes for block numbers here; a reader never reaches the nameless file.
+  - Same as: EXT4-VAL-SUPER-004
+  - Old name: EXT4-ORPHAN-027
+- **EXT4-ORPHAN-028 a case of an earlier round**: EXT4-ORPHAN-028, a case of an earlier round
+  - Reason: Rounding the file to whole clusters is an allocation decision of the writer; clusters are read in EXT4-BIGALLOC-001.; kept: EXT4-ORPHAN-014
+  - Old name: EXT4-ORPHAN-028
+- **EXT4-ORPHAN-029 a case of an earlier round**: EXT4-ORPHAN-029, a case of an earlier round
+  - Reason: Stopping at the empty slot leaves a nameless deleted file uncleaned, which changes nothing a reader returns.; kept: EXT4-ORPHAN-014
+  - Old name: EXT4-ORPHAN-029
+- **EXT4-ORPHAN-030 a case of an earlier round**: EXT4-ORPHAN-030, a case of an earlier round
+  - Reason: The sizes are a choice of the formatting tool; a reader takes the size from the inode, if it opens the file at all.; kept: EXT4-ORPHAN-014
+  - Old name: EXT4-ORPHAN-030
+- **EXT4-ORPHAN-031 a case of an earlier round**: EXT4-ORPHAN-031, a case of an earlier round
+  - Reason: The layout is the same as today's with another block count, in a file that only the cleanup reads.; kept: EXT4-ORPHAN-014
+  - Old name: EXT4-ORPHAN-031
+- **EXT4-ORPHAN-032 a case of an earlier round**: EXT4-ORPHAN-032, a case of an earlier round
+  - Reason: The clamp happens inside the formatting tool; on disk it is an ordinary small file that only the cleanup reads.; kept: EXT4-ORPHAN-014
+  - Old name: EXT4-ORPHAN-032
+- **EXT4-ORPHAN-033 a case of an earlier round**: EXT4-ORPHAN-033, a case of an earlier round
+  - Reason: EXT4-ORPHAN-014 has the same fully written file with entries in it.; kept: EXT4-ORPHAN-014
+  - Old name: EXT4-ORPHAN-033
+- **EXT4-ORPHAN-034 a case of an earlier round**: EXT4-ORPHAN-034, a case of an earlier round
+  - Reason: Reading its blocks as zeros disturbs only the cleanup; the never-written mark on ordinary files is caught by EXT4-VAL-EXTENT-009.; kept: EXT4-ORPHAN-014
+  - Old name: EXT4-ORPHAN-034
+- **EXT4-SB-001 a case of an earlier round**: EXT4-SB-001, a case of an earlier round
+  - Reason: A wrong offset or value makes every volume fail to open, so every plain case catches it.; kept: -
+  - Old name: EXT4-SB-001
+- **EXT4-SB-004 a case of an earlier round**: EXT4-SB-004, a case of an earlier round
+  - Reason: Every ordinary volume carries this value, so any mistake with it breaks all plain cases.; kept: -
+  - Old name: EXT4-SB-004
+- **EXT4-SB-006 a case of an earlier round**: EXT4-SB-006, a case of an earlier round
+  - Reason: EXT4-CSUM-022 is on the same FreeBSD-made disk and catches a reader that knows only Linux and Hurd or takes every other creator for the Hurd; numbers above the table are EXT4-VAL-SUPER-019.; kept: EXT4-CSUM-022
+  - Old name: EXT4-SB-006
+- **EXT4-SB-007 a case of an earlier round**: EXT4-SB-007, a case of an earlier round
+  - Reason: A reader that demands exactly the clean value in the state word refuses this volume and the one without the clean bit alike; the marks change nothing that is read.
+  - Same as: EXT4-VAL-SUPER-020
+  - Old name: EXT4-SB-007
+- **EXT4-SB-008 a case of an earlier round**: EXT4-SB-008, a case of an earlier round
+  - Reason: The value steers a running driver only and changes no returned value; mke2fs writes 1 on every plain volume.; kept: EXT4-SB-025
+  - Old name: EXT4-SB-008
+- **EXT4-SB-009 a case of an earlier round**: EXT4-SB-009, a case of an earlier round
+  - Reason: The field steers a running driver only; a reader of images has no reason to look at it and returns nothing from it.; kept: EXT4-SB-025
+  - Old name: EXT4-SB-009
+- **EXT4-SB-012 a case of an earlier round**: EXT4-SB-012, a case of an earlier round
+  - Reason: Cutting the label at its first zero byte gives the empty text too, and every volume made without a label tests it.
+  - Same as: EXT4-VAL-SUPER-008
+  - Old name: EXT4-SB-012
+- **EXT4-SB-015 a case of an earlier round**: EXT4-SB-015, a case of an earlier round
+  - Reason: The path is not among the compared values, and every volume never mounted for writing has the field empty.; kept: -
+  - Old name: EXT4-SB-015
+- **EXT4-SB-016 a case of an earlier round**: EXT4-SB-016, a case of an earlier round
+  - Reason: The path is not compared, and every volume filled through the driver carries one; the survivor holds the harder text.
+  - Same as: EXT4-VAL-SUPER-023
+  - Old name: EXT4-SB-016
+- **EXT4-SB-017 a case of an earlier round**: EXT4-SB-017, a case of an earlier round
+  - Reason: Searching for a terminating zero in a fixed text field is the mistake the full 16-byte label catches, and this path is not itself compared.
+  - Same as: EXT4-VAL-SUPER-009
+  - Old name: EXT4-SB-017
+- **EXT4-SB-018 a case of an earlier round**: EXT4-SB-018, a case of an earlier round
+  - Reason: The two fields only tell a checker when to run; mke2fs writes this form on every plain volume.; kept: EXT4-SB-025
+  - Old name: EXT4-SB-018
+- **EXT4-SB-019 a case of an earlier round**: EXT4-SB-019, a case of an earlier round
+  - Reason: The two fields only tell a checker when to run and change no returned value.; kept: EXT4-SB-025
+  - Old name: EXT4-SB-019
+- **EXT4-SB-020 a case of an earlier round**: EXT4-SB-020, a case of an earlier round
+  - Reason: The counter is upkeep of the running system, is not compared, and takes both values on ordinary volumes.; kept: EXT4-SB-025
+  - Old name: EXT4-SB-020
+- **EXT4-SB-021 a case of an earlier round**: EXT4-SB-021, a case of an earlier round
+  - Reason: The driver only logs a warning and mounts; nothing a reader returns depends on the counter.; kept: EXT4-SB-025
+  - Old name: EXT4-SB-021
+- **EXT4-SB-022 a case of an earlier round**: EXT4-SB-022, a case of an earlier round
+  - Reason: Times of the superblock are not compared and no other value is derived from them.; kept: -
+  - Old name: EXT4-SB-022
+- **EXT4-SB-023 a case of an earlier round**: EXT4-SB-023, a case of an earlier round
+  - Reason: Times of the superblock are not compared and no other value is derived from them.; kept: -
+  - Old name: EXT4-SB-023
+- **EXT4-SB-024 a case of an earlier round**: EXT4-SB-024, a case of an earlier round
+  - Reason: A reader that drops the high byte gets only a superblock time wrong, which is not compared; file times have their own cases and encoding.; kept: -
+  - Old name: EXT4-SB-024
+- **EXT4-SB-026 a case of an earlier round**: EXT4-SB-026, a case of an earlier round
+  - Reason: The bits are defaults for a mount and the driver ignores this one; no returned value depends on it.; kept: EXT4-SB-025
+  - Old name: EXT4-SB-026
+- **EXT4-SB-027 a case of an earlier round**: EXT4-SB-027, a case of an earlier round
+  - Reason: The empty field is on every plain volume, and the text only steers a mount.; kept: EXT4-SB-025
+  - Old name: EXT4-SB-027
+- **EXT4-SB-028 a case of an earlier round**: EXT4-SB-028, a case of an earlier round
+  - Reason: The text only steers how the driver mounts; mount options are not compared and file contents do not change.; kept: EXT4-SB-025
+  - Old name: EXT4-SB-028
+- **EXT4-SB-029 a case of an earlier round**: EXT4-SB-029, a case of an earlier round
+  - Reason: A reader that compares the whole flag word instead of the hash bits, or refuses extra bits, fails alike on the survivor's unused bits in the same word.; kept: EXT4-SB-053
+  - Old name: EXT4-SB-029
+- **EXT4-SB-030 a case of an earlier round**: EXT4-SB-030, a case of an earlier round
+  - Reason: The count only limits allocation by a writer and is not compared; the default form is on every plain volume.; kept: EXT4-SB-046
+  - Old name: EXT4-SB-030
+- **EXT4-SB-031 a case of an earlier round**: EXT4-SB-031, a case of an earlier round
+  - Reason: The limit binds tools that set the count; a reader returns nothing from it.; kept: EXT4-SB-046
+  - Old name: EXT4-SB-031
+- **EXT4-SB-032 a case of an earlier round**: EXT4-SB-032, a case of an earlier round
+  - Reason: Dropping the high word spoils only the reserved count, which is not compared; the block count's high word has its own case EXT4-VAL-SUPER-014.; kept: EXT4-SB-046
+  - Old name: EXT4-SB-032
+- **EXT4-SB-033 a case of an earlier round**: EXT4-SB-033, a case of an earlier round
+  - Reason: The ids only decide who may allocate the last blocks; they are not the owner of any object and are not compared.; kept: EXT4-SB-046
+  - Old name: EXT4-SB-033
+- **EXT4-SB-034 a case of an earlier round**: EXT4-SB-034, a case of an earlier round
+  - Reason: Inodes are found by number whatever this field says; 11 is on every plain volume and only allocation and checks use the field.; kept: EXT4-SB-002
+  - Old name: EXT4-SB-034
+- **EXT4-SB-038 a case of an earlier round**: EXT4-SB-038, a case of an earlier round
+  - Reason: The counter is a statistic of the running system and is not compared.; kept: EXT4-STATE-006
+  - Old name: EXT4-SB-038
+- **EXT4-SB-039 a case of an earlier round**: EXT4-SB-039, a case of an earlier round
+  - Reason: Every ordinary volume has these fields zero, and the error log is not compared.; kept: -
+  - Old name: EXT4-SB-039
+- **EXT4-SB-040 a case of an earlier round**: EXT4-SB-040, a case of an earlier round
+  - Reason: The error log is not compared and no reader derives another value from the bytes left over.; kept: EXT4-STATE-006
+  - Old name: EXT4-SB-040
+- **EXT4-SB-042 a case of an earlier round**: EXT4-SB-042, a case of an earlier round
+  - Reason: The capped number stands only in a backup that a reader does not open, so it changes no returned value.; kept: EXT4-BG-001
+  - Old name: EXT4-SB-042
+- **EXT4-SB-043 a case of an earlier round**: EXT4-SB-043, a case of an earlier round
+  - Reason: Every volume with a backup made by e2fsprogs has this form, and a reader takes both marks from the primary.; kept: EXT4-BG-001
+  - Old name: EXT4-SB-043
+- **EXT4-SB-044 a case of an earlier round**: EXT4-SB-044, a case of an earlier round
+  - Reason: A reader takes state and features from the primary, so marks left in a backup change nothing.; kept: EXT4-BG-001
+  - Old name: EXT4-SB-044
+- **EXT4-SB-045 a case of an earlier round**: EXT4-SB-045, a case of an earlier round
+  - Reason: A reader takes the feature words from the primary; comparing them with a backup is the checker's work.; kept: EXT4-BG-001
+  - Old name: EXT4-SB-045
+- **EXT4-SB-047 a case of an earlier round**: EXT4-SB-047, a case of an earlier round
+  - Reason: Refusing to read because of an unfamiliar feature that only bars writing is the same test of the same word; the survivor's bit is unknown even to the driver.
+  - Same as: EXT4-VAL-SUPER-010
+  - Old name: EXT4-SB-047
+- **EXT4-SB-049 a case of an earlier round**: EXT4-SB-049, a case of an earlier round
+  - Reason: The bytes are those of an ordinary 1973 date, and times of the superblock are not compared.; kept: -
+  - Old name: EXT4-SB-049
+- **EXT4-SB-057 a case of an earlier round**: EXT4-SB-057, a case of an earlier round
+  - Reason: A reader that refuses nonzero unused superblock bytes fails on the survivor, which has the neighbouring byte as a value.; kept: EXT4-SB-053
+  - Old name: EXT4-SB-057
+- **EXT4-SB-060 a case of an earlier round**: EXT4-SB-060, a case of an earlier round
+  - Reason: On this ordinary layout the list moves no descriptor or table, so only a reader that refuses nonzero unused fields fails, as on the survivor.; kept: EXT4-SB-053
+  - Old name: EXT4-SB-060
+- **EXT4-SB-061 a case of an earlier round**: EXT4-SB-061, a case of an earlier round
+  - Reason: The driver replaces the zero when it mounts for writing; a reader returns nothing from it.; kept: EXT4-SB-025
+  - Old name: EXT4-SB-061
+- **EXT4-SB-063 a case of an earlier round**: EXT4-SB-063, a case of an earlier round
+  - Reason: Acting on a superblock field whose feature is off is the mistake of the survivor's encryption level without encryption, but the field is another one, so its disk is worth keeping.; kept: EXT4-SB-053
+  - Old name: EXT4-SB-063
+- **EXT4-SB-065 a case of an earlier round**: EXT4-SB-065, a case of an earlier round
+  - Reason: The refusal is a policy of the Linux driver; a reader right on Hurd inodes and on 64-byte descriptors (EXT4-GEOM-006) or attribute inodes (EXT4-VAL-XATTR-011) reads this volume right.
+  - Same as: EXT4-VAL-SUPER-007
+  - Old name: EXT4-SB-065
+- **EXT4-SB-066 a case of an earlier round**: EXT4-SB-066, a case of an earlier round
+  - Reason: A reader that refuses unknown superblock values is caught by the reserved fields case, and one that demands state exactly 1 by the error-state and unclean cases.; kept: EXT4-SB-053
+  - Old name: EXT4-SB-066
+- **EXT4-SB-067 a case of an earlier round**: EXT4-SB-067, a case of an earlier round
+  - Reason: A reader opens the primary superblock, and even from the backup the listed inodes have no name, so nothing returned changes.; kept: -
+  - Old name: EXT4-SB-067
+- **EXT4-SB-068 a case of an earlier round**: EXT4-SB-068, a case of an earlier round
+  - Reason: The primary is what a reader opens; accepting the flag itself is tested by the kept orphan file case EXT4-ORPHAN-014.; kept: -
+  - Old name: EXT4-SB-068
+- **EXT4-SB-069 a case of an earlier round**: EXT4-SB-069, a case of an earlier round
+  - Reason: A reader must take inodes per group from its field on every volume; deriving it from the bitmap size breaks nearly all volumes.; kept: -
+  - Old name: EXT4-SB-069
+- **EXT4-SB-072 a case of an earlier round**: EXT4-SB-072, a case of an earlier round
+  - Reason: Ignoring feature words on revision 0 is the survivor's mistake, but only a disk with typed entries and extent files shows it, so this disk stays.
+  - Same as: EXT4-VAL-SUPER-017
+  - Old name: EXT4-SB-072
+- **EXT4-SB-073 a case of an earlier round**: EXT4-SB-073, a case of an earlier round
+  - Reason: Times of the superblock are not among the returned and compared values; the same mistake on file times is caught by the kept time cases.; kept: -
+  - Old name: EXT4-SB-073
+- **EXT4-SB-075 a case of an earlier round**: EXT4-SB-075, a case of an earlier round
+  - Reason: Stepping by the stored size is the survivor's mistake, but it shows only from the second group on, so this disk of several groups stays.
+  - Same as: EXT4-VAL-SUPER-013
+  - Old name: EXT4-SB-075
+- **EXT4-SB-076 a case of an earlier round**: EXT4-SB-076, a case of an earlier round
+  - Reason: The reserved-block owner only steers allocation and is not a returned value; high halves of file owners are tested by EXT4-VAL-INODE-024.; kept: -
+  - Old name: EXT4-SB-076
+- **EXT4-STATE-001 a case of an earlier round**: EXT4-STATE-001, a case of an earlier round
+  - Reason: Nearly every kept volume is in this state, and the clean journal has its own case EXT4-VAL-JOURNAL-006.; kept: -
+  - Old name: EXT4-STATE-001
+- **EXT4-STATE-004 a case of an earlier round**: EXT4-STATE-004, a case of an earlier round
+  - Reason: The log is flushed and the listed inodes have no name, so a reader with or without orphan handling returns the same.; kept: -
+  - Old name: EXT4-STATE-004
+- **EXT4-STATE-005 a case of an earlier round**: EXT4-STATE-005, a case of an earlier round
+  - Reason: A reader that refuses a volume with the error flag also refuses the survivor, whose recorded kernel error sets the same flag.; kept: EXT4-STATE-006
+  - Old name: EXT4-STATE-005
+- **EXT4-STATE-007 a case of an earlier round**: EXT4-STATE-007, a case of an earlier round
+  - Reason: The error log is not a returned value; its one plain case is EXT4-STATE-006.; kept: -
+  - Old name: EXT4-STATE-007
+- **EXT4-STATE-008 a case of an earlier round**: EXT4-STATE-008, a case of an earlier round
+  - Reason: Only the content of the error log differs, which is not returned; its one plain case is EXT4-STATE-006.; kept: -
+  - Old name: EXT4-STATE-008
+- **EXT4-STATE-009 a case of an earlier round**: EXT4-STATE-009, a case of an earlier round
+  - Reason: A reader that refuses the error flag is caught by the survivor, and an empty error log is the normal state of every volume.; kept: EXT4-STATE-006
+  - Old name: EXT4-STATE-009
+- **EXT4-STATE-010 a case of an earlier round**: EXT4-STATE-010, a case of an earlier round
+  - Reason: All structures are the old sound ones, so only the error flag can trip a reader, as on the survivor.; kept: EXT4-STATE-006
+  - Old name: EXT4-STATE-010
+- **EXT4-STATE-011 a case of an earlier round**: EXT4-STATE-011, a case of an earlier round
+  - Reason: The error flag and the list pass or fail each on their own, and the listed inodes have no name whether cleaned up or not.
+  - Same as: EXT4-VAL-SUPER-004
+  - Old name: EXT4-STATE-011
+- **EXT4-STATE-012 a case of an earlier round**: EXT4-STATE-012, a case of an earlier round
+  - Reason: The only mistake is refusing a state other than plain clean, which the survivor shows.
+  - Same as: EXT4-VAL-SUPER-020
+  - Old name: EXT4-STATE-012
+- **EXT4-STATE-013 a case of an earlier round**: EXT4-STATE-013, a case of an earlier round
+  - Reason: At the cut the superblock, inodes and their blocks are still the old ones and only copies were added, so every reader returns the old volume.; kept: -
+  - Old name: EXT4-STATE-013
+- **EXT4-STATE-014 a case of an earlier round**: EXT4-STATE-014, a case of an earlier round
+  - Reason: Only a program that mounts for writing or schedules checks uses the counter, and it is not a returned value.; kept: -
+  - Old name: EXT4-STATE-014
+- **EXT4-STATE-015 a case of an earlier round**: EXT4-STATE-015, a case of an earlier round
+  - Reason: The error log is not returned; an unterminated superblock string that is returned, the label, has the kept case EXT4-VAL-SUPER-009.; kept: -
+  - Old name: EXT4-STATE-015
+- **EXT4-STATE-016 a case of an earlier round**: EXT4-STATE-016, a case of an earlier round
+  - Reason: The count belongs to the error log, which is not returned; a reader refusing a nonzero count also refuses EXT4-STATE-006.; kept: -
+  - Old name: EXT4-STATE-016
+- **EXT4-STATE-017 a case of an earlier round**: EXT4-STATE-017, a case of an earlier round
+  - Reason: A correct reader follows the old superblock and gets the same wrong inodes as a faulty one, so there is no right answer to test.; kept: -
+  - Old name: EXT4-STATE-017
+- **EXT4-TIME-012 a case of an earlier round**: EXT4-TIME-012, a case of an earlier round
+  - Reason: Only the deleting program and the checker compare this value with the inode count; the inode is free and never returned.
+  - Same as: EXT4-VAL-SUPER-004
+  - Old name: EXT4-TIME-012
+- **EXT4-VAL-SUPER-006 Revision 0 (GOOD_OLD_REV): s_r** (valid): Revision 0 (GOOD_OLD_REV): s_rev_level 0, no feature words, s_first_ino 11 and inode size 128 implied
+  - Reason: round 11, round 10 judged (r10/ext4.tsv): mke2fs stored 11 and 128, so nothing differs on its image; EXT4-VAL-SUPER-018 stores 0 in both fields on revision 0 and shows the mistake
+  - Mistake of a careless reader: A reader that takes inode size and first inode from s_inode_size and s_first_ino on a revision 0 volume walks the inode table with the wrong stride and shows garbage instead of using 128 and 11.
+  - Same as: EXT4-VAL-SUPER-018
+  - Old name: EXT4-VAL-SUPER-006
+- **EXT4-VERITY-019 a case of an earlier round**: EXT4-VERITY-019, a case of an earlier round
+  - Reason: It is a live file on the orphan list with blocks past its size, which the survivor's interrupted truncate already tests.
+  - Same as: EXT4-VAL-SUPER-005
+  - Old name: EXT4-VERITY-019
+- **EXT4-XATTR-037 a case of an earlier round**: EXT4-XATTR-037, a case of an earlier round
+  - Reason: No file names this inode, and only cleanup by a writer or checker uses the list, which has its plain case.
+  - Same as: EXT4-VAL-SUPER-004
+  - Old name: EXT4-XATTR-037
+- **label and last-mounted path with bytes that are not valid UTF-8** (valid): s_volume_name (120:16) and s_last_mounted (136:64) holding non-ASCII bytes (valid UTF-8, and bytes that are not valid UTF-8): stored and printed as raw bytes, no character set is applied
+  - Reason: rebuilt: round 11, round 10 judged (r10/ext4.tsv): the stored label and path were valid UTF-8, so a UTF-8 decoder showed the same text; rebuilt with caf e9 and /mnt/ ff fe 80
+  - Mistake of a careless reader: A reader that decodes the label or last-mounted path as UTF-8 shows replacement characters or throws instead of the stored bytes.
+  - Same as: EXT4-VAL-SUPER-023
+  - Old name: EXT4-VAL-SUPER-016
+- **Linked files on the orphan list with written blocks past i_size: a truncate still pending** (valid): Linked files on the orphan list with written blocks past i_size: a truncate still pending
+  - Reason: Same sentence and same image as EXT4-VAL-SUPER-005; kept there.
+  - Mistake of a careless reader: A nonzero i_dtime or a place on the orphan list taken for deleted hides a live file.
+  - Same as: EXT4-VAL-SUPER-005
+  - Old name: EXT4-ORPHAN-035
+  - Where it comes from: linux:fs/ext4/orphan.c:322-349
+- **MMP block initialised clean by mke2fs** (valid): MMP block initialised clean by mke2fs
+  - Reason: rule 1: A clean MMP block is read only by writers and e2fsck (a read-only mount never reads it). A reader that ignores or trusts it returns the same thing
+  - Mistake of a careless reader: MMP block initialised clean by mke2fs
+  - Old name: EXT4-MMP-001
+  - Where it comes from: lib/ext2fs/mmp.c:212 ext2fs_mmp_reset
+- **mmp_seq is EXT4_MMP_SEQ_CLEAN EXT4_MMP_SEQ_FSCK or at most EXT4_MMP_SEQ_MAX (0xE24D4D4F);**: mmp_seq is EXT4_MMP_SEQ_CLEAN, EXT4_MMP_SEQ_FSCK or at most EXT4_MMP_SEQ_MAX (0xE24D4D4F); a value above EXT4_MMP_SEQ_MAX that is not one of the two markers is not produced by any official writer
+  - Reason: rule 1: r5: MMP block read only for a read-write mount; a reader skips it. | MMP protects writers; a reader skips it.
+  - Old name: EXT4-INV-MMP-004
+  - Where it comes from: fs/ext4/ext4.h:2807 EXT4_MMP_SEQ_FSCK
+- **On a metadata_csum volume mmp_checksum (the last 4 bytes of the 1024-byte MMP structure**: On a metadata_csum volume mmp_checksum (the last 4 bytes of the 1024-byte MMP structure, at byte 1020 of the MMP block) equals crc32c(csum_seed, the MMP structure up to mmp_checksum)
+  - Reason: rule 1: r5: MMP block read only for a read-write mount; a reader skips it. | MMP protects writers; a reader skips it.
+  - Old name: EXT4-INV-MMP-003
+  - Where it comes from: fs/ext4/ext4.h:2831 struct mmp_struct
+- **On a metadata_csum volume s_checksum_type is 1 (crc32c); any other value names an** (check): On a metadata_csum volume s_checksum_type is 1 (crc32c); any other value names an algorithm no official program implements
+  - Reason: Unknown checksum algorithm type in the superblock; kernel refuses mount. | set merge: Second version check on the superblock (s_checksum_type); unknown incompat feature bit kept as the superblock's one.
+  - Mistake of a careless reader: A reader that assumes crc32c whatever s_checksum_type says verifies with an algorithm the volume does not name.
+  - Same as: EXT4-CHK-SUPER-022
+  - Old name: EXT4-INV-CSUM-002
+  - Where it comes from: Documentation/filesystems/ext4/super.rst:329 s_checksum_type
+- **On a revision 1 volume s_first_ino is not above s_inodes_count**: On a revision 1 volume s_first_ino is not above s_inodes_count
+  - Reason: rule B-none: r4: s_first_ino above s_inodes_count set alone with checksum right: no cause; a careless reader reads correctly, no guard kind. | r3: No named cause, not a guard shape; torn between out B-none and guard zero-size.
+  - Mistake of a careless reader: A reader that uses s_first_ino to bound valid inode numbers rejects every file of the volume.
+  - Old name: EXT4-INV-SUPERBLOCK-011
+  - Where it comes from: e2fsprogs:e2fsck/super.c:991@v1.47.4 check_super_block (first_ino MAX_CHECK against s_inodes_count)
+- **On a revision 1 volume s_inode_size is a power of two from 128 up to the block size** (guard): On a revision 1 volume s_inode_size is a power of two from 128 up to the block size
+  - Reason: Impossible size the reader uses to locate every inode; torn between guard and out B-none (no hang or crash). | set merge: Second zero/impossible-size guard on the superblock (s_inode_size); s_inodes_per_group 0 kept. | NOTE-14 (2026-12-31): judged again when EXT4-GRD-GROUP-031 went: the same protection holds here, stays out
+  - Mistake of a careless reader: A reader that trusts an inode size that is not a power of two computes inode positions that do not match the table and returns garbage inodes.
+  - Old name: EXT4-INV-SUPERBLOCK-005
+  - Where it comes from: Documentation/filesystems/ext4/super.rst:152
+- **On a volume with inodes larger than 128 bytes s_min_extra_isize and s_want_extra_isize**: On a volume with inodes larger than 128 bytes, s_min_extra_isize and s_want_extra_isize are each zero or a multiple of 4 from 4 up to s_inode_size minus 128
+  - Reason: rule 1: Readers use each inode's own i_extra_isize; the superblock value is a writer setting.
+  - Mistake of a careless reader: A strict reader that does not test the wanted extra inode size opens the volume without a word of the fault.
+  - Old name: EXT4-INV-SUPERBLOCK-006
+  - Where it comes from: Documentation/filesystems/ext4/super.rst:293
+- **On a volume with the casefold feature s_encoding names an encoding the reader supports** (check): On a volume with the casefold feature, s_encoding names an encoding the reader supports (the only one e2fsprogs defines is utf8-12.1.0, value 1).
+  - Reason: Driver refuses mount, e2fsck aborts. Superblock checksum recomputed. | set merge: Third version check on the superblock (s_encoding); one per structure, unknown incompat feature bit kept.
+  - Mistake of a careless reader: A strict reader refuses the volume; a lenient one that lists names as stored still reads it.
+  - Same as: EXT4-CHK-SUPER-022
+  - Old name: EXT4-INV-HTREE-022
+  - Where it comes from: lib/ext2fs/nls_utf8.c:983 ext2fs_load_nls_table
+- **Orphan file with entries and orphan_present set (volume not cleanly unmounted)** (valid): Orphan file with entries and orphan_present set (volume not cleanly unmounted)
+  - Reason: r7 step 7: blind check r7b: no mistake a reader can make that this case alone catches: The orphan inode has link count 0 and no directory entry, so a read-only reader lists and reads the same files whether or not it processes the orphan file.
+  - Mistake of a careless reader: Orphan file with entries and orphan_present set (volume not cleanly unmounted)
+  - Old name: EXT4-ORPHAN-014
+  - Where it comes from: Documentation/filesystems/ext4/orphan.rst:36 Orphan file
+- **RAID hints nonzero: s_raid_stride s_raid_stripe_width or both**: RAID hints nonzero: s_raid_stride, s_raid_stripe_width, or both
+  - Reason: rule E: r5: RAID stride and stripe width steer block allocation only (super.c:3615-3638); no reader of names or data acts on them. | r4: RAID stride and stripe are allocation hints. | r3: Hints for block allocation; no reader of names or data acts on them.
+  - Mistake of a careless reader: RAID hints nonzero: s_raid_stride, s_raid_stripe_width, or both
+  - Old name: EXT4-SB-046
+  - Where it comes from: misc/mke2fs.c:979 parse_extended_opts
+- **Recorded error information: one error (count 1 first and last fields equal) or repeated**: Recorded error information: one error (count 1, first and last fields equal) or repeated errors (first fields kept, last fields overwritten, count accumulated)
+  - Reason: rule E: r5: The error record fields are only printed to the log at mount; reading is unchanged. | r4: Error record fields are diagnostics; reading is unchanged. | r3: Diagnostic statistics that change nothing in reading; torn between out E and valid (driver writes them).
+  - Mistake of a careless reader: A reader that refuses a volume whose state carries the error flag and error record refuses a volume it can read.
+  - Old name: EXT4-STATE-006
+  - Where it comes from: Documentation/filesystems/ext4/super.rst:363 Super Block
+- **Revision 1 (DYNAMIC_REV): s_rev_level 1 with s_first_ino and s_inode_size fields in use** (valid): Revision 1 (DYNAMIC_REV): s_rev_level 1 with s_first_ino and s_inode_size fields in use
+  - Reason: r7 step 7: blind check r7b: no mistake a reader can make that this case alone catches: Revision 1 with s_first_ino and s_inode_size is what every disk shows.
+  - Mistake of a careless reader: Revision 1 (DYNAMIC_REV): s_rev_level 1 with s_first_ino and s_inode_size fields in use
+  - Old name: EXT4-SB-002
+  - Where it comes from: Documentation/filesystems/ext4/super.rst:122 Super Block
+- **s_def_hash_version (252:1) selecting the directory hash for new indexed directories:**: s_def_hash_version (252:1) selecting the directory hash for new indexed directories: legacy, half_md4, tea (0 to 2) or their unsigned numbers 3 to 5
+  - Reason: rule 1: r5: s_def_hash_version only chooses the hash of new indexed directories; a reader uses each dx_root hash_version. | Writer-only default; a reader uses each dx_root's own hash version. Torn between valid (values 0-2 written by mke2fs/tune2fs) and out 1.
+  - Mistake of a careless reader: s_def_hash_version (252:1) selecting the directory hash for new indexed directories: legacy, half_md4, tea (0 to 2) or their unsigned numbers 3 to 5
+  - Old name: EXT4-SB-062
+  - Where it comes from: e2fsprogs:misc/mke2fs.c:3406 main hash_alg
+- **s_default_mount_opts: 0 the mke2fs default acl|user_xattr (0xC) or other defined bits** (valid): s_default_mount_opts: 0, the mke2fs default acl|user_xattr (0xC), or other defined bits (debug, bsdgroups, uid16, journal data modes, nobarrier, block_validity, discard, nodelalloc)
+  - Reason: r7 step 7: blind check r7b: no mistake a reader can make that this case alone catches: The default 0xC on this disk is acl|user_xattr, bits the driver does not test; nothing a reader lists or reads depends on them.
+  - Mistake of a careless reader: s_default_mount_opts: 0, the mke2fs default acl|user_xattr (0xC), or other defined bits (debug, bsdgroups, uid16, journal data modes, nobarrier, block_validity, discard, nodelalloc)
+  - Old name: EXT4-SB-025
+  - Where it comes from: fs/ext4/super.c:4420 ext4_set_def_opts
+- **s_feature_compat has no bit outside the set libext2fs supports** (valid): s_feature_compat has no bit outside the set libext2fs supports (EXT2_LIB_FEATURE_COMPAT_SUPP), for example lazy_bg (0x40) or exclude_bitmap (0x100)
+  - Reason: Image reads fine by compat rule; same sentence as EXT4-VAL-SUPER-011; torn between valid and check version (e2fsck aborts).
+  - Mistake of a careless reader: A reader that refuses a volume with a compat feature bit it does not use refuses a volume it can read in full.
+  - Same as: EXT4-VAL-SUPER-011
+  - Old name: EXT4-INV-SUPERBLOCK-009
+  - Where it comes from: e2fsck/unix.c:1830 main
+- **s_feature_ro_compat has none of has_snapshot (0x80) replica (0x800) btree_dir (0x4) or a** (check): s_feature_ro_compat has none of has_snapshot (0x80), replica (0x800), btree_dir (0x4) or a bit above orphan_present 0x10000 (for example 0x80000000): the bits no writer sets, which e2fsck refuses to check and the driver refuses to mount read-write, except btree_dir, which the driver mounts read-write
+  - Reason: Exceeds one feature check per structure; torn on merge since its reader answer (read allowed) differs.
+  - Mistake of a careless reader: A read-only reader that refuses an unknown ro_compat bit refuses a volume it can read; one that writes corrupts it.
+  - Same as: EXT4-CHK-SUPER-022
+  - Old name: EXT4-INV-SUPERBLOCK-004
+  - Where it comes from: Documentation/filesystems/ext4/super.rst:171
+- **s_flags exactly 0x3 over an indexed folder of high-bit names** (valid): s_flags with both EXT2_FLAGS_SIGNED_HASH (0x1) and EXT2_FLAGS_UNSIGNED_HASH (0x2) set (0x00000003) on a volume with dir_index
+  - Reason: rebuilt: round 11, round 10 judged (r10/ext4.tsv): the image had no indexed folder and no high-bit name (s_flags 0x73); rebuilt with both
+  - Mistake of a careless reader: A reader that tests the SIGNED hash bit first hashes names with the signed variant and fails to find names with high-bit bytes in indexed directories.
+  - Same as: EXT4-VAL-SUPER-024
+  - Old name: EXT4-VAL-SUPER-015
+- **s_last_orphan and the next-orphan pointer that an orphan list member keeps in i_dtime are**: s_last_orphan, and the next-orphan pointer that an orphan list member keeps in i_dtime, are 0 or an inode number from s_first_ino to s_inodes_count
+  - Reason: rule 1: r5: Only orphan cleanup at mount reads s_last_orphan, and it gives an out-of-range number no meaning (bad orphan inode, cleanup stops); a reader of names never walks the list. | A reader listing names or reading data never walks the orphan list; torn between out 1 and guard pointer-outside.
+  - Mistake of a careless reader: A program that walks the orphan list from s_last_orphan reads an inode past the inode tables.
+  - Old name: EXT4-INV-STATE-001
+  - Where it comes from: fs/ext4/ialloc.c:900@v2.6.28 ext4_orphan_get
+- **s_mount_opts holds a NUL-terminated string (at most 63 characters)**: s_mount_opts holds a NUL-terminated string (at most 63 characters)
+  - Reason: rule E: r4: Text grammar of s_mount_opts; reading past the field stays inside the superblock, no reader of names or data shows something wrong. | r3: Text metadata grammar no reader of names or data uses; torn with guard length-past.
+  - Mistake of a careless reader: A program that reads s_mount_opts as a C string reads past the 64-byte field.
+  - Old name: EXT4-INV-SUPERBLOCK-008
+  - Where it comes from: Documentation/filesystems/ext4/super.rst:407
+- **s_rev_level is at most 1 (EXT4_MAX_SUPP_REV)** (check): s_rev_level is at most 1 (EXT4_MAX_SUPP_REV)
+  - Reason: One unknown version/feature check per structure; the superblock's is kept on the incompat image.
+  - Mistake of a careless reader: A reader that ignores a revision above 1 reads a superblock layout it does not know and returns wrong metadata.
+  - Same as: EXT4-CHK-SUPER-022
+  - Old name: EXT4-INV-SUPERBLOCK-002
+  - Where it comes from: Documentation/filesystems/ext4/super.rst:123
+- **s_uuid all zero** (valid): s_uuid all zero
+  - Reason: r7 step 7: blind check r7b: no mistake a reader can make that this case alone catches: No reader acts on s_uuid outside checksums, which compute the same with a zero UUID; nothing shown changes.
+  - Mistake of a careless reader: s_uuid all zero
+  - Old name: EXT4-SB-014
+  - Where it comes from: misc/mke2fs.c:3380 main
+- **s_uuid nonzero (any UUID version: random time-based or explicit)** (valid): s_uuid nonzero (any UUID version: random, time-based or explicit)
+  - Reason: r7 step 7: blind check r7b: no mistake a reader can make that this case alone catches: A non-zero UUID is on every disk; it restates normal reading.
+  - Mistake of a careless reader: s_uuid nonzero (any UUID version: random, time-based or explicit)
+  - Old name: EXT4-SB-013
+  - Where it comes from: Documentation/filesystems/ext4/super.rst:178 Super Block
+- **Superblock whose reserved or unused fields are non-zero read as a valid superblock:**: Superblock whose reserved or unused fields are non-zero, read as a valid superblock: s_minor_rev_level, s_algorithm_usage_bitmap, s_prealloc_blocks, s_encryption_level without the encrypt feature, s_reserved_pad, s_snapshot_inum, s_snapshot_id, s_snapshot_r_blocks_count, s_snapshot_list, s_lpf_ino, s_reserved (648 to 1019) and the snapshot bits 0x10, 0x20, 0x40 of s_flags
+  - Reason: rule E: r5: Reserved and unused superblock fields, read by no code. | r4: Reserved and unused superblock fields, read by no code. | r3: Fields no reader acts on (reserved/unused superblock bytes); no mistake sentence beyond ignoring them.
+  - Mistake of a careless reader: Breaks this: No ext4 code and no e2fsck check reads these fields (s_encryption_level is tested only with the encrypt feature, s_flags only for the hash signedness bits), and the driver rewrites the superblock in place leaving the bytes as found, so a reader must ignore them
+  - Old name: EXT4-SB-053
+  - Where it comes from: debugfs/set_fields.c:158 super_fields
+- **The block bitmaps mark the superblock and group descriptor backups in exactly the groups**: The block bitmaps mark the superblock and group descriptor backups in exactly the groups the superblock's backup setting selects: with sparse_super2 group 0 and the groups named by s_backup_bgs\[0\] and s_backup_bgs\[1\]; with sparse_super groups 0, 1 and powers of 3, 5 and 7, except in the state tune2fs -O sparse_super leaves (the flag set while backups remain in every group and the bitmaps are unchanged, a written state); with neither every group
+  - Reason: rule 1: Kernel refuses mount via system zone, but a reader that ignores backup placement reads correctly; backups are redundant copies.
+  - Mistake of a careless reader: A reader that opens the volume but loses or changes an object: only a feature bit differs, and the descriptors, inodes and folders are intact.
+  - Old name: EXT4-INV-CONVERT-001
+  - Where it comes from: Documentation/filesystems/ext4/super.rst:10
+- **The block named by s_mmp_block is in use: its bit is set in the block bitmap and no inode**: The block named by s_mmp_block is in use: its bit is set in the block bitmap and no inode maps it
+  - Reason: rule 1: r5: Block bitmap and MMP are writer structures; a reader never looks at either. | Block bitmap and MMP are writer-side.
+  - Old name: EXT4-INV-MMP-005
+  - Where it comes from: e2fsck/pass1.c:1420 e2fsck_pass1
+- **the extent header magic of an empty extent file is zero.** (check): the extent header magic of an empty extent file is zero.
+  - Reason: Rule book B, check: one wrong magic per format (an image that is not this format); the superblock magic EXT4-CHK-SUPER-021 stays. The extent header magic is the magic of an inner structure, which no check kind covers; the zeroed field with a right inode checksum is no damage shape and no guard. Candidate without an image; its disk ext4-chk-extent-022 stays in the store unchanged.
+  - Mistake of a careless reader: A strict reader refuses the file whose extent root has no magic; a lenient one reads it as empty.
+  - Same as: EXT4-CHK-SUPER-021
+  - Old name: EXT4-CHK-EXTENT-022
+  - Where it comes from: Documentation/filesystems/ext4/ifork.rst:81
+- **The first 4 bytes of the MMP block (mmp_magic) are 0x004D4D50**: The first 4 bytes of the MMP block (mmp_magic) are 0x004D4D50
+  - Reason: rule 1: r5: MMP block read only for a read-write mount; a reader skips it. | MMP protects writers; a reader skips it.
+  - Old name: EXT4-INV-MMP-002
+  - Where it comes from: fs/ext4/ext4.h:2805 mmp_struct comment
+- **The inode bitmap bit of every orphan list member and orphan file entry is set**: The inode bitmap bit of every orphan list member and orphan file entry is set
+  - Reason: rule 1: r5: The inode bitmap is read only by orphan cleanup and allocation; listing and reading never look at it. | Bitmaps and the orphan list are writer/checker structures; a reader ignoring them returns nothing wrong.
+  - Old name: EXT4-INV-STATE-002
+  - Where it comes from: fs/ext4/ialloc.c:919@v2.6.28 ext4_orphan_get
+- **the journal superblock's h_magic (journal block 0; bytes 0-3) zeroed on the vers** (check): the journal superblock's h_magic (journal block 0, bytes 0-3) zeroed on the version 1 journal.
+  - Reason: Rule book B, check: one wrong magic per format (an image that is not this format); the superblock magic EXT4-CHK-SUPER-021 stays. The journal superblock magic is the magic of an inner structure, which no check kind covers; a reader that never replays a journal does not look at it. Candidate without an image; its disk ext4-chk-journal-053 stays in the store unchanged.
+  - Mistake of a careless reader: A reader that does not test the journal superblock magic takes a block that is no journal for one and replays garbage over the volume; the right answer refuses the journal (the volume still reads with noload).
+  - Same as: EXT4-CHK-SUPER-021
+  - Old name: EXT4-CHK-JOURNAL-053
+  - Where it comes from: fs/jbd2/journal.c:1316 journal_check_superblock
+- **The last 8 bytes of every orphan file block are the tail {ob_magic ob_checksum} and**: The last 8 bytes of every orphan file block are the tail {ob_magic, ob_checksum}, and ob_magic (the first word of the tail, at byte block size - 8) is 0x0b10ca04
+  - Reason: rule 1: Magic of a recovery-only structure; a reader never reads orphan blocks.
+  - Mistake of a careless reader: A strict reader that does not check the magic of the orphan file's blocks opens the volume without a word of the fault.
+  - Old name: EXT4-INV-STATE-009
+  - Where it comes from: commit 02f310fcf47f ext4: Speedup ext4 orphan inode handling
+- **The next-orphan chain that starts at s_last_orphan (each member's i_dtime) ends at 0 and**: The next-orphan chain that starts at s_last_orphan (each member's i_dtime) ends at 0 and does not visit an inode twice
+  - Reason: rule 1: r5: Only orphan cleanup walks the dtime chain; listing and reading never do. | Readers of names and data never walk the chain; torn between out 1 and guard loop.
+  - Mistake of a careless reader: A program that walks the orphan chain without a visit limit loops forever.
+  - Old name: EXT4-INV-STATE-011
+  - Where it comes from: linux:fs/ext4/orphan.c:466@v7.3 ext4_orphan_cleanup (while (es->s_last_orphan): ext4_orphan_get, on error s_last_orphan = 0)
+- **The orphan file (inode s_orphan_file_inum) has no hole inside its size: every logical**: The orphan file (inode s_orphan_file_inum) has no hole inside its size: every logical block below i_size divided by the block size is mapped.
+  - Reason: rule 1: Orphan file is never read by a reader of names and data.
+  - Mistake of a careless reader: A strict reader that does not read the orphan file opens the volume without a word of the hole in it.
+  - Old name: EXT4-INV-STATE-014
+  - Where it comes from: linux:fs/ext4/orphan.c:606-615@v7.3 ext4_init_orphan_info (ext4_bread, no buffer gives -EIO)
+- **The orphan_present feature is set only on a volume that has the orphan_file feature**: The orphan_present feature is set only on a volume that has the orphan_file feature
+  - Reason: rule 1: r5: orphan_present is acted on only by mount cleanup and e2fsck; nothing a reader shows depends on it. | Recovery marker only acted on by mount and e2fsck; a reader ignoring it reads correctly.
+  - Old name: EXT4-INV-STATE-010
+  - Where it comes from: commit d0c52ffb0be8 e2fsck: Add support for handling orphan file
+- **The reserved block count (s_r_blocks_count with its high word) is at most half of**: The reserved block count (s_r_blocks_count with its high word) is at most half of s_blocks_count
+  - Reason: rule 1: r5: s_r_blocks_count feeds allocation and free-space accounting only; no name or data read changes. | Used only for allocation and free-space accounting; a reader ignores it.
+  - Old name: EXT4-INV-SUPERBLOCK-007
+  - Where it comes from: Documentation/filesystems/ext4/super.rst:40
+- **The size of the orphan file is a multiple of the block size**: The size of the orphan file is a multiple of the block size
+  - Reason: rule 1: r5: The orphan file is a recovery structure; a reader never opens it. | Orphan file is a writer/recovery structure; a reader ignoring it is right.
+  - Old name: EXT4-INV-STATE-008
+  - Where it comes from: commit d0c52ffb0be8 e2fsck: Add support for handling orphan file
+- **The superblock of an external journal device has the ext2 magic `0xEF53` and the** (check): The superblock of an external journal device has the ext2 magic `0xEF53` and the `journal_dev` incompat feature.
+  - Reason: r4 merge undone (was into EXT4-CHK-JOURNAL-053): external journal device ext2 superblock s_magic is tested when opening the journal device (ext4_get_dev_journal), the journal superblock h_magic in jbd2 load; another structure and another magic | Second magic check; the stale checksum does not matter
+  - Mistake of a careless reader: A reader that does not test the journal device's ext2 magic uses a device that is no journal and replays garbage; the right answer refuses the journal.
+  - Same as: EXT4-CHK-SUPER-021
+  - Old name: EXT4-INV-JOURNAL-020
+  - Where it comes from: fs/ext4/super.c:6056 ext4_get_journal_blkdev
+- **With the mmp feature set s_mmp_block is below the block count (a value at or above it is**: With the mmp feature set, s_mmp_block is below the block count (a value at or above it is refused by the kernel and by e2fsck); the value 0, which e2fsck's own repair writes, is outside this rule, and a value equal to s_first_data_block is accepted by the kernel check and refused by e2fsck
+  - Reason: rule 1: r5: MMP is checked only for a read-write mount (ext4_multi_mount_protect); a reader never reads s_mmp_block. | MMP protects writers; a reader skips it.
+  - Old name: EXT4-INV-MMP-001
+  - Where it comes from: fs/ext4/ext4.h:1449 struct ext4_super_block
+- **With the orphan_file feature off the inode named by s_orphan_file_inum has no links no**: With the orphan_file feature off, the inode named by s_orphan_file_inum has no links, no blocks and a zero i_block\[0\] (tune2fs leaves s_orphan_file_inum 0 when it removes the feature)
+  - Reason: rule B-none: r4: s_orphan_file_inum naming a live inode with the feature off: no cause writes it; a careless reader reads lost+found right; only Linux refuses. | r3: Forbidden state with no named cause and not a guard or check shape.
+  - Mistake of a careless reader: A reader that trusts s_orphan_file_inum without the orphan_file feature hides or refuses the inode it names (here lost+found).
+  - Old name: EXT4-INV-STATE-006
+  - Where it comes from: commit 02f310fcf47f ext4: Speedup ext4 orphan inode handling
+- **With the orphan_file feature on s_orphan_file_inum names an inode from 2 to**: With the orphan_file feature on, s_orphan_file_inum names an inode from 2 to s_inodes_count that has a non-zero link count
+  - Reason: rule 1: Only mount and e2fsck open the orphan file; torn between out 1 and guard pointer-outside.
+  - Mistake of a careless reader: A program that loads the orphan file from s_orphan_file_inum reads an inode past the inode tables.
+  - Old name: EXT4-INV-STATE-007
+  - Where it comes from: e2fsck/util.c:492 e2fsck_read_inode
+- **With the orphan_file feature on the orphan file inode (s_orphan_file_inum) is a regular**: With the orphan_file feature on, the orphan file inode (s_orphan_file_inum) is a regular file
+  - Reason: rule 1: r5: The orphan file is an internal inode a reader of names and data never opens. | The orphan file is a hidden internal inode a reader of names and data never opens.
+  - Old name: EXT4-INV-STATE-005
+  - Where it comes from: commit d0c52ffb0be8 e2fsck: Add support for handling orphan file
+- **With the orphan_present feature clear every slot of the orphan file is 0.**: With the orphan_present feature clear, every slot of the orphan file is 0.
+  - Reason: rule 1: r5: The kernel does act on the slot without testing orphan_present (orphan.c:631-661), but for a link-count-1 inode the truncate to i_size is a no-op; nothing a user sees depends on it. | Only mount cleanup acts on slots; a reader shows the live file correctly by ignoring it.
+  - Old name: EXT4-INV-STATE-013
+  - Where it comes from: linux:fs/ext4/orphan.c:392 ext4_orphan_cleanup (no orphan_present test)
+
+### SYMLINK: fast and slow symlink targets
+
+- **a fast symlink of a one-byte target gets i_size 100; the target byte read as a number is a** (guard): a fast symlink of a one-byte target gets i_size 100; the target byte read as a number is a block of another file.
+  - Reason: NOTE-14 (2026-12-31): a size of 100 whose target text is a wanted block number: chosen
+  - Mistake of a careless reader: A reader that treats a symlink of size 100 as slow reads the target text as a block number and returns another file's data as the link target.
+  - Old name: EXT4-GRD-SYMLINK-020 EXT4-INV-LINKS-012#1
+  - Where it comes from: fs/ext4/inode.c:5640 \__ext4_iget
+- **EXT4-SYMLINK-004 a case of an earlier round**: EXT4-SYMLINK-004, a case of an earlier round
+  - Reason: On a default volume the 60-byte target of EXT4-VAL-SYMLINK-003 is in one extent-mapped block as well, so the same code reads it.
+  - Same as: EXT4-VAL-SYMLINK-003
+  - Old name: EXT4-SYMLINK-004
+- **EXT4-SYMLINK-010 a case of an earlier round**: EXT4-SYMLINK-010, a case of an earlier round
+  - Reason: The inode has no inline flag and reads like EXT4-VAL-SYMLINK-003; a reader that goes by the volume feature fails on every ordinary file of an inline_data volume.
+  - Same as: EXT4-VAL-SYMLINK-003
+  - Old name: EXT4-SYMLINK-010
+- **EXT4-VAL-SYMLINK-017 Symlink targets that are '/' o** (valid): Symlink targets that are '/' or end in '/'
+  - Reason: round 11, round 10 judged (r10/ext4.tsv): same mistake as EXT4-VAL-SYMLINK-015 (a target split at each slash)
+  - Mistake of a careless reader: A program with the mistake: one that splits a target at '/' looks up an empty name and reports the folder as not found.
+  - Same as: EXT4-VAL-SYMLINK-015
+  - Old name: EXT4-VAL-SYMLINK-017
+- **EXT4-XATTR-034 a case of an earlier round**: EXT4-XATTR-034, a case of an earlier round
+  - Reason: Allocated size is a stored number, and the one reading mistake, subtracting a block instead of a cluster, shows on the survivor.
+  - Same as: EXT4-VAL-SYMLINK-013
+  - Old name: EXT4-XATTR-034
+- **Symlink target of arbitrary bytes stored verbatim (any byte except NUL)** (valid): Symlink target of arbitrary bytes stored verbatim: any byte except NUL, no character set conversion
+  - Reason: rebuilt: round 11, round 10 judged (r10/ext4.tsv): its target on ext4-val-4k-default was valid UTF-8; rebuilt with bytes that are not
+  - Mistake of a careless reader: A reader that decodes symlink targets as UTF-8 replaces or refuses invalid bytes
+  - Same as: EXT4-VAL-SYMLINK-021
+  - Old name: EXT4-VAL-SYMLINK-009
+
+### TIME: inode timestamps and their extra bits
+
+- **EXT4-TIME-003 a case of an earlier round**: EXT4-TIME-003, a case of an earlier round
+  - Reason: Plain date with epoch bits 0; any present-day file with nanoseconds runs the same decode.
+  - Same as: EXT4-VAL-TIME-004
+  - Old name: EXT4-TIME-003
+- **EXT4-TIME-005 a case of an earlier round**: EXT4-TIME-005, a case of an earlier round
+  - Reason: A mask that is too narrow or a wrong shift of the extension bits also spoils the largest date, which has both bits set.
+  - Same as: EXT4-VAL-TIME-006
+  - Old name: EXT4-TIME-005
+- **EXT4-TIME-006 a case of an earlier round**: EXT4-TIME-006, a case of an earlier round
+  - Reason: Extension value 3 is in the largest date (EXT4-VAL-TIME-006), and value 3 over a negative base word is in EXT4-VAL-TIME-007.
+  - Same as: EXT4-VAL-TIME-006
+  - Old name: EXT4-TIME-006
+- **EXT4-TIME-008 a case of an earlier round**: EXT4-TIME-008, a case of an earlier round
+  - Reason: Zero extension words add nothing to the seconds, so a right and a wrong decoder return the same time.; kept: -
+  - Old name: EXT4-TIME-008
+- **EXT4-TIME-011 a case of an earlier round**: EXT4-TIME-011, a case of an earlier round
+  - Reason: The inode is free and has no name, so nothing that a reader returns contains the value.; kept: -
+  - Old name: EXT4-TIME-011
+- **EXT4-TIME-014 a case of an earlier round**: EXT4-TIME-014, a case of an earlier round
+  - Reason: Same signed 32-bit read as EXT4-VAL-TIME-001, which already lists this edge as a value; the disk keeps the limit covered.
+  - Same as: EXT4-VAL-TIME-001
+  - Old name: EXT4-TIME-014
+- **EXT4-TIME-015 a case of an earlier round**: EXT4-TIME-015, a case of an earlier round
+  - Reason: Same signed 32-bit read as EXT4-VAL-TIME-001, which already lists this edge as a value; the disk keeps the limit covered.
+  - Same as: EXT4-VAL-TIME-001
+  - Old name: EXT4-TIME-015
+- **EXT4-TIME-016 a case of an earlier round**: EXT4-TIME-016, a case of an earlier round
+  - Reason: EXT4-VAL-TIME-007 has the same base word with both extension bits set, so a reader that repairs or misreads that pair fails there too.
+  - Same as: EXT4-VAL-TIME-007
+  - Old name: EXT4-TIME-016
+- **EXT4-TIME-017 a case of an earlier round**: EXT4-TIME-017, a case of an earlier round
+  - Reason: The stored word is 0x80000000, the same bytes as the smallest value folded into EXT4-VAL-TIME-001; an unsigned read fails there.
+  - Same as: EXT4-VAL-TIME-001
+  - Old name: EXT4-TIME-017
+- **EXT4-TIME-019 a case of an earlier round**: EXT4-TIME-019, a case of an earlier round
+  - Reason: A reader that reads the field returns the stored 0; showing it as not set is a matter of display and not a wrong read.; kept: -
+  - Old name: EXT4-TIME-019
+- **EXT4-TIME-020 a case of an earlier round**: EXT4-TIME-020, a case of an earlier round
+  - Reason: A date conversion that fails on 1073741823 nanoseconds fails on EXT4-VAL-TIME-007 as well; the carry into the seconds is a habit of one kernel setter.
+  - Same as: EXT4-VAL-TIME-007
+  - Old name: EXT4-TIME-020
+- **EXT4-TIME-021 a case of an earlier round**: EXT4-TIME-021, a case of an earlier round
+  - Reason: EXT4-VAL-TIME-007 stores the same nanosecond value 1073741823 in its access and modify times.
+  - Same as: EXT4-VAL-TIME-007
+  - Old name: EXT4-TIME-021
+
+### VERITY: fs-verity descriptor and Merkle tree
+
+- **An inode with the Verity flag (EXT4_VERITY_FL) also has EXT4_EXTENTS_FL set and**: An inode with the Verity flag (EXT4_VERITY_FL) also has EXT4_EXTENTS_FL set and EXT4_INLINE_DATA_FL clear, because the descriptor is found through the last extent
+  - Reason: no disk was ever built (catalog hypothesis); candidate list
+  - Old name: EXT4-INV-VERITY-001
+  - Where it comes from: commit c93d8f885809 ext4: add basic fs-verity support
+- **EXT4-VAL-VERITY-002 Verity file with a zero-level** (valid): Verity file with a zero-level Merkle tree: i_size from 1 byte up to one tree block (at most one data block), descriptor first at the 64 KiB boundary
+  - Reason: round 11, both judges (r11/ext4-verdicts.md): same sentence as EXT4-VAL-VERITY-001
+  - Mistake of a careless reader: A reader that takes a verity file's size from its last mapped block instead of i_size shows the descriptor at 64 KiB as file content instead of 100 bytes.
+  - Same as: EXT4-VAL-VERITY-001
+  - Old name: EXT4-VAL-VERITY-002
+- **EXT4-VERITY-001 a case of an earlier round**: EXT4-VERITY-001, a case of an earlier round
+  - Reason: The only mistake is refusing the feature bit, which the survivor's volume shows too.
+  - Same as: EXT4-VAL-VERITY-001
+  - Old name: EXT4-VERITY-001
+- **EXT4-VERITY-006 a case of an earlier round**: EXT4-VERITY-006, a case of an earlier round
+  - Reason: A verifier that handles only two levels, or misplaces deeper ones, also fails on the kept seven-level tree.
+  - Same as: EXT4-VAL-VERITY-015
+  - Old name: EXT4-VERITY-006
+- **EXT4-VERITY-007 a case of an earlier round**: EXT4-VERITY-007, a case of an earlier round
+  - Reason: Rounding up one step too far also misses the tree of the survivor's 524288-byte file, which is a multiple of 65536.
+  - Same as: EXT4-VAL-VERITY-016
+  - Old name: EXT4-VERITY-007
+- **EXT4-VERITY-008 a case of an earlier round**: EXT4-VERITY-008, a case of an earlier round
+  - Reason: The survivor's 40960-byte file has the same gap up to 64 KiB, and EXT4-VAL-VERITY-004 has a partial last block.
+  - Same as: EXT4-VAL-VERITY-001
+  - Old name: EXT4-VERITY-008
+- **EXT4-VERITY-015 a case of an earlier round**: EXT4-VERITY-015, a case of an earlier round
+  - Reason: Taking the size field's block for the descriptor's last block also fails on the 16384-byte descriptor, which ends on a block boundary.
+  - Same as: a verity descriptor of the greatest size of 16384 bytes
+  - Old name: EXT4-VERITY-015
+- **EXT4-VERITY-022 a case of an earlier round**: EXT4-VERITY-022, a case of an earlier round
+  - Reason: The mistake is the same 32-bit offset inside a huge tree; the lifted limit concerns only the kernel's page-size bookkeeping.
+  - Same as: EXT4-VAL-VERITY-014
+  - Old name: EXT4-VERITY-022
+- **EXT4-VERITY-023 a case of an earlier round**: EXT4-VERITY-023, a case of an earlier round
+  - Reason: Zeros for holes and hashes found by file offset are what the survivor tests, with data between its holes.
+  - Same as: EXT4-VAL-VERITY-012
+  - Old name: EXT4-VERITY-023
+- **EXT4-VERITY-025 a case of an earlier round**: EXT4-VERITY-025, a case of an earlier round
+  - Reason: Reserved space reads as zeros (EXT4-VAL-EXTENT-009), and verifying zeros that are not stored is the survivor's test.
+  - Same as: EXT4-VAL-VERITY-012
+  - Old name: EXT4-VERITY-025
+- **EXT4-VERITY-026 a case of an earlier round**: EXT4-VERITY-026, a case of an earlier round
+  - Reason: A reader that gates on the feature treats it as a plain file and still returns the same size, bytes and flags.; kept: -
+  - Old name: EXT4-VERITY-026
+- **EXT4-VERITY-028 a case of an earlier round**: EXT4-VERITY-028, a case of an earlier round
+  - Reason: The descriptor sizes repeat EXT4-VAL-VERITY-009, the survivor and the boundary form EXT4-VAL-VERITY-013, and the salt is an independent part.
+  - Same as: EXT4-VAL-VERITY-010
+  - Old name: EXT4-VERITY-028
+- **EXT4_VERITY_FL set on a directory (or another non-regular inode) of a volume with the**: EXT4_VERITY_FL set on a directory (or another non-regular inode) of a volume with the verity feature: no Merkle tree or descriptor, the driver sets S_VERITY and nothing opens it as a verity file
+  - Reason: rule E: r5: ext4_set_inode_flags sets S_VERITY with no type test (inode.c:5169), but only ext4_file_open acts on it, so a directory, symlink or device lists and reads as without the flag; a flag combination no reader acts on. | r4: Verity flag on a directory, a flag combination that no reader acts o
+  - Mistake of a careless reader: A reader that applies verity to a non-regular inode with the flag fails to list or open it.
+  - Old name: EXT4-VERITY-027
+  - Where it comes from: linux:fs/ext4/inode.c:5169 ext4_set_inode_flags sets S_VERITY from EXT4_VERITY_FL
+- **on inode 36 (/cases/EXT4-VERITY-009/subject; 20480 bytes; Merkle block 1024: data extent \[** (guard): on inode 36 (/cases/EXT4-VERITY-009/subject, 20480 bytes, Merkle block 1024: data extent \[0,5), tree at file block 16, descriptor at 17) the descriptor data_size set to 2^38 (bytes 9 and 12 of file block 17), i_size set to 2^38 and the second extent's ee_block (i_block\[6\]) moved to 2^26 so the descriptor stays past i_size.
+  - Reason: NOTE-14 (2026-12-31): size in the verity descriptor and in the inode changed together, checksum made right
+  - Mistake of a careless reader: A reader that sizes its verification state from data_size allocates without limit for a tree far larger than the file holds.
+  - Old name: EXT4-GRD-VERITY-021 EXT4-INV-VERITY-008
+  - Where it comes from: fs/verity/open.c:149 fsverity_init_merkle_tree_params
+- **The descriptor (with its built-in signature) is at most FS_VERITY_MAX_DESCRIPTOR_SIZE** (guard): The descriptor (with its built-in signature) is at most FS_VERITY_MAX_DESCRIPTOR_SIZE (16384) bytes
+  - Reason: Another value of the same descriptor size guard.
+  - Mistake of a careless reader: A reader that trusts the descriptor size trailer reads before the metadata area or allocates up to 4 GiB.
+  - Same as: EXT4-GRD-VERITY-018
+  - Old name: EXT4-INV-VERITY-005
+  - Where it comes from: commit fd2d1acfcadf fs-verity: add the hook for file ->open()
+- **The descriptor's hash_algorithm is a known algorithm (1 SHA-256 or 2 SHA-512)** (check): The descriptor's hash_algorithm is a known algorithm (1 SHA-256 or 2 SHA-512), log_blocksize is at least 10 and not above the filesystem block size, a Merkle block holds at least two digests, the tree has at most FS_VERITY_MAX_LEVELS levels, and, when the Merkle block is 1024 or 2048 bytes, at most 1\<\<23 Merkle tree blocks
+  - Reason: Second unknown type of the same descriptor; one check per structure.
+  - Mistake of a careless reader: A reader that does not refuse an unknown hash algorithm verifies with a wrong digest or none.
+  - Same as: EXT4-CHK-VERITY-019
+  - Old name: EXT4-INV-VERITY-004
+  - Where it comes from: commit 5306892a50bf fsverity: support verification with tree block size \< PAGE_SIZE
+- **Verity file with Merkle tree blocks larger than 4096 bytes (log_blocksize up to** (valid): Verity file with Merkle tree blocks larger than 4096 bytes (log_blocksize up to PAGE_SHIFT: 13 is the first value, 16 the maximum edge; needs PAGE_SIZE and filesystem block size at least as large)
+  - Reason: Same mistake (assumes 4096-byte Merkle blocks), only another log_blocksize. Not built anyway (needs 64 KiB pages)
+  - Mistake of a careless reader: Verity file with Merkle tree blocks larger than 4096 bytes (log_blocksize up to PAGE_SHIFT: 13 is the first value, 16 the maximum edge; needs PAGE_SIZE and filesystem block size at least as large)
+  - Same as: EXT4-VAL-VERITY-005
+  - Old name: EXT4-VERITY-010
+  - Where it comes from: fs/verity/open.c:83 fsverity_init_merkle_tree_params
+- **When the Merkle block size is below the page size data blocks fully past EOF in the page**: When the Merkle block size is below the page size, data blocks fully past EOF in the page that spans EOF are all zero
+  - Reason: rule E: r4: Bytes past i_size in the last page are padding; a reader returns the file up to i_size correctly. | r3: Bytes past i_size are padding; a reader returns the file up to i_size correctly.
+  - Old name: EXT4-INV-VERITY-007
+  - Where it comes from: commit 5306892a50bf fsverity: support verification with tree block size \< PAGE_SIZE
+
+### XATTR: extended attributes in the inode, a block or an EA inode
+
+- **An EA inode (EXT4_EA_INODE_FL) carries no extended attributes of its own: i_file_acl is 0**: An EA inode (EXT4_EA_INODE_FL) carries no extended attributes of its own: i_file_acl is 0 and it has no in-inode xattr area (no xattr magic after i_extra_isize)
+  - Reason: rule B-none: r4: xattr magic written into an EA inode with checksum right: no writer or cause; no guard or check shape. | r3: Forbidden state with no named cause.
+  - Mistake of a careless reader: A reader that does not look for an xattr area in an EA inode returns the value of user.big; Linux refuses the EA inode, so reading that attribute fails while user.small reads.
+  - Old name: EXT4-INV-XATTR-025
+  - Where it comes from: fs/ext4/inode.c:5257 check_igot_inode
+- **An EA inode that an entry names has i_nlink 1 and a non-zero stored reference count**: An EA inode that an entry names has i_nlink 1 and a non-zero stored reference count
+  - Reason: no disk was ever built (catalog hypothesis); candidate list
+  - Old name: EXT4-INV-XATTR-014
+  - Where it comes from: commit 2c3447a9c4fe ext4: validate EA inode i_nlink in ext4_xattr_inode_iget
+- **An inode that an xattr entry names as its EA inode has EXT4_EA_INODE_FL set**: An inode that an xattr entry names as its EA inode has EXT4_EA_INODE_FL set
+  - Reason: rule B-none: r4: EA_INODE_FL cleared alone on a referenced EA inode: no cause named (the old Lustre form is not given with a version); a careless reader reads the value right. | r3: Forbidden flag state with no named cause and no hang or overrun.
+  - Mistake of a careless reader: A reader that ignores the missing EXT4_EA_INODE_FL returns user.big, which Linux refuses with EFSCORRUPTED.
+  - Old name: EXT4-INV-XATTR-011
+  - Where it comes from: commit dec214d00e0d ext4: xattr inode deduplication
+- **An inode with EXT4_EA_INODE_FL does not also have EXT4_INLINE_DATA_FL set because the**: An inode with EXT4_EA_INODE_FL does not also have EXT4_INLINE_DATA_FL set, because the value of an EA inode is stored in its data blocks, not in i_block or a system.data attribute.
+  - Reason: rule B-none: r4: Inline flag on an EA inode plus feature edit: no writer or cause; driver answer unobserved. | r3: Forbidden flag pair, no named cause, driver answer unknown.
+  - Mistake of a careless reader: A reader that honours EXT4_INLINE_DATA_FL on an EA inode reads the value from i_block instead of its data blocks.
+  - Old name: EXT4-INV-XATTR-026
+  - Where it comes from: lib/ext2fs/ext_attr.c:976 read_xattrs_from_buffer
+- **An inode with EXT4_EA_INODE_FL is referenced by at least one xattr entry (without the**: An inode with EXT4_EA_INODE_FL is referenced by at least one xattr entry (without the ea_inode feature no entry may name an inode, so a flagged inode there is always stray)
+  - Reason: r7 step 3: Group with EXT4-INV-XATTR-012 is out for all by rule B (no class): EA_INODE_FL on a file reached by name is forbidden with no cause and Linux (ext4_iget) fails that lookup; no hang, crash, outside read or unbounded allocation, so no guard; XATTR-012 holds no staying disk.
+  - Mistake of a careless reader: A reader that ignores EXT4_EA_INODE_FL on a linked file opens it while Linux fails the lookup.
+  - Old name: EXT4-INV-XATTR-013
+  - Where it comes from: commit b3e6bcb94590 ext4: add EA_INODE checking to ext4_iget()
+- **Block with h_hash equal to 0 and non-zero entry hashes (libext2fs writer)** (valid): Block with h_hash equal to 0 and non-zero entry hashes (libext2fs writer)
+  - Reason: r7 step 7: blind check r7b: no mistake a reader can make that this case alone catches: h_hash is a sharing hint that no reader needs; hints are never a case.
+  - Mistake of a careless reader: Block with h_hash equal to 0 and non-zero entry hashes (libext2fs writer)
+  - Old name: EXT4-XATTR-014
+  - Where it comes from: lib/ext2fs/ext_attr.c:828 ext2fs_xattrs_write
+- **e_value_inum of an xattr entry is 0 unless the ea_inode feature is set**: e_value_inum of an xattr entry is 0 unless the ea_inode feature is set
+  - Reason: rule B-none: r4: ea_inode feature cleared while entries use it: the feature is missing, not unknown; the kernel never clears it and no cause is named; a careless reader reads the values right. | r3: Check-version (required feature) vs out: the feature is missing, not unknown.
+  - Mistake of a careless reader: A reader that follows e_value_inum without the ea_inode feature returns a value Linux refuses; one that ignores the inum reads wrong bytes from the block.
+  - Old name: EXT4-INV-XATTR-007
+  - Where it comes from: commit 3478c83cf26b ext4: improve xattr consistency checking and error reporting
+- **e_value_size of a block attribute set to 0xFFFFFFF0; so the 32-bit sum with e_value_offs w** (guard): e_value_size of a block attribute set to 0xFFFFFFF0, so the 32-bit sum with e_value_offs wraps to 3980.
+  - Reason: NOTE-14 (2026-12-31): under the checksum of the attribute block; signature in the same sector
+  - Mistake of a careless reader: A program that adds e_value_offs and a huge e_value_size of a block attribute in 32 bits gets a small sum, passes the entry and then copies about 4 GB.
+  - Old name: EXT4-GRD-XATTR-033 EXT4-INV-XATTR-005#3
+  - Where it comes from: fs/ext4/xattr.c:176@v2.6.28 ext4_xattr_check_entry
+- **EA-inode xattr entry (e_value_inum non-zero) with a non-zero e_value_offs: the kernel and**: EA-inode xattr entry (e_value_inum non-zero) with a non-zero e_value_offs: the kernel and e2fsck ignore the offset, libext2fs refuses it
+  - Reason: rule B-none: r5: The kernel never reads e_value_offs of an entry with e_value_inum set (xattr.c:259, 625-628); a field the program never looks at is no leniency, although libext2fs refuses it. | r4: Nonzero e_value_offs on an EA-inode entry: no writer or cause; kernel ignores and libext2fs refuses,
+  - Mistake of a careless reader: A reader that takes an EA-inode entry's value from e_value_offs instead of the EA inode returns wrong bytes.
+  - Old name: EXT4-XATTR-053
+  - Where it comes from: linux:fs/ext4/xattr.c:259 check_xattrs (offset tested only when e_value_inum is 0)
+- **Entry hash computed with unsigned name bytes (current form)** (valid): Entry hash computed with unsigned name bytes (current form)
+  - Reason: r7 step 7: blind check r7b: no mistake a reader can make that this case alone catches: Entry hashes are not used to read attributes, and on this disk's ASCII names the signed and unsigned hashes are equal.
+  - Mistake of a careless reader: Entry hash computed with unsigned name bytes (current form)
+  - Old name: EXT4-XATTR-015
+  - Where it comes from: fs/ext4/xattr.c:3161 ext4_xattr_hash_entry
+- **EXT4-ACL-006 a case of an earlier round**: EXT4-ACL-006, a case of an earlier round
+  - Reason: Fetching a value from an attribute inode and decoding a list are separate steps, each tested by a kept case.
+  - Same as: EXT4-VAL-XATTR-011
+  - Old name: EXT4-ACL-006
+- **EXT4-CHK-XATTR-045 the name index of the first en** (check): the name index of the first entry of an extended attribute block is 0, an index nobody defines, while the block checksum is right.
+  - Reason: round 11 batch 5, both judges (r11/batch5-verdicts.md row 8): merged: the same mistake as EXT4-VAL-XATTR-022 (a prefix table indexed by e_name_index without a bound); e2fsck's answer on its disk is in that record's notes; its disk ext4-chk-xattr-045 held no other case and went to removed/si144-round-11/ext4
+  - Mistake of a careless reader: A reader that indexes a prefix table by e_name_index 0 crashes or invents a name; Linux skips the entry and e2fsck clears the block.
+  - Same as: EXT4-VAL-XATTR-022
+  - Old name: EXT4-CHK-XATTR-045
+  - Where it comes from: linux:fs/ext4/xattr.c:730 ext4_xattr_list_entries
+- **EXT4-DMG-XATTR-026 a case of an earlier round**: Inode with the same xattr name index and name in the in-inode area and in the external block (two different values): getxattr returns the in-inode value, listxattr names it twice, setxattr replaces the in-inode entry and leaves the block entry in place, removexattr removes only the in-inode copy
+  - Reason: Rebuilt with its own disk ext4-dmg-xattr-046 as EXT4-DMG-XATTR-046: a case does not share its image (gap split).
+  - Same as: EXT4-VAL-XATTR-046
+  - Old name: EXT4-DMG-XATTR-026
+- **EXT4-GRD-XATTR-029 the block count of an extended** (guard): the block count of an extended attribute block is 2, where such a block is always one block, with the block checksum right.
+  - Reason: round 11 batch 5, both judges (r11/batch5-verdicts.md row 11): no visible result: entries, end marker and value all lie in block 4228, so a reader that sizes the block by h_blocks 2 lists what one that ignores h_blocks lists (case-rules A.2); its disk ext4-grd-xattr-029 held no other case and went to removed/si144-round-11/ext4
+  - Mistake of a careless reader: A reader that trusts h_blocks reads two blocks as one attribute block and runs past the block into the next.
+  - Old name: EXT4-GRD-XATTR-029
+  - Where it comes from: fs/ext4/xattr.c:163@v2.6.28 ext4_xattr_check_block
+- **EXT4-XATTR-005 a case of an earlier round**: EXT4-XATTR-005, a case of an earlier round
+  - Reason: Every written attribute block is sorted, the survivor included, and a reader that walks all entries does not depend on the order.
+  - Same as: EXT4-VAL-XATTR-003
+  - Old name: EXT4-XATTR-005
+- **EXT4-XATTR-007 a case of an earlier round**: EXT4-XATTR-007, a case of an earlier round
+  - Reason: The disk has an attribute with a 3-byte name and a 5-byte value, both padded, and behind it one with a 4-byte name: a reader that leaves out the padding loses the second. It is now a value of the survivor.
+  - Same as: EXT4-VAL-XATTR-003
+  - Old name: EXT4-XATTR-007
+- **EXT4-XATTR-012 a case of an earlier round**: EXT4-XATTR-012, a case of an earlier round
+  - Reason: A reader that limits the share count at or just below 1024 also refuses the block of EXT4-XATTR-047 with 1025 users, which is put back.; kept: EXT4-XATTR-047
+  - Old name: EXT4-XATTR-012
+- **EXT4-XATTR-013 a case of an earlier round**: EXT4-XATTR-013, a case of an earlier round
+  - Reason: The hash is only the driver's key for finding equal blocks, and every block the driver writes has it, so no reading mistake is special to this case.; kept: -
+  - Old name: EXT4-XATTR-013
+- **EXT4-XATTR-018 a case of an earlier round**: EXT4-XATTR-018, a case of an earlier round
+  - Reason: The survivor is also an in-inode entry with a non-zero hash and its value in another inode, so demanding a zero hash or ignoring the value inode fails there.
+  - Same as: EXT4-VAL-XATTR-027
+  - Old name: EXT4-XATTR-018
+- **EXT4-XATTR-019 a case of an earlier round**: EXT4-XATTR-019, a case of an earlier round
+  - Reason: The inode is seen only through the attribute that names it, so misreading its data or its reused time fields fails the survivor.
+  - Same as: EXT4-VAL-XATTR-011
+  - Old name: EXT4-XATTR-019
+- **EXT4-XATTR-020 a case of an earlier round**: EXT4-XATTR-020, a case of an earlier round
+  - Reason: Each file follows its own entry to the same inode, so reading needs only what the survivor needs; the reference count is for a writer.
+  - Same as: EXT4-VAL-XATTR-011
+  - Old name: EXT4-XATTR-020
+- **EXT4-XATTR-026 a case of an earlier round**: EXT4-XATTR-026, a case of an earlier round
+  - Reason: A reader that does not test the marker lists stale attributes in the survivor, which has a wrong marker with entry bytes behind it.
+  - Same as: EXT4-VAL-XATTR-023
+  - Old name: EXT4-XATTR-026
+- **EXT4-XATTR-027 a case of an earlier round**: EXT4-XATTR-027, a case of an earlier round
+  - Reason: Sorted entries are the easy order for every search, and the kept unsorted case catches a reader that depends on order.; kept: -
+  - Old name: EXT4-XATTR-027
+- **EXT4-XATTR-029 a case of an earlier round**: EXT4-XATTR-029, a case of an earlier round
+  - Reason: Parsing a first entry without testing the end marker gives a phantom attribute or an error, the survivor's mistake; its disk is kept for readers with separate code for blocks.
+  - Same as: EXT4-VAL-XATTR-017
+  - Old name: EXT4-XATTR-029
+- **EXT4-XATTR-030 a case of an earlier round**: EXT4-XATTR-030, a case of an earlier round
+  - Reason: Each file reads the block and follows the entry on its own; sharing alone and value inodes alone are both kept.
+  - Same as: EXT4-VAL-XATTR-011
+  - Old name: EXT4-XATTR-030
+- **EXT4-XATTR-033 a case of an earlier round**: EXT4-XATTR-033, a case of an earlier round
+  - Reason: Each entry is checked on its own: refusing the signed hash fails on EXT4-VAL-XATTR-010 (put back, no attribute inodes needed), refusing the unsigned one fails on EXT4-XATTR-015.
+  - Same as: EXT4-VAL-XATTR-010
+  - Old name: EXT4-XATTR-033
+- **EXT4-XATTR-038 a case of an earlier round**: EXT4-XATTR-038, a case of an earlier round
+  - Reason: A reader never reaches the block, since only the allocation bitmap knows it; the file simply has no attribute.; kept: EXT4-ALLOC-001
+  - Old name: EXT4-XATTR-038
+- **EXT4-XATTR-040 a case of an earlier round**: EXT4-XATTR-040, a case of an earlier round
+  - Reason: No file names this inode, and only cleanup by a writer or checker uses the orphan file, which has its plain case.; kept: EXT4-ORPHAN-014
+  - Old name: EXT4-XATTR-040
+- **EXT4-XATTR-044 a case of an earlier round**: EXT4-XATTR-044, a case of an earlier round
+  - Reason: A reader that always checks the block loses the attributes on the survivor's variants too, which are built without metadata checksums.
+  - Same as: EXT4-VAL-XATTR-003
+  - Old name: EXT4-XATTR-044
+- **EXT4-XATTR-046 a case of an earlier round**: EXT4-XATTR-046, a case of an earlier round
+  - Reason: The only mistake is to check the block hash, which the rescued zero-hash block, made by real writers, shows as well.; kept: EXT4-XATTR-014
+  - Old name: EXT4-XATTR-046
+- **EXT4-XATTR-048 a case of an earlier round**: EXT4-XATTR-048, a case of an earlier round
+  - Reason: A reader that lists all entries is right, and one that stops early does what the driver does, so no result can be called a reader's mistake.; kept: -
+  - Old name: EXT4-XATTR-048
+- **EXT4-XATTR-054 a case of an earlier round**: EXT4-XATTR-054, a case of an earlier round
+  - Reason: Only a writer that frees the block or a checker uses the exact count; a reader that mistrusts counts above one fails the survivor.
+  - Same as: EXT4-VAL-XATTR-009
+  - Old name: EXT4-XATTR-054
+- **EXT4-XATTR-055 a case of an earlier round**: EXT4-XATTR-055, a case of an earlier round
+  - Reason: Dropping the high half of the block number, for the location or for the checksum, shows on the survivor when its volume has checksums.
+  - Same as: EXT4-VAL-XATTR-019
+  - Old name: EXT4-XATTR-055
+- **EXT4-XATTR-058 a case of an earlier round**: EXT4-XATTR-058, a case of an earlier round
+  - Reason: The mistake is the missing Lustre exception to value checks, as in the survivor; only the place of the unmatched hash differs, so it becomes a value of it.
+  - Same as: EXT4-VAL-XATTR-014
+  - Old name: EXT4-XATTR-058
+- **EXT4_EA_INODE_FL is set only on regular files**: EXT4_EA_INODE_FL is set only on regular files
+  - Reason: rule B-none: r4: EA_INODE_FL set on the root directory: no cause; a careless reader reads it right; only Linux refuses. | r3: Forbidden flag with no named cause; not a guard or check.
+  - Mistake of a careless reader: A reader that ignores EXT4_EA_INODE_FL on the root directory lists a volume Linux refuses to mount.
+  - Old name: EXT4-INV-XATTR-012
+  - Where it comes from: commit b3e6bcb94590 ext4: add EA_INODE checking to ext4_iget()
+- **ext_attr compat feature cleared while an inode keeps its xattr block; on a disk with a journal** (damage): the ext_attr compat feature cleared in the superblock while inode 81 (/cases/EXT4-ACL-005/subject), like every other inode with an xattr block, keeps its i_file_acl.
+  - Reason: rebuilt: round 11, round 10 judged (r10/ext4.tsv): cause a needs a volume without a journal, its disk had one; rebuilt with -O ^has_journal
+  - Mistake of a careless reader: A reader that gates attributes on the ext_attr compat flag hides attributes Linux shows.
+  - Same as: EXT4-DMG-XATTR-047
+  - Old name: EXT4-DMG-XATTR-042
+- **External xattr block whose three h_reserved words are non-zero read as a valid block**: External xattr block whose three h_reserved words are non-zero, read as a valid block (checksum recomputed)
+  - Reason: rule E: r5: Reserved h_reserved words, read by no code. | r4: Reserved h_reserved words, read by no code. | r3: Reserved field, read by no site.
+  - Mistake of a careless reader: A reader that requires h_reserved to be zero refuses sound attributes.
+  - Old name: EXT4-XATTR-056
+  - Where it comes from: fs/ext4/xattr.h:36 h_reserved
+- **External xattr block with h_refcount above 1024 (EXT4_XATTR_REFCOUNT_MAX) referenced by**: External xattr block with h_refcount above 1024 (EXT4_XATTR_REFCOUNT_MAX), referenced by that many inodes: the kernel stops sharing at the limit and reads a higher count without refusing
+  - Reason: rule 1: r5: h_refcount above the sharing limit is not read when getting attributes; it limits sharing by a writer only. | The count limits sharing by a writer only; readers ignore it.
+  - Mistake of a careless reader: A reader that refuses a block whose h_refcount is above 1024 gives a needless error for sound attributes.
+  - Old name: EXT4-XATTR-047
+  - Where it comes from: linux:fs/ext4/xattr.h:16 EXT4_XATTR_REFCOUNT_MAX
+- **h_refcount of an external xattr block is not below the number of inodes whose i_file_acl**: h_refcount of an external xattr block is not below the number of inodes whose i_file_acl names the block
+  - Reason: rule 1: r5: h_refcount is not tested when reading attributes; only sharing and release by a writer use it. | Writer-only field for readers.
+  - Mistake of a careless reader: A reader that compares h_refcount with the owners gives an error for sound attributes; the count matters to a writer only.
+  - Old name: EXT4-INV-XATTR-019
+  - Where it comes from: fs/ext4/xattr.c:1295 ext4_xattr_release_block
+- **i_size of EA inode 17 (the value of user.big of inode 16; 5000 bytes in the entry) set to** (guard): i_size of EA inode 17 (the value of user.big of inode 16, 5000 bytes in the entry) set to 1.
+  - Reason: NOTE-14 (2026-12-31): the size of the value inode changed to 1, checksum made right
+  - Mistake of a careless reader: A reader that trusts the EA inode's i_size 1 returns a 1-byte value for user.big without an error.
+  - Old name: EXT4-GRD-XATTR-037 EXT4-INV-XATTR-010
+  - Where it comes from: commit dec214d00e0d ext4: xattr inode deduplication
+- **In-inode entries with name index 5 and 11 before an ordinary attribute which stays listed** (check): In-inode entries with name index 5 and 11 before an ordinary attribute, which stays listed and readable
+  - Reason: Check-version vs valid (5 is defined as Lustre); same mistake as EXT4-VAL-XATTR-022, which a real writer made.
+  - Mistake of a careless reader: A program with the mistake: a prefix table without a bound crashes at index 11, or the listing ends there and user.c is missing.
+  - Same as: EXT4-VAL-XATTR-022
+  - Old name: EXT4-XATTR-059
+  - Where it comes from: fs/ext4/xattr.c:735 ext4_xattr_list_entries
+- **Inode whose i_extra_isize leaves exactly 8 bytes before the end of the inode (4-byte** (valid): Inode whose i_extra_isize leaves exactly 8 bytes before the end of the inode (4-byte magic plus 4-byte terminator): the in-inode xattr region is valid but holds no entry
+  - Reason: i_extra_isize 120 written by the kernel (mkdir, touch) after s_want_extra_isize 120. | set merge: Another value of the same mistake: miscomputing in-inode xattr room after i_extra_isize.
+  - Mistake of a careless reader: A reader that miscomputes the room left after i_extra_isize 120 (exactly header plus end marker) refuses the inode or reads past the record instead of finding no attributes.
+  - Same as: EXT4-VAL-XATTR-025
+  - Old name: EXT4-XATTR-036
+  - Where it comes from: linux:fs/ext4/xattr.h:110 EXT4_XATTR_PAD \<=
+- **The e_name_len name bytes of an xattr entry in the inode body or in an external block**: The e_name_len name bytes of an xattr entry, in the inode body or in an external block, contain no NUL byte
+  - Reason: rule E: r4: A NUL byte inside an xattr name is odd text grammar; no writer stores one. | r3: E vs B-none: Linux refuses, but a name byte value is text grammar.
+  - Mistake of a careless reader: A reader that treats the name as a C string shows an empty name where Linux refuses the attributes.
+  - Old name: EXT4-INV-XATTR-023
+  - Where it comes from: fs/ext4/xattr.c:229 check_xattrs
+- **The h_magic field of an external xattr block holds 0xEA020000**: The h_magic field of an external xattr block holds 0xEA020000
+  - Reason: rule B-none: r4: Structure magic set alone with the block checksum made right: wrong magic is one check per format only, and a lost block would not keep a right checksum; no cause. | r3: Check-magic vs out: the rule book allows one wrong-magic check per format (image not ext4), not per structure.
+  - Mistake of a careless reader: A reader that skips the h_magic test parses a foreign block as attributes and shows invented names.
+  - Old name: EXT4-INV-XATTR-001
+  - Where it comes from: fs/ext4/xattr.c:163@v2.6.28 ext4_xattr_check_block
+- **the name length of the first in-inode extended attribute entry is 255; past the end of the** (guard): the name length of the first in-inode extended attribute entry is 255, past the end of the attribute area, with the inode checksum right.
+  - Reason: NOTE-14 (2026-12-31): the name length lies next to the signature of the attribute area, in one inode sector
+  - Mistake of a careless reader: A reader that does not bound the entry by the in-inode area reads the 255-byte name past the inode record into the next inode.
+  - Old name: EXT4-GRD-XATTR-031 EXT4-INV-XATTR-004
+  - Where it comes from: fs/ext4/xattr.c:151@v2.6.28 ext4_xattr_check_names
+- **The reference count stored in an EA inode equals the number of xattr entries that name it**: The reference count stored in an EA inode equals the number of xattr entries that name it
+  - Reason: rule 1: r5: The EA inode reference count is acted on only by a writer when an entry is dropped. | Only a writer acts on the count.
+  - Mistake of a careless reader: A reader that compares the stored count with the entries it finds gives errors for five attributes whose value is whole: size and hashes prove it. The count matters to a writer only.
+  - Old name: EXT4-INV-XATTR-015
+  - Where it comes from: commit 57295e835408 ext4: guard against EA inode refcount underflow in xattr update
+- **the value inode of an extended attribute entry is 0xffffffff; above the volume's inode cou** (guard): the value inode of an extended attribute entry is 0xffffffff, above the volume's inode count, with the block checksum right.
+  - Reason: NOTE-14 (2026-12-31): under the checksum of the attribute block; signature in the same sector
+  - Mistake of a careless reader: A reader that does not bound e_value_inum by the inode count reads an inode table slot outside the volume or crashes.
+  - Old name: EXT4-GRD-XATTR-035 EXT4-INV-XATTR-008
+  - Where it comes from: commit 3478c83cf26b ext4: improve xattr consistency checking and error reporting
+- **the value inode of an extended attribute entry is the number of the owner inode itself; wi** (guard): the value inode of an extended attribute entry is the number of the owner inode itself, with the block checksum right.
+  - Reason: NOTE-14 (2026-12-31): a loop, checksum made right
+  - Mistake of a careless reader: A reader that follows e_value_inum to its own owner reads the owner as the value or recurses into its attributes without end.
+  - Old name: EXT4-GRD-XATTR-036 EXT4-INV-XATTR-009
+  - Where it comes from: commit 0f7bfd6f8164 ext4: fix task hung in ext4_xattr_delete_inode
+- **the value offset of the first in-inode extended attribute entry is 0xFFFF; past the end of** (guard): the value offset of the first in-inode extended attribute entry is 0xFFFF, past the end of the attribute area, with the inode checksum right.
+  - Reason: NOTE-14 (2026-12-31): as XATTR-031, the value offset
+  - Mistake of a careless reader: A reader that does not check e_value_offs against the in-inode attribute area reads the value of user.a of /cases/EXT4-XATTR-001/subject 65535 bytes past the first entry, outside the inode record, instead of failing that file.
+  - Old name: EXT4-GRD-XATTR-032 EXT4-INV-XATTR-005#0
+  - Where it comes from: fs/ext4/xattr.c:176@v2.6.28 ext4_xattr_check_entry
+- **the value size of an extended attribute entry is 16777217; and the size of its value inode** (guard): the value size of an extended attribute entry is 16777217, and the size of its value inode is the same, with the block checksum right.
+  - Reason: NOTE-14 (2026-12-31): two sizes changed together, one byte over the limit: chosen
+  - Mistake of a careless reader: A reader that does not apply the 16 MiB limit to e_value_size returns user.big of /cases/EXT4-XATTR-017/subject as a 16777217-byte value read mostly from holes of EA inode 17, instead of failing that file.
+  - Old name: EXT4-GRD-XATTR-044 EXT4-INV-XATTR-024
+  - Where it comes from: fs/ext4/xattr.c:254 check_xattrs

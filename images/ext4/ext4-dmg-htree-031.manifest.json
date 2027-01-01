@@ -1,0 +1,142 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ext4-dmg-htree-031",
+  "catalog": "ext4",
+  "images": [
+    {
+      "file": "ext4-dmg-htree-031-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "6394361961dd50e4b248de4999c1e1244dbe2cc601ccec5fd6c03beb8144e19f",
+      "published": {
+        "path": "ext4-4/ext4-dmg-htree-031-img0.vhdx.zst",
+        "bytes": 3830,
+        "sha256": "aea93007390a5108304ef4c54ad0dcdfa40814912a77cf7d9acee73df09774a0"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ext4-dmg-htree-031.view.jsonl",
+      "bytes": 172532,
+      "sha256": "b7fbb1423c7fe4fb4b1109fad07075b8deaf60ba1a7081319afeaf59f35ad076",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "noload"
+      ],
+      "published": {
+        "path": "ext4-4/ext4-dmg-htree-031.view.jsonl.zst",
+        "bytes": 3722,
+        "sha256": "cae91373b20344fbbf962ac6ce5062286f58f217cf7a052c2a2dd3a88dac8a25"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ext4-dmg-htree-031.dump.txt",
+      "bytes": 127028,
+      "sha256": "d6147638aa40381131978b9f914111a90d10f382d3e85d7cfb241eedc8e97d14",
+      "tool": "e2fsprogs",
+      "published": {
+        "path": "ext4-4/ext4-dmg-htree-031.dump.txt.zst",
+        "bytes": 4376,
+        "sha256": "6f93f068e0241a12a887c5e6f0d8a4f17a27b67e7a89e64d20d3cb5351e0bfe2"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ext4-dmg-htree-031.tally.json",
+      "bytes": 258749,
+      "sha256": "33b40fe1e413473eb3ea5a040c8f0bb39fdf0a8f84bfd764fcd24ca06ae19bf0",
+      "published": {
+        "path": "ext4-4/ext4-dmg-htree-031.tally.json.zst",
+        "bytes": 5713,
+        "sha256": "38f2ffb69225bdac09b31d200b2e0a5b29e827c39b5581cc33c046859eb8fc7b"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "EXT4-DMG-HTREE-031",
+        "path": "/cases/EXT4-INV-HTREE-023/d",
+        "field": "ext4:flags",
+        "value": [
+          "index",
+          "extents"
+        ]
+      }
+    ],
+    "not_compared": [
+      "ext4:statfs_bavail",
+      "ext4:statfs_ffree",
+      "ext4:statfs_namemax",
+      "ext4:statfs_flags",
+      "ext4:mount_options",
+      "ext4:sysfs_lifetime_write_kbytes",
+      "ext4:fiemap_xattr",
+      "ext4:sysfs_errors_count",
+      "ext4:sysfs_first_error_time",
+      "ext4:sysfs_first_error_ino",
+      "ext4:sysfs_first_error_block",
+      "ext4:sysfs_first_error_func",
+      "ext4:sysfs_first_error_line",
+      "ext4:sysfs_first_error_errcode",
+      "ext4:sysfs_last_error_time",
+      "ext4:sysfs_last_error_ino",
+      "ext4:sysfs_last_error_block",
+      "ext4:sysfs_last_error_func",
+      "ext4:sysfs_last_error_line",
+      "ext4:sysfs_last_error_errcode"
+    ],
+    "cases": [
+      {
+        "id": "EXT4-DMG-HTREE-031",
+        "class": "DMG",
+        "paths": [
+          "/cases/EXT4-INV-HTREE-023"
+        ],
+        "edit": "a linear folder of 200 names carries EXT4_INDEX_FL, so its block 0 is no dx_root.",
+        "result": "reads-as-valid",
+        "also": [
+          [
+            {
+              "path": "/cases/EXT4-INV-HTREE-023/d",
+              "field": "ext4:flags",
+              "value": [
+                "extents"
+              ]
+            }
+          ]
+        ],
+        "basis": "defined",
+        "fails": "none: the reference reader's view lists and stats all 205 paths without an error",
+        "still_reads": "every path of the volume (205 paths in the view)",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "A reader that trusts the flag takes block 0 for a dx_root and skips the names in it or follows garbage.",
+        "proven": true
+      }
+    ]
+  }
+}

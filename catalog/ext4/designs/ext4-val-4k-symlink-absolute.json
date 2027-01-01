@@ -1,0 +1,129 @@
+{
+ "slug": "ext4-val-4k-symlink-absolute",
+ "purpose": "Absolute symlink targets that resolve from the volume root, with a decoy at the joined path, and targets '/' and 'real/'.",
+ "configuration": {
+  "size": "auto",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-U",
+   "1d8f531e-0f29-52a5-ae18-a2772af6d7ca",
+   "-E",
+   "hash_seed=d0158927-f0b6-5030-a981-0e88e37caa64",
+   "-L",
+   "abslinks"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-VAL-SYMLINK-016"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-SYMLINK-018/real",
+    "$MOUNT/cases/EXT4-SYMLINK-018/cases/EXT4-SYMLINK-018/real"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-SYMLINK-016"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-SYMLINK-018/real/file",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-SYMLINK-018/real/file",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-SYMLINK-016"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-SYMLINK-018/cases/EXT4-SYMLINK-018/real/file",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-SYMLINK-018/cases/EXT4-SYMLINK-018/real/file",
+    "--size",
+    "130"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-SYMLINK-016"
+   ],
+   "argv": [
+    "ln",
+    "-s",
+    "/cases/EXT4-SYMLINK-018/real/file",
+    "$MOUNT/cases/EXT4-SYMLINK-018/abs"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-SYMLINK-017"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-SYMLINK-019/real"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-SYMLINK-017"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-SYMLINK-019/real/file",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-SYMLINK-019/real/file",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-SYMLINK-017"
+   ],
+   "argv": [
+    "ln",
+    "-s",
+    "real/",
+    "$MOUNT/cases/EXT4-SYMLINK-019/slash-end"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-SYMLINK-017"
+   ],
+   "argv": [
+    "ln",
+    "-s",
+    "/",
+    "$MOUNT/cases/EXT4-SYMLINK-019/to-root"
+   ]
+  }
+ ],
+ "shows": {
+  "EXT4-VAL-SYMLINK-016": "A program with the mistake: one that joins an absolute target to the link's folder opens the decoy and returns wrong contents.",
+  "EXT4-VAL-SYMLINK-017": "A program with the mistake: one that splits a target at '/' looks up an empty name and reports the folder as not found."
+ }
+}

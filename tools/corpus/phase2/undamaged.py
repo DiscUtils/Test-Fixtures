@@ -40,7 +40,7 @@ REBUILT = {
     "ea_block": "as fiemap, the block of the extended attributes",
 }
 # of the volume record every value is compared, but these and the format's own Format.VOLUME_RECOUNTED: each repair may give another one, which loses nothing
-FREE_COUNTS = ("statfs_bfree", "statfs_bavail", "statfs_ffree")
+FREE_COUNTS = ("statfs_bfree", "statfs_bavail", "statfs_ffree", "space")
 
 
 def edits_from(steps, tools):
@@ -56,7 +56,13 @@ def edits_from(steps, tools):
     return n
 
 
-def base_disks(build, owner, wdir):
+def drop_missing(build, image, wdir):
+    """Remove the rebuilt disks that the fixture leaves out: what is beside the image is attached."""
+    for n in fl.missing_devices(build):
+        (wdir / image.replace("-img0.", f"-img{n}.")).unlink(missing_ok=True)
+
+
+def base_disks(build, wdir):
     """(the first disk of the volume before its edits, in the empty folder `wdir`, whether it is the kept original), or None when the log does not
     end with edits. el.Fatal when it cannot be made again."""
     build = {**build, "log": [{**e, "argv": fl.entry_argv(e)} if e.get("argv_raw") else e for e in build["log"]]}
@@ -66,20 +72,22 @@ def base_disks(build, owner, wdir):
         if cut in (0, len(steps)):
             return None
         done, _ = rp.base_steps(build, steps)
-        if done == cut and kept_base(build, owner, wdir):
+        if done == cut and kept_base(build, wdir):
+            drop_missing(build, image, wdir)
             return wdir / image, True
         server = os.environ.pop("CORPUS_VM_SERVER", None)   # a build's boots are their own, and take as long as they need
         try:
-            rp.rebuild(build, owner, wdir, steps, cut)
+            rp.rebuild(build, wdir, steps, cut)
         finally:
             if server:
                 os.environ["CORPUS_VM_SERVER"] = server
     except (rp.Fatal, OSError) as e:
         raise el.Fatal(f"the volume before its edits cannot be built again: {e}")
+    drop_missing(build, image, wdir)
     return wdir / image, False
 
 
-def unbroken_disk(build, owner, wdir, count):
+def unbroken_disk(build, wdir, count):
     """The disk of the volume before the last `count` steps of the build log, a design's break (`"break_steps"`), made in the empty folder `wdir`."""
     build = {**build, "log": [{**e, "argv": fl.entry_argv(e)} if e.get("argv_raw") else e for e in build["log"]]}
     server = os.environ.pop("CORPUS_VM_SERVER", None)   # a build's boots are their own
@@ -87,17 +95,18 @@ def unbroken_disk(build, owner, wdir, count):
         image, steps = rp.recipe(build)
         if type(count) is not int or not 0 < count <= len(steps) - edits_from(steps, el.FMT.EDIT_TOOLS):
             raise el.Fatal(f'"break_steps": the build log does not end with {count!r} edits')
-        rp.rebuild(build, owner, wdir, steps, len(steps) - count)
+        rp.rebuild(build, wdir, steps, len(steps) - count)
     except (rp.Fatal, OSError) as e:
         raise el.Fatal(f"the volume before the break cannot be built again: {e}")
     finally:
         if server:
             os.environ["CORPUS_VM_SERVER"] = server
+    drop_missing(build, image, wdir)
     return wdir / image
 
 
-def kept_base(build, owner, wdir):
-    """Copy the shared base's own disks to `wdir`; False when they are gone, or were built again since (other time stamps)."""
+def kept_base(build, wdir):
+    """Copy the shared base's own disks to `wdir`, under the names that the log has for them; False when they are gone, or were built again since (other time stamps)."""
     key = fl.base_note(build)[0]
     name = f"{el.FS}-base-{key[:12]}"
     folder = el.bases_root() / el.FS / key
@@ -107,7 +116,7 @@ def kept_base(build, owner, wdir):
     if [e.get("timestamp") for e in log] != [e.get("timestamp") for e in build["log"][:len(log)]]:
         return False
     for p in (folder / name).glob(f"{name}-img*.dd"):
-        el.copy_sparse(p, wdir / p.name.replace(name, owner))
+        el.copy_sparse(p, wdir / p.name.replace(name, fl.log_slug(build)))
     return True
 
 

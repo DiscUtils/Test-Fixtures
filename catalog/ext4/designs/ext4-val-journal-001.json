@@ -1,0 +1,75 @@
+{
+ "slug": "ext4-val-journal-001",
+ "purpose": "A volume without extents, whose journal has a block map with indirect blocks, and an unreplayed transaction over the 16 blocks of a file, longer than the twelve direct blocks of the journal.",
+ "configuration": {
+  "size": "16M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "3f0b6d52-8c17-4e9a-a264-5d1e7b90c348",
+   "-E",
+   "hash_seed=91c4a7e3-2d5f-4b86-8f10-6ea3d27c05b9",
+   "-L",
+   "mapjournal",
+   "-O",
+   "^extent,^64bit,has_journal",
+   "-J",
+   "size=4"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "EXT4-VAL-JOURNAL-001": "A reader that takes the block map of the journal for extents finds no log: a keeps the bytes that the log replaces."
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-VAL-JOURNAL-001"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-JOURNAL-001"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-JOURNAL-001"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXT4-JOURNAL-001/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXT4-JOURNAL-001/a",
+    "--size",
+    "65536"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "debugfs",
+    "-w",
+    "-f",
+    "catalog/ext4/designs/ext4-val-journal-001.one-transaction-over-all-blocks-of-a.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

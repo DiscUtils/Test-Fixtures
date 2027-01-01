@@ -1,0 +1,292 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "ext4-val-group-014",
+  "catalog": "ext4",
+  "built_as": "ext4-1k-meta-bg-sparse-super2",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-24T18:25:57.773Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "8449K",
+        "$WORK/ext4-1k-meta-bg-sparse-super2-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:25:57.773Z"
+    },
+    {
+      "timestamp": "2026-12-24T18:25:57.837Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "1024",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-g",
+        "256",
+        "-U",
+        "a7c41e90-5b2d-4f63-9e18-000000000002",
+        "-E",
+        "hash_seed=a7c41e90-5b2d-4f63-9e18-100000000002,num_backup_sb=2",
+        "-L",
+        "metabg-ss2",
+        "-O",
+        "meta_bg,sparse_super2,^sparse_super,^resize_inode",
+        "$WORK/ext4-1k-meta-bg-sparse-super2-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:25:57.859Z",
+      "cases_introduced": [
+        "EXT4-BG-038"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T18:25:57.953Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "disk cache: ext4-1k-meta-bg-sparse-super2-img0.dd has 8651776 bytes, no multiple of 4096: the next boot writes it through the host's page cache (QEMU cache=writeback) and syncs it at its end"
+    },
+    {
+      "timestamp": "2026-12-24T18:25:58.001Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-1k-meta-bg-sparse-super2-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:26:00.324Z"
+    },
+    {
+      "timestamp": "2026-12-24T18:25:59.816Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T18:25:59.931Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:25:59.972Z"
+    },
+    {
+      "timestamp": "2026-12-24T18:26:00.080Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:26:00.084Z"
+    },
+    {
+      "timestamp": "2026-12-24T18:26:00.193Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:26:00.205Z"
+    },
+    {
+      "timestamp": "2026-12-24T18:26:00.321Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:26:00.338Z"
+    },
+    {
+      "timestamp": "2026-12-24T18:26:00.491Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-24T18:26:00.549Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "disk cache: ext4-1k-meta-bg-sparse-super2-img0.dd has 8651776 bytes, no multiple of 4096: the next boot writes it through the host's page cache (QEMU cache=writeback) and syncs it at its end"
+    },
+    {
+      "timestamp": "2026-12-24T18:26:00.594Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-1k-meta-bg-sparse-super2-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "ext4-1k-meta-bg-sparse-super2",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:26:03.269Z",
+      "cases_introduced": [
+        "EXT4-BG-038"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T18:26:02.399Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T18:26:02.522Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:26:02.561Z"
+    },
+    {
+      "timestamp": "2026-12-24T18:26:02.678Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-BG-038"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:26:02.684Z",
+      "cases_introduced": [
+        "EXT4-BG-038"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T18:26:02.830Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "fill",
+        "$MOUNT/cases/EXT4-BG-038",
+        "--count",
+        "512",
+        "--seed",
+        "ext4-1k-meta-bg-sparse-super2",
+        "--size",
+        "100",
+        "--identity-root",
+        "/cases/EXT4-BG-038",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:26:02.993Z",
+      "cases_introduced": [
+        "EXT4-BG-038"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T18:26:03.149Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:26:03.240Z"
+    },
+    {
+      "timestamp": "2026-12-24T18:26:03.385Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T18:26:03.407Z"
+    },
+    {
+      "timestamp": "2026-12-24T18:26:03.455Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    }
+  ],
+  "design": "898ff9a88ae43b284b24a4ee50b2f5d9e2c7b0f6d4aa48e7cea26989ec91a7dd"
+}

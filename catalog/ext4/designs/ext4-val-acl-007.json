@@ -1,0 +1,82 @@
+{
+ "slug": "ext4-val-acl-007",
+ "purpose": "EXT4-VAL-ACL-007: three files whose access ACL is stored with the entries out of tag order, with an e_perm above 7 and with a named user entry of id 0xFFFFFFFF.",
+ "configuration": {
+  "size": "8M",
+  "format": [
+   "mkfs.ext4",
+   "-b",
+   "4096",
+   "-I",
+   "256",
+   "-i",
+   "16384",
+   "-U",
+   "9e4d7a13-c850-4b2f-a3d6-17f08b5c2e94",
+   "-E",
+   "hash_seed=6a1f3c88-0e75-4d29-b4a7-c2d93e508f1b",
+   "-L",
+   "aclunchecked"
+  ],
+  "mount": [
+   "user_xattr"
+  ]
+ },
+ "accepted": [],
+ "shows": {
+  "EXT4-VAL-ACL-007": "The driver turns the stored ACL into an in-memory one without posix_acl_valid (fs/ext4/acl.c:40-75), so getxattr returns the entries as stored: out of order, with e_perm 0x0f, and with the named user id 0xFFFFFFFF; a reader that validates the ACL refuses the attribute."
+ },
+ "steps": [
+  {
+   "case": [
+    "EXT4-VAL-ACL-007"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/EXT4-VAL-ACL-007"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-ACL-007"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/EXT4-VAL-ACL-007/order"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-ACL-007"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/EXT4-VAL-ACL-007/perm"
+   ]
+  },
+  {
+   "case": [
+    "EXT4-VAL-ACL-007"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/EXT4-VAL-ACL-007/id"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "EXT4-VAL-ACL-007"
+   ],
+   "argv": [
+    "debugfs",
+    "-w",
+    "-n",
+    "-f",
+    "catalog/ext4/designs/ext4-val-acl-007.order-perm-and-named-id-acls-written-unchecked-by-ea-set.debugfs",
+    "$IMG"
+   ]
+  }
+ ]
+}

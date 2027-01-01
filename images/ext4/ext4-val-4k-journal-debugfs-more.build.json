@@ -1,0 +1,453 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "ext4-val-4k-journal-debugfs-more",
+  "catalog": "ext4",
+  "built_as": "ext4-4k-journal-debugfs-more",
+  "dependencies": [
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4",
+      "pin": "v1.47.4",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632...)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-27T21:27:31.171Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "32M",
+        "$WORK/ext4-4k-journal-debugfs-more-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:27:31.172Z"
+    },
+    {
+      "timestamp": "2026-12-27T21:27:31.354Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "E2FSPROGS_FAKE_TIME=1767225600",
+        "mkfs.ext4",
+        "-q",
+        "-F",
+        "-b",
+        "4096",
+        "-I",
+        "256",
+        "-i",
+        "16384",
+        "-O",
+        "has_journal,^metadata_csum,^64bit",
+        "-U",
+        "8ff3ff01-e6aa-563d-a19b-458d705810c1",
+        "-E",
+        "hash_seed=3a3da5e3-2915-5c4b-b3be-e647ec85787d",
+        "-L",
+        "jdbg-more",
+        "$WORK/ext4-4k-journal-debugfs-more-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:27:31.380Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-073",
+        "EXT4-JOURNAL-084",
+        "EXT4-JOURNAL-085"
+      ]
+    },
+    {
+      "timestamp": "2026-12-27T21:27:31.545Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-journal-debugfs-more-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:27:36.075Z"
+    },
+    {
+      "timestamp": "2026-12-27T21:27:34.615Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-27T21:27:34.890Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:27:34.956Z"
+    },
+    {
+      "timestamp": "2026-12-27T21:27:35.253Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:27:35.264Z"
+    },
+    {
+      "timestamp": "2026-12-27T21:27:35.512Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:27:35.530Z"
+    },
+    {
+      "timestamp": "2026-12-27T21:27:36.118Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:27:36.149Z"
+    },
+    {
+      "timestamp": "2026-12-27T21:27:36.518Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-27T21:27:36.642Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/ext4-4k-journal-debugfs-more-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "ext4",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "ext4-4k-journal-debugfs-more",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:27:46.519Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-073",
+        "EXT4-JOURNAL-084",
+        "EXT4-JOURNAL-085"
+      ]
+    },
+    {
+      "timestamp": "2026-12-27T21:27:39.621Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-27T21:27:40.037Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "ext4",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:27:40.113Z"
+    },
+    {
+      "timestamp": "2026-12-27T21:27:40.490Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/EXT4-JOURNAL-073",
+        "$MOUNT/cases/EXT4-JOURNAL-084",
+        "$MOUNT/cases/EXT4-JOURNAL-085"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:27:40.498Z"
+    },
+    {
+      "timestamp": "2026-12-27T21:27:40.905Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-JOURNAL-073/c",
+        "--seed",
+        "ext4-4k-journal-debugfs-more",
+        "--identity",
+        "/cases/EXT4-JOURNAL-073/c",
+        "--size",
+        "4096"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:27:41.288Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-073"
+      ]
+    },
+    {
+      "timestamp": "2026-12-27T21:27:41.909Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-JOURNAL-073/d",
+        "--seed",
+        "ext4-4k-journal-debugfs-more",
+        "--identity",
+        "/cases/EXT4-JOURNAL-073/d",
+        "--size",
+        "4096"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:27:42.429Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-073"
+      ]
+    },
+    {
+      "timestamp": "2026-12-27T21:27:43.119Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-JOURNAL-073/e",
+        "--seed",
+        "ext4-4k-journal-debugfs-more",
+        "--identity",
+        "/cases/EXT4-JOURNAL-073/e",
+        "--size",
+        "4096"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:27:43.702Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-073"
+      ]
+    },
+    {
+      "timestamp": "2026-12-27T21:27:44.466Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-JOURNAL-084/a",
+        "--seed",
+        "ext4-4k-journal-debugfs-more",
+        "--identity",
+        "/cases/EXT4-JOURNAL-084/a",
+        "--size",
+        "4096"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:27:44.878Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-084"
+      ]
+    },
+    {
+      "timestamp": "2026-12-27T21:27:45.377Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/EXT4-JOURNAL-085/b",
+        "--seed",
+        "ext4-4k-journal-debugfs-more",
+        "--identity",
+        "/cases/EXT4-JOURNAL-085/b",
+        "--size",
+        "4096"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:27:45.662Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-085"
+      ]
+    },
+    {
+      "timestamp": "2026-12-27T21:27:45.925Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:27:45.959Z"
+    },
+    {
+      "timestamp": "2026-12-27T21:27:46.194Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:27:46.206Z"
+    },
+    {
+      "timestamp": "2026-12-27T21:27:46.586Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:27:46.615Z"
+    },
+    {
+      "timestamp": "2026-12-27T21:27:46.826Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 ext4 warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-27T21:27:46.918Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "debugfs",
+        "-w",
+        "-f",
+        "catalog/ext4/designs/ext4-4k-journal-debugfs-more.four-transactions-from-sequence-16.debugfs",
+        "$WORK/ext4-4k-journal-debugfs-more-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:27:46.944Z"
+    },
+    {
+      "timestamp": "2026-12-27T21:27:47.076Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "debugfs",
+        "-w",
+        "-f",
+        "catalog/ext4/designs/ext4-4k-journal-debugfs-more.uuid-after-tag-1-in-journal-block-1.debugfs",
+        "$WORK/ext4-4k-journal-debugfs-more-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:27:47.084Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-073"
+      ]
+    },
+    {
+      "timestamp": "2026-12-27T21:27:47.215Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "debugfs",
+        "-w",
+        "-f",
+        "catalog/ext4/designs/ext4-4k-journal-debugfs-more.revoke-r-count-22-in-journal-block-10.debugfs",
+        "$WORK/ext4-4k-journal-debugfs-more-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:27:47.225Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-084"
+      ]
+    },
+    {
+      "timestamp": "2026-12-27T21:27:47.336Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "debugfs",
+        "-w",
+        "-f",
+        "catalog/ext4/designs/ext4-4k-journal-debugfs-more.revoke-r-count-8-in-journal-block-12.debugfs",
+        "$WORK/ext4-4k-journal-debugfs-more-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:27:47.344Z",
+      "cases_introduced": [
+        "EXT4-JOURNAL-085"
+      ]
+    },
+    {
+      "timestamp": "2026-12-27T21:27:47.475Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: debugfs -w -f catalog/ext4/designs/ext4-4k-journal-debugfs-more.four-transactions-from-sequence-16.debugfs $WORK/ext4-4k-journal-debugfs-more-img0.dd; debugfs -w -f catalog/ext4/designs/ext4-4k-journal-debugfs-more.uuid-after-tag-1-in-journal-block-1.debugfs $WORK/ext4-4k-journal-debugfs-more-img0.dd; debugfs -w -f catalog/ext4/designs/ext4-4k-journal-debugfs-more.revoke-r-count-22-in-journal-block-10.debugfs $WORK/ext4-4k-journal-debugfs-more-img0.dd; debugfs -w -f catalog/ext4/designs/ext4-4k-journal-debugfs-more.revoke-r-count-8-in-journal-block-12.debugfs $WORK/ext4-4k-journal-debugfs-more-img0.dd",
+      "cases_introduced": [
+        "EXT4-JOURNAL-073",
+        "EXT4-JOURNAL-084",
+        "EXT4-JOURNAL-085"
+      ]
+    }
+  ],
+  "design": "b21f67ddd85a2c985cbed0decd0b87518a6e45997a7943d32eb69d59bf942744"
+}

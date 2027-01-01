@@ -1,7 +1,8 @@
 
 # Rules for `ext4` records
 
-**Version:** 5, frozen 2026-12-12. **Record format:** version 5. **Changes:**
+**Version:** 5, frozen 2026-12-12. **Record format:** version 6. **Changes:**
+- 2026-12-30, no rule change: the header names record-format version 6 (areas and names by `areas.tsv`, SI-144).
 - 2026-12-12, no rule change (fixture 2): the header names record-format version 5. Its migrations were already in: IDs renumbered
   and section 8 added (3), the Source column and the Phase 2 fields of the pilot's cases (4), the 19 `see` variants and the
   triggers and proofs in `catalog/ext4/` (5). Section 8's note on `/proc/fs/ext4/<dev>/` put right.
@@ -55,7 +56,7 @@ Format-specific exceptions (from the pilot, each answered by the user):
   per field: default scope item 6 (user, 2026-12-08). The record is a case where the driver and e2fsck both ignore non-zero
   bytes, an invariant where either refuses or repairs them (user, 2026-12-08, EXT4-HTREE-017).
 - The Hurd's defined osd2 fields (h_i_mode_high and the like) are fields, not reserved bytes: cases (user, 2026-12-08,
-  EXT4-HURD-005).
+  EXT4-VAL-INODE-010).
 
 ## 2. Writers
 
@@ -183,11 +184,11 @@ quota file format).
 ## 7. Format-specific rulings
 
 - Placement examples of record-format section 8 (user, 2026-12-08): an e2fsck abort or refusal on a form no writer produces makes
-  it an invariant, even when the driver mounts it (EXT4-INV-SUPERBLOCK-007, EXT4-INV-LAYOUT-032); a form that can only fail
-  below ext4 (a journal target past the end of the device) is an invariant by transitivity (EXT4-INV-JOURNAL-034); a form the driver
-  and e2fsck both tolerate is a case, and the reader must tolerate it (EXT4-HTREE-017, EXT4-HURD-005); the getxattr 64 KiB call
+  it an invariant, even when the driver mounts it (EXT4-INV-SUPERBLOCK-007, EXT4-VAL-GROUP-038); a form that can only fail
+  below ext4 (a journal target past the end of the device) is an invariant by transitivity (EXT4-GRD-JOURNAL-065); a form the driver
+  and e2fsck both tolerate is a case, and the reader must tolerate it (EXT4-HTREE-017, EXT4-VAL-INODE-010); the getxattr 64 KiB call
   limit is not a driver refusal: an EA-inode value up to EXT4_XATTR_SIZE_MAX is a case and the reader returns it whole
-  (EXT4-XATTR-041).
+  (EXT4-VAL-XATTR-021).
 - "Refuses or repairs" for e2fsck is the verdict of record-format section 8: a repair run that ends with exit 1, 2, 4 or 8 and above
   refuses or repairs the form, so e2fsck's `fix-no-loss`, `fix-discards-data`, `report-only` and `abort` all count; `no-change`
   does not. For the driver, `refuses` and every word of record-format section 7 other than `reads-as-valid` and `warn-continue`
@@ -195,7 +196,7 @@ quota file format).
 - `requires` lists only settings without which the form cannot arise and keeps one even when it is the tool's default (user,
   ext4 run, before 2026-12-08: the exact date was not recorded); a setting that `variants` also varies is never listed there
   (record-format section 6, user, 2026-12-12).
-- The one exception an invariant keeps for a writer-made case: EXT4-INV-JOURNAL-013 names mke2fs and EXT4-JOURNAL-009 (user,
+- The one exception an invariant keeps for a writer-made case: EXT4-INV-JOURNAL-013 names mke2fs and EXT4-VAL-JOURNAL-005 (user,
   2026-12-12, C4).
 - **The checklist plan** (user, 2026-12-12, approved `.corpus-work/plan/ext4-checklist-plan-approved.md`):
   - The catalog is frozen: no more review rounds, settling or audit waves; `cases.jsonl` and `invariants.jsonl` stay as they are,
@@ -237,7 +238,7 @@ the observer adds goes in both.
 | `ext4:blocks` | Entry: statx stx_blocks; pairs with ext4:inode.blockcount | `number` | 512-byte units | `reader` |
 | `ext4:extent_depth` | Entry: eh_depth of the in-inode extent root (debugfs `ex`, the level-0 line); null without an extent tree | `number` | 0 to 5 | `dump` |
 | `ext4:extent_tree` | Entry: debugfs `ex`, one object per line; null when the inode has no extent tree | `object` | list of {level, depth, entry, entries, logical [first, last], physical [first, last] (last null on an index line), length, flags (named)} | `dump` |
-| `ext4:fiemap` | Entry: FS_IOC_FIEMAP of the data; file and dir only; pairs with the leaves of ext4:extent_tree | `object` | list of {logical, physical, length} in bytes with flags (FIEMAP_EXTENT_* names, lowercase); null with the line's `errors` naming `FS_IOC_FIEMAP: OVER_65536_EXTENTS` past the observer's cap of 65536 extents (a block map that loops, EXT4-INV-BLOCKMAP-003) | `reader` |
+| `ext4:fiemap` | Entry: FS_IOC_FIEMAP of the data; file and dir only; pairs with the leaves of ext4:extent_tree | `object` | list of {logical, physical, length} in bytes with flags (FIEMAP_EXTENT_* names, lowercase); null with the line's `errors` naming `FS_IOC_FIEMAP: OVER_65536_EXTENTS` past the observer's cap of 65536 extents (a block map that loops) | `reader` |
 | `ext4:fiemap_xattr` | Entry: FS_IOC_FIEMAP with FIEMAP_FLAG_XATTR (the xattr storage); file and dir only; pairs with ext4:inode.file_acl | `object` | as ext4:fiemap | `reader` |
 | `ext4:flags` | Entry: FS_IOC_GETFLAGS (i_flags masked by EXT4_FL_USER_VISIBLE); file and dir only, null otherwise; pairs with ext4:inode.flags | `named` | list of EXT4_*_FL names without prefix and suffix, lowercase; unknown_0x<bit> | `reader` |
 | `ext4:fsx_cowextsize` | Entry: FS_IOC_FSGETXATTR fsx_cowextsize; file and dir only | `number` | bytes | `reader` |
