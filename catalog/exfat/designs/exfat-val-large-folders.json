@@ -1,0 +1,109 @@
+{
+ "slug": "exfat-val-large-folders",
+ "purpose": "a root of several clusters, and a folder of more than 65536 entries",
+ "seed": "exfat",
+ "configuration": {
+  "size": "64M",
+  "exact_size": true,
+  "format": [
+   "mkfs.exfat",
+   "-i",
+   "0x12345678",
+   "$IMG"
+  ],
+  "mount": [
+   "iocharset=utf8"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "exfat",
+    "-o",
+    "iocharset=utf8",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/x",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/x",
+    "--size",
+    "1"
+   ],
+   "case": [
+    "EXFAT-VAL-DIR-008"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "names",
+    "$MOUNT",
+    "1",
+    "60",
+    "f%02d"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/d"
+   ],
+   "case": [
+    "EXFAT-VAL-DIR-007"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "names",
+    "$MOUNT/d",
+    "0",
+    "21999",
+    "f%05d"
+   ],
+   "case": [
+    "EXFAT-VAL-DIR-007"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "unnames",
+    "$MOUNT/d",
+    "10",
+    "20999",
+    "f%05d"
+   ],
+   "case": [
+    "EXFAT-VAL-DIR-007"
+   ]
+  }
+ ],
+ "shows": {
+  "EXFAT-VAL-DIR-007": "A reader stops at a FAT-style 65536-entry limit or 16-bit index and returns a truncated listing. Linux's limit is 8388608 entries (namei.c:267); neither reader nor fsck needs anything special above 65536.",
+  "EXFAT-VAL-DIR-008": "A reader reads only the first root cluster or the physically next ones and misses or invents files. The root is always a FAT chain (linux-exfat.md:83-108; linux-exfat-reader-set.md:166-171; fsck.exfat-set.md:36). Stub anchor 3.1.10#2 has no anchor row."
+ }
+}

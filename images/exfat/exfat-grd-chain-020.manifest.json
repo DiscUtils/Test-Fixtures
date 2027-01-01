@@ -1,0 +1,125 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "exfat-grd-chain-020",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-grd-chain-020-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "fce05e2d0ad849bf0779041dec842bea402acfde7c51d49b6ea0842fdcea4708",
+      "published": {
+        "path": "exfat-2/exfat-grd-chain-020-img0.vhdx.zst",
+        "bytes": 6618,
+        "sha256": "f295225ba5646374ace0de31c3bf62751c775b4e14f58925cfaa83a2b0d2d5a5"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-grd-chain-020.view.jsonl",
+      "bytes": 2402,
+      "sha256": "3b2d2ce4c4db45def7c74288e9af8d23edee7b98bc7fda43cb889c86ef17fb9b",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-2/exfat-grd-chain-020.view.jsonl.zst",
+        "bytes": 823,
+        "sha256": "eebd66fa43575d93261cac12761737399b4ea051c434a04823eedab763b595bb"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-grd-chain-020.dump.txt",
+      "bytes": 1241,
+      "sha256": "0ac862bddb3c4a9efe96304546d17cdba701a6ac8fbda7a72698d59925a205e3",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-2/exfat-grd-chain-020.dump.txt.zst",
+        "bytes": 468,
+        "sha256": "a1cefd4f42947f33aee54d22f34e185d1588652e0270d3b0839284d706967659"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-grd-chain-020.tally.json",
+      "bytes": 5413,
+      "sha256": "467db1c5957d5be9181b791eaa3e3110ebdb2c70be4736012419e11eea28362c",
+      "published": {
+        "path": "exfat-2/exfat-grd-chain-020.tally.json.zst",
+        "bytes": 1321,
+        "sha256": "3e566bcab3bf12a787980b956a08bd180466576bd3608e1b0a294a1fdb1580f6"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-GRD-CHAIN-020",
+        "class": "GRD",
+        "paths": [
+          "/a.bin"
+        ],
+        "edit": "FAT entry of cluster 6 in FAT 0 FatEntry[6]@0 u32le 3586",
+        "result": "error-on-access",
+        "basis": "agreed",
+        "fails": "the second cluster of /a.bin (EIO, FAT entry 0xe02 is past the last cluster)",
+        "still_reads": "the first 4096 bytes of /a.bin, the listing and /b.bin",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "Uses the FAT value without a full range check and reads the second half of /a.bin from behind the end of the volume (zeros, a short read or a crash) instead of failing.",
+        "proven": false,
+        "unproven": "empty-answer"
+      }
+    ]
+  }
+}

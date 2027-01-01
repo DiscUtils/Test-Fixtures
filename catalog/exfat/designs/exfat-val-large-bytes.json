@@ -1,0 +1,197 @@
+{
+ "slug": "exfat-val-large-bytes",
+ "purpose": "a file above 4 GiB, and one whose clusters lie past byte 2^32 of the volume",
+ "seed": "exfat",
+ "configuration": {
+  "size": "6G",
+  "exact_size": true,
+  "format": [
+   "mkfs.exfat",
+   "-i",
+   "0x12345678",
+   "-c",
+   "128K",
+   "-L",
+   "CORPUS",
+   "$IMG"
+  ],
+  "mount": [
+   "iocharset=utf8"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/EXFAT-FILE-003"
+   ],
+   "case": [
+    "EXFAT-VAL-FILE-003"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/EXFAT-BOOT-004"
+   ],
+   "case": [
+    "EXFAT-VAL-BOOT-004"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "append",
+    "2",
+    "131072",
+    "$MOUNT/cases/EXFAT-FILE-003/frag",
+    "$MOUNT/cases/EXFAT-FILE-003/other",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ],
+   "case": [
+    "EXFAT-VAL-FILE-003"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXFAT-FILE-003/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXFAT-FILE-003/big",
+    "--size",
+    "2097152"
+   ],
+   "case": [
+    "EXFAT-VAL-FILE-003"
+   ]
+  },
+  {
+   "argv": [
+    "truncate",
+    "-s",
+    "4294967296",
+    "$MOUNT/cases/EXFAT-FILE-003/big"
+   ],
+   "case": [
+    "EXFAT-VAL-FILE-003"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/EXFAT-FILE-003/tail",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/EXFAT-FILE-003/tail",
+    "--size",
+    "4219"
+   ],
+   "case": [
+    "EXFAT-VAL-FILE-003"
+   ]
+  },
+  {
+   "argv": [
+    "sync"
+   ],
+   "case": [
+    "EXFAT-VAL-FILE-003"
+   ]
+  },
+  {
+   "argv": [
+    "rm",
+    "$MOUNT/cases/EXFAT-FILE-003/tail"
+   ],
+   "case": [
+    "EXFAT-VAL-FILE-003"
+   ]
+  },
+  {
+   "argv": [
+    "sync"
+   ],
+   "case": [
+    "EXFAT-VAL-FILE-003"
+   ]
+  },
+  {
+   "argv": [
+    "truncate",
+    "-s",
+    "4294971515",
+    "$MOUNT/cases/EXFAT-FILE-003/big"
+   ],
+   "case": [
+    "EXFAT-VAL-FILE-003"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "append",
+    "2",
+    "131072",
+    "$MOUNT/cases/EXFAT-BOOT-004/behind",
+    "$MOUNT/cases/EXFAT-BOOT-004/between",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ],
+   "case": [
+    "EXFAT-VAL-BOOT-004"
+   ]
+  },
+  {
+   "argv": [
+    "$EXFATEDIT",
+    "$IMG",
+    "Stream Extension entry of path /cases/EXFAT-FILE-003/big",
+    "ValidDataLength@8",
+    "u64le 4294971515",
+    "--sums",
+    "set of path /cases/EXFAT-FILE-003/big"
+   ],
+   "where": "host",
+   "case": [
+    "EXFAT-VAL-FILE-003"
+   ]
+  }
+ ],
+ "shows": {
+  "EXFAT-VAL-BOOT-004": "A reader truncates a sector number or byte offset to 32 bits and returns wrong content, wrong size or an I/O error. Linux keeps sector numbers and byte positions 64-bit, and fsck.exfat likewise. The exact cluster of the small file is for Phase 2 to read from the dump.",
+  "EXFAT-VAL-FILE-003": "Reads or holds the 64-bit length in 32 bits, showing the size modulo 4 GiB (here 4219: 4096 'A' and 123 zeros) and a cut file. Writing the gap needs 4 GiB of real writes in the image; the image stays large. A 32-bit kernel needs O_LARGEFILE (unobserved)."
+ },
+ "content": {
+  "/cases/EXFAT-FILE-003/big": [
+   {
+    "offset": 0,
+    "length": 2097152,
+    "kind": "content",
+    "identity": "/cases/EXFAT-FILE-003/big"
+   },
+   {
+    "offset": 2097152,
+    "length": 4292870144,
+    "kind": "zero"
+   },
+   {
+    "offset": 4294967296,
+    "length": 4219,
+    "kind": "content",
+    "identity": "/cases/EXFAT-FILE-003/tail",
+    "at": 0
+   }
+  ]
+ }
+}

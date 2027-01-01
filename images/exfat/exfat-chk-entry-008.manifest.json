@@ -1,0 +1,125 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "exfat-chk-entry-008",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-chk-entry-008-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "f407f9bc2ba9c7ec06be8b0fc2c02765d61e14b7aa1be6c0a5e529451cdf283d",
+      "published": {
+        "path": "exfat-2/exfat-chk-entry-008-img0.vhdx.zst",
+        "bytes": 6615,
+        "sha256": "56bbac8d6416064d6c1b52b0207992d1e576c915a08e7c95aaa02e1c031bdc39"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-chk-entry-008.view.jsonl",
+      "bytes": 2451,
+      "sha256": "3db0a8692a2e4453536da16b1b026290ab8690ced1fd768d1f36c18e7dd7c91b",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-2/exfat-chk-entry-008.view.jsonl.zst",
+        "bytes": 781,
+        "sha256": "d63dab4ebd35f77bc4f6dbe2fa381809cc2359bbc5201f53dce052f5662f6628"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-chk-entry-008.dump.txt",
+      "bytes": 1241,
+      "sha256": "15ec9efea0a98ef0a9159f793dc3b47f2737a2bcb488c8ca0f43034b663cf7c5",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-2/exfat-chk-entry-008.dump.txt.zst",
+        "bytes": 468,
+        "sha256": "808156a4755019e8220f6f9fe61ffb13ff4aaa7155c785b205c193f502b6a5c4"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-chk-entry-008.tally.json",
+      "bytes": 5523,
+      "sha256": "aeb3cab0c22b50d40ffdb6f890cd18a571494a6c6d617335184cb3d593c369b9",
+      "published": {
+        "path": "exfat-2/exfat-chk-entry-008.tally.json.zst",
+        "bytes": 1350,
+        "sha256": "992b1e520790fc50ffd0730a8928c5d6e2e4de51bea59ebf354a8e74e53c4555"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-CHK-ENTRY-008",
+        "class": "CHK",
+        "paths": [
+          "/"
+        ],
+        "edit": "File entry of path /a.bin SetChecksum@2 0000",
+        "result": "error-on-access",
+        "lenient": [],
+        "basis": "defined",
+        "fails": "the root folder, or at least /a.bin: the SetChecksum of /a.bin does not match its set (spec 6.3.3, line 1568: verify before using any other entry of the set); Windows fails the root listing with error 1392",
+        "still_reads": "the volume and its label",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "Drops /a.bin from a root listing that otherwise reads as sound, without an error, so a file is lost without a word.",
+        "proven": true
+      }
+    ]
+  }
+}

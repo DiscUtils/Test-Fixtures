@@ -1,0 +1,130 @@
+{
+ "slug": "exfat-val-name-008",
+ "purpose": "a name that ends by NameLength alone: the driver shows what lies behind it",
+ "seed": "exfat",
+ "configuration": {
+  "size": "64M",
+  "exact_size": true,
+  "format": [
+   "mkfs.exfat",
+   "-i",
+   "0x12345678",
+   "-L",
+   "CORPUS",
+   "$IMG"
+  ],
+  "mount": [
+   "iocharset=utf8"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "exfat",
+    "-o",
+    "iocharset=utf8",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/b.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b.bin",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "4096:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/abcdefghij0123456789",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/abcdefghij0123456789",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "$EXFATEDIT",
+    "$IMG",
+    "File Name entry 2 of path /abcdefghij0123456789",
+    "FileName@12",
+    "u\"ZZZZZZZZZZ\"",
+    "--sums",
+    "set of path /abcdefghij0123456789"
+   ],
+   "where": "host",
+   "case": [
+    "EXFAT-VAL-NAME-008"
+   ]
+  }
+ ],
+ "shows": {
+  "EXFAT-VAL-NAME-008": "Reads the name up to a 0000h and lists it with ten Z behind it. Right: NameLength characters; the specification only says that unused units should be zero (7.7.3). Linux makes this mistake in the listing, and then finds the file by neither name. fsck.exfat 1.4.5 makes the longer name the real one and exits 1 (run 2026-12-27)."
+ },
+ "accepted": [
+  {
+   "text": "\"/abcdefghij0123456789\"",
+   "reason": "the driver ends a name at the first NUL and not at NameLength, so it shows this file under a longer name"
+  },
+  {
+   "text": "/abcdefghij0123456789ZZZZZZZZZZ",
+   "reason": "the longer name that the driver makes of the bytes behind NameLength"
+  },
+  {
+   "text": "content of /abcdefghij0123456789:",
+   "reason": "the driver shows the file under the longer name only"
+  }
+ ]
+}

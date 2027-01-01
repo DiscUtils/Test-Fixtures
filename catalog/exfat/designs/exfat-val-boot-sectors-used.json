@@ -1,0 +1,181 @@
+{
+ "slug": "exfat-val-boot-sectors-used",
+ "purpose": "bytes in the boot region that the volume does not need: a partition entry, flash parameters; and no label",
+ "seed": "exfat",
+ "configuration": {
+  "size": "16M",
+  "exact_size": true,
+  "format": [
+   "mkfs.exfat",
+   "-i",
+   "0x12345678",
+   "-c",
+   "4096",
+   "-P",
+   "mbr",
+   "$IMG"
+  ],
+  "mount": [
+   "iocharset=utf8"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "exfat",
+    "-o",
+    "iocharset=utf8",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "0:4096"
+   ],
+   "case": [
+    "EXFAT-VAL-BOOT-010",
+    "EXFAT-VAL-LABEL-006"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/b.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b.bin",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "4096:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/oem.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/oem.txt",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "$EXFATEDIT",
+    "$IMG",
+    "main OEM parameter 0",
+    "ParametersGuid@0",
+    "46 7E 0C 0A 99 33 21 40 90 C8 FA 6D 38 9C 4B A2",
+    "main OEM parameter 0",
+    "EraseBlockSize@16",
+    "u32le 131072",
+    "main OEM parameter 0",
+    "PageSize@20",
+    "u32le 2048",
+    "main OEM parameter 0",
+    "SpareSectors@24",
+    "u32le 64",
+    "main OEM parameter 0",
+    "RandomAccessTime@28",
+    "u32le 100000",
+    "main OEM parameter 0",
+    "ProgrammingTime@32",
+    "u32le 200000",
+    "main OEM parameter 0",
+    "ReadCycle@36",
+    "u32le 50",
+    "main OEM parameter 0",
+    "WriteCycle@40",
+    "u32le 60",
+    "main OEM parameter 0",
+    "Reserved@44",
+    "00 x 4",
+    "backup OEM parameter 0",
+    "ParametersGuid@0",
+    "46 7E 0C 0A 99 33 21 40 90 C8 FA 6D 38 9C 4B A2",
+    "backup OEM parameter 0",
+    "EraseBlockSize@16",
+    "u32le 131072",
+    "backup OEM parameter 0",
+    "PageSize@20",
+    "u32le 2048",
+    "backup OEM parameter 0",
+    "SpareSectors@24",
+    "u32le 64",
+    "backup OEM parameter 0",
+    "RandomAccessTime@28",
+    "u32le 100000",
+    "backup OEM parameter 0",
+    "ProgrammingTime@32",
+    "u32le 200000",
+    "backup OEM parameter 0",
+    "ReadCycle@36",
+    "u32le 50",
+    "backup OEM parameter 0",
+    "WriteCycle@40",
+    "u32le 60",
+    "backup OEM parameter 0",
+    "Reserved@44",
+    "00 x 4",
+    "--sums",
+    "main",
+    "--sums",
+    "backup",
+    "--sums",
+    "main",
+    "--sums",
+    "backup"
+   ],
+   "where": "host",
+   "case": [
+    "EXFAT-VAL-BOOT-018"
+   ]
+  }
+ ],
+ "shows": {
+  "EXFAT-VAL-BOOT-010": "A volume detector sees an MBR partition table and treats the exFAT volume as a partitioned disk: no volume or a wrong one is returned. fsck.exfat --put-mbr writes the same entry but only where exfat_select_part_type wants a table (a removable whole block device, not a file), so it is not a route. tune.exfat -I leaves the MBR disk signature stale. fsck.exfat reads the MBR only with --put-mbr or --clear-mbr.",
+  "EXFAT-VAL-BOOT-018": "Assumes sectors 9 and 10 are zero and leaves them out of the boot checksum (512 zero bytes leave the rotate-and-add sum unchanged, so this passes every mkfs image), or rejects non-zero OEM bytes, and refuses a volume the reference reader mounts. No writer in scope writes OEM parameters (mkfs.exfat writes zeros).",
+  "EXFAT-VAL-LABEL-006": "Treats a zero count as damage and errors, or returns a label of 11 NUL characters instead of no label. tune.exfat -L with an empty string leaves the same state. relan exfatlabel writes 03h instead (EXFAT-VAL-LABEL-008 state). This case is a volume without a label by its form, so the images-show-the-mistake label rule does not apply."
+ }
+}

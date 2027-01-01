@@ -1,0 +1,161 @@
+{
+ "slug": "exfat-val-boot-008",
+ "purpose": "the root directory lies at cluster 100; the old one is still there under another label",
+ "seed": "exfat",
+ "configuration": {
+  "size": "16M",
+  "exact_size": true,
+  "format": [
+   "mkfs.exfat",
+   "-i",
+   "0x12345678",
+   "-c",
+   "4096",
+   "-L",
+   "GAP",
+   "$IMG"
+  ],
+  "mount": [
+   "iocharset=utf8"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "exfat",
+    "-o",
+    "iocharset=utf8",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/b.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b.bin",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "4096:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$EXFATEDIT",
+    "$IMG",
+    "cluster 100",
+    "new root cluster, zero fill@0",
+    "00 x 4096",
+    "cluster 100",
+    "entry 0 EntryType (volume label)@0",
+    "83",
+    "cluster 100",
+    "entry 0 CharacterCount@1",
+    "u8 7",
+    "cluster 100",
+    "entry 0 VolumeLabel@2",
+    "u\"NEWROOT\"",
+    "cluster 100",
+    "entry 1 EntryType (unused GUID slot)@32",
+    "20",
+    "cluster 100",
+    "entry 2 EntryType (allocation bitmap; BitmapFlags 0)@64",
+    "81",
+    "cluster 100",
+    "entry 2 FirstCluster@84",
+    "u32le 2",
+    "cluster 100",
+    "entry 2 DataLength@88",
+    "u64le 448",
+    "cluster 100",
+    "entry 3 EntryType (up-case table)@96",
+    "82",
+    "cluster 100",
+    "entry 3 TableChecksum@100",
+    "u32le 0xE619D30D",
+    "cluster 100",
+    "entry 3 FirstCluster@116",
+    "u32le 3",
+    "cluster 100",
+    "entry 3 DataLength@120",
+    "u64le 5836",
+    "cluster 100",
+    "entries 4..6 (set of /a.bin, copied from the old root)@128",
+    "85 02 42 5A 20 00 00 00 00 60 21 5C 00 60 21 5C 00 60 21 5C 00 00 80 80 80 00 00 00 00 00 00 00 C0 01 00 05 B2 AC 00 00 00 20 00 00 00 00 00 00 00 00 00 00 06 00 00 00 00 20 00 00 00 00 00 00 C1 00 61 00 2E 00 62 00 69 00 6E 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+    "cluster 100",
+    "entries 7..9 (set of /b.bin, copied from the old root)@224",
+    "85 02 B1 CA 20 00 00 00 00 60 21 5C 00 60 21 5C 00 60 21 5C 00 00 80 80 80 00 00 00 00 00 00 00 C0 03 00 05 32 AD 00 00 00 10 00 00 00 00 00 00 00 00 00 00 07 00 00 00 00 10 00 00 00 00 00 00 C1 00 62 00 2E 00 62 00 69 00 6E 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+    "FAT entry of cluster 100 in FAT 0",
+    "FatEntry[100]@0",
+    "u32le 0xFFFFFFFF",
+    "allocation bitmap byte 0 (holds the bit of cluster 2 in the allocation bitmap)",
+    "bits of clusters 2..9 (old root cluster 5 cleared)@0",
+    "77",
+    "allocation bitmap byte 12 (holds the bit of cluster 100 in the allocation bitmap)",
+    "bits of clusters 98..105 (cluster 100 set)@0",
+    "04",
+    "main boot sector (sector 0 of the main boot region)",
+    "FirstClusterOfRootDirectory@96",
+    "u32le 100",
+    "backup boot sector (sector 0 of the backup boot region)",
+    "FirstClusterOfRootDirectory@96",
+    "u32le 100",
+    "--sums",
+    "main",
+    "--sums",
+    "backup"
+   ],
+   "where": "host",
+   "case": [
+    "EXFAT-VAL-BOOT-008"
+   ]
+  }
+ ],
+ "shows": {
+  "EXFAT-VAL-BOOT-008": "Assumes a fixed root cluster (2, or right after the up-case table): reads the old root at cluster 5, which the edit leaves in place, and reports the label GAP instead of NEWROOT (the files read the same from either root). mkfs.exfat and mkexfatfs always put the root right after the up-case table. defrag.exfat always moves the root to cluster 2, with the bitmap behind it, and writes it into both boot sectors and their checksums (from the source, defrag/defrag.c:831, not run). It is not a route here: this image has the root at cluster 100 and a stale root left at cluster 5."
+ }
+}

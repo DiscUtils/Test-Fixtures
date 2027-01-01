@@ -1,0 +1,142 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "exfat-grd-dir-014",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-grd-dir-014-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "8ce51aae165e13297e9fa95c73e232120d212fd7720c39696ce5c17e2f662c45",
+      "published": {
+        "path": "exfat-2/exfat-grd-dir-014-img0.vhdx.zst",
+        "bytes": 6086,
+        "sha256": "91eed1a4dc394037922d3683109d368de4ed13c92d1ab32ff987a46908199d8d"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-grd-dir-014.view.jsonl",
+      "bytes": 5133,
+      "sha256": "8cd40fd6d1bfdd888fafb5f8aaa92ab31e78dee217a0d4fdff6a4610deaf99ef",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-2/exfat-grd-dir-014.view.jsonl.zst",
+        "bytes": 884,
+        "sha256": "87f6858c7471e3be443ac62db1b7009843e65def158dbf0bce4e203483773a55"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-grd-dir-014.dump.txt",
+      "bytes": 1240,
+      "sha256": "f89a34beac4258def73b648a7b958caa5b6e256db2bcbf521b49c8b9cb8cca66",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-2/exfat-grd-dir-014.dump.txt.zst",
+        "bytes": 469,
+        "sha256": "c209b514788b73dc2cf595c6ed1a3527fbfee4e6372b6d35822e18f84f1c5ef7"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-grd-dir-014.tally.json",
+      "bytes": 9117,
+      "sha256": "84d08c716684c17eb91c2fd6d01be6fb0478999e785361a709bd010f78b06adb",
+      "published": {
+        "path": "exfat-2/exfat-grd-dir-014.tally.json.zst",
+        "bytes": 1470,
+        "sha256": "de6e5b154b2d833adeffd970d01cd69669ffb91e70489b82a43b0f14e9651300"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-GRD-DIR-014",
+        "class": "GRD",
+        "paths": [
+          "/d/e/f/e"
+        ],
+        "edit": "Stream Extension entry of path /d/e/f FirstCluster@20 u32le 6 allocation bitmap byte of cluster 8 BitmapEntry[2..9]@0 u8 0xBF --sums set of path /d/e/f",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/d/e/f/e",
+            "field": "errors",
+            "value": null
+          },
+          {
+            "path": "/d/e/f/e",
+            "field": "type",
+            "value": "dir"
+          },
+          {
+            "path": "/d/e/f/e",
+            "field": "exfat:other_case_opens",
+            "value": "itself"
+          }
+        ],
+        "basis": "agreed",
+        "fails": "opening /d/e/f, or a folder below it (error on access)",
+        "still_reads": "/d/first.txt and /keep.txt, whole, and the listings of /, /d and /d/e",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "Follows /d/e/f into /d again and again, and never ends or crashes when it walks the tree.",
+        "proven": false,
+        "unproven": "empty-answer"
+      }
+    ]
+  }
+}

@@ -1,0 +1,128 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "exfat-val-large-folders",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-val-large-folders-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "faa87b6e8e21991bed382bdd50609029e0a8fa1201ccc4e880cb886f9ea2a751",
+      "published": {
+        "path": "exfat-2/exfat-val-large-folders-img0.vhdx.zst",
+        "bytes": 137989,
+        "sha256": "812864b3eb1819665face9ebc8272c4727beb7fde503aa20f9075e7cb4cca347"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-val-large-folders.view.jsonl",
+      "bytes": 683531,
+      "sha256": "04a64b8bd39f79db17889b1d0e96af11988765d201653aed7526c9678431e4e4",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-2/exfat-val-large-folders.view.jsonl.zst",
+        "bytes": 5177,
+        "sha256": "d645a0ba085f659f189f37e447c6fecb2884209bcade176eea122e0fcf313452"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-val-large-folders.dump.txt",
+      "bytes": 1252,
+      "sha256": "d760a06a90e09026f363f24587809d62131d230cb6a5275797d7ac3de725b9c0",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-2/exfat-val-large-folders.dump.txt.zst",
+        "bytes": 467,
+        "sha256": "62886b0d37692dd9877c00d7927d2e88baca31b39737d4f863cabe99adc48f86"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-val-large-folders.tally.json",
+      "bytes": 1068687,
+      "sha256": "e6433f2a2fd144bb2a3485276a86cf84aee8be903491172f94ae117ff343adeb",
+      "published": {
+        "path": "exfat-2/exfat-val-large-folders.tally.json.zst",
+        "bytes": 13081,
+        "sha256": "13a90d142b760b6b96ca1dfdf558b794de3e7068a48e052058d55ff9d6cee585"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-VAL-DIR-007",
+        "class": "VAL",
+        "paths": [
+          "/d"
+        ],
+        "holds": "exfat:dir.entries>65536",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader stops at a FAT-style 65536-entry limit or 16-bit index and returns a truncated listing. Linux's limit is 8388608 entries (namei.c:267); neither reader nor fsck needs anything special above 65536.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-DIR-008",
+        "class": "VAL",
+        "volume": true,
+        "holds": "exfat:root.clusters>1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader reads only the first root cluster or the physically next ones and misses or invents files. The root is always a FAT chain (linux-exfat.md:83-108; linux-exfat-reader-set.md:166-171; fsck.exfat-set.md:36).",
+        "proven": true
+      }
+    ]
+  }
+}

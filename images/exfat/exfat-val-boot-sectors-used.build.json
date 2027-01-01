@@ -1,0 +1,385 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "exfat-val-boot-sectors-used",
+  "catalog": "exfat",
+  "built_as": "exfat-boot-sectors-used",
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5 (git e48d5ef75e88)",
+      "role": "format-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0 (git 0372fdeab2b8)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-28T13:30:55.749Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "16M",
+        "$WORK/exfat-boot-sectors-used-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:30:55.750Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:30:55.825Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkfs.exfat",
+        "-i",
+        "0x12345678",
+        "-c",
+        "4096",
+        "-P",
+        "mbr",
+        "$WORK/exfat-boot-sectors-used-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:30:55.834Z",
+      "cases_introduced": [
+        "EXFAT-BOOT-010"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T13:30:55.930Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-28T13:30:55.995Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-btrfs",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/exfat-boot-sectors-used-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "exfat",
+        "steps",
+        "--opts",
+        "iocharset=utf8",
+        "--seed",
+        "exfat",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:31:01.843Z",
+      "cases_introduced": [
+        "EXFAT-BOOT-010",
+        "EXFAT-LABEL-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T13:30:58.342Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-28T13:30:58.575Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "exfat",
+        "-o",
+        "iocharset=utf8",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:30:58.634Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:30:58.847Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:30:58.866Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:30:59.119Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "rmdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:30:59.127Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:30:59.359Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:30:59.398Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:30:59.636Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "exfat",
+        "-o",
+        "iocharset=utf8",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:30:59.654Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:30:59.877Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/a.bin",
+        "--seed",
+        "exfat",
+        "--identity",
+        "/a.bin",
+        "--ranges",
+        "0:4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:31:00.101Z",
+      "cases_introduced": [
+        "EXFAT-BOOT-010",
+        "EXFAT-LABEL-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T13:31:00.327Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/b.bin",
+        "--seed",
+        "exfat",
+        "--identity",
+        "/b.bin",
+        "--size",
+        "4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:31:00.553Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:31:00.776Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/a.bin",
+        "--seed",
+        "exfat",
+        "--identity",
+        "/a.bin",
+        "--ranges",
+        "4096:4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:31:00.990Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:31:01.230Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/oem.txt",
+        "--seed",
+        "exfat",
+        "--identity",
+        "/oem.txt",
+        "--size",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:31:01.461Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:31:01.731Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:31:01.740Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:31:01.968Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:31:01.983Z"
+    },
+    {
+      "timestamp": "2026-12-28T13:31:02.050Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 exfat warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-28T13:31:02.112Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: 1f7cfe8ca647001111fa8f846d75bcb7c93db6dc71223214787cf041ed58d756, content seed exfat: the steps above ran once for every design on this base; the disks are copies of its disks"
+    },
+    {
+      "timestamp": "2026-12-28T13:31:02.203Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-exfat/scripts/exfatedit.py",
+        "$WORK/exfat-boot-sectors-used-img0.dd",
+        "main OEM parameter 0",
+        "ParametersGuid@0",
+        "46 7E 0C 0A 99 33 21 40 90 C8 FA 6D 38 9C 4B A2",
+        "main OEM parameter 0",
+        "EraseBlockSize@16",
+        "u32le 131072",
+        "main OEM parameter 0",
+        "PageSize@20",
+        "u32le 2048",
+        "main OEM parameter 0",
+        "SpareSectors@24",
+        "u32le 64",
+        "main OEM parameter 0",
+        "RandomAccessTime@28",
+        "u32le 100000",
+        "main OEM parameter 0",
+        "ProgrammingTime@32",
+        "u32le 200000",
+        "main OEM parameter 0",
+        "ReadCycle@36",
+        "u32le 50",
+        "main OEM parameter 0",
+        "WriteCycle@40",
+        "u32le 60",
+        "main OEM parameter 0",
+        "Reserved@44",
+        "00 x 4",
+        "backup OEM parameter 0",
+        "ParametersGuid@0",
+        "46 7E 0C 0A 99 33 21 40 90 C8 FA 6D 38 9C 4B A2",
+        "backup OEM parameter 0",
+        "EraseBlockSize@16",
+        "u32le 131072",
+        "backup OEM parameter 0",
+        "PageSize@20",
+        "u32le 2048",
+        "backup OEM parameter 0",
+        "SpareSectors@24",
+        "u32le 64",
+        "backup OEM parameter 0",
+        "RandomAccessTime@28",
+        "u32le 100000",
+        "backup OEM parameter 0",
+        "ProgrammingTime@32",
+        "u32le 200000",
+        "backup OEM parameter 0",
+        "ReadCycle@36",
+        "u32le 50",
+        "backup OEM parameter 0",
+        "WriteCycle@40",
+        "u32le 60",
+        "backup OEM parameter 0",
+        "Reserved@44",
+        "00 x 4",
+        "--sums",
+        "main",
+        "--sums",
+        "backup",
+        "--sums",
+        "main",
+        "--sums",
+        "backup"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T13:31:02.291Z",
+      "cases_introduced": [
+        "EXFAT-REGION-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T13:31:02.378Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-exfat/scripts/exfatedit.py $WORK/exfat-boot-sectors-used-img0.dd main OEM parameter 0 ParametersGuid@0 46 7E 0C 0A 99 33 21 40 90 C8 FA 6D 38 9C 4B A2 main OEM parameter 0 EraseBlockSize@16 u32le 131072 main OEM parameter 0 PageSize@20 u32le 2048 main OEM parameter 0 SpareSectors@24 u32le 64 main OEM parameter 0 RandomAccessTime@28 u32le 100000 main OEM parameter 0 ProgrammingTime@32 u32le 200000 main OEM parameter 0 ReadCycle@36 u32le 50 main OEM parameter 0 WriteCycle@40 u32le 60 main OEM parameter 0 Reserved@44 00 x 4 backup OEM parameter 0 ParametersGuid@0 46 7E 0C 0A 99 33 21 40 90 C8 FA 6D 38 9C 4B A2 backup OEM parameter 0 EraseBlockSize@16 u32le 131072 backup OEM parameter 0 PageSize@20 u32le 2048 backup OEM parameter 0 SpareSectors@24 u32le 64 backup OEM parameter 0 RandomAccessTime@28 u32le 100000 backup OEM parameter 0 ProgrammingTime@32 u32le 200000 backup OEM parameter 0 ReadCycle@36 u32le 50 backup OEM parameter 0 WriteCycle@40 u32le 60 backup OEM parameter 0 Reserved@44 00 x 4 --sums main --sums backup --sums main --sums backup",
+      "cases_introduced": [
+        "EXFAT-REGION-003"
+      ]
+    }
+  ],
+  "design": "e440a3df62a4f96b8a9bd6ef017ce5fe26904d5026ef75f5bd2d853c63e02d23"
+}

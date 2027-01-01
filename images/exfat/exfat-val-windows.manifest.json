@@ -1,0 +1,243 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "exfat-val-windows",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-val-windows-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "fd9c7ed221e81e28d61ce35ed64a8d616236d019d6e507087ccbc47530a97044",
+      "published": {
+        "path": "exfat-2/exfat-val-windows-img0.vhdx.zst",
+        "bytes": 34956,
+        "sha256": "5a6aacb7a13cb06bad2292d3b7b5ef52ca4a9a5d55dc4f460556c09117c67e33"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-val-windows.view.jsonl",
+      "bytes": 47382,
+      "sha256": "a64a54e9049c3fe3daf3d4aee29471e37f512e6404813f346cce1e9e2dc31223",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-2/exfat-val-windows.view.jsonl.zst",
+        "bytes": 4188,
+        "sha256": "78613d16b67371bb55a31bcb3a34bd6ce28d3e87ac456b5c501944f47e65a2e0"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-val-windows.dump.txt",
+      "bytes": 1241,
+      "sha256": "aadcd2b396b3c2a4beff920ebb22d8fff48246c872db06813e9e3cad7e5f0893",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-2/exfat-val-windows.dump.txt.zst",
+        "bytes": 467,
+        "sha256": "4ecac244981c0b7d23cb5e5b2723b55e1d452c56a8d9287ec0f432c084ffb7db"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-val-windows.tally.json",
+      "bytes": 81109,
+      "sha256": "d7bfd68676268fb9dd21a481e22954aae5c0154857183b4a3e26b08dd3fdafdf",
+      "published": {
+        "path": "exfat-2/exfat-val-windows.tally.json.zst",
+        "bytes": 3974,
+        "sha256": "339c0c91c25a7a0db32242ad6c6d2f800ea0f108234ce62a6e15343831257d22"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-VAL-BOOT-003",
+        "class": "VAL",
+        "volume": true,
+        "holds": "exfat:boot.partition_offset>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "adds PartitionOffset to the places in the volume and finds no root, or refuses it as another position than the real one",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-BOOT-006",
+        "class": "VAL",
+        "volume": true,
+        "holds": "exfat:layout.fat_gap>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "takes the FAT to begin at sector 24 and reads zeros there, so it refuses the volume or cuts its files and folders short",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-BOOT-007",
+        "class": "VAL",
+        "volume": true,
+        "holds": "exfat:layout.heap_gap>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "takes the end of the FAT for the start of the cluster heap, so it finds no root there",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-CHAIN-001",
+        "class": "VAL",
+        "paths": [
+          "/between.bin"
+        ],
+        "holds": "exfat:entry.type=file & !exfat:stream.nofat & exfat:alloc.runs>1 & !exfat:alloc.backward",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "reads the clusters behind the first one in a row and returns another file's bytes in /between.bin",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-DIR-002",
+        "class": "VAL",
+        "paths": [
+          "/docs",
+          "/hidden folder"
+        ],
+        "holds": "exfat:dir.level>0 & exfat:dir.empty & exfat:dir.clusters>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "takes the first two sets of a folder for . and .. and misses /docs/Sub and /docs/moved here.txt, or fails an empty folder",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-DIR-004",
+        "class": "VAL",
+        "paths": [
+          "/many"
+        ],
+        "holds": "exfat:dir.runs>1 & exfat:dir.level>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "reads only the first cluster of /many and misses the files of the others, from report number 26 on",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-ENTRY-001",
+        "class": "VAL",
+        "paths": [
+          "/all four.dat"
+        ],
+        "holds": "exfat:entry.type=file & exfat:entry.attr=39",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Maps the attribute bits wrongly, hides Hidden or System entries, or tests the attribute word for equality with 10h, so the entries show wrong attributes or are missing, and the read-only directory is returned as a file.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-ENTRY-002",
+        "class": "VAL",
+        "paths": [
+          "/Blåbærgrød.txt"
+        ],
+        "holds": "exfat:entry.type=file & exfat:set.secondaries=2 & !exfat:set.extra",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader takes fields from the wrong entry or computes the checksum including bytes 2-3; it returns a wrong name or size, or rejects every file. Linux never verifies SetChecksum on a read path (linux-exfat-reader-set.md:58-63); fsck.exfat does (fsck.exfat-set.md:63-72), and the spec (6.3.3) requires it.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-ENTRY-003",
+        "class": "VAL",
+        "paths": [
+          "/many"
+        ],
+        "holds": "exfat:set.deleted_before>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "lists the deleted files of /many, report number 03 and others, or stops at the first of them",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-FILE-004",
+        "class": "VAL",
+        "paths": [
+          "/empty.txt"
+        ],
+        "holds": "exfat:entry.type=file & exfat:stream.size=0 & exfat:stream.first=0 & !exfat:stream.nofat",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Follows FirstCluster 0 as a cluster number (reads a FAT entry or a sector before the cluster heap) or rejects it as invalid, failing the listing or returning garbage instead of 0 bytes. fsck.exfat accepts it silently (fsck.exfat-rest.md:45-55). Truncating a file to 0 with Linux or relan leaves the same form.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-LABEL-003",
+        "class": "VAL",
+        "volume": true,
+        "holds": "exfat:label.chars=11",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Cuts the label or reads on into the reserved bytes, so the volume name returned is wrong.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-NAME-004",
+        "class": "VAL",
+        "paths": [
+          "/Blåbærgrød.txt"
+        ],
+        "holds": "exfat:name.cased_wide",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Compares the names as they are, or turns ASCII letters only, and does not find the file by its name in another case; or shows a name of three-byte characters wrong.",
+        "proven": true
+      }
+    ]
+  }
+}

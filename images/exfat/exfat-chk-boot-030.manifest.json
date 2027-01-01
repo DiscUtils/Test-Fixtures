@@ -1,0 +1,123 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "exfat-chk-boot-030",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-chk-boot-030-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "f96a5ff610d5ae2f754535fd99e3407491c9d746da19a0b08603d9bb9f99824b",
+      "published": {
+        "path": "exfat-2/exfat-chk-boot-030-img0.vhdx.zst",
+        "bytes": 6620,
+        "sha256": "642b46e1473406ab04c1042666151c1835b61aee9dd989a140fc0accef0f756e"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-chk-boot-030.view.jsonl",
+      "bytes": 133,
+      "sha256": "01f03b12996f897c7b5b816e9a83705c83c6c3bec2d78904b9e4be2ad6e95078",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-2/exfat-chk-boot-030.view.jsonl.zst",
+        "bytes": 146,
+        "sha256": "3b60e9dee1434f8dd64086417bc16c112fa4d09af46c1156f272a975c4f14df6"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-chk-boot-030.dump.txt",
+      "bytes": 1239,
+      "sha256": "ba60c52bf67c5b016b51c41daa49c9b2a1ef1386c79ab2eda2e459135939ea4c",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-2/exfat-chk-boot-030.dump.txt.zst",
+        "bytes": 468,
+        "sha256": "38c5447f69791150fd7d6977621e9719f9ff991484ee7c02cb11b93de6420805"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-chk-boot-030.tally.json",
+      "bytes": 5676,
+      "sha256": "b84bb81208511ecfefc6a146b4586c76805e441ddb75d479c3e9dea6678b5f22",
+      "published": {
+        "path": "exfat-2/exfat-chk-boot-030.tally.json.zst",
+        "bytes": 1393,
+        "sha256": "c24b5d47bf366c49f47bbf16e7e08c817636366f7ecec3b5f4674a7975c090f5"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "refuses",
+    "not_compared": [
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-CHK-BOOT-030",
+        "class": "CHK",
+        "volume": true,
+        "edit": "main boot checksum sector (sector 11 of the main boot region) checksum word 127@508 00000000 backup boot checksum sector (sector 11 of the backup boot region) checksum word 127@508 00000000",
+        "result": "refuses",
+        "basis": "agreed",
+        "fails": "the volume",
+        "still_reads": "nothing: both boot regions fail their checksum, so no geometry is trusted",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "Compares only the first word of the checksum sector, or skips the checksum, takes both regions for sound and opens the volume.",
+        "proven": false,
+        "unproven": "gate"
+      }
+    ]
+  }
+}

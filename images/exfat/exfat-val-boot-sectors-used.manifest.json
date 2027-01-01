@@ -1,0 +1,144 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "exfat-val-boot-sectors-used",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-val-boot-sectors-used-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "461fb3b03b1617c7f4bf1f9b04e1099aff47b0e911a7e2d7117c953fdc767c3b",
+      "published": {
+        "path": "exfat-2/exfat-val-boot-sectors-used-img0.vhdx.zst",
+        "bytes": 6706,
+        "sha256": "b2894627f77f021a86ccd9c1c1f2b56ea5d0dee0a2d271ad476da2d7ec055471"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-val-boot-sectors-used.view.jsonl",
+      "bytes": 3197,
+      "sha256": "5fd46a543b5b264f06b4f692e503a1295744dcc0b7d6b9e9462acfed0f3e5831",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-2/exfat-val-boot-sectors-used.view.jsonl.zst",
+        "bytes": 852,
+        "sha256": "64eacdd491398b9f89fc5ce1b41211bcc8375b94533c1c9a659c8d24545efba3"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-val-boot-sectors-used.dump.txt",
+      "bytes": 1254,
+      "sha256": "53d3f38e8aa3971d14b0ed18458605bbdb86ca07fc36e1df7b61241dba8cd64b",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-2/exfat-val-boot-sectors-used.dump.txt.zst",
+        "bytes": 465,
+        "sha256": "90ed537fffa743733582868845e2846adb8b2019d850826ef760e0bf7511316a"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-val-boot-sectors-used.tally.json",
+      "bytes": 6596,
+      "sha256": "a0dee451eabc021018ab0194021390b975226ea16fba363fb04e84eae33b6a64",
+      "published": {
+        "path": "exfat-2/exfat-val-boot-sectors-used.tally.json.zst",
+        "bytes": 1363,
+        "sha256": "ddd024ca66d03d01dd895e1f29e1189afdee65217445ace86c15b103204cddbf"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "EXFAT-VAL-LABEL-006",
+        "path": "volume",
+        "field": "label",
+        "value": null
+      }
+    ],
+    "not_compared": [
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-VAL-BOOT-010",
+        "class": "VAL",
+        "volume": true,
+        "holds": "exfat:boot.mbr",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Sees the MBR partition entry in the boot sector and treats the device as a partitioned disk, then refuses the entry because it starts at sector 0, so its user gets no volume.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-BOOT-018",
+        "class": "VAL",
+        "volume": true,
+        "holds": "exfat:region.oem_flash",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Assumes sectors 9 and 10 are zero and leaves them out of the boot checksum, or rejects non-zero OEM bytes, and refuses a volume the reference reader mounts.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-LABEL-006",
+        "class": "VAL",
+        "volume": true,
+        "holds": "exfat:label.count=1 & exfat:label.chars=0 & !exfat:label.behind",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Treats a zero CharacterCount as damage and refuses the label or the volume, or ignores the count and shows a label of 11 NUL characters instead of no label.",
+        "proven": true
+      }
+    ]
+  }
+}

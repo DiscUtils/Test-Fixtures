@@ -1,0 +1,126 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "exfat-val-smallest-volume",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-val-smallest-volume-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "58cfd6fe55b31c6c85b42889ba649b35752afd25cdbb525a2c7781b8687af168",
+      "published": {
+        "path": "exfat-2/exfat-val-smallest-volume-img0.vhdx.zst",
+        "bytes": 6417,
+        "sha256": "e8c91c75ea166a8dd7762c93d5e26ef7d452928abe4064173f8a39210d2af1b3"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-val-smallest-volume.view.jsonl",
+      "bytes": 2462,
+      "sha256": "d996566355d53f7f769be1346fccd96f935caaf5b8152417e8824c43eb28a34d",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-2/exfat-val-smallest-volume.view.jsonl.zst",
+        "bytes": 802,
+        "sha256": "6001ba03f83dcce2fa8e55f4952ada2bdf89236b105b1628b6dde4103ce914a2"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-val-smallest-volume.dump.txt",
+      "bytes": 1248,
+      "sha256": "e8bd09955b1f6f3be7e6abb7fec63b5c112cde2bd768d3e5ac0c17fcf4e225c1",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-2/exfat-val-smallest-volume.dump.txt.zst",
+        "bytes": 485,
+        "sha256": "ad48da8814fd398a18ddf394623517c2c8ae66142a709a74b2a19235fe8813a5"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-val-smallest-volume.tally.json",
+      "bytes": 5538,
+      "sha256": "005acb047a131f69b2c414309197d31239dbdbf61a94ed8e9aa643f9f9dc952f",
+      "published": {
+        "path": "exfat-2/exfat-val-smallest-volume.tally.json.zst",
+        "bytes": 1356,
+        "sha256": "6fef51b12b737b1cbcb529602d18a8fadae34897709b40d8e931b45fe1f0d469"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-VAL-BOOT-011",
+        "class": "VAL",
+        "volume": true,
+        "holds": "exfat:layout.bytes=1048576",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Applies a minimum size or cluster count (a FAT habit), or assumes the FAT and cluster heap lie at 1 MiB, and refuses the volume or reads past its end at byte 1048576.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-LABEL-004",
+        "class": "VAL",
+        "volume": true,
+        "holds": "exfat:label.nonascii & exfat:label.pair",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Reads the field as ASCII or low bytes, or counts code points, so the volume name is garbled or cut. Linux with utf8 (default) joins the pair into one 4-byte sequence; with a table iocharset the pair and unmapped characters come back as '_' (linux-exfat-reader-system.md:81-95). fsck.exfat -y prints nothing about it and exits 0. CharacterCount counts UTF-16 units (specification 7.3.2).",
+        "proven": true
+      }
+    ]
+  }
+}

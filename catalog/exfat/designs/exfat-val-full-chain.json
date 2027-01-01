@@ -1,0 +1,179 @@
+{
+ "slug": "exfat-val-full-chain",
+ "purpose": "a cluster count that is no multiple of eight, with a chain in the last cluster, unused bits set in the bitmap, spare FAT sectors and sectors behind the heap",
+ "seed": "exfat",
+ "configuration": {
+  "size": "16783360",
+  "exact_size": true,
+  "format": [
+   "mkfs.exfat",
+   "-i",
+   "0x12345678",
+   "-c",
+   "4096",
+   "-L",
+   "GAP",
+   "$IMG"
+  ],
+  "mount": [
+   "iocharset=utf8"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "exfat",
+    "-o",
+    "iocharset=utf8",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/early.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/early.bin",
+    "--size",
+    "16384"
+   ],
+   "case": [
+    "EXFAT-VAL-BOOT-005"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/b.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b.bin",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "8192:8192"
+   ]
+  },
+  {
+   "argv": [
+    "fallocate",
+    "-l",
+    "14618624",
+    "$MOUNT/fill.bin"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/p.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/p.bin",
+    "--ranges",
+    "0:4096"
+   ],
+   "case": [
+    "EXFAT-VAL-CHAIN-004"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/q.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/q.bin",
+    "--size",
+    "4096"
+   ],
+   "case": [
+    "EXFAT-VAL-CHAIN-004"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/p.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/p.bin",
+    "--ranges",
+    "4096:4096"
+   ],
+   "case": [
+    "EXFAT-VAL-CHAIN-004"
+   ]
+  },
+  {
+   "argv": [
+    "rm",
+    "$MOUNT/early.bin"
+   ]
+  },
+  {
+   "argv": [
+    "$EXFATEDIT",
+    "$IMG",
+    "allocation bitmap byte of cluster 3586",
+    "BitmapEntry and Reserved bits@0",
+    "ff"
+   ],
+   "where": "host"
+  }
+ ],
+ "shows": {
+  "EXFAT-VAL-BOOT-005": "A reader derives the cluster count from FatLength instead of ClusterCount, and shows wrong totals or follows entries of no cluster. The specification (section 3.1.9) gives ClusterCount as the lesser of what fits and 2^32-11; Linux and fsck.exfat also accept a smaller count than fits, and a FAT longer than needed is valid (section 3.1.7). Here ClusterCount is exactly what fits in whole clusters; so a count derived from VolumeLength or the device size is the same on this image; only the FAT padding tells a wrong derivation apart, and the excess space is the partial cluster.",
+  "EXFAT-VAL-CHAIN-004": "Bounds cluster indices with < ClusterCount and reports the file as corrupt or cuts it. Linux keeps a run that ends exactly at the last cluster NoFatChain; only a run that needs more wraps and becomes a FAT chain."
+ }
+}

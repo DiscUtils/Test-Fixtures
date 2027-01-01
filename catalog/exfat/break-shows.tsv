@@ -1,0 +1,10 @@
+break	wrong	right
+EXFAT-GRD-CHAIN-020	Rejects 0, 1 and FFFFFFF7h and above only, follows the link past the last cluster and reads the second half of /a.bin from behind the end of the volume (zeros, a short read or a crash).	a read of /a.bin that needs its second cluster fails with an error; /b.bin reads 4096 bytes of B.
+EXFAT-GRD-CHAIN-015	Takes the invalid link as the end of the root and lists x and f01..f40 with no error, dropping the files of the second cluster.	refused, as Linux reads; a program that lists the good part and reports the damage does not make the mistake.
+EXFAT-VAL-FILE-006	Takes ValidDataLength as the readable length and returns 8192 bytes of /b.bin, 4096 B and then another file's 4096 C.	/a.bin is 4096 bytes of A then 4096 of C, /b.bin 4096 of B.
+EXFAT-GRD-ENTRY-009	Skips SecondaryCount entries blindly and swallows /b.bin, while /c.bin stays.	/a.bin is left out, /b.bin reads 4096 bytes of B and /c.bin is listed.
+EXFAT-GRD-ENTRY-009	Takes the set as a slice of the directory's bytes and runs past the buffer, so it crashes or fails the listing and loses the 41 sound files of /d.	sixteen-chars-02 is left out, the other 41 files of /d are listed, and /e lists g1, g2 and g3.
+EXFAT-VAL-TIME-009	Builds a strict date from 30 February, so that an exception fails the whole listing or the file's stat.	/a.bin lists and reads, created 2001-03-02 12:00:00 UTC as Linux shows it.
+EXFAT-VAL-TIME-009	Takes month 0 as an index into a table of months, or fails on it, and so loses every file that FatFs wrote.	/a.bin lists and reads, accessed 1979-11-30 00:00:00 UTC as Linux shows it.
+EXFAT-DMG-BITMAP-008	Treats the clear bit of a file's cluster as unallocated and returns zeros or an error in place of the second half of /a.bin.	/a.bin is 4096 bytes of A then 4096 of C, and /b.bin 4096 of B.
+EXFAT-DMG-BITMAP-008	Tests the bit of the root directory's cluster before it reads the directory, and refuses the volume or lists nothing.	The volume opens, /a.bin and /b.bin are listed and read.

@@ -1,0 +1,117 @@
+{
+ "slug": "exfat-val-chain-009",
+ "purpose": "a file in clusters above 2^31, whose FAT entries lie past byte 2^32 of the FAT",
+ "seed": "exfat",
+ "configuration": {
+  "size": "1116691496960",
+  "exact_size": true,
+  "format": [
+   "mkfs.exfat",
+   "-i",
+   "0x12345678",
+   "-c",
+   "512",
+   "-L",
+   "HIGHFAT",
+   "$IMG"
+  ],
+  "mount": [
+   "iocharset=utf8"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "exfat",
+    "-o",
+    "iocharset=utf8",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "fallocate",
+    "-l",
+    "1099241112064",
+    "$MOUNT/fill"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/big.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/big.bin",
+    "--ranges",
+    "0:1024"
+   ],
+   "case": [
+    "EXFAT-VAL-CHAIN-009"
+   ]
+  },
+  {
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/x.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/x.bin",
+    "--size",
+    "512"
+   ]
+  },
+  {
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/big.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/big.bin",
+    "--ranges",
+    "1024:1024"
+   ]
+  },
+  {
+   "argv": [
+    "rm",
+    "$MOUNT/fill"
+   ]
+  }
+ ],
+ "shows": {
+  "EXFAT-VAL-CHAIN-009": "Holds a cluster number or ClusterCount in a signed 32-bit integer, so the volume is refused, FirstCluster or a next cluster counts as invalid or as the end of the chain, or the offset is negative, and files are missing, cut short or fail; or computes the entry's byte offset as cluster index * 4 in 32 bits, which for cluster 2147483664 wraps to byte 64, the entry of cluster 16 (a bitmap cluster, value 17), so big.bin reads its first cluster rightly and then bitmap clusters 17, 18, 19 with no error. The specification has implementations handle up to 2^32-11 clusters (3.1.9) with unsigned fields (1.4). Linux computes the FAT sector in 64 bits and exfatprogs the offset in off_t. Run at these numbers: Linux 7.3 allocated these clusters, listed and read both files, fsck.exfat -y exit 0."
+ }
+}

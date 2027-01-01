@@ -1,0 +1,140 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "exfat-val-full-run",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-val-full-run-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 12582912,
+      "sha256": "f901a2d0fbcd2a7a12a9ee592cfa8691c2a99e2e8ce5604395bbe90f03302e8c",
+      "published": {
+        "path": "exfat-2/exfat-val-full-run-img0.vhdx.zst",
+        "bytes": 15254,
+        "sha256": "0a741d48415956ddac7047253b6e34d0775d42f63557a8d154ea25b260339976"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-val-full-run.view.jsonl",
+      "bytes": 3879,
+      "sha256": "782f0014c6d10f3581dae5885e0ee9209bca31845c305eca11813c128ecc3b54",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-2/exfat-val-full-run.view.jsonl.zst",
+        "bytes": 946,
+        "sha256": "dbfb7a0db68c0600da1b6594b56f80ded4e3572abebc9cac5df7fbd2b6412f9b"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-val-full-run.dump.txt",
+      "bytes": 1238,
+      "sha256": "f8e3a8243270fdabea7d32d91e76b1486591a86265ba7684a89f3aacae5b103e",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-2/exfat-val-full-run.dump.txt.zst",
+        "bytes": 465,
+        "sha256": "1cfdee887a5f11805a22ca37e826a97ffa64e458385e4f5e422a68115e103313"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-val-full-run.tally.json",
+      "bytes": 7947,
+      "sha256": "b9dbcd9a11648c65ac6205c4a28cd90dfa3159d0038906fd3f8f8074a94aa17a",
+      "published": {
+        "path": "exfat-2/exfat-val-full-run.tally.json.zst",
+        "bytes": 1508,
+        "sha256": "ffe1d541b33b20aee64e1275307a29e491587d14150265c5be00cf8ef1f08b09"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-VAL-CHAIN-002",
+        "class": "VAL",
+        "paths": [
+          "/f"
+        ],
+        "holds": "exfat:entry.type=file & exfat:alloc.backward",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Guards against loops by requiring ascending cluster numbers in a chain, and reports the sound file f as corrupt.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-CHAIN-004",
+        "class": "VAL",
+        "paths": [
+          "/last"
+        ],
+        "holds": "exfat:alloc.last_cluster",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Bounds cluster indices with < ClusterCount and reports the file as corrupt or cuts it.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-LABEL-005",
+        "class": "VAL",
+        "volume": true,
+        "holds": "exfat:label.behind",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Reads the label to a NUL or all 11 units instead of CharacterCount and returns stale characters, or a label where there is none.",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+{
+ "slug": "exfat-val-upcase-006",
+ "purpose": "the up-case table: the table begins with a run",
+ "seed": "exfat",
+ "configuration": {
+  "size": "64M",
+  "exact_size": true,
+  "format": [
+   "mkfs.exfat",
+   "-i",
+   "0x12345678",
+   "-L",
+   "UPC",
+   "--upcase=$UPCASE/run-first.bin",
+   "$IMG"
+  ],
+  "mount": [
+   "iocharset=utf8"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "exfat",
+    "-o",
+    "iocharset=utf8",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "0:4096"
+   ],
+   "case": [
+    "EXFAT-VAL-UPCASE-006"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/b.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/b.bin",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.bin",
+    "--ranges",
+    "4096:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/\u00e9.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/\u00e9.txt",
+    "--size",
+    "100"
+   ]
+  }
+ ],
+ "shows": {
+  "EXFAT-VAL-UPCASE-006": "Assumes the first 128 entries are stored literally (indexes the table bytes directly for ASCII, or expects a first word of 0000h): a lower-case ASCII name looked up in upper case is not found, or the volume is refused. Indexed directly, the table gives 00C0h for 'a'."
+ }
+}

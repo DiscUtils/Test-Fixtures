@@ -1,0 +1,46 @@
+{
+ "slug": "exfat-val-windows",
+ "purpose": "An exFAT volume that Windows Server 2025 formatted and filled with ordinary Windows calls: a second image, by the original program, of the valid cases it holds.",
+ "cases": [
+  "EXFAT-VAL-BOOT-003",
+  "EXFAT-VAL-BOOT-006",
+  "EXFAT-VAL-BOOT-007",
+  "EXFAT-VAL-CHAIN-001",
+  "EXFAT-VAL-DIR-002",
+  "EXFAT-VAL-DIR-004",
+  "EXFAT-VAL-ENTRY-001",
+  "EXFAT-VAL-ENTRY-002",
+  "EXFAT-VAL-ENTRY-003",
+  "EXFAT-VAL-FILE-004",
+  "EXFAT-VAL-LABEL-003",
+  "EXFAT-VAL-NAME-004"
+ ],
+ "shows": {
+  "EXFAT-VAL-BOOT-003": "A reader adds PartitionOffset to volume-relative offsets, or rejects the mismatch with the real position; on this image a reader that adds it looks 2048 sectors past the root and does not return the label and files. The specification (section 3.1.4) makes every value valid and 0 mean ignore; Linux declares the field and never uses it, fsck.exfat does not test it.",
+  "EXFAT-VAL-BOOT-006": "Assumes the FAT starts at sector 24 and reads zeros there, so /a.bin is cut short or fails, or, assuming contiguous clusters, comes back with b.bin's bytes as its second half.",
+  "EXFAT-VAL-BOOT-007": "Computes the heap start as the end of the FATs instead of reading ClusterHeapOffset, so it reads root cluster 5 at sector 2102 inside the gap, finds zeros and does not list gap.txt.",
+  "EXFAT-VAL-CHAIN-001": "Reads DataLength bytes contiguously from FirstCluster and returns b's bytes after a's first cluster.",
+  "EXFAT-VAL-DIR-002": "A reader that expects FAT dot entries skips the first two entries or sets and misses files, or errors on an empty directory. mkdir writes no '.' or '..' (linux-exfat.md:29-42).",
+  "EXFAT-VAL-DIR-004": "A reader reads only the first cluster or the physically next ones and misses or invents files, or parses each cluster or sector buffer on its own and drops or cuts f43 or f06. The route gives non-adjacent ascending clusters; a descending order was not traced for this writer, so no route for it is given.",
+  "EXFAT-VAL-ENTRY-001": "Maps the attribute bits wrongly, hides Hidden or System entries, or tests the attribute word for equality with 10h, so the entries show wrong attributes or are missing, and the read-only directory is returned as a file.",
+  "EXFAT-VAL-ENTRY-002": "A reader takes fields from the wrong entry or computes the checksum including bytes 2-3; it returns a wrong name or size, or rejects every file. Linux never verifies SetChecksum on a read path (linux-exfat-reader-set.md:58-63); fsck.exfat does (fsck.exfat-set.md:63-72), and the spec (6.3.3) requires it.",
+  "EXFAT-VAL-ENTRY-003": "A reader ignores the InUse bit and lists deleted files, or stops at the first unused entry and misses the files after it. Deleted entries are skipped by Linux (linux-exfat-reader-set.md:28-34) and by fsck (fsck.exfat-set.md:226-236). Unlink clears only InUse; the other bytes and the old SetChecksum stay (linux-exfat.md:204-210).",
+  "EXFAT-VAL-FILE-004": "Follows FirstCluster 0 as a cluster number (reads a FAT entry or a sector before the cluster heap) or rejects it as invalid, failing the listing or returning garbage instead of 0 bytes. fsck.exfat accepts it silently (fsck.exfat-rest.md:45-55). Truncating a file to 0 with Linux or relan leaves the same form.",
+  "EXFAT-VAL-LABEL-003": "Cuts the label or reads on into the reserved bytes, so the volume name returned is wrong.",
+  "EXFAT-VAL-NAME-004": "Compares the names as they are, or turns ASCII letters only, and does not find the file by its name in another case; or shows a name of three-byte characters wrong."
+ },
+ "configuration": {
+  "sector_size": 512,
+  "mount": [
+   "iocharset=utf8"
+  ]
+ },
+ "closed": {
+  "writer": "windows-server-2025",
+  "build": "10.0.26100",
+  "job": "catalog/exfat/jobs/exfat-val-windows.job",
+  "log": "D:\\DiscUtils-Test-Fixtures\\worktrees\\new-shared\\.corpus-work\\edits\\r11\\windows\\disks\\win-exfat\\server.txt",
+  "image": "D:\\DiscUtils-Test-Fixtures\\worktrees\\exfat\\.corpus-work\\exfat\\r11\\win-exfat.img"
+ },
+ "steps": []
+}

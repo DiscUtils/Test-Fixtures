@@ -1,0 +1,163 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "exfat-val-sets-edited-repaired",
+  "catalog": "exfat",
+  "images": [
+    {
+      "file": "exfat-val-sets-edited-repaired-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "bef7bd23b6899f2be1236a3ea861e4cd946661547dbb09c97bb244f46f9350bb",
+      "published": {
+        "path": "exfat-2/exfat-val-sets-edited-repaired-img0.vhdx.zst",
+        "bytes": 8830,
+        "sha256": "67611712ba332da3514669040315e5bb493c16e59bf3ca7ebc67debcde37ab24"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "exfat-val-sets-edited-repaired.view.jsonl",
+      "bytes": 12615,
+      "sha256": "a0f7b36d71b417d0cb13469a4ae4062a41b8a45656a47fc56cb8cd046f75f4aa",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "exfat-2/exfat-val-sets-edited-repaired.view.jsonl.zst",
+        "bytes": 1274,
+        "sha256": "671bae6b6d45366f88acc0ae4788332c2046714a580aea8bc14d8e19c2fdc4f6"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "exfat-val-sets-edited-repaired.dump.txt",
+      "bytes": 1266,
+      "sha256": "dd126c11ffe7f07f194ad748fa5f62ea528c72b637c7e3e1b0c2136d2533d7ff",
+      "tool": "exfatprogs",
+      "published": {
+        "path": "exfat-2/exfat-val-sets-edited-repaired.dump.txt.zst",
+        "bytes": 473,
+        "sha256": "a2d59377674bad4488b9d39b4eddab62cc94978062173da14d61cae9ab5b7be7"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "exfat-val-sets-edited-repaired.tally.json",
+      "bytes": 24850,
+      "sha256": "a4ae16a6c428d0ed5ec290c90219bf44aa8d8b69e2b6092bc7279ea1aedd22c0",
+      "published": {
+        "path": "exfat-2/exfat-val-sets-edited-repaired.tally.json.zst",
+        "bytes": 2095,
+        "sha256": "ea64b1c20bda31de1ba1f2574f98334c55cc5ada0a4b445fa012b88d4ce78f6f"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "exfatprogs",
+      "version": "1.4.5",
+      "pin": "v1.4.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "exfat",
+      "version": "1.4.0",
+      "pin": "v1.4.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "exfat:statfs_files",
+      "exfat:statfs_ffree",
+      "exfat:statfs_frsize",
+      "exfat:statfs_namemax",
+      "exfat:statfs_flags",
+      "exfat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "exfat:blksize",
+      "exfat:blocks",
+      "exfat:rdev",
+      "exfat:statx_attributes",
+      {
+        "path": "/",
+        "field": "size"
+      }
+    ],
+    "cases": [
+      {
+        "id": "EXFAT-VAL-DIR-010",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXFAT-DIR-010"
+        ],
+        "holds": "exfat:dir.unknown_benign>0 & exfat:dir.level>0",
+        "result": "reads-as-valid",
+        "also": [
+          [
+            {
+              "path": "/cases/EXFAT-SET-009/keep1.txt",
+              "line": {
+                "type": "file",
+                "size": 100,
+                "mtime": "2026-12-28T13:38:30.750000000Z",
+                "atime": "2026-12-28T13:38:30.000000000Z",
+                "btime": "2026-12-28T13:38:30.750000000Z",
+                "exfat:attributes": [
+                  "arch"
+                ],
+                "errors": {
+                  "open": "EACCES"
+                }
+              }
+            }
+          ]
+        ],
+        "basis": "defined",
+        "mistake": "Stops or fails at the unknown benign entry type, so f4 to f6 are missing, or takes its secondaries for part of a file set.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-ENTRY-006",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXFAT-SET-007"
+        ],
+        "holds": "exfat:set.unknown_benign>0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Knows only E0h and E1h and rejects the set, so the file is missing.",
+        "proven": true
+      },
+      {
+        "id": "EXFAT-VAL-FILE-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/EXFAT-FILE-005",
+          "/cases/EXFAT-CHAIN-008"
+        ],
+        "holds": "exfat:entry.type=file & exfat:stream.size=0 & exfat:stream.first>0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Sizes the file from its cluster chain instead of DataLength and returns the chain's bytes for an empty file, or refuses the entry and drops the file.",
+        "proven": true
+      }
+    ]
+  }
+}
