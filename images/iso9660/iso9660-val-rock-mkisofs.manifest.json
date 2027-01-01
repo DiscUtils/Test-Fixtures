@@ -1,0 +1,252 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "iso9660-val-rock-mkisofs",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-val-rock-mkisofs-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "76da7c0288de7c58de5daf68111df3cdf325c16edcbb4b3dde4a437ba5a1fb0c",
+      "published": {
+        "path": "iso9660-3/iso9660-val-rock-mkisofs-img0.vhdx.zst",
+        "bytes": 6834,
+        "sha256": "3aa8efe452b08d2af87aa3731f8c5f4145d8553732a16060564209bd7298ba3b"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-val-rock-mkisofs.view.jsonl",
+      "bytes": 67044,
+      "sha256": "bea651f3bd00d99e148622c287bf762b378bb3949de76bc1c8e6c8c6dc58532b",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-3/iso9660-val-rock-mkisofs.view.jsonl.zst",
+        "bytes": 3457,
+        "sha256": "c352ab79680223c5e5afc3b72569234ca8a3ed88bacb003f98335601afae53bd"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-val-rock-mkisofs.dump.txt",
+      "bytes": 12349,
+      "sha256": "62ea1ca9bec333e8c44406eddd01750ea754abc3ba4983d67581c6f596d1172d",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-3/iso9660-val-rock-mkisofs.dump.txt.zst",
+        "bytes": 1419,
+        "sha256": "8d366d7c4fa27ea7943d87dd2d95ec38fb952a334f07a29f1451f9faa254c54e"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-val-rock-mkisofs.tally.json",
+      "bytes": 188645,
+      "sha256": "5b74a0f3d7abc2fb4aeac3aeca12b4abb7e3db69ddfc124a54386c92428971d0",
+      "published": {
+        "path": "iso9660-3/iso9660-val-rock-mkisofs.tally.json.zst",
+        "bytes": 4269,
+        "sha256": "63d2768a150d601eaf1c2f1fe1bfbef0e0074bfce13ffac0f1d488f87b4273ac"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "rock-ridge",
+  "trees": [
+    "plain",
+    "rock-ridge"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-VAL-DIR-009",
+        "class": "VAL",
+        "paths": [
+          "/DIR009/Z2/Z3/Z4/Z5/Z6/Z7/Z8"
+        ],
+        "holds": "iso9660:dir.below_parent",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that reads the image forward only skips the directory and its children are missing. Linux reads any block order. The form holds in the Rock Ridge tree; in the plain tree Z8's parent is RR_MOVED, which lies lower. The CL, PL and RE entries of the moved directory: ISO9660-VAL-RELOC-001.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-RELOC-001",
+        "class": "VAL",
+        "paths": [
+          "/RRRELOC001/d2/d3/d4/d5/d6/d7/d8"
+        ],
+        "holds": "iso9660:rel.placeholder & iso9660:nm.entries>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Shows an empty regular file at the original path and the directory under rr_moved. RRIP does not say that the relocation directory is hidden; Linux and libarchive, which share no code, both leave it out.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-RELOC-005",
+        "class": "VAL",
+        "paths": [
+          "/RRRELOC005/d2/d3/d4/d5/d6/d7/d8"
+        ],
+        "holds": "iso9660:rel.pl",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes '..' of the relocated directory from the record's extent instead of PL resolves the path /RRRELOC005/d2/d3/d4/d5/d6/d7/d8/.. to rr_moved: it lists rr_moved's entries, not d7's.",
+        "proven": false,
+        "unproven": "empty-answer"
+      },
+      {
+        "id": "ISO9660-VAL-RELOC-006",
+        "class": "VAL",
+        "paths": [
+          "/RRRELOC006/a/d3/d4/d5/d6/d7/same"
+        ],
+        "holds": "iso9660:rel.twin | iso9660:rel.inside",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Shows the renamed ISO identifier, or stops after the first level and loses the deeper tree.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-RELOC-007",
+        "class": "VAL",
+        "paths": [
+          "/RRRELOC007/d2/d3/d4/d5/d6/d7/d8"
+        ],
+        "holds": "iso9660:rel.sectors>1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Reads only the first block at the CL location (or the placeholder's length 0) and loses entries. The count of 40 is a choice that makes the extent cross one block.",
+        "proven": false,
+        "unproven": "empty-answer"
+      },
+      {
+        "id": "ISO9660-VAL-RRATTR-006",
+        "class": "VAL",
+        "paths": [
+          "/RRATTR006/a.txt"
+        ],
+        "holds": "iso9660:px.hard_link",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Reports link count 1 or separate unrelated files. The second half needs care: Linux itself makes separate inodes, so a reader that does the same but reports count 2 matches it. libarchive reads the serial (data length 40 or more) to join names.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-RRATTR-008",
+        "class": "VAL",
+        "paths": [
+          "/RRATTR008/null"
+        ],
+        "holds": "iso9660:pn.high>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Combines the fields as a 64-bit number and reports the wrong major and minor. RRIP 4.1.2 calls the fields the high and low 32 bits of a 64-bit device number, which this form is not on any host; writers make it, so the answer is what was written (rules.md section 3).",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-RRATTR-014",
+        "class": "VAL",
+        "paths": [
+          "/RRATTR014"
+        ],
+        "holds": "iso9660:tf.zones & !iso9660:tf.long | iso9660:tf.years & !iso9660:tf.long",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Ignores the offset, reads the zone byte as unsigned, or overflows 32 bits. Linux takes the zone byte as signed 15-minute units, applied within -52..+52.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-RRATTR-016",
+        "class": "VAL",
+        "paths": [
+          "/RRATTR016/wide"
+        ],
+        "holds": "iso9660:pn.wide",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Returns a wrong major or minor.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-RRNAME-008",
+        "class": "VAL",
+        "paths": [
+          "/RRNAME008"
+        ],
+        "holds": "iso9660:sue.sigs~RR & !iso9660:rr.omits",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Treats it as unknown and stops, or relies on it and misses entries it does not list. Linux ends the name walk at an RR without the NM bit, and the symlink walk at one without the SL bit. RRIP 1.12 no longer defines RR, so a reader of that version skips it (SUSP 6.2). xorriso does not write it (run of 2026-12-27).",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-SYMLINK-004",
+        "class": "VAL",
+        "paths": [
+          "/RRLINK004/mid"
+        ],
+        "holds": "iso9660:sl.blank | iso9660:sl.root_inside",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Returns another number of slashes than was written, or restarts the target at root.",
+        "proven": true
+      }
+    ]
+  }
+}

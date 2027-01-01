@@ -1,0 +1,118 @@
+{
+  "slug": "iso9660-grd-pathtable-009",
+  "purpose": "Every path table record has a directory identifier length of at least 1 and lies wholly inside the path table size: broken",
+  "seed": "iso9660",
+  "configuration": {
+    "size": "none",
+    "format": [
+      "mkisofs",
+      "-quiet",
+      "-o",
+      "$IMG",
+      "$SRC"
+    ],
+    "mount": []
+  },
+  "source": [
+    {
+      "argv": [
+        "mkdir",
+        "$SRC/ABC"
+      ],
+      "case": [
+        "ISO9660-GRD-PATHTABLE-009"
+      ]
+    },
+    {
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$SRC/ABC/x.txt",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/ABC/x.txt",
+        "--size",
+        "8"
+      ],
+      "case": [
+        "ISO9660-GRD-PATHTABLE-009"
+      ]
+    },
+    {
+      "argv": [
+        "mkdir",
+        "$SRC/ABC/FGH"
+      ],
+      "case": [
+        "ISO9660-GRD-PATHTABLE-009"
+      ]
+    },
+    {
+      "argv": [
+        "mkdir",
+        "$SRC/DE"
+      ],
+      "case": [
+        "ISO9660-GRD-PATHTABLE-009"
+      ]
+    },
+    {
+      "argv": [
+        "$OPS",
+        "times",
+        "$SRC",
+        "992606400",
+        "2000000000"
+      ],
+      "case": [
+        "ISO9660-GRD-PATHTABLE-009"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "argv": [
+        "$ISOEDIT",
+        "$IMG",
+        "put",
+        "path table record 2 of the path table (little-endian) of the primary descriptor",
+        "0",
+        "1",
+        "00",
+        "+",
+        "put",
+        "path table record 2 of the path table (big-endian) of the primary descriptor",
+        "0",
+        "1",
+        "00"
+      ],
+      "where": "host",
+      "case": [
+        "ISO9660-GRD-PATHTABLE-009"
+      ]
+    }
+  ],
+  "shows": {
+    "ISO9660-GRD-PATHTABLE-009": "Loops on a zero-length record or reads past the table. ecma-119 10.4.2, 9.4.14. A reader of the table returns an error for the table and stays inside its size; the rest of the disc reads through the directory records. Linux differs: not-detected, it reads no path table and lists through the directory records (names with A to Z lowered)."
+  },
+  "accepted": [
+    {
+      "text": "reader word of ISO9660-GRD-PATHTABLE-009: reads-as-valid",
+      "reason": "the record says that Linux does not notice this"
+    }
+  ],
+  "content": {
+    "/ABC/X.TXT": [
+      {
+        "offset": 0,
+        "length": 8,
+        "kind": "content",
+        "stream": 2,
+        "seed": "iso9660",
+        "identity": "/ABC/x.txt"
+      }
+    ],
+    "/ABC/x.txt": null
+  }
+}

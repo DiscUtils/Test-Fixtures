@@ -1,7 +1,0 @@
-# iso9660-inv-enhanced-001
-
-**Facts** (generated from the build log and the tally): an image.
-
-**Refused** (generated from the manifest's `expect`): a right reader refuses this volume, with an error and in bounded time. ISO9660-INV-ENHANCED-001: put first supplementary descriptor 128 4 both16 1024 + put sector 11 1024 1024 copy: the 1024 bytes of sector 24 (the Joliet folder Sub Directory) of the base. The mistake it shows: Takes the block size or volume size of whichever descriptor it read last: wrong offsets in one of the trees; or takes size or block size from the descriptor of the tree it shows: files cut, refused as outside the volume, or read from wrong offsets. ecma-119 9.5.1 (line 1971): the fields are identical to the primary ones except "the following fields", followed only by Table 6, the whole layout; read here as the exceptions being the fields with a clause of their own in 9.5, which these four lack. A lenient reader goes on with the primary values, which the extents were written for, and the listing is unchanged. The set size element stands for the fields no reader uses to find data (set size, se. That is the strict answer. A lenient reader opens it, and gives exactly what the manifest says for one.
-
-This does not hold here: Volume space size, volume set size, volume sequence number and logical block size of a supplementary or enhanced volume descriptor are identical to those of the primary volume descriptor.

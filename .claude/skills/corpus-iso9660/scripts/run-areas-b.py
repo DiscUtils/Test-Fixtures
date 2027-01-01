@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run the build routes of the live cases of areas file, zisofs and eltorito and check the bytes each record claims.
 
-    python3 run-areas-b.py REPO [--out /root/iso9660-areas-b] [--only ISO9660-ZISOFS-001,...]
+    python3 run-areas-b.py REPO [--out /root/iso9660-areas-b] [--only ISO9660-VAL-ZISOFS-001,...]
 
 WSL Ubuntu as root (pinned xorriso and mkisofs; genisoimage, makefs, libarchive 3.8.12 bsdtar). Writes OUT/results.tsv.
 Images stay in OUT/work/<case>.<route>.iso (holes are dug; an image above 1 GiB of allocated blocks is deleted).
@@ -156,60 +156,53 @@ def sparse_files(entries):
 ABCF = {"A.DAT": b"A" * 2048, "B.DAT": b"B" * 2048, "C.DAT": b"C" * 2048}
 
 
-def inter(n, blocks):
-    return b"".join(c.encode() * 2048 for c in blocks)
-
-
 # (case, route index) -> input tree; variants handled by the variant name
 def tree_of(cid, k, var):
     by_case = {
-        "ISO9660-FILE-001": files({"A.DAT": fill(("A", 3000), ("Z", 1096))}),
-        "ISO9660-FILE-002": files({"E.DAT": b"", "A.DAT": b"A" * 2048}),
-        "ISO9660-FILE-003": files({"A1.DAT": b"", "A2.DAT": b"", "B.DAT": b"B" * 3000}),
-        "ISO9660-FILE-004": links if k != 2 else files({"A.DAT": b"A" * 3000, "B.DAT": b"A" * 3000, "D/C.DAT": b"A" * 3000}),
-        "ISO9660-FILE-005": files(ABCF) if k == 0 else files({"C.DAT": b"content\n"}),
-        "ISO9660-FILE-006": big("BIG.DAT", 1 << 31, (((1 << 31) - 4, b"END\n"),)),
-        "ISO9660-FILE-007": big("BIG.DAT", BIG - 1 - k, ((BIG - 5 - k, b"END\n"),)),
-        "ISO9660-FILE-008": big("BIG.DAT", BIG, MARKS4) if k < 2 else files({"A.DAT": b"A" * 2048, "B.DAT": b"B" * 4096, "C.DAT": b"C" * 1000}),
-        "ISO9660-FILE-009": files({"A.DAT": fill(("A", 3000), ("Z", 1096)), "B.DAT": b"B" * 5000}),
-        "ISO9660-FILE-010": files(ABCF), "ISO9660-FILE-011": files(ABCF),
-        "ISO9660-FILE-012": big("BIG.DAT", 8589930496, ((0, b"HEAD"), (4294965248, b"SEC2"), (8589930496 - 4, b"END\n"))) if k == 0 else
+        "ISO9660-VAL-FILE-001": files({"A.DAT": fill(("A", 3000), ("Z", 1096))}),
+        "ISO9660-VAL-FILE-002": files({"E.DAT": b"", "A.DAT": b"A" * 2048}),
+        "ISO9660-VAL-FILE-003": files({"A1.DAT": b"", "A2.DAT": b"", "B.DAT": b"B" * 3000}),
+        "ISO9660-VAL-FILE-004": links if k != 2 else files({"A.DAT": b"A" * 3000, "B.DAT": b"A" * 3000, "D/C.DAT": b"A" * 3000}),
+        "ISO9660-VAL-FILE-005": files(ABCF) if k == 0 else files({"C.DAT": b"content\n"}),
+        "ISO9660-VAL-FILE-006": big("BIG.DAT", 1 << 31, (((1 << 31) - 4, b"END\n"),)),
+        "ISO9660-VAL-FILE-007": big("BIG.DAT", BIG - 1 - k, ((BIG - 5 - k, b"END\n"),)),
+        "ISO9660-VAL-FILE-008": big("BIG.DAT", BIG, MARKS4) if k < 2 else files({"A.DAT": b"A" * 2048, "B.DAT": b"B" * 4096, "C.DAT": b"C" * 1000}),
+        "ISO9660-VAL-FILE-009": files({"A.DAT": fill(("A", 3000), ("Z", 1096)), "B.DAT": b"B" * 5000}),
+        "ISO9660-VAL-FILE-010": files(ABCF), "ISO9660-VAL-FILE-011": files(ABCF),
+        "ISO9660-VAL-FILE-012": big("BIG.DAT", 8589930496, ((0, b"HEAD"), (4294965248, b"SEC2"), (8589930496 - 4, b"END\n"))) if k == 0 else
         files({f"{c}.DAT": c.encode() * (1000 if c in "CF" else 2048) for c in "ABCDEFGHI"}),
-        "ISO9660-FILE-013": big("BIG.DAT", BIG, MARKS4, extra=[f"A{i:02}.DAT" for i in range(46)]) if k < 2 else
+        "ISO9660-VAL-FILE-013": big("BIG.DAT", BIG, MARKS4, extra=[f"A{i:02}.DAT" for i in range(46)]) if k < 2 else
         files({**{f"A{i:02}.DAT": b"" for i in range(46)}, "BIG.DAT": b"B" * 2048, "BIH.DAT": b"C" * 1000}),
-        "ISO9660-FILE-014": files({f"F{i:03}.DAT": bytes([i + 1]) * 2048 for i in range(102)}),
-        "ISO9660-FILE-015": big("BigFileWithLongName.dat", BIG, MARKS4, mode=0o640, mtime=981173106),
-        "ISO9660-INTERLEAVE-001": files({"A.DAT": inter(0, "apbqc"), "B.DAT": b"Z" * 2048, "C.DAT": inter(0, "dexfg")}),
-        "ISO9660-INTERLEAVE-002": files({"A.DAT": fill(("a", 2048), ("b", 2048), ("c", 904))}),
-        "ISO9660-INTERLEAVE-003": files({"A.DAT": R(1, 0) + inter(0, "paqb")}),
-        "ISO9660-XAR-001": files({"A.DAT": R(1, 0) + b"A" * 2999 + b"E"}),
-        "ISO9660-XAR-002": files({"A.DAT": R(2, 3000) + b"D" * 3000}),
-        "ISO9660-XAR-003": files({"A.DAT": R(1, 0) + b"A" * 2048, "B.DAT": R(2, 2000) + b"B" * 4096, "C.DAT": R(3, 4000) + b"C" * 1000}),
-        "ISO9660-XAR-004": files({"A.DAT": R(1, 0, "1999010203040500", "2001030405060700") + b"A" * 1000}),
+        "ISO9660-VAL-FILE-014": files({f"F{i:03}.DAT": bytes([i + 1]) * 2048 for i in range(102)}),
+        "ISO9660-VAL-FILE-015": big("BigFileWithLongName.dat", BIG, MARKS4, mode=0o640, mtime=981173106),
+        "ISO9660-VAL-FILE-017": files({"A.DAT": R(1, 0) + b"A" * 2999 + b"E"}),
+        "ISO9660-VAL-VD-001": files({"A.DAT": R(2, 3000) + b"D" * 3000}),
+        "ISO9660-VAL-FILE-018": files({"A.DAT": R(1, 0) + b"A" * 2048, "B.DAT": R(2, 2000) + b"B" * 4096, "C.DAT": R(3, 4000) + b"C" * 1000}),
+        "ISO9660-VAL-FILE-017": files({"A.DAT": R(1, 0, "1999010203040500", "2001030405060700") + b"A" * 1000}),
     }
     if cid in by_case:
         return by_case[cid]
-    if cid in ("ISO9660-ELTORITO-001", "ISO9660-ELTORITO-003"):
+    if cid in ("ISO9660-VAL-ELTORITO-001", "ISO9660-VAL-ELTORITO-003"):
         return files({"boot.bin": pat(2048), **README})
-    if cid == "ISO9660-ELTORITO-005":
+    if cid == "ISO9660-VAL-ELTORITO-005":
         return files({"boot.bin": pat(4096), **README})
-    if cid == "ISO9660-ELTORITO-006":
+    if cid == "ISO9660-VAL-ELTORITO-006":
         if k == 2:
             return files({"boot.bin": pat(8192), **README})
         if var == "full":
             return lambda cd: (sparse_files({"boot.bin": (33555456, pat(8192))})(cd), files(README)(cd))
         return files({"boot.bin": pat(8192), **README})
-    if cid == "ISO9660-ELTORITO-007":
+    if cid == "ISO9660-VAL-ELTORITO-007":
         return (lambda cd: (files({"boot.bin": pat(2048), **README})(cd), sparse_files({"efi.img": (33554432, pat(2048, 241))})(cd)))
-    if cid == "ISO9660-ELTORITO-008":
+    if cid == "ISO9660-VAL-ELTORITO-008":
         if k in (2, 3):
             return files({"floppy.img": pat(1228800), "filler.dat": bytes(4194304)})
         return files({"floppy.img": pat(int(var or 1474560)), **README})
-    if cid == "ISO9660-ELTORITO-020":
+    if cid == "ISO9660-VAL-ELTORITO-020":
         return files({"boot.bin": pat(2048), **README})
-    if cid == "ISO9660-ELTORITO-021":
+    if cid == "ISO9660-VAL-ELTORITO-021":
         return files({"boot.bin": pat(4096), **README})
-    if cid in ("ISO9660-ELTORITO-023", "ISO9660-ELTORITO-024"):
+    if cid in ("ISO9660-VAL-ELTORITO-023", "ISO9660-VAL-ELTORITO-024"):
         return files({"boot.bin": pat(2048), **README})
     raise KeyError(cid)
 
@@ -220,23 +213,23 @@ CMD = re.compile(r"(?:Command:|[Tt]hen:|Fresh image:) ((?:xorriso|mkisofs|geniso
 
 def command_of(cid, route, var):
     how = route["how"]
-    if cid == "ISO9660-FILE-012" and route["by"] == "writer":
+    if cid == "ISO9660-VAL-FILE-012" and route["by"] == "writer":
         return "bsdtar --format iso9660 --options iso-level=3 -cf img -C tree ."  + " ."
-    if cid == "ISO9660-ELTORITO-019":
+    if cid == "ISO9660-VAL-ELTORITO-019":
         return how[how.index("opts='-o rockridge'"):how.index("out.iso tree") + len("out.iso tree")]
-    if cid.startswith("ISO9660-ELTORITO-011") and var == "Mac":
+    if cid.startswith("ISO9660-VAL-ELTORITO-011") and var == "Mac":
         return CMD.findall(how)[0].replace("-eltorito-platform PPC", "-eltorito-platform Mac")
     found = CMD.findall(how)
     if not found:
         raise KeyError("no command in how")
     c = re.sub(r" \((?:second|the second) variant.*$", "", found[0])
-    if cid == "ISO9660-ELTORITO-012":
+    if cid == "ISO9660-VAL-ELTORITO-012":
         c = found[0] if var == "section header" else found[1]
-    if cid == "ISO9660-ELTORITO-006" and var in ("1", "full"):
+    if cid == "ISO9660-VAL-ELTORITO-006" and var in ("1", "full"):
         c = c.replace("-boot-load-size 4", "-boot-load-size " + var)
-    if cid == "ISO9660-ZISOFS-002" and var:
+    if cid == "ISO9660-VAL-ZISOFS-002" and var:
         c = c.replace("block_size=64k", var)
-    if cid in ("ISO9660-ZISOFS-006", "ISO9660-ZISOFS-007") and var:
+    if cid in ("ISO9660-VAL-ZISOFS-006", "ISO9660-VAL-ZISOFS-007") and var:
         c = c.replace("susp_z2=off", var)
     return c
 
@@ -276,18 +269,14 @@ def pieces(cd, name, parts):
 def new_recipe(cid, var, cd):
     """Cases added after the first run, whose how commands name full paths: (command, image written)."""
     x, m = TOOLS["xorriso"], TOOLS["mkisofs"]
-    if cid == "ISO9660-ELTORITO-026":
+    if cid == "ISO9660-VAL-ELTORITO-026":
         w(cd + "/t/boot.img", pat(2048))
         w(cd + "/t/HELLO.TXT", b"hello\n")
         return f"{m} -quiet -b boot.img -c boot.cat -no-emul-boot -boot-load-size 4 -o base.iso t", "base.iso"
-    if cid == "ISO9660-INTERLEAVE-004":
-        for name, chars in (("A.DAT", "apbqc"), ("B.DAT", "Z"), ("C.DAT", "dexfg")):
-            pieces(cd, "tree/" + name, [(c, 2048) for c in chars])
-        return f"{x} -no_rc -as mkisofs --norock -o img.iso tree", "img.iso"
-    if cid == "ISO9660-INTERLEAVE-005":
+    if cid == "ISO9660-VAL-VD-001":
         pieces(cd, "t/A.DAT", [("abcd"[j // 4] if j % 4 == 0 else "x", 512) for j in range(16)])
         return f"{m} -quiet -o img.iso t", "img.iso"
-    if cid == "ISO9660-ZISOFS-009":
+    if cid == "ISO9660-VAL-ZISOFS-009":
         w(cd + "/tree/big.txt", b"".join(b"line %08d\n" % j for j in range(200000))[:2500000])
         return f"{x} -no_rc -outdev z.iso -rockridge on -zisofs level=9:version_2=on:{var}:susp_z2=off -map tree / -set_filter_r --zisofs / -- -commit", "z.iso"
     return None
@@ -312,7 +301,7 @@ def build(cid, route, k, var, cd, img):
     if how.startswith("Same input"):
         m2 = re.search(r"(?:Input|Run): (cat > |mkdir tree)(.*?)\s*(?:; then:|\bThen:)", RECS[cid]["_routes"][0]["how"], re.S)
         m = m2
-    if m and cid != "ISO9660-ELTORITO-012":
+    if m and cid != "ISO9660-VAL-ELTORITO-012":
         script = m.group(1) + m.group(2)
         script = re.sub(r"\n\(fake\.z is[^\n]*\)", "", script)
         script = re.sub(r"(\.|;)\s*$", "", script.strip())
@@ -320,29 +309,24 @@ def build(cid, route, k, var, cd, img):
         rc, msg = run_shell(cd, script)
         if rc:
             return rc, "input script: " + msg, script[:200]
-    elif cid == "ISO9660-ELTORITO-012":
+    elif cid == "ISO9660-VAL-ELTORITO-012":
         files({"isolinux.bin": pat(2048), "efi.img": pat(4096, 241), **README} if var == "section header" else {"efi.img": pat(4096, 241), **README})(cd)
-    elif cid in ("ISO9660-ELTORITO-017", "ISO9660-ELTORITO-018", "ISO9660-ELTORITO-022"):
-        names = {"ISO9660-ELTORITO-017": [("boot.bin", 2048), ("a.img", 4096)],
-                 "ISO9660-ELTORITO-018": [("boot.bin", 2048), ("a.img", 2048), ("b.img", 4096), ("c.img", 6144), ("d.img", 8192)]}.get(
-            cid, [("boot.bin", 2048), ("a.img", 2048), ("b.img", 4096), ("c.img", 6144)])
-        files({**{n: pat(s, 251, i) for i, (n, s) in enumerate(names)}, **README})(cd)
-    elif cid == "ISO9660-ELTORITO-025":
+    elif cid == "ISO9660-VAL-ELTORITO-025":
         files(README)(cd)
         run_shell(cd, "mkdir boot; for i in 1 2; do yes b$i | tr -d '\\n' | head -c 2048 > boot/b$i; done")
-    elif cid == "ISO9660-ELTORITO-019":
+    elif cid == "ISO9660-VAL-ELTORITO-019":
         files(README)(cd)
         run_shell(cd, "mkdir boot; for i in $(seq -w 1 70); do yes b$i | tr -d '\\n' | head -c 2048 > boot/b$i; done")
     else:
         tree_of(cid, k, var)(cd)
-        if cid == "ISO9660-ELTORITO-020" and k == 1:
+        if cid == "ISO9660-VAL-ELTORITO-020" and k == 1:
             w(cd + "/boot.bin", pat(2048))
             os.remove(cd + "/tree/boot.bin")
-        if cid == "ISO9660-ELTORITO-024":
+        if cid == "ISO9660-VAL-ELTORITO-024":
             w(cd + "/efi.img", pat(65536, 251, 5))
     words = cmd.split(" ", 1)
     full = cmd
-    if cid != "ISO9660-ELTORITO-019":
+    if cid != "ISO9660-VAL-ELTORITO-019":
         full = TOOLS[words[0]] + " " + words[1]
     else:
         full = cmd.replace("makefs -t", TOOLS["makefs"] + " -t")
@@ -430,18 +414,18 @@ def rootnames(i):
 
 def file_checks(cid, k, i):
     o = []
-    if cid == "ISO9660-FILE-001":
+    if cid == "ISO9660-VAL-FILE-001":
         o += eq("A.DAT", content(i, "A.DAT"), b"A" * 3000) + eq("rest", i.b[i.find("A.DAT").ext * 2048 + 3000:i.find("A.DAT").ext * 2048 + 4096], b"Z" * 1096)
-    elif cid == "ISO9660-FILE-002":
+    elif cid == "ISO9660-VAL-FILE-002":
         e = i.find("E.DAT")
         o += eq("names", rootnames(i), ["/A.DAT;1", "/E.DAT;1"]) + eq("E size", e.size, 0) + eq("A", content(i, "A.DAT"), b"A" * 2048)
         o += eq("E location 0", e.ext, 0) if k else ([] if e.ext * 2048 >= len(i.b) else [f"E location {e.ext:#x} inside the image"])
-    elif cid == "ISO9660-FILE-003":
+    elif cid == "ISO9660-VAL-FILE-003":
         r = [i.find(n) for n in ("A1.DAT", "A2.DAT", "B.DAT")]
         o += eq("sizes", [x.size for x in r], [0, 0, 3000]) + eq("B", content(i, "B.DAT"), b"B" * 3000)
         if len({x.ext for x in r}) != 1:
             o.append(f"locations differ: {[x.ext for x in r]}")
-    elif cid == "ISO9660-FILE-004":
+    elif cid == "ISO9660-VAL-FILE-004":
         r = [i.find(n) for n in ("A.DAT", "B.DAT", "D/C.DAT")]
         if len({x.ext for x in r}) != 1:
             o.append(f"locations differ: {[x.ext for x in r]}")
@@ -449,7 +433,7 @@ def file_checks(cid, k, i):
         o += eq("sizes", [x.size for x in r], want)
         for n, s in zip(("A.DAT", "B.DAT", "D/C.DAT"), want):
             o += eq(n, content(i, n), b"A" * s)
-    elif cid == "ISO9660-FILE-005":
+    elif cid == "ISO9660-VAL-FILE-005":
         if k == 0:
             e = [i.find(n).ext for n in ("A.DAT", "B.DAT", "C.DAT")]
             o += [] if e[0] > e[1] > e[2] else [f"extents {e}"]
@@ -457,21 +441,21 @@ def file_checks(cid, k, i):
                 o += eq(n, content(i, n + ".DAT"), n.encode() * 2048)
         else:
             o += eq("C", content(i, "C.DAT"), b"moved!!\n") + eq("C block", i.find("C.DAT").ext, 10) + eq("root", i.recs[0].ext, 18)
-    elif cid in ("ISO9660-FILE-006", "ISO9660-FILE-007"):
-        size = 1 << 31 if cid == "ISO9660-FILE-006" else BIG - 1 - k
+    elif cid in ("ISO9660-VAL-FILE-006", "ISO9660-VAL-FILE-007"):
+        size = 1 << 31 if cid == "ISO9660-VAL-FILE-006" else BIG - 1 - k
         o += eq("sections", secs(i, "BIG.DAT"), [(0, size)]) + bigcheck(i, "BIG.DAT", size, ((size - 4, b"END\n"),))
-    elif cid == "ISO9660-FILE-008":
+    elif cid == "ISO9660-VAL-FILE-008":
         if k < 2:
             o += eq("sections", secs(i, "BIG.DAT"), [(0x80, 0xFFFFF800), (0, 2048)]) + bigcheck(i, "BIG.DAT", BIG, MARKS4)
         else:
             o += eq("names", rootnames(i), ["/A.DAT;1"] * 3) + eq("A", content(i, "A.DAT"), fill(("A", 2048), ("B", 4096), ("C", 1000)))
-    elif cid == "ISO9660-FILE-009":
+    elif cid == "ISO9660-VAL-FILE-009":
         o += eq("names", rootnames(i), ["/A.DAT;1"] * 2) + eq("A", content(i, "A.DAT"), fill(("A", 3000), ("B", 5000)))
-    elif cid == "ISO9660-FILE-010":
+    elif cid == "ISO9660-VAL-FILE-010":
         o += eq("A", content(i, "A.DAT"), fill(("C", 2048), ("A", 2048))) + eq("C", content(i, "C.DAT"), b"B" * 2048)
-    elif cid == "ISO9660-FILE-011":
+    elif cid == "ISO9660-VAL-FILE-011":
         o += eq("A", content(i, "A.DAT"), b"A" * 4096) + eq("C", content(i, "C.DAT"), b"A" * 2048) + eq("names", rootnames(i), ["/A.DAT;1", "/A.DAT;1", "/C.DAT;1"])
-    elif cid == "ISO9660-FILE-012":
+    elif cid == "ISO9660-VAL-FILE-012":
         if k == 0:
             o += eq("sections", secs(i, "BIG.DAT"), [(0x80, 0xFFFFF800), (0x80, 0xFFFFF800), (0, 0)])
             o += bigcheck(i, "BIG.DAT", 8589930496, ((0, b"HEAD"), (4294965248, b"SEC2"), (8589930492, b"END\n")))
@@ -479,7 +463,7 @@ def file_checks(cid, k, i):
             o += eq("names", rootnames(i), ["/A.DAT;1"] * 3 + ["/D.DAT;1"] * 3 + ["/G.DAT;1"] * 3)
             o += eq("A", content(i, "A.DAT"), fill(("A", 2048), ("C", 1000))) + eq("D", content(i, "D.DAT"), fill(("E", 2048), ("F", 1000)))
             o += eq("G", content(i, "G.DAT"), fill(("G", 2048), ("H", 2048)))
-    elif cid == "ISO9660-FILE-013":
+    elif cid == "ISO9660-VAL-FILE-013":
         s = sections(i, "BIG.DAT")
         o += eq("first record ends at", s[0].o % 2048 + s[0].len, 2042) + eq("second at sector start", s[1].o % 2048, 0) + eq("sections", len(s), 2)
         o += eq("padding", i.b[s[0].o + s[0].len:s[0].o + s[0].len + 6], bytes(6))
@@ -487,11 +471,11 @@ def file_checks(cid, k, i):
             o += bigcheck(i, "BIG.DAT", BIG, MARKS4)
         else:
             o += eq("BIG", content(i, "BIG.DAT"), fill(("B", 2048), ("C", 1000)))
-    elif cid == "ISO9660-FILE-014":
+    elif cid == "ISO9660-VAL-FILE-014":
         o += eq("sections", len(sections(i, "F000.DAT")), 102) + eq("records", len(rootnames(i)), 102)
         o += eq("F000", content(i, "F000.DAT"), b"".join(bytes([n + 1]) * 2048 for n in range(102)))
         o += eq("record lengths", {r.len for r in i.recs[2:]}, {44})
-    elif cid == "ISO9660-FILE-015":
+    elif cid == "ISO9660-VAL-FILE-015":
         s = sections(i, "BigFileWithLongName.dat")
         o += eq("sections", [r.size for r in s], [0xFFFFF800, 2048])
         for n, r in enumerate(s):
@@ -505,16 +489,9 @@ def file_checks(cid, k, i):
             mt = tf + 5 + (7 if fl & 1 else 0)
             o += eq(f"mtime {n}", i.b[mt:mt + 7], bytes([101, 2, 3, 4, 5, 6, 0]))
         o += bigcheck(i, "BigFileWithLongName.dat", BIG, MARKS4)
-    elif cid == "ISO9660-INTERLEAVE-001":
-        o += eq("A", content(i, "A.DAT"), fill(("a", 2048), ("b", 2048), ("c", 1000))) + eq("B", content(i, "B.DAT"), fill(("p", 2048), ("q", 500)))
-        o += eq("C", content(i, "C.DAT"), fill(("d", 2048), ("e", 2048), ("f", 2048), ("g", 100)))
-    elif cid == "ISO9660-INTERLEAVE-002":
-        o += eq("A", content(i, "A.DAT"), fill(("a", 2048), ("b", 2048), ("c", 904))) + eq("fus gap", (i.b[i.find("A.DAT").o + 26], i.b[i.find("A.DAT").o + 27]), (1, 0))
-    elif cid == "ISO9660-INTERLEAVE-003":
-        o += eq("A", content(i, "A.DAT"), fill(("a", 2048), ("b", 1000)))
-    elif cid == "ISO9660-XAR-001":
+    elif cid == "ISO9660-VAL-FILE-017":
         o += eq("A", content(i, "A.DAT"), b"A" * 2999 + b"E") + eq("xar", i.find("A.DAT").xar, 1)
-    elif cid == "ISO9660-XAR-002":
+    elif cid == "ISO9660-VAL-VD-001":
         if k == 0:
             r = i.find("A.DAT")
             o += eq("A", content(i, "A.DAT"), b"D" * 3000) + eq("xar", r.xar, 2) + eq("LEN_AU", i.b[r.ext * 2048 + 246:r.ext * 2048 + 250], b"\xb8\x0b\x0b\xb8")
@@ -523,9 +500,9 @@ def file_checks(cid, k, i):
             o += eq("bs", i.bs, 512) + eq("xar", r.xar, 1) + eq("ext", r.ext, 97) + eq("HELLO", content(i, "HELLO.TXT"), b"hello\n")
             o += eq("version", i.b[r.ext * 512 + 180], 1) + eq("LEN_AU", i.b[r.ext * 512 + 246:r.ext * 512 + 250], bytes(4))
             o += eq("rest of record", i.b[r.ext * 512 + 78:r.ext * 512 + 180], bytes(102))
-    elif cid == "ISO9660-XAR-003":
+    elif cid == "ISO9660-VAL-FILE-018":
         o += eq("A", content(i, "A.DAT"), fill(("A", 2048), ("B", 4096), ("C", 1000))) + eq("xar lengths", [r.xar for r in sections(i, "A.DAT")], [1, 2, 3])
-    elif cid == "ISO9660-XAR-004":
+    elif cid == "ISO9660-VAL-FILE-017":
         r = i.find("A.DAT")
         a = r.ext * 2048
         o += eq("A", content(i, "A.DAT"), b"A" * 1000) + eq("date", r.date, bytes([120, 5, 6, 7, 8, 9, 0]))
@@ -588,27 +565,27 @@ def zisofs_one(i, path, want, lg, version=1, sig="ZF", ptr_checks=None):
 
 def zisofs_checks(cid, k, var, i):
     cnt = lambda blocks, first: lambda x: eq("blocks", x["blocks"], blocks) + eq("pointers", len(x["ptr"]), blocks + 1) + eq("first pointer", x["ptr"][0], first)
-    if cid == "ISO9660-ZISOFS-001":
+    if cid == "ISO9660-VAL-ZISOFS-001":
         return zisofs_one(i, "big.txt", T(100000), 15, ptr_checks=cnt(4, 36))
-    if cid == "ISO9660-ZISOFS-002":
+    if cid == "ISO9660-VAL-ZISOFS-002":
         k128 = var and "128" in var
         lg = 17 if k128 else 16
         return zisofs_one(i, "big.txt", T(200000), lg, ptr_checks=cnt(2, 28) if k128 else cnt(4, 36)) + \
             zisofs_one(i, "exact.txt", T(262144), lg, ptr_checks=cnt(2, 28) if k128 else cnt(4, 36))
-    if cid == "ISO9660-ZISOFS-003":
+    if cid == "ISO9660-VAL-ZISOFS-003":
         return zisofs_one(i, "holes.bin", T(32768) + bytes(32768) + T(32768) + bytes(1696), 15,
                           ptr_checks=lambda x: cnt(4, 36)(x) + eq("P2=P1, P4=P3", (x["ptr"][2] == x["ptr"][1], x["ptr"][4] == x["ptr"][3]), (True, True)))
-    if cid == "ISO9660-ZISOFS-004":
+    if cid == "ISO9660-VAL-ZISOFS-004":
         r, s, e = zf(i, "empty.bin")
         o = zisofs_one(i, "empty.bin", b"", 15, ptr_checks=cnt(0, 20))
         return o + eq("stored", i.data(r).hex(), "37e45396c9dbd60700000000040f000014000000")
-    if cid == "ISO9660-ZISOFS-005":
+    if cid == "ISO9660-VAL-ZISOFS-005":
         r, s, e = zf(i, "fake.z")
         got, info = unz(i.data(r), False)
         return eq("no ZF", s, None) + eq("stream expands to T(100000)", got == T(100000), True) + ([] if r.size != 100000 else ["size is 100000"])
-    if cid == "ISO9660-ZISOFS-006":
+    if cid == "ISO9660-VAL-ZISOFS-006":
         return zisofs_one(i, "big.txt", T(200000), 17, 2, "Z2" if var == "susp_z2=on" else "ZF", cnt(2, 48))
-    if cid == "ISO9660-ZISOFS-007":
+    if cid == "ISO9660-VAL-ZISOFS-007":
         want_size = 4294971392
         r, s, e = zf(i, "huge.bin")
         if s is None:
@@ -622,11 +599,11 @@ def zisofs_checks(cid, k, var, i):
         o += eq("last block", zlib.decompress(st[ptr[-2]:ptr[-1]]), b"zisofs2 marker\n".ljust(4096, b"\0"))
         o += [] if len(i.b) < 2 << 20 else [f"image {len(i.b)} bytes"]
         return o
-    if cid == "ISO9660-ZISOFS-009":
+    if cid == "ISO9660-VAL-ZISOFS-009":
         lg, blocks, first, last = {"256k": (18, 10, 112, 140704), "512k": (19, 5, 72, 402848), "1m": (20, 3, 56, 402848)}[var.split("=")[1]]
         want = b"".join(b"line %08d\n" % j for j in range(200000))[:2500000]
         return zisofs_one(i, "big.txt", want, lg, 2, "ZF", lambda x: cnt(blocks, first)(x) + eq("last block", x["size"] - (x["blocks"] - 1) * (1 << lg), last))
-    if cid == "ISO9660-ZISOFS-008":
+    if cid == "ISO9660-VAL-ZISOFS-008":
         import random
         return zisofs_one(i, "mixed.bin", random.Random(1).randbytes(32768) + T(98304), 15,
                           ptr_checks=lambda x: cnt(4, 36)(x) + ([] if x["ptr"][1] - x["ptr"][0] > 32768 else ["first block not longer than the block size"]))
@@ -702,13 +679,13 @@ def listing(i, want):
 
 def elt_checks(cid, k, var, i, writer):
     base = ["boot.bin", "boot.cat", "readme.txt"]
-    if cid == "ISO9660-ELTORITO-025":
+    if cid == "ISO9660-VAL-ELTORITO-025":
         want = [E(None, data=b"b2" * 1024), E(None, data=b"b1" * 1024)]
         o = boot_checks(i, want, [(0x90, 0, 1)]) + listing(i, ["readme.txt"])
         ents, hd, c = catalog(i)
         o += eq("b1 after b2 (blocks)", ents[1]["lba"] - ents[0]["lba"], 4) if len(ents) == 2 else []
         return o + eq("slots after the section entry", i.b[c + 128:c + 2048], bytes(1920))
-    if cid == "ISO9660-ELTORITO-026":
+    if cid == "ISO9660-VAL-ELTORITO-026":
         got = catalog(i)
         ents, hd, c = got
         e = ents[0]
@@ -719,26 +696,26 @@ def elt_checks(cid, k, var, i, writer):
         return o + eq("BOOT.IMG", i.data(f["/BOOT.IMG;1"]), pat(2048)) + eq("HELLO.TXT", i.data(f["/HELLO.TXT;1"]), b"hello\n") + eq("BOOT.CAT", f["/BOOT.CAT;1"].size, 2048)
     B = lambda c=4, **kw: E("boot.bin", c, data=pat(kw.pop("flen", 2048))[:kw.get("size", c * 512)], **kw)
     abc = lambda nm, mod, **kw: E(nm + ".bin", data=pat(2048, mod), **kw)
-    if cid == "ISO9660-ELTORITO-001":
+    if cid == "ISO9660-VAL-ELTORITO-001":
         return boot_checks(i, [B()], []) + listing(i, base) + eq("boot.cat size", i.find("boot.cat").size, 2048) + eq("zero after", i.b[i.cat() + 64:i.cat() + 2048], bytes(1984))
-    if cid == "ISO9660-ELTORITO-002":
+    if cid == "ISO9660-VAL-ELTORITO-002":
         br = 17 * 2048
         return eq("record", i.b[br + 7:br + 39], b"ACME BOOT SYSTEM".ljust(32, b"\0")) + listing(i, base)
-    if cid in ("ISO9660-ELTORITO-003", "ISO9660-ELTORITO-004"):
-        return boot_checks(i, [B(ind=0 if cid == "ISO9660-ELTORITO-003" else 0x80)], []) + listing(i, base)
-    if cid == "ISO9660-ELTORITO-005":
+    if cid == "ISO9660-VAL-ELTORITO-003":
+        return boot_checks(i, [B(ind=0)], []) + listing(i, base)
+    if cid == "ISO9660-VAL-ELTORITO-005":
         c = 5
         return boot_checks(i, [E("boot.bin", c, data=pat(4096)[:c * 512])]) + listing(i, base)
-    if cid == "ISO9660-ELTORITO-006":
+    if cid == "ISO9660-VAL-ELTORITO-006":
         c = 4 if k == 2 else {"4": 4, "1": 1, "full": 65535}[var]
         f = 33555456 if var == "full" and k != 2 else 8192
         nm = "boot.catalog" if writer == "bsdtar" else "boot.cat"
         o = boot_checks(i, [E("boot.bin", c, data=pat(8192)[:c * 512])]) + eq("file length", i.find("boot.bin").size, f)
         return o + listing(i, ["boot.bin", nm, "readme.txt"])
-    if cid == "ISO9660-ELTORITO-007":
+    if cid == "ISO9660-VAL-ELTORITO-007":
         o = boot_checks(i, [B(), E("efi.img", 0, 0xEF, size=0)], [(0x91, 0xEF, 1)]) + eq("efi.img", i.find("efi.img").size, 33554432)
         return o + eq("efi head", i.data(i.find("efi.img"))[:2048], pat(2048, 241))
-    if cid == "ISO9660-ELTORITO-008":
+    if cid == "ISO9660-VAL-ELTORITO-008":
         if k in (2, 3):
             o = boot_checks(i, [E("floppy.img", 1, media=1, size=1228800, data=pat(1228800))])
             f = i.find("floppy.img")
@@ -747,47 +724,31 @@ def elt_checks(cid, k, var, i, writer):
         s = int(var)
         o = boot_checks(i, [E("floppy.img", 1, media={1228800: 1, 1474560: 2, 2949120: 3}[s], size=s, data=pat(s))])
         return o + listing(i, ["floppy.img", "boot.cat", "readme.txt"])
-    if cid == "ISO9660-ELTORITO-009":
+    if cid == "ISO9660-VAL-ELTORITO-009":
         d = bytearray(pat(1032192))
         d[:512] = bytes(512)
         d[446:462] = bytes.fromhex("80010100830f3f013f000000a1070000")
         d[510:512] = b"\x55\xaa"
         return boot_checks(i, [E("hd.img", 1, media=4, type=0x83, size=1032192, data=bytes(d))]) + listing(i, ["hd.img", "boot.cat", "readme.txt"])
-    if cid == "ISO9660-ELTORITO-010":
+    if cid == "ISO9660-VAL-ELTORITO-010":
         return boot_checks(i, [abc("a", 251, seg=0x1000), abc("b", 241, seg=0x2000)]) + listing(i, ["a.bin", "b.bin", "c.bin", "boot.cat", "readme.txt"])
-    if cid == "ISO9660-ELTORITO-011":
+    if cid == "ISO9660-VAL-ELTORITO-011":
         return boot_checks(i, [B(plat={"PPC": 1, "Mac": 2}[var])], []) + listing(i, base)
-    if cid == "ISO9660-ELTORITO-012":
+    if cid == "ISO9660-VAL-ELTORITO-012":
         if var == "validation entry":
             return boot_checks(i, [E("efi.img", 8, 0xEF, data=pat(4096, 241))], []) + listing(i, ["efi.img", "boot.cat", "readme.txt"])
         return boot_checks(i, [E("isolinux.bin", data=pat(2048)), E("efi.img", 8, 0xEF, data=pat(4096, 241))], [(0x91, 0xEF, 1)]) + \
             listing(i, ["isolinux.bin", "efi.img", "boot.cat", "readme.txt"])
-    if cid in ("ISO9660-ELTORITO-013", "ISO9660-ELTORITO-015"):
+    if cid == "ISO9660-VAL-ELTORITO-013":
         two = [E("isolinux.bin", data=pat(2048)), E("efi.img", 8, 0xEF, data=pat(4096, 241))]
-        rec = bytes.fromhex("8800002000000400100000000000000000000000000000000000000000000000")
-        if cid == "ISO9660-ELTORITO-013":
-            return boot_checks(i, two, [(0x91, 0xEF, 1)]) + listing(i, ["isolinux.bin", "efi.img", "boot.cat", "readme.txt"])
-        if k == 0:
-            return boot_checks(i, two, [(0x91, 0xEF, 1)]) + eq("slot 4", i.b[i.cat() + 128:i.cat() + 160], rec)
-        return boot_checks(i, [B()], []) + eq("slot 2", i.b[i.cat() + 64:i.cat() + 96], rec)
-    if cid == "ISO9660-ELTORITO-014":
+        return boot_checks(i, two, [(0x91, 0xEF, 1)]) + listing(i, ["isolinux.bin", "efi.img", "boot.cat", "readme.txt"])
+    if cid == "ISO9660-VAL-ELTORITO-014":
         return boot_checks(i, [abc("a", 251), abc("b", 241, plat=0xEF), abc("c", 239, plat=1)], [(0x90, 0xEF, 1), (0x91, 1, 1)])
-    if cid == "ISO9660-ELTORITO-016":
+    if cid == "ISO9660-VAL-ELTORITO-016":
         return boot_checks(i, [abc("a", 251), abc("b", 241, ind=0), abc("c", 239)], [(0x91, 0, 2)])
     img = lambda nm, c, add, size, **kw: E(nm, c, data=pat(size, 251, add), **kw)
     first = img("boot.bin", 4, 0, 2048)
-    if cid == "ISO9660-ELTORITO-017":
-        return boot_checks(i, [first, img("a.img", 8, 1, 4096, plat=0xEF, media=int(var, 16))], [(0x91, 0xEF, 1)])
-    if cid == "ISO9660-ELTORITO-018":
-        second = img("a.img", 4, 1, 2048, plat=0xEF, media=0x20)
-        last = img("d.img", 16, 4, 8192, plat=0xEF)
-        o = boot_checks(i, [first, second, last], [(0x91, 0xEF, 2)])
-        ents = catalog(i)[0]
-        want = [b"\x44\x20" + b"A" * 30, b"\x44\x00" + b"B" * 30]
-        o += eq("extensions", [bytes(x) for x in ents[1]["ext"]] if len(ents) > 1 else None, want) + eq("criteria", ents[1]["crit"] if len(ents) > 1 else None, 1)
-        files_ = ["boot.bin", "a.img", "b.img", "c.img", "boot.cat", "readme.txt"] + (["d.img"] if cid == "ISO9660-ELTORITO-018" else [])
-        return o + listing(i, files_)
-    if cid == "ISO9660-ELTORITO-019":
+    if cid == "ISO9660-VAL-ELTORITO-019":
         names = [1] + list(range(70, 1, -1))
         want = [E(None, data=(b"b%02d" % x * 700)[:2048]) for x in names]
         o = boot_checks(i, want, [(0x91, 0, 69)]) + listing(i, ["readme.txt"])
@@ -797,23 +758,20 @@ def elt_checks(cid, k, var, i, writer):
         o += eq("image order by block", [names[j] for j in order], list(range(70, 0, -1)))
         o += eq("blocks consecutive", sorted(lbas), list(range(c // 2048 + 2, c // 2048 + 72)))
         return o
-    if cid == "ISO9660-ELTORITO-020":
+    if cid == "ISO9660-VAL-ELTORITO-020":
         o = boot_checks(i, [E(None, data=pat(2048))])
         lba = catalog(i)[0][0]["lba"]
         o += eq("files at the LBA", [r.rr for r in i.recs if r.ext == lba and not r.flags & 2], [])
         return o + listing(i, ["readme.txt"] + (["boot.cat"] if k == 0 else []))
-    if cid == "ISO9660-ELTORITO-021":
+    if cid == "ISO9660-VAL-ELTORITO-021":
         o = boot_checks(i, [E("boot.bin", 4, data=pat(4096)[:2048]), E("boot.bin", 8, 0xEF, data=pat(4096))])
         return o + listing(i, base)
-    if cid == "ISO9660-ELTORITO-022":
-        o = boot_checks(i, [first, img("a.img", 4, 1, 2048, plat=0xEF)], [(0x90, 0xEF, 1), (0x90, 0xEF, 0), (0x91, 0xEF, 0)])
-        return o + listing(i, ["boot.bin", "a.img", "b.img", "c.img", "boot.cat", "readme.txt"])
-    if cid == "ISO9660-ELTORITO-023":
+    if cid == "ISO9660-VAL-ELTORITO-023":
         s18 = 18 * 2048
         o = eq("descriptor types", [i.b[v * 2048] for v in i.vds], [1, 0, 0, 255]) + eq("second record", i.b[s18 + 7:s18 + 39], b"OTHER BOOT SYSTEM".ljust(32, b"\0"))
         o += eq("rest zero", i.b[s18 + 39:s18 + 2048], bytes(2009))
         return o + boot_checks(i, [B()]) + listing(i, base)
-    if cid == "ISO9660-ELTORITO-024":
+    if cid == "ISO9660-VAL-ELTORITO-024":
         e = i.b[446 + 16:446 + 32]
         start = le32(e, 8)
         o = boot_checks(i, [first, E(None, 128, 0xEF, data=pat(65536, 251, 5))], [(0x91, 0xEF, 1)]) + listing(i, base)
@@ -835,21 +793,19 @@ for line in open(A.repo + "/catalog/iso9660/cases.jsonl", encoding="utf-8"):
 
 def variants(cid, route):
     w_ = route.get("writer")
-    if cid == "ISO9660-ELTORITO-006":
+    if cid == "ISO9660-VAL-ELTORITO-006":
         return {"xorriso": ["4", "1", "full"], "mkisofs": ["4", "1"]}.get(w_, [""])
-    if cid == "ISO9660-ELTORITO-008":
+    if cid == "ISO9660-VAL-ELTORITO-008":
         return [""] if w_ in ("bsdtar", None) else ["1474560", "1228800", "2949120"]
-    if cid == "ISO9660-ELTORITO-011":
+    if cid == "ISO9660-VAL-ELTORITO-011":
         return ["PPC", "Mac"]
-    if cid == "ISO9660-ELTORITO-012":
+    if cid == "ISO9660-VAL-ELTORITO-012":
         return ["validation entry", "section header"]
-    if cid == "ISO9660-ELTORITO-017":
-        return ["40", "80", "c0"]
-    if cid == "ISO9660-ZISOFS-009":
+    if cid == "ISO9660-VAL-ZISOFS-009":
         return ["block_size_v2=256k", "block_size_v2=512k", "block_size_v2=1m"]
-    if cid == "ISO9660-ZISOFS-002":
+    if cid == "ISO9660-VAL-ZISOFS-002":
         return ["block_size=64k", "block_size=128k"]
-    if cid in ("ISO9660-ZISOFS-006", "ISO9660-ZISOFS-007"):
+    if cid in ("ISO9660-VAL-ZISOFS-006", "ISO9660-VAL-ZISOFS-007"):
         return ["susp_z2=off", "susp_z2=on"]
     return [""]
 
@@ -880,7 +836,7 @@ def one(cid, k, var):
         bid, bk, br = base_route(cid, k, route)
         check_writer = br.get("writer", "xorriso")
         src = f"{A.out}/work/{tag}.base.iso"
-        if bid == "ISO9660-BLOCK-001":
+        if bid == "ISO9660-VAL-VD-001":
             shutil.rmtree(cd, ignore_errors=True)
             os.makedirs(cd + "/t")
             w(cd + "/t/HELLO.TXT", b"hello\n")
@@ -888,17 +844,15 @@ def one(cid, k, var):
             rc, msg = run_shell(cd, cmd)
             if rc == 0:
                 apply(cd + "/base.iso", src, br["edits"], [])
-            cmd += " + edits of ISO9660-BLOCK-001"
+            cmd += " + edits of ISO9660-VAL-VD-001"
         else:
             br2 = br
             if br["by"] != "writer":
                 br2 = br
-            rc, msg, cmd = build(bid, br2, bk, var if cid == "ISO9660-ELTORITO-008" else "", cd, src)
+            rc, msg, cmd = build(bid, br2, bk, var if cid == "ISO9660-VAL-ELTORITO-008" else "", cd, src)
         if rc == 0:
             try:
                 edits = route["edits"]
-                if cid == "ISO9660-ELTORITO-017":
-                    edits = [dict(edits[0], value=var)]
                 apply(src, img, edits, notes)
             except Exception as e:
                 return writer, rc, "no-edit", f"{type(e).__name__}: {e}"[:300], cmd
@@ -907,15 +861,12 @@ def one(cid, k, var):
         return writer, rc, "refused", msg, cmd
     try:
         i = Iso(img)
-        area = cid.split("-")[1]
+        area = cid.split("-")[2]
         if area == "ELTORITO":
             bad = elt_checks(cid, k, var, i, check_writer)
         elif area == "ZISOFS":
             bad = zisofs_checks(cid, k, var, i)
-        elif cid == "ISO9660-INTERLEAVE-004":
-            want = b"".join(c.encode() * n for c, n in (("a", 2048), ("b", 2048), ("c", 2048), ("Z", 2048), ("d", 2048), ("e", 2048), ("f", 2048), ("g", 100)))
-            bad = eq("names", [r.plain for r in i.recs[2:]], ["/A.DAT;1"] * 3) + eq("content", content(i, "/A.DAT"), want) + eq("sections", secs(i, "/A.DAT"), [(0x80, 6144), (0x80, 2048), (0, 6244)])
-        elif cid == "ISO9660-INTERLEAVE-005":
+        elif cid == "ISO9660-VAL-VD-001":
             bad = eq("block size", i.bs, 512) + eq("names", [r.plain for r in i.recs[2:]], ["/A.DAT;1"]) + eq("content", content(i, "/A.DAT"), b"a" * 512 + b"b" * 512 + b"c" * 512 + b"d" * 188)
         else:
             bad = file_checks(cid, k, i)

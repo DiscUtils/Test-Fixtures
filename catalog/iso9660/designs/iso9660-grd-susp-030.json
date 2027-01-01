@@ -1,0 +1,81 @@
+{
+  "slug": "iso9660-grd-susp-030",
+  "purpose": "The continuation area a CE entry names ends within the volume, its offset plus its length counted without wrap: broken",
+  "seed": "iso9660",
+  "configuration": {
+    "size": "none",
+    "format": [
+      "xorriso",
+      "-no_rc",
+      "-as",
+      "mkisofs",
+      "-o",
+      "$IMG",
+      "$SRC"
+    ],
+    "mount": []
+  },
+  "source": [
+    {
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$SRC/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "--size",
+        "8"
+      ],
+      "case": [
+        "ISO9660-GRD-SUSP-030"
+      ]
+    },
+    {
+      "argv": [
+        "$OPS",
+        "times",
+        "$SRC",
+        "992606400",
+        "2000000000"
+      ],
+      "case": [
+        "ISO9660-GRD-SUSP-030"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "argv": [
+        "$ISOEDIT",
+        "$IMG",
+        "put",
+        "system use entry CE (occurrence 1) of path /xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx in the rock-ridge tree",
+        "20",
+        "8",
+        "both32 0xFFFFFFFF"
+      ],
+      "where": "host",
+      "case": [
+        "ISO9660-GRD-SUSP-030"
+      ]
+    }
+  ],
+  "shows": {
+    "ISO9660-GRD-SUSP-030": "Adds the offset and the length of the continuation area in 32 bits, gets a small sum, and reads or allocates from it (or allocates 4 GiB) instead of reporting an error for the file. The right answer is an error for this file; the rest of the disc reads. Linux leaves the file out ('corrupted directory entry'); libisofs refuses the length (wrong CE size); libarchive refuses the CE."
+  },
+  "accepted": [
+    {
+      "text": "/XXXXXXXX",
+      "reason": "Linux leaves a file out whose continuation area it cannot read"
+    },
+    {
+      "text": "reader word of ISO9660-GRD-SUSP-030: warn-continue",
+      "reason": "Linux leaves the file out and says why in the kernel log alone"
+    }
+  ],
+  "content": {
+    "/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": null
+  }
+}

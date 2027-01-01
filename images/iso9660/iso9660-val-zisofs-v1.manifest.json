@@ -1,0 +1,202 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "iso9660-val-zisofs-v1",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-val-zisofs-v1-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "55afe90d7225d35807f3a573a675669d06318bfc378ee0dddc8f952f3e50ce80",
+      "published": {
+        "path": "iso9660-3/iso9660-val-zisofs-v1-img0.vhdx.zst",
+        "bytes": 94542,
+        "sha256": "f0adebf5f9d1f212541f70491b41249cd3f27d74ad41c2042b339ae1067fdac9"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-val-zisofs-v1.view.jsonl",
+      "bytes": 9477,
+      "sha256": "8ba44aec51d8c83eb5732ac905dd0af3fb2dc88610fed9267fa54f2d8e4c61e9",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-3/iso9660-val-zisofs-v1.view.jsonl.zst",
+        "bytes": 1268,
+        "sha256": "d16de6944bdd9b5d9ca9ebfb94666ec3f1309c93627450d23070051760676c4f"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-val-zisofs-v1.dump.txt",
+      "bytes": 3320,
+      "sha256": "81a16272f50c67f77b620346cba112531a0ab66fc7ee4a63f6ac3487f060c970",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-3/iso9660-val-zisofs-v1.dump.txt.zst",
+        "bytes": 903,
+        "sha256": "a0c33647034154878b81f8784423f7a2ce190afb170e0985fa63d1c7d9ff2066"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-val-zisofs-v1.tally.json",
+      "bytes": 24304,
+      "sha256": "c2edca021e55fc77e84398f3b094cf53d8f114276bf1787d1c75c08ebde36b9e",
+      "published": {
+        "path": "iso9660-3/iso9660-val-zisofs-v1.tally.json.zst",
+        "bytes": 1757,
+        "sha256": "13a417939e05b7c038b299457009df533843b068767dc9f6c2288edee3e973f5"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "rock-ridge",
+  "trees": [
+    "plain",
+    "rock-ridge"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-VAL-ZISOFS-001",
+        "class": "VAL",
+        "paths": [
+          "/ZISOFS001/big.txt"
+        ],
+        "holds": "iso9660:zf.version=1 & iso9660:zf.log2=15 & iso9660:zf.blocks>=2 & iso9660:zf.partial",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Returns the stored compressed bytes and the stored length instead of the uncompressed content and size. The directory record's data length is that of the stored stream; the size comes from ZF. Linux does this only with CONFIG_ZISOFS and without the mount option nocompress.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-ZISOFS-002",
+        "class": "VAL",
+        "paths": [
+          "/ZISOFS002/b128k.txt"
+        ],
+        "holds": "iso9660:zf.version=1 & iso9660:zf.log2>=16 & iso9660:zf.log2<=17 & iso9660:zf.size>32768 & iso9660:zf.partial",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Assumes 32 KiB blocks, reads the wrong number of pointers and returns wrong bytes, a cut file or an error for b64k.txt or b128k.txt.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-ZISOFS-003",
+        "class": "VAL",
+        "paths": [
+          "/ZISOFS003/end.txt"
+        ],
+        "holds": "iso9660:zf.version=1 & iso9660:zf.zero_blocks>1 & iso9660:zf.zero_last & iso9660:zf.partial",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Inflates an empty stream and reports an error, drops the block so the content is short or shifted, or returns a whole block of zeros past the file size. The last block stands for only 1696 bytes: the output is cut at the file size.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-ZISOFS-004",
+        "class": "VAL",
+        "paths": [
+          "/ZISOFS004/empty.bin"
+        ],
+        "holds": "iso9660:zf.size=0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Shows the stored header and pointer bytes as content and size, or fails on a table with no block, where the right file is empty.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-ZISOFS-008",
+        "class": "VAL",
+        "paths": [
+          "/ZISOFS008/mixed.bin"
+        ],
+        "holds": "iso9660:zf.version=1 & iso9660:zf.long_block",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Bounds the stored block by the block size (buffer or check) and returns a cut block or an error. Linux bounds a stored block by deflateBound of the block size, which ordinary incompressible data stays within. ISO9660-VAL-ZISOFS-004 holds the edge below it, a block stored in exactly the block size (exact.bin).",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-ZISOFS-017",
+        "class": "VAL",
+        "paths": [
+          "/ZISOFS004/noise.bin"
+        ],
+        "holds": "iso9660:zf.longer",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Bounds the reads of the stored form by the uncompressed size from ZF, so noise.bin loses its tail or fails.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-ZISOFS-018",
+        "class": "VAL",
+        "paths": [
+          "/ZISOFS004/exact.bin"
+        ],
+        "holds": "iso9660:zf.whole_block",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Takes a block whose stored length equals the block size as unencoded and returns its 32768 stored bytes (they start 78 DA) instead of the inflated block.",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,202 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "iso9660-val-boot-many",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-val-boot-many-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 14680064,
+      "sha256": "e7a4e94df9f6609d88a18682f4aa718abd42637e6528ed2ad4922aa8c40b36e6",
+      "published": {
+        "path": "iso9660-3/iso9660-val-boot-many-img0.vhdx.zst",
+        "bytes": 4408,
+        "sha256": "c9444a8a2a11d7dd993ffbf86aedc8d2364a97f6f27f8d186414b61f2ff86aac"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-val-boot-many.view.jsonl",
+      "bytes": 11152,
+      "sha256": "00730f5eaed2694a902e839a4e40eb6f9fc1c41ceaef8b904629be4a1c95dfc3",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-3/iso9660-val-boot-many.view.jsonl.zst",
+        "bytes": 1773,
+        "sha256": "c60c7a869dc73796c31ab75c4bb19b2a73ec8827e24bf94c85df426dba45fa72"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-val-boot-many.dump.txt",
+      "bytes": 5579,
+      "sha256": "7120e4089d269d56fe8dc0e4a964d572832d197561c40bc7c1cad24b4f74c727",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-3/iso9660-val-boot-many.dump.txt.zst",
+        "bytes": 1468,
+        "sha256": "96d6319f8bcdc042aa931183c61e13ecc91d0c6a4b618face4b5e792942f5737"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-val-boot-many.tally.json",
+      "bytes": 15373,
+      "sha256": "65810ebcfb8fa28bd88b4ce6bddcc243549cc262d31fbc1f7b55d797b7a3ade5",
+      "published": {
+        "path": "iso9660-3/iso9660-val-boot-many.tally.json.zst",
+        "bytes": 1522,
+        "sha256": "457e82194aa96dafc455b13ed2dc77cfc7a9650266482240c2a3c4f294b08374"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "plain",
+  "trees": [
+    "plain"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "atime",
+      "ctime"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-VAL-ELTORITO-007",
+        "class": "VAL",
+        "volume": true,
+        "holds": "iso9660:be.count=0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Drops the entry, fails on an empty image or loops; the specification gives no bytes to load, so a reader must still list the entry. No document says what else a reader may take as the image; a reader that offers the whole of efi.img by the directory record uses information outside the catalog.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-ELTORITO-008",
+        "class": "VAL",
+        "volume": true,
+        "holds": "iso9660:be.media>=1 & iso9660:be.media<=3 & iso9660:be.count=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Sizes the image by the sector count (512 bytes), by another floppy type or by the boot file length and returns a wrong size and hash.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-ELTORITO-009",
+        "class": "VAL",
+        "volume": true,
+        "holds": "iso9660:be.media=4 & iso9660:be.count=1 & iso9660:be.partition>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Returns the single MBR sector (512 bytes, the sector count), or only the partition (999936 bytes) without the sectors before it. xorriso records its default load size 4 unless -boot-load-size 1 is given; mkisofs always records 1 for a hard disk. The geometry matches the image so that mkisofs has no size warning.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-ELTORITO-010",
+        "class": "VAL",
+        "volume": true,
+        "holds": "iso9660:be.segment>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Reports the segment value (0x2000) as the address instead of segment times 16 (0x20000).",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-ELTORITO-011",
+        "class": "VAL",
+        "volume": true,
+        "holds": "iso9660:be.kind=default & iso9660:be.platform>=1 & iso9660:be.platform<=2 & iso9660:be.indicator=136",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Reports x86 for every disc. Platform 0 is ISO9660-VAL-ELTORITO-001. No load address is stated: the specification gives the segment rule for x86 only. genisoimage has no platform option.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-ELTORITO-014",
+        "class": "VAL",
+        "volume": true,
+        "holds": "iso9660:boot.headers>=2 & iso9660:boot.final & !iso9660:boot.empty_header",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Stops after the first section, or takes the second header for an entry: later entries missing or garbage entries. xorriso -e with -boot-load-size 4 records 4 (b.bin is 2048 bytes, so the full size is 4 too). xorriso also starts a new section for another ID string of the same platform (-eltorito-id). makefs groups per platform. mkisofs puts a later entry of the default platform under the previous header (writer quirk, not used here).",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-ELTORITO-016",
+        "class": "VAL",
+        "volume": true,
+        "holds": "iso9660:be.kind=section & iso9660:be.indicator=0 & iso9660:be.between",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Stops at the 00 entry or skips it, so entries are missing or their numbers shift. -no-boot applies to the entry being given only. xorriso refuses -no-boot; makefs applies no-boot only to the initial/default entry; its section entries are always 88 (src:usr.sbin/makefs/cd9660/cd9660_eltorito.c:335), so it cannot write this form.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-ELTORITO-021",
+        "class": "VAL",
+        "volume": true,
+        "holds": "iso9660:be.shared",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Merges the entries by address, so one is missing. libisofs gives each entry its own node on read when the block is shared (libisofs:libisofs/fs_image.c:3495).",
+        "proven": true
+      }
+    ]
+  }
+}

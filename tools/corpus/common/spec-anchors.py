@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Anchor lists from specification text (SI-067, recall aid only per SI-083: no dating, no claim checking).
+"""Anchor lists from specification text (a recall aid: no dating, no claim checking).
 
 Usage:
     python tools/corpus/common/spec-anchors.py --fs <fs> --source <name> [--version <v>] [--repo-root .]
@@ -19,7 +19,7 @@ the other lists (`item<TAB>group<TAB>value<TAB>key<TAB>ref<TAB>how<TAB>notes`, k
         definition sentences (glossary) are left out.
 ref = `<source>:<file>:<line>`; how = `text`. Section = the nearest numbered heading above (`2.2.1 Header`), `(front)` before the
 first. These are recall lists, regenerated each run and not committed; their rows map in catalog/<fs>/map.tsv (unmapped-anchors.py). MUST and
-SHALL sentences are rules; SHOULD and MAY sentences are leads (they may define a permitted variant: a class, not an invariant).
+SHALL sentences are rules; SHOULD and MAY sentences are leads (they may define a permitted variant: a form, not a rule).
 Exit 1 when no row is found (nothing is written), 2 on bad input. Python 3.9+, stdlib only.
 """
 import argparse

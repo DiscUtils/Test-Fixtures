@@ -106,6 +106,7 @@ def compare(lines, facts, view):
 class Iso9660(formats.Format):
     PACKAGES = ("libisoburn", "schilytools", "libarchive")
     TOOL_ROWS = ("genisoimage", "makefs")
+    READERS = {"bsdtar": {"reader": "bsdtar", "version": "3.8.12"}}  # observations record the version as libarchive's
     TAGS = {"libisoburn": "{}", "schilytools": "{}", "genisoimage": "{}", "makefs": "{}"}
     HOST_TOOLS = ("xorriso", "mkisofs", "genisoimage")         # a later session
     CONTENT_STREAM = 2
@@ -221,8 +222,9 @@ class Iso9660(formats.Format):
 
     def disc_fields(self, el, img, options):
         d = self.disc(img, options)
-        if d.pvd is None:
-            return {}
+        if d.pvd is None:                                      # a refused disc: the start that the mount was given is all there is to say
+            at = [int(o[9:]) for o in options if o.startswith("sbsector=")]
+            return {"session_start": at[-1]} if at else {}
         names = (["plain", "rock-ridge"] if d.trees["plain"].rr else ["plain"]) + [k for k in ("joliet", "enhanced") if k in d.trees]
         return {"tree": d.tree_name(), "trees": names, "session_start": d.start}
 

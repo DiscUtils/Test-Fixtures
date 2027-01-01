@@ -1,6 +1,6 @@
 # Rules for `iso9660` records
 
-**Version:** 1, frozen 2026-12-27 on the user's answers (SI-132). **Record format:** version 5. **Changes:** 2026-12-28, the user's answers before the audit
+**Version:** 1, frozen 2026-12-27 on the user's answers (SI-132). **Record format:** version 6. **Changes:** 2026-12-28, the user's answers before the audit
 (section 1: path tables, zisofs, El Torito, past forms).
 
 The record, its vocabulary, placement and the general rulings are in `.claude/skills/_shared/record-format.md`, at the version
@@ -51,10 +51,9 @@ Format-specific exceptions:
 - Out: High Sierra discs, Acorn names, raw 2352-byte sector images, volume sets of several discs (user, 2026-12-27).
 - AAIP (AL), Apple (AA, BA) and CD-ROM XA entries only as something a reader steps over; their content is not compared (user, 2026-12-27).
 - Path tables: only where a fault changes the listing (user, 2026-12-27).
-- The five cases of valid path tables (ISO9660-PATHTABLE-001, ISO9660-PATHTABLE-002, ISO9660-PATHTABLE-003, ISO9660-PATHTABLE-004, ISO9660-PATHTABLE-005) stay: a reader that finds directories by the path table can get them wrong (user, 2026-12-28).
-- All nine zisofs cases stay (user, 2026-12-28).
-- ISO9660-PATHTABLE-006, ISO9660-ZISOFS-010 and ISO9660-ZISOFS-011 stay (user, 2026-12-28).
-- The public zisofs2-tools source is read for the framing of version 2 blocks, never run or committed; an algorithm whose layout stays unclear is left out of ISO9660-ZISOFS-010 (user, 2026-12-28).
+- The cases of valid path tables (ISO9660-VAL-PATHTABLE-001, ISO9660-VAL-PATHTABLE-002, ISO9660-VAL-PATHTABLE-003, ISO9660-VAL-PATHTABLE-005) stay: a reader that finds directories by the path table can get them wrong (user, 2026-12-28).
+- ISO9660-VAL-PATHTABLE-006 and ISO9660-VAL-ZISOFS-011 stay (user, 2026-12-28).
+- Out: zisofs version 2 with another algorithm than zlib (xz, LZ4, Zstandard, bzip2): no program that was tried returns the data, and the forms are rare (user, 2027-01-01). Version 1, and version 2 with zlib, are in.
 - The 32 El Torito cases stay as the scope; the audit looks for overlap among them (user, 2026-12-28).
 - A form that only an old release of a writer wrote is a case (user, 2026-12-28).
 

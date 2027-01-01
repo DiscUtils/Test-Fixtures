@@ -82,7 +82,7 @@ Every fact of an ISO 9660 tally (fixture.md section 8) is `iso9660:<structure>.<
 | `iso9660:susp.xa` | volume | computed | the disc says CD-XA001 |
 | `iso9660:area.mbr` | volume | computed | an MBR in the system area |
 | `iso9660:area.second_set` | volume | computed | a second descriptor set at the start of a partition |
-| `iso9660:check.broken` | volume | computed | the rules of the catalog that the disc breaks, without ISO9660-INV- |
+| `iso9660:check.broken` | volume | computed | the cases whose rule the disc breaks |
 | `iso9660:check.where` | volume | computed | each with its place, at most 60 |
 | `iso9660:entry.tree` | object | computed | plain, rock-ridge, joliet or enhanced |
 | `iso9660:entry.type` | object | computed | file, dir, symlink, ... |

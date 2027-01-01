@@ -37,6 +37,7 @@ sys.path[:0] = [str(HERE), str(REPO / "tools" / "corpus" / "phase2"), str(REPO /
 import fixturelib as fl  # noqa: E402  (it sets the memory limit)
 import finished  # noqa: E402
 import mistakes  # noqa: E402
+import records  # noqa: E402
 import tally_iso9660 as ti  # noqa: E402
 spec = importlib.util.spec_from_file_location("make_designs", HERE / "make-designs.py")
 md = importlib.util.module_from_spec(spec)
@@ -125,9 +126,15 @@ def rows(path):
         return list(csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE))
 
 
+def broken(slug):
+    """Whether the image is that of a broken case."""
+    r = records.load().get(slug.upper())
+    return bool(r) and records.broken(r)
+
+
 def answer(slug, case):
     """{"result": word, "paths": [...], "boot": True or [number], "lenient": bool} of a broken image's rows in expect.tsv; None for a valid one."""
-    if "-inv-" not in slug:
+    if not broken(slug):
         return None
     a = {r["key"]: r["value"] for r in rows(CATALOG / "expect.tsv") if r["fixture"] == slug and r["case"] == case}
     return {"result": a.get("result", "reads-as-valid"), "paths": json.loads(a.get("paths", "[]")), "boot": json.loads(a.get("boot", "null")), "lenient": "lenient" in a}
@@ -299,9 +306,8 @@ def printed(text):
 def before(design):
     """The design without its break, or, of a valid form, without its edits; None without one."""
     steps = [dict(s) for s in design.get("steps") or []]
-    if "-inv-" in design["slug"]:
-        v = steps[-1]["argv"]
-        steps[-1:] = [{**steps[-1], "argv": v[:len(v) - 1 - v[::-1].index("then")]}] if "then" in v else []
+    if broken(design["slug"]):
+        del steps[-1:]
     elif any(s["argv"][0] == "$ISOEDIT" for s in steps):
         steps = []
     else:
@@ -427,8 +433,8 @@ def main():
     for r in out if a.slugs else ():
         print(*r, sep="\t")
     if a.write:
-        path = CATALOG / "proof-kinds.tsv"
-        old = [tuple(r.values()) for r in rows(path) if r["image"] not in slugs] if path.is_file() else []
+        path, read = CATALOG / "proof-kinds.tsv", {r[0] for r in out}   # an image that could not be read keeps its lines
+        old = [tuple(r.values()) for r in rows(path) if r["image"] not in read] if path.is_file() else []
         path.write_text("\n".join("\t".join(r) for r in [HEAD, *sorted([*old, *out])]) + "\n", encoding="utf-8", newline="\n")
     best = {}
     for s, c, _, k, _ in out:

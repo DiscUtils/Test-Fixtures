@@ -4,9 +4,9 @@
     make-designs.py try [SLUG|PREFIX* ...]   make each image on the host as its design says and hold it: a broken one breaks its rule and what else is said,
                                              and nothing more; a valid one breaks nothing, and each of its case rules holds on an object of its own.
                                              Prints a line for each problem, and writes the design of each image without one (with the content of its files)
-    make-designs.py tables                   case-rules.tsv: the lines of the invariants; rule-ok.tsv; pruned.tsv: the breaks without an image
+    make-designs.py tables                   rule-ok.tsv: the checks that a design is known to fail, and why
     make-designs.py registry                 rules.md section 8 from phase2.py's REGISTRY
-    make-designs.py plan                     fixture-plan.tsv and .md: every case and rule, its image, designed and built or not (planned.tsv: those without a design)
+    make-designs.py plan                     fixture-plan.tsv and .md: every case, its images, designed and built or not
     make-designs.py readmes                  the purpose of each built image's readme that has none yet
     make-designs.py list                     slug, cases
 In WSL as root (try). Images stay in /root/iso9660-trial. Python 3.10+, standard library only."""
@@ -38,7 +38,6 @@ WORK = Path(os.environ.get("CORPUS_WORK_ROOT", "/root")) / "iso9660-trial"
 OPT = "/opt/corpus/tools"
 PATHS = f"{OPT}/libisoburn-1.5.8.pl02/bin:{OPT}/schilytools-2024-03-21/bin:{OPT}/libarchive-3.8.12/bin"
 ENV = {**os.environ, "PATH": PATHS + ":" + os.environ.get("PATH", "") + ":/usr/sbin", "TZ": "UTC", "LC_ALL": "C.UTF-8"}
-SUMS = {"ELTORITO-001": "iso9660:boot.sum_wrong"}             # the rules whose broken form leaves a checksum wrong, and the fact that says so
 
 
 def tables():
@@ -255,7 +254,7 @@ def rows(path):
 
 
 def case_rules():
-    return {r["id"]: r["rule"] for r in rows(CATALOG / "case-rules.tsv")}
+    return {r["id"]: r["rule"] for r in rows(CATALOG / "tally-rules.tsv")}
 
 
 def write(path, head, lines):
@@ -263,28 +262,9 @@ def write(path, head, lines):
 
 
 def write_tables():
-    recs, old, out, gone = records.load(), {r["id"]: r for r in rows(CATALOG / "case-rules.tsv")}, [], []
-    for c in sorted(recs):
-        rule = c.replace("ISO9660-INV-", "")
-        if "-INV-" in c:
-            text = f"iso9660:check.broken~{rule}"
-            out.append([c, f"{SUMS[rule]} & {text}" if rule in SUMS else text, ""])
-            ks = breaks.kept(rule)
-            for k, b in enumerate(records.routes(recs[c])):
-                if k not in ks:
-                    edit = "; ".join(f"{e['field']} = {e['value'][:40]}" for e in b["edits"][:3])
-                    gone.append([f"{c} break {k + 1}", "same-mistake", re.sub(r"\s+", " ", edit)[:200], "the same check of a reader finds it as the kept break", f"{c} break {ks[0] + 1}"])
-        elif c in old:
-            out.append([c, old[c]["rule"], old[c].get("note") or ""])
-        else:
-            print(f"{c}: no rule")
-    write(CATALOG / "case-rules.tsv", ["id", "rule", "note"], out)
-    head = ["id", "class", "form", "reason", "kept instead"]
-    kept = [list(r.values()) for r in rows(CATALOG / "pruned.tsv") if " break " not in (r.get("id") or "")]
-    write(CATALOG / "pruned.tsv", head, kept + gone)
     tables()
     write(CATALOG / "rule-ok.tsv", ["check", "id", "reason"], sorted(map(list, set(dl.OK))))
-    print(f"{len(out)} rules, {len(gone)} breaks without an image")
+    print(f"{len(set(dl.OK))} exception(s)")
 
 
 def registry():
@@ -305,13 +285,6 @@ def plan():
         for c in im.cases:
             fmt = " ".join(x for x in im.design()["configuration"]["format"] if x not in ("$SRC", "$IMG", "-o", "-quiet", "-no_rc"))
             out.append([c, s, "broken" if im.also else "valid", fmt[:160], "built" if s in built else "designed"])
-    for r in rows(CATALOG / "planned.tsv"):
-        if r["image"] in ims:
-            print(f"{r['image']}: designed, still in planned.tsv")
-            continue
-        out += [["ISO9660-" + c, r["image"], "valid", r["how"], "planned"] for c in r["cases"].split()]
-    for c in {x[0] for x in out if x[4] == "planned"} & {x[0] for x in out if x[4] != "planned"}:
-        print(f"{c}: planned and designed")
     out.sort()
     missing = sorted(set(recs) - {x[0] for x in out})
     print(f"without an image: {' '.join(missing) or 'none'}; unknown: {' '.join(sorted({x[0] for x in out} - set(recs))) or 'none'}")
@@ -336,11 +309,11 @@ def readmes():
         if "<fill" not in text:
             continue
         c = next(iter(im.cases))
-        said = f"This does not hold here: {recs[c]['rule'].rstrip('.')}." if im.also else im.purpose[:1].upper() + im.purpose[1:].rstrip(".") + "."
+        said = f"This does not hold here: {records.rule(recs[c]).rstrip('.')}." if im.also else im.purpose[:1].upper() + im.purpose[1:].rstrip(".") + "."
         if len(im.cases) == 1:
             said += f" What a careless reader does with it: {im.cases[c].shows.rstrip('.')}." if im.cases[c].shows else ""
         else:
-            said += " Each form lies in a folder with the case's ID without its prefix and dash, or is a state of the volume; the build record's design says what a wrong reader shows of it."
+            said += " Each form lies in a folder of its own, or is a state of the volume; the build record's design says what a wrong reader shows of it."
         p.write_text(re.sub(r"<fill:[^>]*>", lambda m: said, text), encoding="utf-8", newline="\n")
         n += 1
     print(f"{n} readme(s) filled")

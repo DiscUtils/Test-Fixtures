@@ -48,9 +48,9 @@ witness. Nothing here was run: an outcome "by the code" still needs a Phase 2 ob
 ## sector ends and directory lengths
 
 - A record is moved to the next sector when `offset_in_sector + LEN_DR >= 2048`: **mkisofs never ends a record exactly on a
-  sector's last byte** (ISO9660-DIR-003 needs another writer or an edit). Same test in the size pass and the write pass.
+  sector's last byte** (ISO9660-VAL-DIR-003 needs another writer or an edit). Same test in the size pass and the write pass.
   schilytools:mkisofs/tree.c:794 sort_n_finish; write.c:1608 generate_one_directory; cdrkit:genisoimage/tree.c:730.
-- The tail is zero. Logical block size is always 2048 (ISO9660-DIR-004 not reachable). A directory's recorded length is rounded up to
+- The tail is zero. Logical block size is always 2048 (ISO9660-VAL-DIR-004 not reachable). A directory's recorded length is rounded up to
   whole sectors. schilytools:mkisofs/write.c:1562 generate_one_directory, :1105 assign_file_addresses, :2061 pvd_write.
 - LEN_DR = 33 + LEN_FI, padded to even, + system use, padded to even with a zero byte. schilytools:mkisofs/tree.c:~780.
 
@@ -69,7 +69,7 @@ witness. Nothing here was run: an outcome "by the code" still needs a Phase 2 ob
   directory gets 0x03. schilytools:mkisofs/tree.c:~1885, :~1960; cdrkit:genisoimage/tree.c:1812.
 - `-hide glob`: the entry is left out of the ISO/Rock Ridge tree (a hidden directory's contents too); Joliet still has it.
   `-hide-joliet` alone turns Joliet on. `-m`/`-x` excludes from the image. schilytools:mkisofs/tree.c:~1871; mkisofs.c:~2736.
-- Associated files (ISO9660-FLAGS-002/a removed case (an associated file with no ordinary ...)) arise only in Apple hybrid mode (out of scope); Record and Protection bits are never set.
+- Associated files (ISO9660-VAL-DIR-013/a removed case (an associated file with no ordinary ...)) arise only in Apple hybrid mode (out of scope); Record and Protection bits are never set.
   schilytools:mkisofs/write.c:~725; iso9660.h:264.
 
 ## SUSP entries and versions
@@ -80,10 +80,10 @@ witness. Nothing here was run: an outcome "by the code" still needs a Phase 2 ob
   schilytools:mkisofs/rock.c:~320-335.
 - ER: always `RRIP_1991A`, version 1 (the `IEEE_P1282` branch is `#else` of `#if 1`), 8+10+84+135 = **237 bytes**, in a sector of
   its own reached by a CE in the root `.` (offset 0, length 237). schilytools:mkisofs/mkisofs.c:3044; write.c:2555 ext_size;
-  cdrkit:genisoimage/genisoimage.c:2921. **This contradicts stubs that say mkisofs writes IEEE_1282 (ISO9660-SUSP-003)**; it is the
-  ISO9660-SUSP-001 form.
+  cdrkit:genisoimage/genisoimage.c:2921. **This contradicts stubs that say mkisofs writes IEEE_1282 (ISO9660-VAL-SUSP-003)**; it is the
+  ISO9660-VAL-SUSP-001 form.
 - RR flags entry in every record, `.`/`..` included: PX 01, PN 02, SL 04, NM 08, CL 10, PL 20, RE 40, TF 80 (CE not flagged).
-  `.` and `..` carry **no NM** (ISO9660-RRNAME-007 is not mkisofs's). schilytools:mkisofs/rock.c:~345-400.
+  `.` and `..` carry **no NM** (ISO9660-VAL-RRNAME-007 is not mkisofs's). schilytools:mkisofs/rock.c:~345-400.
 - Order in a record: [XA] [AA] [SP] RR NM… PX [PN] [SL…] TF [RE] [PL] [CL] [ZF]; CE wherever the space runs out, always the last
   entry of its area. schilytools:mkisofs/rock.c:229.
 
@@ -97,7 +97,7 @@ witness. Nothing here was run: an outcome "by the code" still needs a Phase 2 ob
 - **Empty files, devices, FIFOs and sockets get a made-up extent location counting down from 0xFFFFFFF0** (far beyond the
   volume), also used as serial. schilytools:mkisofs/inode.c:179; mkisofs.h:779. Symbolic links: data length 0, location not set
   by this step; its value and the serial are `unobserved`.
-- PN: high = major, low = minor (ISO9660-RRATTR-008 form). schilytools:mkisofs/rock.c:~480.
+- PN: high = major, low = minor (ISO9660-VAL-RRATTR-008 form). schilytools:mkisofs/rock.c:~480.
 - TF flags 0x0E: modify, access, attributes (7-byte, 26 bytes); no creation. `-long-rr-time`: 0x8E, 17-byte, offset computed the
   same way, hundredths from nanoseconds. schilytools:mkisofs/rock.c:724; mkisofs.c:1928 iso9660_ldate.
 - `-r`: uid, gid 0 and rationalised modes. schilytools:mkisofs/mkisofs.c:~2460, :~2745.
@@ -116,7 +116,7 @@ witness. Nothing here was run: an outcome "by the code" still needs a Phase 2 ob
   but the first of a block). schilytools:mkisofs/write.c:328, :1562-1690; tree.c:~810.
 - **Chains (by the code, likely a writer bug):** the first area is copied out before the CE inside it is patched, so a second
   level CE goes to disc with block 0, offset 0 and the right length. schilytools:mkisofs/write.c:~1650-1690;
-  cdrkit:genisoimage/write.c:~1465-1490. So ISO9660-SUSP-010 is not buildable with these writers as a valid chain; `unobserved`.
+  cdrkit:genisoimage/write.c:~1465-1490. So ISO9660-VAL-SUSP-009 is not buildable with these writers as a valid chain; `unobserved`.
 - The root's ER area is not among these: it follows all directory trees.
 
 ## symbolic links
@@ -132,18 +132,18 @@ witness. Nothing here was run: an outcome "by the code" still needs a Phase 2 ob
   schilytools:mkisofs/rock.c:~540-712; mkisofs.c:~265.
 - **By the code, likely a writer bug:** an SL entry is closed only when the record or area is full, not at 255 bytes. In the
   record (limit ~184) this cannot happen; in a continuation area (2040) a long target can make one SL longer than 255, and its
-  length byte is stored truncated (`Rock[lenpos] = lenval`). schilytools:mkisofs/rock.c:712. ISO9660-RRLINK-006/ISO9660-RRLINK-006 built with
+  length byte is stored truncated (`Rock[lenpos] = lenval`). schilytools:mkisofs/rock.c:712. ISO9660-VAL-SYMLINK-006/ISO9660-VAL-SYMLINK-006 built with
   these writers must be checked byte by byte; `unobserved`.
 
 ## deep directories and relocation
 
 - Root depth 0. A directory created inside a directory of depth > 6 (the 8th level below root) is moved, only with Rock Ridge.
-  Without it the directory is skipped with a warning. No test on path length exists (ISO9660-RRRELOC-001 not written).
+  Without it the directory is skipped with a warning. No test on path length exists (ISO9660-VAL-RELOC-001 not written).
   schilytools:mkisofs/tree.c:~2125, :1483 insert_file_entry, :1145 dir_nesting_warn; mkisofs.c:247. `-D` or `-iso-level 4`
-  disables (ISO9660-DIR-006; ISO9660-DIR-007 is not checked). mkisofs.c:~2336, :~2397.
+  disables (ISO9660-VAL-DIR-006; ISO9660-VAL-DIR-007 is not checked). mkisofs.c:~2336, :~2397.
 - The relocation directory is `rr_moved` in the root (ISO `RR_MOVED`), mode dir 0555, 2 links plus subdirectories; absent from
   Joliet. `-hide-rr-moved`: `.rr_moved` (ISO `_RR_MOVE`, by the code). It is first in the root's subdirectory list, so moved
-  directories lie at **lower blocks than their original parent** (ISO9660-DIR-009). schilytools:mkisofs/tree.c:846
+  directories lie at **lower blocks than their original parent** (ISO9660-VAL-DIR-009). schilytools:mkisofs/tree.c:846
   generate_reloc_directory.
 - **mkisofs puts RE on `rr_moved`'s own record** (and on each moved directory), so a Rock Ridge reader that drops RE records does
   not list `rr_moved` at all. **genisoimage does not**: only the moved directories carry RE.
@@ -154,7 +154,7 @@ witness. Nothing here was run: an outcome "by the code" still needs a Phase 2 ob
 - Several moved directories of one name: ISO names mangled `…000`, Rock Ridge names stay equal (allowed there only).
   schilytools:mkisofs/write.c:706 compare_dirs.
 - A user directory named `rr_moved` in the root collides with the one mkisofs adds: by the code a fatal "same Rock Ridge name";
-  `unobserved` (ISO9660-RRRELOC-004).
+  `unobserved` (ISO9660-VAL-RELOC-004).
 
 ## base: mkisofs -R
 
@@ -230,7 +230,7 @@ tree. The offsets are computed from the code, not observed.
   not produced. schilytools:mkisofs/tree.c:~2384-2465; write.c:~1055-1200.
 - `-hfs` turns large files off (limit 0x7FFFFFFF). schilytools:mkisofs/mkisofs.c:~2665.
 - Level 4 also: enhanced descriptor = a byte copy of the primary with type 2, version 2, file structure version 2 (same root and
-  path tables, ISO9660-ENHANCED-002, an unknown case); names up to 207 (193 with `-R`), no `;1`, no period, all characters; no
+  path tables, ISO9660-VAL-ENHANCED-002, an unknown case); names up to 207 (193 with `-R`), no `;1`, no period, all characters; no
   relocation. See "names: relaxed". schilytools:mkisofs/write.c:2206 xpvd_write; mkisofs.c:~2388-2410.
 - Command for a file in sections: `mkisofs -iso-level 3 -R -o img tree` with a file of 4 GiB or more.
 - genisoimage: **`-iso-level 3` does nothing**; a file >= 0xFFFFFFFF aborts the run unless `-allow-limited-size`, and then the
@@ -244,7 +244,7 @@ tree. The offsets are computed from the code, not observed.
   (16 characters of a 32-byte field; the 37-byte fields end in one 00). schilytools:mkisofs/joliet.c:454 get_joliet_vol_desc,
   :247 convert_to_unicode, :99 ucs_codes; mkisofs.c:175.
 - **No `;1` and no added period in Joliet identifiers**: the name is the source name converted (the `;1` is only in the primary
-  name). `.`/`..` are the bytes 00, 01. Record length 33 + 2n + 1. This contradicts ISO9660-JNAME-001 as far as mkisofs is named
+  name). `.`/`..` are the bytes 00, 01. Record length 33 + 2n + 1. This contradicts ISO9660-VAL-JOLIET-001 as far as mkisofs is named
   there; `unobserved` until Phase 2. schilytools:mkisofs/joliet.c:~860-950 generate_one_joliet_directory;
   cdrkit:genisoimage/joliet.c:~825-900.
 - Forbidden: controls, 0x7F, `* / : ; ? \` become `_`. schilytools:mkisofs/joliet.c:~330-350.
@@ -255,7 +255,7 @@ tree. The offsets are computed from the code, not observed.
   joliet_compare_dirs, :~1305; mkisofs.c:~2414, :3351; cdrkit:genisoimage/joliet.c:~1153.
 - No Joliet depth or path length limit and no relocation: relocated directories are listed at their real place.
   schilytools:mkisofs/joliet.c:~848.
-- Characters outside the Basic Plane: not surrogate pairs by this conversion; the exact result is `unobserved` (ISO9660-JNAME-005).
+- Characters outside the Basic Plane: not surrogate pairs by this conversion; the exact result is `unobserved` (ISO9660-VAL-JOLIET-005).
   A code page that is multibyte goes through iconv; which bytes a bad sequence gives is `unobserved`.
 - Order in the image: primary path tables, Joliet path tables, primary directories, Joliet directories, ER, file data.
   schilytools:mkisofs/mkisofs.c:~3462-3483. With `-J -R`, the base table below moves: each of the Joliet path tables (2 blocks)
@@ -298,11 +298,11 @@ tree. The offsets are computed from the code, not observed.
   never set. schilytools:mkisofs/eltorito.c:~335-395 get_torito_desc; mkisofs.h:322.
 - An entry **without** its own `-eltorito-platform` gets the default entry's platform, not the previous entry's. Same place.
 - **By the code, likely a writer bug:** default x86, then EFI, then x86: the third entry is counted in the EFI section
-  (ISO9660-ELTORITO-016/ISO9660-ELTORITO-014); `unobserved`. Default x86, EFI, EFI gives two EFI headers of one entry each, not one of two.
-  A header with several entries (ISO9660-ELTORITO-016) comes from three or more entries of the default platform
+  (ISO9660-VAL-ELTORITO-016/ISO9660-VAL-ELTORITO-014); `unobserved`. Default x86, EFI, EFI gives two EFI headers of one entry each, not one of two.
+  A header with several entries (ISO9660-VAL-ELTORITO-016) comes from three or more entries of the default platform
   (`-b a -eltorito-alt-boot -b b -eltorito-alt-boot -b c`: one header, 2 entries).
 - All entries and headers must fit one sector (offset < 2016), else "Too many El Torito boot entries": no catalog over 64
-  records (ISO9660-ELTORITO-019 not buildable), no extensions, no section entry with media bit 5. Same place.
+  records (ISO9660-VAL-ELTORITO-019 not buildable), no extensions, no section entry with media bit 5. Same place.
 - genisoimage (1.1.11): **no `-eltorito-platform`, no section headers at all**: validation platform 0, then each
   `-eltorito-alt-boot` entry is written directly after the default entry (not what the specification describes; a reader that
   follows headers sees one entry). Up to 63 entries. cdrkit:genisoimage/eltorito.c:~320-370.
@@ -317,14 +317,14 @@ tree. The offsets are computed from the code, not observed.
   than 2048 or volume set size other than 1. Only the **primary tree** (with its Rock Ridge) is read, never the old Joliet tree.
   schilytools:mkisofs/multi.c:1401 merge_isofs.
 - Output holds only the new session, `<next>` onward: 16 zero sectors, descriptors at `<next>`+16, all locations absolute.
-  **Volume space size = sectors of this session only** (ISO9660-SESSION-001), padding of 150 included. The disc image is
+  **Volume space size = sectors of this session only** (ISO9660-VAL-SESSION-001), padding of 150 included. The disc image is
   old image, zero fill to `<next>`, then the output. schilytools:mkisofs/write.c:~2105 pvd_write, :2597 startpad_write.
 - Directories are written anew. A file with the same name, size, 7-byte date (and Rock Ridge dates) keeps the old extent
-  (ISO9660-SESSION-001); a changed one is written again. Old files not in the new tree **stay** (no deletion by -M).
+  (ISO9660-VAL-SESSION-001); a changed one is written again. Old files not in the new tree **stay** (no deletion by -M).
   schilytools:mkisofs/multi.c:1147 check_prev_session, :1490 merge_remaining_entries.
 - Joliet: built from the merged tree only when `-J` is given this time; without it the new session has no Joliet
-  (ISO9660-SESSION-005). Without `-R` this time the result is `unobserved`.
-- `-b` this time writes a boot record at `<next>`+17 and a new catalog (ISO9660-SESSION-006); without `-b` there is none.
+  (ISO9660-VAL-SESSION-005). Without `-R` this time the result is `unobserved`.
+- `-b` this time writes a boot record at `<next>`+17 and a new catalog (ISO9660-VAL-SESSION-006); without `-b` there is none.
 - A level-3 multi-extent file of the old session keeps its sections. schilytools:mkisofs/multi.c:1293 copy_mult_extent.
 - genisoimage: same options. cdrkit:genisoimage/multi.c (not compared line by line: `unobserved` for differences).
 
@@ -335,7 +335,7 @@ tree. The offsets are computed from the code, not observed.
   written**. `-hidden` only sets flag bit 0 (see "hidden files"). schilytools:mkisofs/tree.c:1871-1905; mkisofs.c:~2736;
   write.c:~860.
 - Commands: `mkisofs -J -hide secret.txt -o img tree` (Joliet only), `mkisofs -J -hide-joliet secret.txt -o img tree`
-  (primary only). Root empty of files (ISO9660-TREE-007): `mkisofs -J -R -hide '*' -o img tree` (by the code: `.`/`..` are exempt).
+  (primary only). Root empty of files (ISO9660-VAL-VD-008): `mkisofs -J -R -hide '*' -o img tree` (by the code: `.`/`..` are exempt).
 - genisoimage: same options. cdrkit:genisoimage/genisoimage.c:2142, :2154; tree.c:~1812.
 
 ## -z (zisofs)
@@ -347,5 +347,5 @@ tree. The offsets are computed from the code, not observed.
   (header bytes 8-11). schilytools:mkisofs/rock.c:~855.
 - Without `-R` only a warning, no `ZF`. Version 2 (zisofs2) files are not recognised. Joliet and the primary record show the
   stored length and bytes. schilytools:mkisofs/mkisofs.c:2789.
-- A file that merely starts with the magic gets `ZF` under `-z` (ISO9660-ZISOFS-005 is built without `-z`).
+- A file that merely starts with the magic gets `ZF` under `-z` (ISO9660-VAL-ZISOFS-005 is built without `-z`).
 - genisoimage: same detection and entry. cdrkit:genisoimage/rock.c:~730-800.

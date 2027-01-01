@@ -249,7 +249,7 @@ def main():
             sb = re.search(r'"session_start": (\d+)|sbsector=(\d+)', s)
             bl = re.search(r'"reader_parameters": \{"block": (\d+)', s)
             info[name] = {"sb": sb and int(sb.group(1) or sb.group(2)), "block": bl and int(bl.group(1))}
-            if name == "ISO9660-XAR-002.1":  # 512-byte blocks: the default mount refuses them
+            if name == "ISO9660-VAL-VD-001.1":  # 512-byte blocks: the default mount refuses them
                 info[name]["block"] = 512
     json.dump(info, open(out + "/info.json", "w"))
     shutil.copy(os.path.abspath(__file__), out + "/read-areas.py")

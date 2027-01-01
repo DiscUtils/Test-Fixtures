@@ -17,7 +17,6 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
 sys.path[:0] = [str(HERE), str(REPO / "tools" / "corpus" / "phase2"), str(REPO / "tools" / "corpus" / "common")]
-import breaks  # noqa: E402
 import designlib as dl  # noqa: E402
 import fixturelib as fl  # noqa: E402
 import isocheck  # noqa: E402
@@ -29,16 +28,10 @@ import wrongreaders  # noqa: E402
 TAIL, MARK = "-img0.vhdx", "right reader: "
 EXPECT = REPO / "catalog" / "iso9660" / "expect.tsv"
 HEAD = ["fixture", "case", "key", "value", "why"]
-NO_OBJECT = {"VD-011": "the fault is in one date of the volume, which is then unknown; every object of the listing reads, for a strict reader too",
-             "SESSION-002": "the fault is in a descriptor of an earlier session; the one at sector 16 and its tree are whole, for a strict reader too"}
-ALSO_AT = {"VD-008": ("DIR-009", "FILE-003")}                  # rule -> the rules whose objects have the same fault
-OF_VOLUME = {"VD-006": ("label", "system", "volume set", "publisher", "preparer", "application", "copyright", "abstract", "bibliography"), "VD-007": ("label",), "JOLIET-004": ("label",),
-             "VD-014": ("created", "modified"), "VD-015": ("expires", "effective")}   # case -> what it says of the volume, which Linux does not show
-OPEN_NAME = ("iso9660-inv-susp-013",)                          # the faulty object has no name that a document decides
+NO_OBJECT = {"ISO9660-GRD-SESSION-009": "the fault is in a descriptor of an earlier session; the one at sector 16 and its tree are whole, for a strict reader too"}
+OF_VOLUME = {"ISO9660-VAL-VD-016": ("label", "system", "volume set", "publisher", "preparer", "application", "copyright", "abstract", "bibliography"), "ISO9660-VAL-VD-017": ("label",), "ISO9660-VAL-JOLIET-015": ("label",),
+             "ISO9660-VAL-VD-022": ("created", "modified"), "ISO9660-VAL-VD-023": ("expires", "effective")}   # case -> what it says of the volume, which Linux does not show
 LEFT = {}                                                      # slug -> the fields of its objects that nothing on the disc defines
-ONLY_STRICT = {"SUSP-013": "the name has pieces in two areas, and SUSP does not say which of the two is read",
-               "ELTORITO-008": "how long the image is, only its partition table could say", "RRATTR-003": "the mode and the Directory flag say two things, and no document says which wins",
-               "FILE-004": "an associated file without its end and then a file of its own, or one file of two sections: each reading breaks the rule once", "XAR-001": "the two lengths name two places for the data, and the format ranks neither"}
 
 
 def when(t):
@@ -142,10 +135,10 @@ def corrections(img, slug):
 def of_volume(img, slug, cases):
     """The corrections of the volume record: identifiers and dates that a case is about."""
     x = wrongreaders.load(None)
-    d = x.opened(str(img), ti.start_of(slug)) if any(c[8:] in OF_VOLUME for c in cases) else None
+    d = x.opened(str(img), ti.start_of(slug)) if any(c in OF_VOLUME for c in cases) else None
     said = x.info(d) if d else {}
-    return {c: [{"path": "volume", "field": k if k == "label" else "iso9660:" + k.replace(" ", "_"), "value": when(said[k]) if isinstance(said[k], tuple) else said[k]} for k in OF_VOLUME[c[8:]]]
-            for c in cases if c[8:] in OF_VOLUME}
+    return {c: [{"path": "volume", "field": k if k == "label" else "iso9660:" + k.replace(" ", "_"), "value": when(said[k]) if isinstance(said[k], tuple) else said[k]} for k in OF_VOLUME[c]]
+            for c in cases if c in OF_VOLUME}
 
 
 def whole_sha(content, size, right, img, d, p):
@@ -155,7 +148,7 @@ def whole_sha(content, size, right, img, d, p):
 
 def places(d, rule):
     """The objects of the listing that hold the fault, by their shown paths; `/` when it lies in none of them (a table, a descriptor), nothing for one of the boot catalog."""
-    if rule.startswith("ELTORITO"):
+    if "-ELTORITO-" in rule:
         return []
     if d.pvd is None:
         return ["/"]
@@ -163,7 +156,7 @@ def places(d, rule):
     for p, n in t.listing().items():
         w = n.holder.path.rstrip("/") + "/" + t.recorded(n.recs[0]) if n.holder else "/"
         shown[w.encode("utf-8", "backslashreplace").decode() if isoread.has_lone(w) else isoread.text(w.encode("utf-8", "surrogateescape"))] = p if not p.endswith("~") or n.name.endswith("~") else n.holder.path   # a name that is there twice: the folder's fault
-    got = [re.sub(r"(?<=.)/\.{0,2}$", "", str(w).removeprefix(t.kind + ":")) for r, w, _ in isocheck.Check(d).run() if r in (rule, *ALSO_AT.get(rule, ()))]   # a folder's own records are its fault
+    got = [re.sub(r"(?<=.)/\.{0,2}$", "", str(w).removeprefix(t.kind + ":")) for r, w, _ in isocheck.Check(d).run() if r == rule]   # a folder's own records are its fault
     return sorted({shown_as(shown[w]) for w in got if w in shown and ".." not in shown[w].split("/")}) or ["/"]
 
 
@@ -172,20 +165,18 @@ def strict(s, d):
     what it shows. A fault of the boot catalog leaves the listing as it is: `boot` says which entries have it, or that it is one of the whole catalog."""
     recs, out = records.load(), []
     for c in json.loads((REPO / "catalog" / "iso9660" / "designs" / f"{s}.json").read_text(encoding="utf-8"))["shows"]:
-        rule, words = c.replace("ISO9660-INV-", ""), recs[c]["expected"]["reader"]
-        m = re.search(r"-b(\d+)$", s)
-        k = int(m[1]) if m else breaks.kept(rule)[0]           # which of the record's breaks this is: `element` has words of its own for some
-        said = [(x["action"], x.get("depends_on", "")) for x in [x for x in words if x.get("element") == k] or [x for x in words if "element" not in x]]
-        first = next((a for a, on in said if "lenient" not in on), said[0][0])
-        if rule in NO_OBJECT:
-            out += [[s, c, "volume", "true", MARK + NO_OBJECT[rule]], [s, c, "result", "reads-as-valid", MARK + NO_OBJECT[rule]]]
+        want = recs[c]["expected"]                             # a strict reader's word, and others that are right too
+        first = want["result"]
+        lenient = "lenient_answer" in recs[c] or "warn-continue (lenient reader)" in (recs[c].get("notes") or "")
+        if c in NO_OBJECT:
+            out += [[s, c, "volume", "true", MARK + NO_OBJECT[c]], [s, c, "result", "reads-as-valid", MARK + NO_OBJECT[c]]]
             continue
-        at = places(d, rule)
+        at = places(d, c)
         if not at:
-            hit = [int(w[6:]) for r, w, _ in isocheck.Check(d).run() if r == rule and w.startswith("entry ")]
+            hit = [int(w[6:]) for r, w, _ in isocheck.Check(d).run() if r == c and w.startswith("entry ")]
             out += [[s, c, "boot", json.dumps(hit or True), MARK + ("the boot entry with the fault" if hit else "the fault is one of the catalog, not of one entry")],
                     [s, c, "result", first, MARK + "the word of a strict reader in the record; the listing is whole"]]
-            if any(a == "warn-continue" for a, on in said) and rule not in ONLY_STRICT:
+            if lenient:
                 out.append([s, c, "lenient", "[]", MARK + "a lenient reader takes the entries as recorded"])
             continue
         if first == "error-on-access":
@@ -193,7 +184,7 @@ def strict(s, d):
         out.append([s, c, "result", first, MARK + "the word of a strict reader in the record"])
         listed = d.listing() if d.pvd is not None else {}
         failed = [p for p in listed if listed[p]["error"]]
-        if any(a == "warn-continue" for a, on in said) and rule not in ONLY_STRICT and (first == "refuses" or not any(p in failed for p in at)):
+        if lenient and (first == "refuses" or not any(p in failed for p in at)):
             v = [{"path": p, "field": "errors", "value": {"readdir" if listed[p]["type"] == "dir" else "read": "EIO"}} for p in failed] if first == "refuses" else []
             out.append([s, c, "lenient", json.dumps(v, ensure_ascii=False), MARK + "a lenient reader reads on with the values as they are"])
     return out
@@ -211,14 +202,12 @@ def main():
         for s in slugs:
             raw = fl.unpack_image(fl.image_dir("iso9660") / (s + TAIL), Path(work) / "raw")
             out = corrections(raw, s)
-            if "-inv-" in s:
+            if wrongreaders.broken(s):
                 rows += strict(s, isoread.Disc(str(raw), ti.start_of(s)))
             cases = list(json.loads((REPO / "catalog" / "iso9660" / "designs" / f"{s}.json").read_text(encoding="utf-8"))["shows"])
             volume = of_volume(raw, s, cases)
             raw.unlink()
             reasons = [(t, why) for image, t, why in dl._accept() if fnmatch.fnmatch(s, image)]
-            if s in OPEN_NAME:
-                LEFT[s] = [*LEFT.get(s, []), *({"path": p, "field": "name"} for r in rows if r[0] == s and r[2] == "paths" for p in json.loads(r[3]))]
             if LEFT.get(s):
                 rows += [[s, cases[0], "not_compared", json.dumps(LEFT[s], ensure_ascii=False), MARK + "no entry of the disc gives the value, or a stamp lacks its zone byte, or two dates or names are on the disc and no document ranks them: which to show is a choice"]]
             if isinstance(out, str):
@@ -233,7 +222,7 @@ def main():
                 why = next((w for t, w in reasons if t.startswith("/") and t in x["path"] or f"/{t}".startswith("/content of ") and x["path"] in t), None)
                 if not why:
                     silent.append(x)
-                c = next((c for c in cases if x["path"].startswith(f"/{ti.folder_of(c)}")), cases[0])
+                c = next((c for c in cases if any(x["path"].startswith(f"/{f}") for f in ti.folders_of(c))), cases[0])
                 by_case.setdefault(c, ([], why))[0].append(x)
             bad += bool(silent)
             print(f"{s}: {len(out)} correction(s)" + (f", without a reason in accept.tsv: {json.dumps(silent[:3], ensure_ascii=False)[:500]}" if silent else ""))

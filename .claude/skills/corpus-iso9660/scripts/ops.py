@@ -17,23 +17,19 @@ Usage: ops.py times FOLDER MODIFY ACCESS        these times on everything in the
        ops.py exact FILE                        65536 bytes whose first 32768 zlib packs to just 32768; which, depends on the zlib
        ops.py pax FILE NAME=KEY:VALUE,... ...   a pax archive of files that hold their own names; size, mode, uid, gid or a pax time (mtime, atime, ctime,
                                                 LIBARCHIVE.creationtime) by their keys, and no other time
-       ops.py pack FILE LOG2 [ALGORITHM]        FILE in the stored form of zisofs version 1, blocks of 2^LOG2 bytes; a block of zeros takes none.
-                                                With PZ, XZ, ZD or B2: of version 2, each block compressed on its own by zlib, xz, zstd or bzip2
+       ops.py pack FILE LOG2 [PZ]               FILE in the stored form of zisofs version 1, blocks of 2^LOG2 bytes; a block of zeros takes none.
+                                                With PZ: of version 2
        ops.py xar FILE BLOCKS AU SIZE [OFFSET=HEX[*COUNT]...]   an extended attribute record of BLOCKS sectors with AU bytes for applications and no dates,
                                                 then SIZE bytes of data as the word data makes them
 Seconds since the epoch. Exit 0; 2 for a word that is not there. Python 3.10+, standard library only."""
-import bz2
 import hashlib
 import io
-import lzma
 import os
 import shutil
 import socket
 import struct
-import subprocess
 import sys
 import tarfile
-import tempfile
 import zlib
 
 
@@ -61,22 +57,6 @@ def exact():
             if len(zlib.compress(b, 9)) == 32768:
                 return b + lines(32768)
     raise SystemExit("ops.py exact: none found")
-
-
-IDS = {"PZ": 1, "XZ": 2, "ZD": 4, "B2": 5}                     # the algorithm numbers of a version 2 header
-
-
-def squeezed(b, how):
-    if how == "XZ":
-        return lzma.compress(b, check=lzma.CHECK_CRC32, filters=[{"id": lzma.FILTER_LZMA2, "preset": 9, "dict_size": max(len(b), 4096)}])
-    if how == "B2":
-        return bz2.compress(b, 9)
-    if how == "ZD":                                            # from a file: zstd then knows the size and records it
-        with tempfile.NamedTemporaryFile() as f:
-            f.write(b)
-            f.flush()
-            return subprocess.run(["zstd", "-q", "-c", "-19", "--check", "--single-thread", f.name], check=True, capture_output=True).stdout
-    return zlib.compress(b, 9)
 
 
 def main(a):
@@ -169,13 +149,13 @@ def main(a):
     elif cmd == "pack":
         size, n, two = os.path.getsize(p), 1 << int(a[0]), a[1] if len(a) > 1 else None
         with open(p, "rb") as f:                               # block by block: a file may have gigabytes of zeros
-            c = [squeezed(b, two or "pz") if b.count(0) < len(b) else b"" for b in iter(lambda: f.read(n), b"")]
+            c = [zlib.compress(b, 9) if b.count(0) < len(b) else b"" for b in iter(lambda: f.read(n), b"")]
         head, wide = (24, "Q") if two else (16, "I")
         at = [head + struct.calcsize(wide) * (len(c) + 1)]
         for b in c:
             at.append(at[-1] + len(b))
         with open(p, "wb") as f:
-            f.write(bytes.fromhex("ef2255a1bc1b95a0") + struct.pack("<BBBBQI", 0, 6, IDS[two], int(a[0]), size, 0) if two else
+            f.write(bytes.fromhex("ef2255a1bc1b95a0") + struct.pack("<BBBBQI", 0, 6, 1, int(a[0]), size, 0) if two else
                     bytes.fromhex("37e45396c9dbd607") + struct.pack("<IBBH", size, 4, int(a[0]), 0))
             f.write(struct.pack(f"<{len(at)}{wide}", *at) + b"".join(c))
     elif cmd == "disk":

@@ -1,37 +1,21 @@
-# Kind: map
+# Kind: map (step 3)
 
-Implements corpus-discover step 7, "Map every on-disk anchor key". One produce unit per anchor list with unmapped keys (or per
-slice of one). Common rules: corpus-unit.
+Every key of the on-disk and checks lists points at a case, a candidate or a reason. One unit per list with keys left, or per slice of one. No packet.
 
-**Brief supplies:** the todo file of keys (`UNMAPPED <list> <key>` lines, from `unmapped-anchors.py`), the unit slug, the lists the
-keys come from.
+**Brief supplies:** `keys.txt` (`list key`, from `unmapped-anchors.py`) and the unit's slug. **Inputs:** the list rows by `key`; `map.tsv`, whose rows show how earlier keys went;
+`cases.jsonl` and `candidates.tsv`, by search on field names and words, never whole.
 
-**Packet / inputs:** `catalog/<fs>/map.tsv` (header `list<TAB>key<TAB>cases<TAB>not_relevant_reason`; its existing rows show how
-earlier keys were mapped), the list rows in `.corpus-work/<fs>/lists/on-disk/` (read a row by its `key` column), the catalog
-`cases.jsonl` and `invariants.jsonl`. Find cases by search (`id`, `scenario`, field names), never by reading the whole file. Do not
-edit `catalog/`.
-
-## Method
-
-Each key gets one row. Many keys share a case:
-
-- a field of plain data maps to its representative case (the case whose form reads or writes that field);
-- an enum value the reader does not branch on maps to the representative case of its enum;
-- a field of the same layout in another tree (another driver, tool or document) maps to the cases of the primary tree's field at
-  the same offset;
-- a key with no case: if it names an on-disk form a reader must handle, write a stub to `stubs.jsonl` (`{"id": "K-<unit>-<n>",
-  "feature", "area", "scenario", "anchors": ["<the key>"], "pointers": [...], "kind": "case", "mistake": "..."}`, `mistake` as in kind `enumerate`) and map the key to `K-<unit>-<n>` (provisional: the orchestrator numbers the stubs with `number-stubs.py` and replaces the keys in
-  `out.tsv` from its `ids.tsv`);
-  otherwise `not-relevant` with a reason ("not present at <tag>" row; padding; a field only another format uses; in-memory only).
+## Method, per key
+- Plain data maps to the case or candidate that reads or writes the field; an enum value on which no reader branches, to the one of its enum; the same field or check in another
+  tree, to the same row as in the primary tree.
+- A check maps to the form that it catches. Read the site at its `ref` when the row does not settle it. Many places that test one rule share one candidate.
+- Nothing fits, and the key names something on disk that a reader can get wrong: a candidate line in `stubs.jsonl` (fields as in [enumerate.md](enumerate.md), `"kind": "candidate"`, ids `K-<unit>-<n>`), one per mistake, shared
+  by its keys.
+- Else `not-relevant` with a reason: "not present at <tag>", padding, only another format's, memory or I/O failure, a caller's argument, a message only, no mistake to name.
 
 ## Output
+`out.tsv` (`list key cases not_relevant_reason`): one row per given key, copied exactly; `cases` holds case names, candidate keys or `K-` ids, with commas, or `not-relevant`.
+`number-stubs.py keys` puts the keys where the `K-` ids stand, then `merge-map.py` adds the rows to `map.tsv`. `stubs.jsonl`, `log.md`.
 
-`out.tsv`: header as `map.tsv`, one row per key you were given, the `key` exactly as the list's `key` column; `cases`
-comma-separated IDs, or `not-relevant` with the reason in the last column. `stubs.jsonl` only when needed. `log.md`: `READ` lines,
-`RECORDS <n>` = lines of `stubs.jsonl`.
-
-## Before you finish
-
-Script check: every key of your todo file has exactly one row; every ID named exists in the catalog or in your stubs.
-
-**Gates:** none. **Summary counts:** keys mapped, not relevant, new stubs.
+**Check by script:** each given key has exactly one row; each name exists; each `not-relevant` has a reason; each `K-` id has its line. **Gates:** none.
+**Counts:** keys mapped, not relevant, new candidates.

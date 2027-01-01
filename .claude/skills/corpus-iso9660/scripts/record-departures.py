@@ -16,7 +16,6 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import breaks  # noqa: E402
 import records  # noqa: E402
 from isoedit import FIELDS, packed  # noqa: E402
 
@@ -138,9 +137,6 @@ def main():
         have = words(design)
         for c in design["shows"]:
             routes = records.routes(recs[c])
-            if "-INV-" in c:
-                k = re.search(r"-b(\d+)$", slug)
-                routes = [routes[int(k[1]) if k else breaks.kept(c.replace("ISO9660-INV-", ""))[0]]]
             least = min((missing(x, design, have) for x in routes), key=len, default=[])
             n += 1
             if least:

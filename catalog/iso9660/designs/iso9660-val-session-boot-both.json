@@ -1,0 +1,238 @@
+{
+  "slug": "iso9660-val-session-boot-both",
+  "purpose": "two sessions that both can boot, the last without the Joliet tree of the first",
+  "seed": "iso9660",
+  "configuration": {
+    "size": "none",
+    "format": [
+      "xorriso",
+      "-no_rc",
+      "-as",
+      "mkisofs",
+      "-J",
+      "-b",
+      "boot1.img",
+      "-c",
+      "boot.cat",
+      "-no-emul-boot",
+      "-boot-load-size",
+      "4",
+      "-o",
+      "$IMG",
+      "$SRC/one"
+    ],
+    "mount": [
+      "sbsector=1000"
+    ]
+  },
+  "source": [
+    {
+      "argv": [
+        "mkdir",
+        "$SRC/one"
+      ],
+      "case": [
+        "ISO9660-VAL-SESSION-006"
+      ]
+    },
+    {
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$SRC/one/boot1.img",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/one/boot1.img",
+        "--size",
+        "2048"
+      ],
+      "case": [
+        "ISO9660-VAL-SESSION-006"
+      ]
+    },
+    {
+      "argv": [
+        "mkdir",
+        "$SRC/two"
+      ],
+      "case": [
+        "ISO9660-VAL-SESSION-006"
+      ]
+    },
+    {
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$SRC/two/boot2.img",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/two/boot2.img",
+        "--size",
+        "4096"
+      ],
+      "case": [
+        "ISO9660-VAL-SESSION-006"
+      ]
+    },
+    {
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$SRC/one/Long First Name.txt",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/one/Long First Name.txt",
+        "--size",
+        "1000"
+      ],
+      "case": [
+        "ISO9660-VAL-SESSION-005"
+      ]
+    },
+    {
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$SRC/two/Second File.txt",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/two/Second File.txt",
+        "--size",
+        "2000"
+      ],
+      "case": [
+        "ISO9660-VAL-SESSION-005"
+      ]
+    },
+    {
+      "argv": [
+        "$OPS",
+        "times",
+        "$SRC",
+        "992606400",
+        "2000000000"
+      ],
+      "case": [
+        "ISO9660-VAL-SESSION-006"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "argv": [
+        "xorriso",
+        "-no_rc",
+        "-as",
+        "mkisofs",
+        "-M",
+        "$IMG",
+        "-C",
+        "0,1000",
+        "-b",
+        "boot2.img",
+        "-c",
+        "boot2.cat",
+        "-no-emul-boot",
+        "-boot-load-size",
+        "8",
+        "-o",
+        "$OTHER",
+        "$SRC/two"
+      ],
+      "where": "host",
+      "case": [
+        "ISO9660-VAL-SESSION-006"
+      ]
+    },
+    {
+      "argv": [
+        "$ISOEDIT",
+        "$IMG",
+        "append",
+        "$OTHER",
+        "1000"
+      ],
+      "where": "host",
+      "case": [
+        "ISO9660-VAL-SESSION-006"
+      ]
+    }
+  ],
+  "shows": {
+    "ISO9660-VAL-SESSION-005": "Takes the tree choice or a Joliet descriptor from an earlier session: shows the old listing without the second file, or old names and attributes. Linux differs: on an image file there is no CD-ROM session table, so without sbsector=1000 it reads sector 16 and lists the first session (ISO9660-VAL-SESSION-001 behaviour, traces/linux.md read: sessions; reads-as-valid but old listing). With sbsector=1000, Linux differs also (warn-continue): the session's Volume Space Size counts only its own blocks, so the root's continuation area (ER) lies at or above it and is rejected ('rock: corrupted directory entry. extent=... out of volume', linux:fs/isofs/rock.c:104); for the two routes with Rock Ridge the l",
+    "ISO9660-VAL-SESSION-006": "Reads the boot record at sector 17 of the disc and returns the earlier session's entry (4 sectors of X), or adds the session start to the catalog pointer or Load RBA and returns wrong images. Linux shows no boot entries. Linux differs: on an image file there is no CD-ROM session table, so without sbsector=1000 it reads sector 16 and lists the first session (ISO9660-VAL-SESSION-001 behaviour, traces/linux.md read: sessions; reads-as-valid but old listing). With sbsector=1000, Linux differs also (warn-continue): the session's Volume Space Size counts only its own blocks, so the root's continuation area (ER) lies at or above it and is rejected ('rock: corrupted directory entry. extent=... out of vo"
+  },
+  "accepted": [
+    {
+      "text": "out of volume (nzones=",
+      "reason": "Linux takes the volume space size of the last session for the end of the disc, so it refuses a continuation area behind it"
+    },
+    {
+      "text": "ISO9660-SESSION-00",
+      "reason": "Linux refuses the continuation area of the root, which lies behind the session's own volume space size"
+    },
+    {
+      "text": "ISO9660-NAME-00",
+      "reason": "the same"
+    }
+  ],
+  "content": {
+    "/Long First Name.txt": [
+      {
+        "offset": 0,
+        "length": 1000,
+        "kind": "content",
+        "stream": 2,
+        "seed": "iso9660",
+        "identity": "/one/Long First Name.txt"
+      }
+    ],
+    "/Second File.txt": [
+      {
+        "offset": 0,
+        "length": 2000,
+        "kind": "content",
+        "stream": 2,
+        "seed": "iso9660",
+        "identity": "/two/Second File.txt"
+      }
+    ],
+    "/boot1.img": [
+      {
+        "offset": 0,
+        "length": 2048,
+        "kind": "content",
+        "stream": 2,
+        "seed": "iso9660",
+        "identity": "/one/boot1.img"
+      }
+    ],
+    "/boot2.cat": [
+      {
+        "offset": 0,
+        "length": 2048,
+        "kind": "other",
+        "what": "what the image has at these blocks",
+        "sha256": "58e374cccc6a6d53e5f01925ea4786ab784a4fcf5710bd1c2771aceeaa92d9d6"
+      }
+    ],
+    "/boot2.img": [
+      {
+        "offset": 0,
+        "length": 4096,
+        "kind": "content",
+        "stream": 2,
+        "seed": "iso9660",
+        "identity": "/two/boot2.img"
+      }
+    ],
+    "/one/Long First Name.txt": null,
+    "/one/boot1.img": null,
+    "/two/Second File.txt": null,
+    "/two/boot2.img": null
+  }
+}

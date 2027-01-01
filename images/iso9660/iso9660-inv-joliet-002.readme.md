@@ -1,7 +1,0 @@
-# iso9660-inv-joliet-002
-
-**Facts** (generated from the build log and the tally): an image.
-
-**Refused** (generated from the manifest's `expect`): a right reader refuses this volume, with an error and in bounded time. ISO9660-INV-JOLIET-002: put first supplementary descriptor 130 2 be16 512 + put sector 5 1536 512 copy: the 512 bytes of sector 24 (the Joliet folder Sub Directory) of the base. The mistake it shows: Takes the big-endian half unchecked and finds files outside the volume, reads at wrong offsets or misses a directory. ecma-119 8.2.4 and 8.3.3 record one number twice. A strict reader reports the fault; a lenient one takes the little-endian half, the unchanged value here (no document prefers a half), and lists the same tree. Set size and sequence number have no element: no reader uses them to find data. The halves of the root directory record inside the descriptor are ISO9660-INV-DIR-005. Linux differs: not-detected, it reads little-endian halves only, and takes size and block size from the Joliet descriptor only under norock. libarchive also reads the little-endian halves. That is the strict answer. A lenient reader opens it, and gives exactly what the manifest says for one.
-
-This does not hold here: The two halves of each both-byte-order field of a Joliet supplementary descriptor (volume space size, volume set size, volume sequence number, logical block size, path table size) hold the same number.

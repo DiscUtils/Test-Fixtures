@@ -1,0 +1,113 @@
+{
+ "slug": "iso9660-val-joliet-017",
+ "purpose": "The Joliet descriptor states a logical block size of 1024; the primary one states 2048, and all block numbers of the disc count in 2048.",
+ "seed": "iso9660",
+ "configuration": {
+  "size": "none",
+  "format": [
+   "xorriso",
+   "-no_rc",
+   "-as",
+   "mkisofs",
+   "--norock",
+   "-J",
+   "-o",
+   "$IMG",
+   "$SRC"
+  ],
+  "mount": []
+ },
+ "source": [
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/Read Me - Long Mixed Case Name.Text",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/Read Me - Long Mixed Case Name.Text",
+    "--size",
+    "8"
+   ],
+   "case": [
+    "ISO9660-VAL-JOLIET-017"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$SRC/Sub Directory"
+   ],
+   "case": [
+    "ISO9660-VAL-JOLIET-017"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/Sub Directory/another_File.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/Sub Directory/another_File.bin",
+    "--size",
+    "8"
+   ],
+   "case": [
+    "ISO9660-VAL-JOLIET-017"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "times",
+    "$SRC",
+    "992606400",
+    "2000000000"
+   ],
+   "case": [
+    "ISO9660-VAL-JOLIET-017"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "argv": [
+    "$ISOEDIT",
+    "$IMG",
+    "put",
+    "first supplementary descriptor",
+    "128",
+    "4",
+    "both16 1024",
+    "+",
+    "put",
+    "sector 11",
+    "1024",
+    "1024",
+    "copy: the 1024 bytes of sector 24 (the Joliet folder Sub Directory) of the base"
+   ],
+   "where": "host",
+   "case": [
+    "ISO9660-VAL-JOLIET-017"
+   ]
+  }
+ ],
+ "shows": {
+  "ISO9660-VAL-JOLIET-017": "Counts the block numbers of the Joliet tree in 1024 bytes and reads folders and files from wrong places."
+ },
+ "content": {
+  "/Sub Directory/another_File.bin": [
+   {
+    "offset": 0,
+    "length": 8,
+    "kind": "content",
+    "stream": 2,
+    "seed": "iso9660",
+    "identity": "/Read Me - Long Mixed Case Name.Text"
+   }
+  ]
+ }
+}

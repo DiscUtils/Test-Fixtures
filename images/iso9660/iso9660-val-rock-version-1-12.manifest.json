@@ -1,0 +1,175 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "iso9660-val-rock-version-1-12",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-val-rock-version-1-12-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "20952f041f6fd71e093f840be84dc79cfa31c00ae0161f99b5137a1fa901cfa3",
+      "published": {
+        "path": "iso9660-3/iso9660-val-rock-version-1-12-img0.vhdx.zst",
+        "bytes": 1879,
+        "sha256": "7cb514b249d002c4250c45aa30423014d1604a9cf64ca56ee99b89a7c58d06eb"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-val-rock-version-1-12.view.jsonl",
+      "bytes": 4623,
+      "sha256": "d94f524ed82099a9ed67200f3c16b5d3a27e0df1352f8857f5a4fde915eec17f",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-3/iso9660-val-rock-version-1-12.view.jsonl.zst",
+        "bytes": 805,
+        "sha256": "1ee62c923355d94246667a67321da3c385e6f7179c47cdbb9a3704618dcf966c"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-val-rock-version-1-12.dump.txt",
+      "bytes": 3054,
+      "sha256": "c4673bc2b05ba607b91026ae69cdf374d28d56d87db67985ba3efe16958f3037",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-3/iso9660-val-rock-version-1-12.dump.txt.zst",
+        "bytes": 906,
+        "sha256": "3ca68ef5f392baf5d7362ffdb7029d9469c6fec21e41f396507071d52bd5e8e5"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-val-rock-version-1-12.tally.json",
+      "bytes": 13224,
+      "sha256": "53d0c028142fedec110196bbdbcde2a84797d71357b044d9983941de680cd472",
+      "published": {
+        "path": "iso9660-3/iso9660-val-rock-version-1-12.tally.json.zst",
+        "bytes": 1462,
+        "sha256": "d17940408215445b02c5e58b2b22367cefb458dbefe709dcfe632e7348101235"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "rock-ridge",
+  "trees": [
+    "plain",
+    "rock-ridge"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "ISO9660-VAL-RRATTR-016",
+        "path": "/RRATTR016/wide",
+        "field": "iso9660:rdev",
+        "value": [
+          4,
+          300
+        ]
+      }
+    ],
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-VAL-RRATTR-002",
+        "class": "VAL",
+        "paths": [
+          "/RRATTR002"
+        ],
+        "holds": "iso9660:px.len=44",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Rejects the length and loses mode and owner. Linux never reads the serial number; its inode numbers come from the record position. The routes differ in the ER identifier and serial value (xorriso: node number; mkisofs: extent block; bsdtar: extent location), not in the PX form.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-RRATTR-016",
+        "class": "VAL",
+        "paths": [
+          "/RRATTR016/wide"
+        ],
+        "holds": "iso9660:pn.wide",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Returns a wrong major or minor.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-RRNAME-007",
+        "class": "VAL",
+        "paths": [
+          "/RRNAME007"
+        ],
+        "holds": "iso9660:dir.dot_nm",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Lists an extra entry with an empty name or a duplicate '.' or '..'. Linux recognises the two records by identifier bytes 00 and 01 before it reads any NM, and ignores a piece with flag 2 or 4 on any record. mkisofs, genisoimage and xorriso's default (RRIP 1.10) write no NM on them.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-SUSP-003",
+        "class": "VAL",
+        "volume": true,
+        "holds": "iso9660:susp.er~IEEE_1282 | iso9660:susp.er~IEEE_P1282",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Recognises only RRIP_1991A and shows plain names. The stub named mkisofs as a writer; current mkisofs writes RRIP_1991A (that is ISO9660-VAL-SUSP-001). Each route gives one of the two identifiers, so both routes are wanted in images. makefs writes its TF stamps in the wrong order (traces/others.md makefs:attributes). Linux reads no identifier. RRIP 4.3: IEEE_P1282 in the draft, one byte shorter (IEEE_1282) once adopted.",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,171 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "iso9660-val-files-huge",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-val-files-huge-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 14680064,
+      "sha256": "b31f06545dfb0b865d585563dc39168a79db8299dc2e40510a276fe7122ef6c8",
+      "published": {
+        "path": "iso9660-3/iso9660-val-files-huge-img0.vhdx.zst",
+        "bytes": 3533,
+        "sha256": "456357f78968ffe000d9747b85799e57c2e1a8e2b361833c14b916a134513e37"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-val-files-huge.view.jsonl",
+      "bytes": 6277,
+      "sha256": "34142d8e30c02d4ad9d643a0f447780642415c192c4e6cdc22f4b69ee61c68ee",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-3/iso9660-val-files-huge.view.jsonl.zst",
+        "bytes": 953,
+        "sha256": "f32045b207053b979232168e84f61e629c84945667c840a7a4cd2ec4892e9195"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-val-files-huge.dump.txt",
+      "bytes": 2872,
+      "sha256": "f5823e6ae1727a8ea63050089741bdfc788e455f1f28fc997b356a57d0b740f3",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-3/iso9660-val-files-huge.dump.txt.zst",
+        "bytes": 864,
+        "sha256": "da4cbe00cf1d9709aac7ad4c564270616d8b6b83fe8d95a2b3f8bb3aa1788c9b"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-val-files-huge.tally.json",
+      "bytes": 8349,
+      "sha256": "1afa5417f907519b4f14499a4efd32f2b5dc87d5766a54d6f5d67cae33790a5a",
+      "published": {
+        "path": "iso9660-3/iso9660-val-files-huge.tally.json.zst",
+        "bytes": 1068,
+        "sha256": "48eb99fd42c763fbcb89df009119b82f8bfcfb5e588abd953efb81fa02d8c806"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "plain",
+  "trees": [
+    "plain"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "atime",
+      "ctime"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-VAL-FILE-006",
+        "class": "VAL",
+        "paths": [
+          "/FILE006/BIG.DAT"
+        ],
+        "holds": "iso9660:file.sections=1 & iso9660:file.bytes>=2147483648",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader reads the 32-bit length as signed: negative or wrong size, an error, or no content.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-FILE-007",
+        "class": "VAL",
+        "paths": [
+          "/FILE007/BIG.DAT"
+        ],
+        "holds": "iso9660:file.sections=1 & iso9660:file.bytes>4294965248",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader rounds the length up to blocks in 32-bit arithmetic and overflows: size or content empty or cut.",
+        "proven": false,
+        "unproven": "empty-answer"
+      },
+      {
+        "id": "ISO9660-VAL-FILE-008",
+        "class": "VAL",
+        "paths": [
+          "/FILE008/BIG.DAT"
+        ],
+        "holds": "iso9660:file.sections>=2 & iso9660:file.bytes>=4294967296",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader lists the name once per section record, or returns only some sections or a 32-bit sum of the sizes.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-VD-019",
+        "class": "VAL",
+        "paths": [
+          "/VD010/Z.TXT"
+        ],
+        "holds": "iso9660:file.over_4g",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Computes block times block size in 32 bits and returns, for /VD010/Z.TXT, 700 bytes of /FILE007/BIG.DAT at its offset 2147483648 (disc byte 2149531648) instead of its own content.",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -6,9 +6,10 @@ rule of an invariant is `iso9660:check.broken~<rule>`.
 
 Facts are a volume dict and one dict for each file or directory of each tree. The tree of the listing (rules.md section 7) has plain paths, another
 tree its name in front (`/joliet:/A`); a boot entry is `<0>`, in the order of the catalog. VOCABULARY lists every name; catalog/iso9660/facts.md
-is generated from it. A case's own objects are what lies in the root's folder of its name without the dash (own_paths). Python 3.9+, standard
+is generated from it. A case's own objects are what lies in its folders of the root (own_paths, folders_of). Python 3.9+, standard
 library only. Not run by itself."""
 import collections
+import functools
 import json
 import re
 import struct
@@ -17,6 +18,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / ".claude" / "skills" / "corpus-iso9660" / "scripts"))
+import casebook  # noqa: E402
 import isocheck  # noqa: E402
 import isoread as ir  # noqa: E402
 from isoread import SECTOR  # noqa: E402
@@ -29,9 +31,10 @@ MOST_OBJECTS = 100000
 
 VOCABULARY = [("iso9660:" + n, scope, src, meaning) for scope, names in (
     ("volume", [
-        ("vol.tail", "computed", "sectors of the image behind the volume space"), ("vol.objects", "computed", "objects of all trees"), ("vol.refused", "computed", "why a right reader does not open the disc"),
+        ("vol.tail", "computed", "sectors of the image behind the volume space"), ("vol.short", "computed", "sectors of the volume space behind the image's end"), ("vol.objects", "computed", "objects of all trees"), ("vol.refused", "computed", "why a right reader does not open the disc"),
         ("vol.not_shown", "computed", "objects left out of this tally, being too many"),
         ("pvd.sector", "computed", "where the primary descriptor is, from the start of the session"), ("pvd.block", "read", "logical block size"), ("pvd.blocks", "read", "volume space size"),
+        ("pvd.root_halves", "computed", "the two byte orders of the location or the length of the root record differ"),
         ("pvd.copies", "computed", "primary descriptors in the sequence"), ("pvd.label", "read", "volume identifier"), ("pvd.label_other", "computed", "it has a character that is no d-character"),
         ("pvd.full", "computed", "the identifier fields filled to the last byte, by offset"), ("pvd.blank", "computed", "those that hold spaces only, by offset"), ("pvd.dates_zero", "computed", "dates of sixteen digits 0"),
         ("pvd.dates_null", "computed", "dates of 17 zero bytes"), ("pvd.zones", "computed", "the offsets from Greenwich of its dates, those not 0"), ("pvd.reserved", "read", "byte 882, when not 0"),
@@ -51,19 +54,19 @@ VOCABULARY = [("iso9660:" + n, scope, src, meaning) for scope, names in (
         ("pt.crosses", "computed", "a record runs over a sector's end"), ("pt.optional", "computed", "an optional copy is recorded"), ("pt.xar", "computed", "a record with an attribute record length"), ("pt.parent_high", "computed", "a parent number above 32767"),
         ("pt.truncated", "computed", "a parent number starts again below the one before it, behind record 65535"),
         ("tree.shown", "computed", "the tree of the listing"), ("tree.names", "computed", "all trees"), ("tree.rr", "computed", "Rock Ridge"), ("tree.other", "computed", "supplementary descriptors with other escape sequences"), ("tree.other_first", "computed", "one stands before the Joliet descriptor"),
-        ("tree.root_empty", "computed", "the listing is empty"), ("tree.other_full", "computed", "the listing is empty, another tree is not"),
+        ("tree.root_empty", "computed", "the listing is empty"), ("tree.block_differs", "computed", "the Joliet descriptor has another logical block size than the primary one"), ("tree.other_full", "computed", "the listing is empty, another tree is not"),
         ("susp.skip", "read", "LEN_SKP"), ("susp.at", "computed", "where SP is in the root's field"), ("susp.er", "read", "the extensions of the ER entries, in order"), ("susp.er_count", "computed", "how many"), ("susp.er_place", "computed", "which of them, from 1, is that of Rock Ridge"), ("susp.er_other", "computed", "ER entries, and none of Rock Ridge"),
         ("susp.packed", "computed", "the most continuation areas in one block"), ("susp.xa", "computed", "the disc says CD-XA001"),
         ("area.mbr", "computed", "an MBR in the system area"), ("area.second_set", "computed", "a second descriptor set at the start of a partition"),
-        ("check.broken", "computed", "the rules of the catalog that the disc breaks, without ISO9660-INV-"), ("check.where", "computed", "each with its place, at most 60"),
+        ("check.broken", "computed", "the cases whose rule the disc breaks"), ("check.where", "computed", "each with its place, at most 60"),
     ]),
     ("object", [
         ("entry.tree", "computed", "plain, rock-ridge, joliet or enhanced"), ("entry.type", "computed", "file, dir, symlink, ..."), ("entry.level", "computed", "folders above it, the root's children 1"), ("entry.only_here", "computed", "no other tree has a file of this content or, for a folder, one of the files below it"),
         ("entry.missing", "computed", "an object of another tree that the listing's tree has not"),
-        ("rec.", "read", "a field of its first record: len, xar, flags, unit, gap, volume, loc, size"), ("rec.hidden", "read", "the Existence bit"), ("rec.assoc", "read", "Associated File"), ("rec.record", "read", "Record"), ("rec.protection", "read", "Protection"),
+        ("rec.", "read", "a field of its first record: len, xar, flags, unit, gap, volume, loc, size"), ("rec.hidden", "read", "the Existence bit"), ("rec.odd", "computed", "its length is odd"), ("rec.assoc", "read", "Associated File"), ("rec.record", "read", "Record"), ("rec.protection", "read", "Protection"),
         ("rec.before_twin", "computed", "the ordinary file of its identifier follows"), ("rec.unknown_su", "computed", "bytes in its system use field on a disc without SUSP"), ("rec.crosses_block", "computed", "it lies over a logical block's end"),
-        ("rec.in_sector", "computed", "its extent does not begin a sector"), ("rec.path", "computed", "the sum of the identifiers of its path and the number of directories"),
-        ("dir.bytes", "read", "its length"), ("dir.empty", "computed", "only '.' and '..'"), ("dir.entries", "computed", "records behind these"), ("dir.gap", "computed", "a sector with a zero tail, and a record in the next"), ("dir.exact", "computed", "a record ends with its sector, and one follows"),
+        ("rec.in_sector", "computed", "its extent does not begin a sector"), ("rec.halves", "computed", "the two byte orders of its location or its length differ"), ("rec.path", "computed", "the sum of the identifiers of its path and the number of directories"),
+        ("dir.bytes", "read", "its length"), ("dir.empty", "computed", "only '.' and '..'"), ("dir.unsorted", "computed", "a record stands before one whose name comes first"), ("dir.old_bytes", "computed", "bytes behind the last record of a sector are not 0"), ("dir.entries", "computed", "records behind these"), ("dir.gap", "computed", "a sector with a zero tail, and a record in the next"), ("dir.exact", "computed", "a record ends with its sector, and one follows"),
         ("dir.below_parent", "computed", "it lies below its parent (a relocated one: the parent in the listing)"), ("dir.up_self", "computed", "below the root, '..' names the directory itself"), ("dir.xar", "computed", "its attribute record length"),
         ("dir.dot_nm", "computed", "'.' and '..' have NM with CURRENT and PARENT"), ("dir.alike", "computed", "its record in the parent and its '.' have the same PX"), ("dir.up_other", "computed", "the PX of '..' is not the parent's, but its parent's"),
         ("dir.holds_re", "computed", "relocated directories lie in it"), ("dir.ordinary", "computed", "beside them other objects"), ("dir.re", "computed", "its own record has RE"), ("dir.moved", "computed", "it is a relocated one"),
@@ -80,18 +83,18 @@ VOCABULARY = [("iso9660:" + n, scope, src, meaning) for scope, names in (
         ("name.empty_ext", "computed", "NAME.;1"), ("name.empty_name", "computed", ".EXT;1"), ("name.level1", "computed", "at most 8 and 3 d-characters"), ("name.pair_chars", "computed", "characters of name and extension"), ("name.dot_end", "computed", "it ends in a dot, before the version or without one"),
         ("name.lower", "computed", "a lower-case letter"), ("name.punctuation", "computed", "an ASCII character that is no letter, digit, _, separator"), ("name.relaxed", "computed", "a character that is no d-character or separator, ASCII"), ("name.high", "computed", "a byte above 7F"), ("name.dots", "computed", "dots before the version"), ("name.semicolon", "computed", "a ; that is no version separator"),
         ("name.dot", "computed", "a dot"), ("name.versions", "computed", "another version of it is there"), ("name.versions_down", "computed", "the next record is a lower version of it"), ("name.case_twin", "computed", "another name differs in case only"), ("name.shown_twin", "computed", "another object is shown with the same name"),
-        ("name.nonascii", "computed", "a character above 7F"), ("name.odd_units", "computed", "bytes 00 2E 2F 3B 5C or the unit FEFF in such characters"), ("name.pair", "computed", "a surrogate pair"), ("name.lone", "computed", "half a pair"), ("name.utf8", "computed", "bytes in UTF-8"),
-        ("date.year", "read", "the year"), ("date.zone", "read", "quarters of an hour from Greenwich"), ("date.zero", "computed", "all seven bytes 0"),
+        ("name.nonascii", "computed", "a character above 7F"), ("name.odd_bytes", "computed", "a Joliet identifier of an odd number of bytes"), ("name.odd_units", "computed", "bytes 00 2E 2F 3B 5C or the unit FEFF in such characters"), ("name.pair", "computed", "a surrogate pair"), ("name.lone", "computed", "half a pair"), ("name.utf8", "computed", "bytes in UTF-8"),
+        ("date.year", "read", "the year"), ("date.zone", "read", "quarters of an hour from Greenwich"), ("date.zero", "computed", "all seven bytes 0"), ("date.impossible", "computed", "no calendar has it"),
         ("xarec.", "read", "a field of the extended attribute record: owner, permissions, created, modified"), ("xarec.differs", "computed", "its dates are not the record's"),
         ("sue.sigs", "computed", "the signatures of its entries"), ("sue.areas", "computed", "continuation areas"), ("sue.after_ce", "computed", "an entry follows CE in its area"), ("sue.ce_st", "computed", "ST follows CE"), ("sue.st_tail", "computed", "bytes behind ST that are not 0"), ("sue.no_st", "computed", "no ST ends it"),
         ("sue.before_dir", "computed", "a continuation area below its directory"), ("sue.ends_block", "computed", "an area ends with a block"), ("sue.crosses_block", "computed", "one runs over a block's end"), ("sue.far_offset", "computed", "an offset of a block or more"), ("sue.offset", "computed", "the first area's offset"),
         ("sue.unknown_version", "computed", "an entry of a signature that SUSP and RRIP do not know, with a version that is not 1"), ("sue.unknown_ext", "computed", "an entry that ES gives to an unknown extension"), ("sue.skip_differs", "computed", "its field does not begin as LEN_SKP says"), ("sue.pd_between", "computed", "PD between entries"),
         ("sue.er_order", "computed", "the extensions of its ER entries"),
-        ("px.", "read", "a field of PX: len, mode (octal digits), links, uid, gid, serial"), ("px.special", "computed", "set-uid, set-gid or sticky"), ("px.none", "computed", "no permission bit"), ("px.hard_link", "computed", "another record has its extent, and the link count is above 1"),
+        ("px.", "read", "a field of PX: len, mode (octal digits), links, uid, gid, serial"), ("px.special", "computed", "set-uid, set-gid or sticky"), ("px.none", "computed", "no permission bit"), ("px.twice", "computed", "two PX entries in one record"), ("px.missing", "computed", "a record of a Rock Ridge tree without PX"), ("px.hard_link", "computed", "another record has its extent, and the link count is above 1"),
         ("pn.high", "read", "Dev_t High"), ("pn.low", "read", "Dev_t Low"), ("pn.first", "computed", "PN before PX"), ("pn.wide", "computed", "a minor above 255"),
         ("tf.flags", "read", "the flags, all entries together"), ("tf.names", "computed", "the stamps"), ("tf.entries", "computed", "TF entries"), ("tf.long", "read", "LONG_FORM"), ("tf.differs", "computed", "a stamp is not the record's date"), ("tf.years", "computed", "past or far: before 1970, after 2038"),
         ("tf.odd_year", "computed", "before 1900 or after 2155"), ("tf.zones", "computed", "offsets that are not 0"), ("tf.zero", "computed", "stamps not specified"),
-        ("nm.entries", "computed", "NM entries that name"), ("nm.len", "computed", "bytes of the name"), ("nm.none", "computed", "a record without NM in a Rock Ridge tree"), ("nm.differs", "computed", "the name is not the identifier's"), ("nm.high", "computed", "a byte above 7F"), ("nm.not_utf8", "computed", "it is no UTF-8"),
+        ("nm.entries", "computed", "NM entries that name"), ("nm.open_end", "computed", "the last one says that the name goes on"), ("nm.len", "computed", "bytes of the name"), ("nm.none", "computed", "a record without NM in a Rock Ridge tree"), ("nm.differs", "computed", "the name is not the identifier's"), ("nm.high", "computed", "a byte above 7F"), ("nm.not_utf8", "computed", "it is no UTF-8"),
         ("nm.area", "computed", "a piece lies in a continuation area"), ("nm.space", "computed", "a space"), ("nm.dots", "computed", "more than one dot"), ("nm.dot_end", "computed", "a dot at the end"), ("nm.version_end", "computed", ";1 at the end"), ("nm.case_twin", "computed", "another name differs in case only"),
         ("rr.omits", "computed", "the RR entry lacks the bit of an entry that is there"),
         ("sl.entries", "computed", "SL entries"), ("sl.components", "computed", "components"), ("sl.root", "computed", "the first is the root"), ("sl.root_alone", "computed", "and the only one"), ("sl.root_inside", "computed", "a later one has the ROOT flag"), ("sl.current", "computed", "a '.'"), ("sl.parent", "computed", "a '..'"),
@@ -125,14 +128,29 @@ def facts(path, start=None):
     return Facts(ir.Disc(str(path), start_of(path) if start is None else start)).all()
 
 
+@functools.lru_cache
+def _old_names():
+    """{case: [the names that it had when its images were built]}, its own before those merged into it; the names of broken forms have no folder."""
+    out = collections.defaultdict(list)
+    for r in sorted(casebook.names(REPO / "catalog" / "iso9660"), key=lambda r: r["reason"].startswith("merged")):
+        if r["new"] not in ("", "-") and "-INV-" not in r["old"]:
+            out[r["new"]].append(r["old"])
+    return out
+
+
+def folders_of(cid):
+    """The folders in the root that a case's objects may lie in: by the name, without the target and the dashes, that the case had when the
+    disc was made, else by its own. A name that is no case's is a folder's already."""
+    return list(dict.fromkeys(x.replace("ISO9660-", "").replace("-", "") for x in _old_names().get(cid) or [cid]))
+
+
 def folder_of(cid):
-    """The folder of a case in the root: FILE004 for ISO9660-FILE-004."""
-    return cid.replace("ISO9660-", "").replace("-", "")
+    return folders_of(cid)[0]
 
 
 def own_paths(cid, objects):
-    f = folder_of(cid)
-    at = re.compile(rf"(?:/\w[\w-]*:)?/{f}(/|$)", re.I)
+    f = "|".join(folders_of(cid))
+    at = re.compile(rf"(?:/\w[\w-]*:)?/(?:{f})(/|$)", re.I)
     return {x["path"] for x in objects if at.match(x["path"])}
 
 
@@ -154,6 +172,11 @@ class Facts:
         d = self.d
         P = lambda n, x: self.put(self.vol, n, x)  # noqa: E731
         broken = isocheck.check(d)
+        # A CE whose block lies inside the image and whose area runs past it is the length's break (GRD-SUSP-030); isocheck names both GRD-SUSP-024.
+        if d.pvd is not None:
+            bs = d.le16(d.pvd + 128) or 2048
+            long_ce = {x for c, x, y in broken if c == "ISO9660-GRD-SUSP-024" and y.startswith("block ") and int(y.split()[1]) * bs < d.n}
+            broken = [("ISO9660-GRD-SUSP-030" if c == "ISO9660-GRD-SUSP-024" and x in long_ce else c, x, y) for c, x, y in broken]
         P("check.broken", sorted({r for r, _, _ in broken}))
         P("check.where", [" ".join(x).encode("utf-8", "backslashreplace").decode() for x in broken[:60]])
         P("vol.refused", d.refusal)
@@ -203,6 +226,8 @@ class Facts:
         P("pvd.block", bs)
         P("pvd.blocks", blocks)
         P("vol.tail", max(0, d.n // SECTOR - blocks * bs // SECTOR) if not d.start else 0)
+        P("vol.short", max(0, blocks * bs // SECTOR - d.n // SECTOR) if not d.start else 0)
+        P("pvd.root_halves", any(d.at(o + 156 + x, 4) != d.at(o + 160 + x, 4)[::-1] for x in (2, 10)))
         P("pvd.copies", len(d.primaries))
         label = d.at(o + 40, 32)
         P("pvd.label", label.rstrip(b" \0").decode("utf-8", "backslashreplace"))
@@ -225,6 +250,7 @@ class Facts:
         if j:
             P("jol.sector", j.vd // SECTOR - d.start)
             P("jol.level", d.joliet_level)
+            P("tree.block_differs", d.le16(j.vd + 128) != bs)
             lj = d.at(j.vd + 40, 32).decode("utf-16-be", "replace").rstrip(" \0")
             P("jol.label", lj)
             P("jol.label_differs", lj != label.rstrip(b" \0").decode("latin1"))
@@ -336,6 +362,7 @@ class Facts:
             P("rec." + k, v)
         for bit, k in ((1, "hidden"), (4, "assoc"), (8, "record"), (16, "protection")):
             P("rec." + k, bool(r.flags & bit))
+        P("rec.odd", r.len % 2 == 1)
         f = n.holder
         if r.flags & 4 and r in f.recs:
             k = f.recs.index(r)
@@ -343,11 +370,13 @@ class Facts:
         P("rec.unknown_su", t.sp is None and r.end > r.su and any(d.at(r.su, r.end - r.su)))
         P("rec.crosses_block", r.o // t.bs != (r.end - 1) // t.bs)
         P("rec.in_sector", bool(r.ext * t.bs % SECTOR))
+        P("rec.halves", any(d.at(r.o + x, 4) != d.at(r.o + x + 4, 4)[::-1] for x in (2, 10)))
         k, up = len(r.id), f                                   # ECMA-119 6.8.2.1: the identifiers and one for each directory
         while up and up.parent:
             k, up = k + len(up.rec.id) + 1, up.parent
         P("rec.path", k)
         P("date.zero", not any(r.date))
+        P("date.impossible", any(r.date) and ir.date7(r.date) is None)
         if any(r.date):
             P("date.year", 1900 + r.date[0])
             P("date.zone", struct.unpack("b", r.date[6:])[0])
@@ -372,6 +401,12 @@ class Facts:
         P("dir.gap", any(o % SECTOR for o in ends))
         P("dir.exact", any(o % SECTOR == 0 for o in ends))
         P("dir.xar", f.xar)
+        plain = [x.id.partition(b";")[0] for x in f.recs[2:] if not x.fault and not x.first("RE")] if t.kind == "plain" else []
+        P("dir.unsorted", any(x > y for x, y in zip(plain, plain[1:])))
+        used = {}
+        for x in f.recs:
+            used[x.o // SECTOR] = x.end
+        P("dir.old_bytes", not f.faults and any(any(d.at(b, (k + 1) * SECTOR - b)) for k, b in used.items() if b <= (k + 1) * SECTOR))
         up, own = f.up(), f.own()
         if f.parent:
             P("dir.below_parent", f.ext < (n.holder if n.placeholder else f.parent).ext)
@@ -422,6 +457,7 @@ class Facts:
             P("name.versions_down", bool(version is not None and low[1] and low[0] == cut(i) and low[2].isdigit() and int(low[2]) < version))
             P("name.case_twin", any(x.id.lower() == i.lower() for x in others))
             P("name.shown_twin", any(t.shown(x) == t.shown(r) and x.id != i for x in others) and not t.rr)
+        P("name.odd_bytes", t.kind == "joliet" and len(i) % 2 == 1)
         if t.kind == "joliet" and len(i) % 2 == 0:
             u = struct.unpack(f">{len(i) // 2}H", i)
             P("name.nonascii", any(c > 0x7F for c in u))
@@ -514,6 +550,8 @@ class Facts:
             return
         px = r.first("PX")
         P("px.len", px and px.len)
+        P("px.twice", len(r.every("PX")) > 1)
+        P("px.missing", px is None and n.path != "/")
         own = n.dir.own() if n.dir else None
         p = own.first("PX") if own and own.first("PX") else px
         if p and p.len >= 36:
@@ -599,6 +637,7 @@ class Facts:
         nms = [e for e in r.every("NM") if e.len >= 5 and not e.b[4] & 0x26] if t.nm(r) is not None else []
         P("nm.entries", len(nms))
         P("nm.none", not nms and n.path != "/")
+        P("nm.open_end", bool(nms) and bool(nms[-1].b[4] & 1))
         if not nms:
             return
         b = t.nm(r)

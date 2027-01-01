@@ -2,7 +2,7 @@
 """Find siblings of a fix: text a fix removed from one record that other records still carry.
 
 For every record that changed since REV, each string field is word-diffed against its old text. Every removed or replaced
-span (with one word of context on each side) is searched in all live records as they are now. A hit is a record that
+span (with one word of context on each side) is searched in all records as they are now. A hit is a record that
 still says what a fix took out of another one: check it for the same error.
 
     python sibling-scan.py catalog/vhdx --since 4fabbe9 [--max-hits 25] [--min-chars 12] [--out FILE] [--verbose]
@@ -13,7 +13,8 @@ Exit 0 always; the output is a list to check, not a verdict.
 import argparse, difflib, json, os, re, subprocess, sys
 from collections import defaultdict
 
-FILES = ("cases.jsonl", "invariants.jsonl", "writer-recipes.jsonl")
+FILES = ("cases.jsonl", "writer-recipes.jsonl")
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
 def load(text):
@@ -67,11 +68,12 @@ def main():
     ap.add_argument("--min-chars", type=int, default=12)
     ap.add_argument("--out", help="hits file (default .corpus-work/<fs>/siblings.txt)")
     ap.add_argument("--verbose", action="store_true", help="print the hits to stdout instead")
-    a =ap.parse_args()
+    a = ap.parse_args()
 
     root = subprocess.run(["git", "-C", a.catalog, "rev-parse", "--show-toplevel"], capture_output=True, text=True,
-                          check=True).stdout.strip()
-    rel = os.path.relpath(os.path.abspath(a.catalog), root).replace("\\", "/")
+                          check=True, creationflags=NO_WINDOW).stdout.strip()
+    rel = subprocess.run(["git", "-C", a.catalog, "rev-parse", "--show-prefix"], capture_output=True, text=True,
+                         check=True, creationflags=NO_WINDOW).stdout.strip().rstrip("/")
     old, now = {}, {}
     for f in FILES:
         p = os.path.join(a.catalog, f)
@@ -79,12 +81,11 @@ def main():
             with open(p, encoding="utf-8") as fh:
                 now.update(load(fh.read()))
         g = subprocess.run(["git", "-C", root, "show", f"{a.since}:{rel}/{f}"], capture_output=True, text=True,
-                           encoding="utf-8")
+                           encoding="utf-8", creationflags=NO_WINDOW)
         if g.returncode == 0:
             old.update(load(g.stdout))
 
-    live = {i: r for i, r in now.items() if not r.get("superseded_by") and r.get("status") not in ("dropped", "retired")}
-    texts = {i: [(p, norm(s)) for p, s in leaves(r)] for i, r in live.items()}
+    texts = {i: [(p, norm(s)) for p, s in leaves(r)] for i, r in now.items()}
 
     spans = defaultdict(set)  # span -> records whose fix removed it
     for rid, r in now.items():

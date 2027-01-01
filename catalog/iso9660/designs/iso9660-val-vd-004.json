@@ -1,0 +1,116 @@
+{
+  "slug": "iso9660-val-vd-004",
+  "purpose": "a supplementary descriptor without an escape sequence, which is neither Joliet nor enhanced",
+  "seed": "iso9660",
+  "configuration": {
+    "size": "none",
+    "format": [
+      "mkisofs",
+      "-quiet",
+      "-J",
+      "-o",
+      "$IMG",
+      "$SRC"
+    ],
+    "mount": []
+  },
+  "source": [
+    {
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$SRC/lower_case_long_name.txt",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/lower_case_long_name.txt",
+        "--size",
+        "200"
+      ],
+      "case": [
+        "ISO9660-VAL-VD-004"
+      ]
+    },
+    {
+      "argv": [
+        "mkdir",
+        "$SRC/sub"
+      ],
+      "case": [
+        "ISO9660-VAL-VD-004"
+      ]
+    },
+    {
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$SRC/sub/inner.txt",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/sub/inner.txt",
+        "--size",
+        "300"
+      ],
+      "case": [
+        "ISO9660-VAL-VD-004"
+      ]
+    },
+    {
+      "argv": [
+        "$OPS",
+        "times",
+        "$SRC",
+        "992606400",
+        "2000000000"
+      ],
+      "case": [
+        "ISO9660-VAL-VD-004"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "argv": [
+        "$ISOEDIT",
+        "$IMG",
+        "put",
+        "first supplementary descriptor",
+        "88",
+        "32",
+        "0000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "where": "host",
+      "case": [
+        "ISO9660-VAL-VD-004"
+      ]
+    }
+  ],
+  "shows": {
+    "ISO9660-VAL-VD-004": "Takes any type 2 descriptor for Joliet or enhanced and shows 'lower_case_long_name.txt' and 'sub' (UCS-2 decoding of the supplementary tree), or garbled names, or takes it for the primary descriptor. The supplementary tree still holds UCS-2 identifiers, which no d1 reading gives a meaning; a right reader does not use it. Linux differs: reads-as-valid, plain names lowercased (lower_ca.txt, sub/inner.txt). Linux stops the descriptor scan at any escape starting %/ (the %/G form) without taking it as Joliet."
+  },
+  "content": {
+    "/LOWER_CA.TXT": [
+      {
+        "offset": 0,
+        "length": 200,
+        "kind": "content",
+        "stream": 2,
+        "seed": "iso9660",
+        "identity": "/lower_case_long_name.txt"
+      }
+    ],
+    "/SUB/INNER.TXT": [
+      {
+        "offset": 0,
+        "length": 300,
+        "kind": "content",
+        "stream": 2,
+        "seed": "iso9660",
+        "identity": "/sub/inner.txt"
+      }
+    ],
+    "/lower_case_long_name.txt": null,
+    "/sub/inner.txt": null
+  }
+}

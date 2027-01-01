@@ -1,0 +1,152 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "iso9660-grd-zisofs-014",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-grd-zisofs-014-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "f3024838ab7e5d5cd7fe9efa8733c60ea2403c37e23d84214be4df08d5505339",
+      "published": {
+        "path": "iso9660-3/iso9660-grd-zisofs-014-img0.vhdx.zst",
+        "bytes": 6055,
+        "sha256": "755d29f92d2802838679ad32399e3b039742cc1256592725f876a684d791298d"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-grd-zisofs-014.view.jsonl",
+      "bytes": 2190,
+      "sha256": "39582cb160a2af2e568aa8f008a05d51230e7aad67ce1b4c1aa0dc6554da221f",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-3/iso9660-grd-zisofs-014.view.jsonl.zst",
+        "bytes": 726,
+        "sha256": "80b5f9928143fe8ae318f5b1bde13f1f5337c562a423180ad48c9c13290c5ed6"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-grd-zisofs-014.dump.txt",
+      "bytes": 2403,
+      "sha256": "84127196fe078af7d2d3872a3e840c030bfb1657c0c3039125c7e4a7b80e1254",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-3/iso9660-grd-zisofs-014.dump.txt.zst",
+        "bytes": 802,
+        "sha256": "44ad112c8784314726c1e8bfad2bc4419d62682e26a5add4445ffc44cb19d812"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-grd-zisofs-014.tally.json",
+      "bytes": 5946,
+      "sha256": "0aab8f7c9c1e89ba6ef3a35773a0af6a43d1649afa54ba446cf70667c1b8eabf",
+      "published": {
+        "path": "iso9660-3/iso9660-grd-zisofs-014.tally.json.zst",
+        "bytes": 1233,
+        "sha256": "2a806879d71b28bae68366101a0d9e39da9e77805ab7de648b06dfc6ef2ce217"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "rock-ridge",
+  "trees": [
+    "plain",
+    "rock-ridge"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "ISO9660-GRD-ZISOFS-014",
+        "path": "/big.txt",
+        "field": "content",
+        "value": null
+      },
+      {
+        "case": "ISO9660-GRD-ZISOFS-014",
+        "path": "/big.txt",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      }
+    ],
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-GRD-ZISOFS-014",
+        "class": "GRD",
+        "paths": [
+          "/big.txt"
+        ],
+        "edit": "put zisofs block pointers of path /big.txt 12 4 le32 (start of stored block 0 of /next.txt, from the start of the extent of path /big.txt) + put zisofs block pointers of path /big.txt 16 4 le32 (end of stored block 0 of /next.txt, from the start of the extent of path /big.txt)",
+        "result": "error-on-access",
+        "basis": "defined",
+        "fails": "the content of /big.txt",
+        "still_reads": "the rest of the disc",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "Trusts block pointers that lie past the stored length of the file and returns the bytes of the next file in place of its own last blocks, with no error.",
+        "proven": true
+      }
+    ]
+  }
+}

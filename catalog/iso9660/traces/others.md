@@ -75,7 +75,7 @@ Statements about xorriso and mkisofs are comparisons with what the dups stubs sa
   `00000001` (MK:1301); it gets NM with its real name (name differs) and RE. Its original place gets a virtual file with CL (MK:1269, MK:1976).
   Whether that placeholder has PX and TF: `unobserved`. Permissions of the old directory are not carried to the placeholder (code TODO).
 
-## readers: detection without SP (ISO9660-INV-SUSP-001, ISO9660-INV-SUSP-001)
+## readers: detection without SP (ISO9660-VAL-SUSP-020, ISO9660-VAL-SUSP-020)
 
 - libarchive: SP must be at offset 0 of the root's `.`; otherwise Rock Ridge is switched off (LR:2007-2054). Plain or Joliet names.
 - NetBSD: SP at system use offset 0 (or a second try), else `NORRIP` (NB:688-701, src:sys/fs/cd9660/cd9660_vfsops.c:472). Joliet or plain names.
@@ -84,7 +84,7 @@ Statements about xorriso and mkisofs are comparisons with what the dups stubs sa
 
 disagree: Linux applies NM, PX, SL without SP; libarchive, NetBSD and libisofs ignore them all
 
-## readers: SP present, no ER (ISO9660-INV-SUSP-004, ISO9660-INV-SUSP-004)
+## readers: SP present, no ER (ISO9660-VAL-SUSP-022, ISO9660-VAL-SUSP-022)
 
 - libarchive: never looks at ER; Rock Ridge is used, and preferred over Joliet once any RR entry is seen in the root's `.` (LR:1155 choose_volume).
 - NetBSD: insists on an ER (`IEEE_1282`, `IEEE_P1282`, `RRIP_1991A`, version 1), else `NORRIP` (NB:688-707); then Joliet if present.
@@ -93,7 +93,7 @@ disagree: Linux applies NM, PX, SL without SP; libarchive, NetBSD and libisofs i
 
 disagree: with Joliet, Linux, NetBSD and libisofs show Joliet, libarchive shows Rock Ridge; without Joliet, Linux and libarchive show Rock Ridge, NetBSD and libisofs the plain names
 
-## readers: XA prefix before SP (ISO9660-SUSP-002, ISO9660-SUSP-002; not [document], Linux-only answer looks doubtful)
+## readers: XA prefix before SP (ISO9660-VAL-SUSP-002, ISO9660-VAL-SUSP-002; not [document], Linux-only answer looks doubtful)
 
 - NetBSD retries at offset **15** of the system use area (`rr_skip0 = 15`, NB:697), but the XA record is 14 bytes, so SP at offset 14 is missed. `unobserved`.
 - libarchive (LR:2007) and libisofs (IR:90 susp_iter_next, first call) look at offset 0 only.
@@ -110,7 +110,7 @@ disagree: Linux finds Rock Ridge on XA discs (stubs); by this reading libarchive
 
 disagree: Linux and NetBSD r-x for all; libarchive 0700/0400 (and fatal with an empty system use area); libisofs 000
 
-## readers: directory attributes, `.` versus parent record (ISO9660-RRATTR-003)
+## readers: directory attributes, `.` versus parent record (ISO9660-VAL-RRATTR-003)
 
 - libarchive: skips `.` and `..` (LR read_children); a subdirectory's attributes are those of its record in the parent; only the root uses `.`.
 - NetBSD: a directory's inode number is its extent, so the vnode is loaded from the `.` record (node.c:328 isodirino; vfsops cd9660_loadvnode).
@@ -118,7 +118,7 @@ disagree: Linux and NetBSD r-x for all; libarchive 0700/0400 (and fatal with an 
 
 disagree: Linux (stub) and NetBSD take `.`; libarchive and libisofs take the parent's record (root: `.`)
 
-## readers: PN with high 0 and low above 255 (ISO9660-RRATTR-009, ISO9660-RRATTR-016)
+## readers: PN with high 0 and low above 255 (ISO9660-VAL-RRATTR-009, ISO9660-VAL-RRATTR-016)
 
 - libarchive: `rdev = high<<32 | low`, passed unchanged as `dev_t` (LR PN case, LR:1372). Major and minor are then whatever the host's macros give.
 - libisofs: the same (IR:491 read_rr_PN).
@@ -148,7 +148,7 @@ disagree: Linux adds nothing; libarchive `ROOT`/`hostname`; NetBSD mount point /
 
 disagree: Linux plain name; libarchive empty name; NetBSD host name; libisofs the NM bytes
 
-## readers: NM total above 255 bytes (ISO9660-RRNAME-009)
+## readers: NM total above 255 bytes (ISO9660-VAL-RRNAME-009)
 
 - libarchive: concatenates all pieces, no limit (LR:2527).
 - NetBSD: a piece that would pass 255 discards what was gathered and the piece; later pieces append to an empty buffer. If the overflow is at the last
@@ -158,14 +158,14 @@ disagree: Linux plain name; libarchive empty name; NetBSD host name; libisofs th
 
 disagree: Linux whole pieces; libarchive full name; NetBSD ISO identifier or tail; libisofs truncated with hash
 
-## readers: non-ASCII NM bytes (ISO9660-RRNAME-005)
+## readers: non-ASCII NM bytes (ISO9660-VAL-RRNAME-005)
 
 - libarchive: bytes copied into the pathname (LR:2527). NetBSD: bytes copied, no conversion (NB:282).
 - libisofs: converted only if the chosen input charset differs from the local one; by default they are equal (IF after the SUSP loop, `strconv`).
 
 agreed: the raw bytes, as Linux does (libisofs may convert if an input charset is set)
 
-## readers: relocated directory and rr_moved (ISO9660-RRRELOC-003, ISO9660-RRRELOC-004)
+## readers: relocated directory and rr_moved (ISO9660-VAL-RELOC-003, ISO9660-VAL-RELOC-004)
 
 - libarchive: only a root directory named `rr_moved` or `.rr_moved` counts (LR:2066). It is hidden if it holds only RE entries, else listed with the rest
   (LR:2879, LR:2959). An RE record anywhere else, including a relocation directory with another name or the root, is fatal "Invalid Rockridge RE" (LR:2080).
@@ -175,21 +175,21 @@ agreed: the raw bytes, as Linux does (libisofs may convert if an input charset i
 
 disagree: Linux, NetBSD and libisofs list `rr_moved` empty; libarchive hides it (and rejects other relocation directory names)
 
-## readers: SF sparse-file entry (ISO9660-RRATTR-015)
+## readers: SF sparse-file entry (ISO9660-VAL-RRATTR-015)
 
 - libarchive and NetBSD: no SF handler, ignored (LR:2185 parse_rockridge; NB tables :582-681).
 - libisofs: "Sparse files not supported", and it **stops reading that record's entries**: what follows SF (NM, PX, ...) is lost (IF:1853); xorriso then refuses the whole image (observed).
 
 disagree: Linux, libarchive and NetBSD ignore it; libisofs reports it and xorriso refuses the image
 
-## readers: 31 continuation areas (ISO9660-SUSP-012)
+## readers: 31 continuation areas (ISO9660-VAL-SUSP-011)
 
 - libarchive: no hop limit; each area must lie after the previous read position (LR:2357 register_CE). NetBSD: no hop limit (NB:491; a loop never ends).
 - libisofs: limit 100000 hops, 1 MiB per area (IR:84).
 
 agreed: all follow 31 hops (libarchive only if the chain goes forward on the disc)
 
-## readers: continuation area before its directory (ISO9660-SUSP-013)
+## readers: continuation area before its directory (ISO9660-VAL-SUSP-012)
 
 - libarchive: a CE block before the current position (or, for a file, not before the file's data) is fatal "Invalid parameter in SUSP CE extension"
   (LR:2357). The root's `.` CE is subject to the same test.
@@ -207,7 +207,7 @@ libisofs below is the library's import; what xorriso adds (session choice, messa
 
 - bsdtar writes Joliet and Rock Ridge by default; `joliet=long` allows 103 characters; `!joliet` disables (LW:1436).
 - bsdtar `iso-level=4` writes an enhanced descriptor (type 2, version 2) that shares the primary tree; descriptor order is PVD, boot record, EVD, Joliet,
-  terminator (LW:2012-2042, LW:3856). A route to ISO9660-ENHANCED-002 and, with the default Joliet, to a Joliet-plus-enhanced disc (ISO9660-TREE-002).
+  terminator (LW:2012-2042, LW:3856). A route to ISO9660-VAL-ENHANCED-002 and, with the default Joliet, to a Joliet-plus-enhanced disc (ISO9660-VAL-VD-003).
 - bsdtar multi-section files: only with `iso-level` 3 or 4, else a file of 4 GiB or more is skipped with a warning (LW:1547); sections of 4 GiB - 2048
   (LW:1727).
 - makefs writes 2048-byte blocks only (src:usr.sbin/makefs/cd9660.c:687), no Joliet (a TODO stub, src:usr.sbin/makefs/cd9660.c:1756). No enhanced
@@ -226,7 +226,7 @@ libisofs below is the library's import; what xorriso adds (session choice, messa
 ## writers: El Torito (makefs)
 
 - `-o bootimage=<system>;<host path>`, repeatable; system i386, powerpc, macppc, mac68k or efi (MB:66 cd9660_add_boot_disk). The image is copied to its
-  own sectors from the host path, with no directory record of its own and no catalog file: a route to ISO9660-ELTORITO-020.
+  own sectors from the host path, with no directory record of its own and no catalog file: a route to ISO9660-VAL-ELTORITO-020.
 - Later options apply to the last image: `no-emul-boot`, `no-boot` (indicator 00), `hard-disk-boot`, `platformid=efi` (MB:194). A size of exactly 1440,
   1200 or 2880 KiB selects floppy emulation, anything else no-emulation (MB:133-146).
 - `boot-load-segment` returns failure unless strtoul left ERANGE in errno (MB:219), so the segment would stay 0. `unobserved`.
@@ -241,23 +241,23 @@ libisofs below is the library's import; what xorriso adds (session choice, messa
   block or less and the boot image are left plain (LW:658-676, LW:7483 zisofs_init).
 - With the same option an input file that already starts with a zisofs version 1 header (header size 4, block log2 7..30, size 24 or more, plausible
   pointers) is stored as is and gets a ZF with the header's values (LW:7573 zisofs_detect_magic). A possible build route to ZF with log2 16 or 17
-  (ISO9660-ZISOFS-002) and to 14 or 18 (ISO9660-INV-ZISOFS-001) without a field edit. `unobserved`.
+  (ISO9660-VAL-ZISOFS-002) and to 14 or 18 (ISO9660-GRD-ZISOFS-012) without a field edit. `unobserved`.
 
 ## readers: volume descriptor set (ISO9660-VD-*, ISO9660-INV-VD-*)
 
-- libarchive: scans from sector 16 as far as the read window (at least 8 sectors) and needs a terminator there (LR:497-560): ISO9660-VD-013 depends on
+- libarchive: scans from sector 16 as far as the read window (at least 8 sectors) and needs a terminator there (LR:497-560): ISO9660-VAL-VD-021 depends on
   the buffer. A type 4..254, a missing CD001, or a descriptor that fails its own check rejects the image (LR:525-550). The first valid PVD wins (LR:865);
   its check requires block size 512, 1024 or 2048, matching both-order halves of volume space size, set size, sequence, block size and path table size,
   version 1, zero reserved bytes (0x20 allowed in the one after the file structure version, as makefs writes) (LR:865-1000). A terminator needs version
   1 and zeros (LR:651). Type 0 version 1 and a type 3 partition are accepted and unused (LR:610-650).
 - NetBSD: reads sectors 16..99; any sector without CD001 before the terminator fails the mount, even after a PVD (NV:386-430). First PVD, first type 2;
   no version or reserved checks; other types ignored.
-- libisofs: the PVD must be at session start + 16 with version 1 (IF:2673, IF:3095): ISO9660-VD-003 fails. Later descriptors are read until type 255,
+- libisofs: the PVD must be at session start + 16 with version 1 (IF:2673, IF:3095): ISO9660-VAL-VD-013 fails. Later descriptors are read until type 255,
   with no CD001 check on type 2 and no limit; a second PVD and unknown types are ignored with a message (IF:3101-3215).
 
 disagree: a descriptor before the PVD: libarchive and NetBSD read on, libisofs refuses; reserved type: libarchive refuses, the others ignore it
 
-## readers: logical block size 512 and 1024 (ISO9660-BLOCK-001, ISO9660-BLOCK-001, ISO9660-INV-BLOCK-001)
+## readers: logical block size 512 and 1024 (ISO9660-VAL-VD-001, ISO9660-VAL-VD-001, ISO9660-GRD-VD-026)
 
 - libarchive: 512, 1024 and 2048 only, else the image is rejected; locations are multiplied by it (LR:675).
 - NetBSD: any power of two from DEV_BSIZE to MAXBSIZE (so also above 2048), else EINVAL (NV:310).
@@ -271,7 +271,7 @@ disagree: libarchive and NetBSD honour 512 and 1024; by this reading libisofs re
   volume size replace the primary's (an unknown invariant). Enhanced and other type 2 descriptors are never read, so an unknown case shows plain
   names. Rock Ridge wins over Joliet, except that a Joliet root at a lower block than the primary root is read first (LR:1155 choose_volume).
 - NetBSD: Joliet only when Rock Ridge is absent or `norrip`, `nojoliet` unset, and only if the **first** type 2 descriptor is Joliet with flags bit 0
-  clear (NV:406, NV:495-515): a preceding enhanced or unknown type 2 hides it (ISO9660-TREE-002, ISO9660-TREE-004). No enhanced tree.
+  clear (NV:406, NV:495-515): a preceding enhanced or unknown type 2 hides it (ISO9660-VAL-VD-003, ISO9660-VAL-VD-005). No enhanced tree.
 - libisofs: the last Joliet and the last version-2 descriptor are kept (IF:3135-3200). Rock Ridge first (Joliet with `preferjoliet`), then Joliet,
   enhanced, plain (IF:3228-3260).
 
@@ -283,23 +283,23 @@ disagree: no Rock Ridge, an enhanced tree of its own and no Joliet: libisofs sho
   reader never uses them (the only mentions are the structure fields, src:sys/fs/cd9660/iso.h:80); no use seen in libisofs fs_image.c. None of them
   settles a path table form.
 
-## readers: multi-section files (ISO9660-FILE-008 to ISO9660-FILE-015, ISO9660-INV-FILE-001, ISO9660-INV-FILE-002, ISO9660-INV-FILE-004)
+## readers: multi-section files (ISO9660-VAL-FILE-008 to ISO9660-VAL-FILE-015, ISO9660-GRD-FILE-019, ISO9660-INV-FILE-002, ISO9660-INV-FILE-004)
 
 - libarchive: consecutive records are chained while bit 80 is set and end with the first without it; identifiers are not compared, so
   ISO9660-INV-FILE-002 merges two files; attributes and name come from the first record; a dangling chain is listed as it is (LR:1105-1140).
-  Sections are read in stream order: one that lies before the current position warns and ends the data (LR:1737 read_data) (ISO9660-FILE-010).
+  Sections are read in stream order: one that lies before the current position warns and ends the data (LR:1737 read_data) (ISO9660-VAL-FILE-010).
 - NetBSD: no multi-extent handling: every record is its own entry of the same name, lookup finds the first (src:sys/fs/cd9660/cd9660_lookup.c:248).
 - libisofs: chains sections in any block order; a different name after an unfinished chain is an error ("lacks last entry"); Rock Ridge data is taken
   from the final record; a directory of several sections is refused (IF:1593-1690).
 
 disagree: NetBSD lists one name per section; libarchive and libisofs one file (libarchive cannot read backwards)
 
-## readers: shared extents, out-of-order and out-of-range data (ISO9660-FILE-002 to ISO9660-FILE-005, ISO9660-INV-FILE-003)
+## readers: shared extents, out-of-order and out-of-range data (ISO9660-VAL-FILE-002 to ISO9660-VAL-FILE-005, ISO9660-GRD-FILE-020, ISO9660-GRD-FILE-021)
 
 - libarchive: without Rock Ridge serial numbers the extent location is the file number, so records that share an extent can come out as hard links
-  (ISO9660-FILE-004); an empty file gets none (LR:1378, LR:1984). A record whose location plus length passes the volume space size is fatal for the
-  image (LR:1836 parse_file_info); this also applies to an empty file placed beyond the volume (ISO9660-FILE-002; location equal to the size
-  passes). A directory at a lower position than already read is ignored with a warning (LR:1046) (ISO9660-FILE-005).
+  (ISO9660-VAL-FILE-004); an empty file gets none (LR:1378, LR:1984). A record whose location plus length passes the volume space size is fatal for the
+  image (LR:1836 parse_file_info); this also applies to an empty file placed beyond the volume (ISO9660-VAL-FILE-002; location equal to the size
+  passes). A directory at a lower position than already read is ignored with a warning (LR:1046) (ISO9660-VAL-FILE-005).
 - NetBSD and libisofs seek freely. How they treat an out-of-range extent: `unobserved`.
 
 ## readers: interleave and extended attribute records (ISO9660-INTERLEAVE-*, ISO9660-XAR-*)
@@ -308,15 +308,15 @@ disagree: NetBSD lists one name per section; libarchive and libisofs one file (l
   gaps are included; directories likewise.
 - NetBSD: interleave fields ignored. Data starts at extent + XAR length (NV:770); XAR dates, owner and permissions are used only with the `extatt`
   mount option and record version 1 (NN:147 cd9660_defattr).
-- libisofs: a nonzero unit size or gap (also ISO9660-INTERLEAVE-002) is "Unsupported image" and the record fails; XAR length is added to the block,
+- libisofs: a nonzero unit size or gap (also ISO9660-VAL-INTERLEAVE-002) is "Unsupported image" and the record fails; XAR length is added to the block,
   per section (IF:1598, IF:1660); XAR content unused.
 
-disagree: XAR: libarchive returns it as data; NetBSD and libisofs skip it. ISO9660-INTERLEAVE-002: libisofs refuses, the others read it contiguously
+disagree: XAR: libarchive returns it as data; NetBSD and libisofs skip it. ISO9660-VAL-INTERLEAVE-002: libisofs refuses, the others read it contiguously
 
 ## readers: plain and Joliet names (ISO9660-JNAME-*, ISO9660-INV-JNAME-*)
 
 - libarchive Joliet: an odd length drops the last byte; only a trailing `;1` is cut (other versions and a dot before the version stay:
-  ISO9660-JNAME-002 gives `README.`); `/`, `..`, controls pass through; surrogates go to the UTF-16BE converter; a path above 1024 bytes is fatal
+  ISO9660-VAL-JOLIET-002 gives `README.`); `/`, `..`, controls pass through; surrogates go to the UTF-16BE converter; a path above 1024 bytes is fatal
   (LR:1915-1960, LR:1299). Plain names: `;1` and one trailing dot are cut.
 - NetBSD: cuts at the first `;` (any version, also a `;` inside a name) and a dot before it (src:sys/fs/cd9660/cd9660_util.c:187 isofntrans);
   lower-cases plain names unless `nocasetrans`; each UTF-16 unit is converted alone, so a surrogate pair gives two sequences
@@ -327,7 +327,7 @@ disagree: `NAME.;1`: libarchive Joliet `NAME.`, NetBSD and libisofs `NAME`; `;2`
 
 ## readers: sessions (ISO9660-SESSION-*, ISO9660-INV-SESSION-*)
 
-- libarchive: sector 16 of the input only; no session option: ISO9660-SESSION-001 lists the first session, ISO9660-SESSION-002 the latest.
+- libarchive: sector 16 of the input only; no session option: ISO9660-VAL-SESSION-001 lists the first session, ISO9660-VAL-SESSION-002 the latest.
 - NetBSD: asks the disk for the last session's start (disklabel `p_cdsession` or CDIOREADMSADDR), 0 if neither answers; reads descriptors at
   start + 16, extents absolute (NV:370-390). On an image file without a session source it should behave as libarchive (`unobserved`).
 - libisofs: the caller names the start block (read option); the PVD there + 16 fixes the session (IF:3095, IF:2697). No search for later sessions.
@@ -340,17 +340,17 @@ libarchive and NetBSD have no catalog reader (libarchive only accepts a type 0 v
 ordinary file). libisofs is the only one of the three:
 
 - Boot record: any position after the PVD, needs version 1 and the El Torito identifier, else a message and skipped; the last matching one wins
-  (IF:3109-3130) (ISO9660-INV-ELTORITO-010: version other than 1 ignored; ISO9660-ELTORITO-023: a foreign record does not replace it).
+  (IF:3109-3130) (ISO9660-CHK-VD-029: version other than 1 ignored; ISO9660-VAL-ELTORITO-023: a foreign record does not replace it).
 - Validation: header ID 1, 55, AA only: **no checksum**, platform not validated; failure ignores El Torito and the open goes on (IF:2784). A catalog
-  block that cannot be read fails the open (ISO9660-INV-ELTORITO-003).
-- Entries: any nonzero indicator is bootable; media byte kept whole; sector count and load segment are kept in signed shorts (ISO9660-ELTORITO-006).
+  block that cannot be read fails the open (ISO9660-GRD-ELTORITO-029).
+- Entries: any nonzero indicator is bootable; media byte kept whole; sector count and load segment are kept in signed shorts (ISO9660-VAL-ELTORITO-006).
 - Sections: headers 90/91 while the next byte is one of them, the header's count of entries each; 91 ends it; at most 32 images. Extensions (44) are
   not handled: inside a count one is taken as an entry. Only the first 2048 bytes are in the parse buffer and the offset is not bounded
-  (ISO9660-ELTORITO-019). `unobserved`.
-- A boot image with no directory record is sized up to the next known block, not from the sector count (IF:3681) (ISO9660-ELTORITO-001 to ISO9660-ELTORITO-009, ISO9660-ELTORITO-020).
+  (ISO9660-VAL-ELTORITO-019). `unobserved`.
+- A boot image with no directory record is sized up to the next known block, not from the sector count (IF:3681) (ISO9660-VAL-ELTORITO-001 to ISO9660-VAL-ELTORITO-009, ISO9660-VAL-ELTORITO-020).
 - The file at the catalog's block becomes the catalog node; a file at a boot image's block is tied to that entry (IF:3384-3525).
 
-disagree: ISO9660-INV-ELTORITO-001: libisofs accepts a bad checksum
+disagree: ISO9660-CHK-ELTORITO-028: libisofs accepts a bad checksum
 
 ## readers: zisofs (ISO9660-ZISOFS-*, ISO9660-INV-ZISOFS-*)
 
@@ -358,7 +358,7 @@ disagree: ISO9660-INV-ELTORITO-001: libisofs accepts a bad checksum
 - libarchive: `ZF` version 1 with `pz` only; `Z2` and version 2 are skipped (stored bytes) (LR:2332). Block log2 outside 15..17 silently turns zisofs
   off (stored bytes) (LR:2754). Magic, size and block log2 must match the ZF and header size must be 4, else fatal (an unknown case fails)
   (LR:1565-1585). Each block pointer must equal the current position and not decrease (fatal); a zero-length block gives a **whole** block of zeros,
-  also when it is the last partial one (LR:1600-1690). Size: little-endian half. ISO9660-ZISOFS-005: no ZF, plain file.
+  also when it is the last partial one (LR:1600-1690). Size: little-endian half. ISO9660-VAL-ZISOFS-005: no ZF, plain file.
 - libisofs: `ZF` or `Z2`; `pz` needs version 1, `PZ` version 2, else "Invalid ZF entry" and the file stays as stored (IF:1915-1940); version 1 size is
   the little-endian half (libisofs:libisofs/rockridge_read.c:660). Decoding follows the **file header**, not ZF (log2 15..17 for v1, 15..20 for v2,
   a longer header skipped) (Z:881). The first pointer is not compared with the position; a short block that is not the last, or output longer than the

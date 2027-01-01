@@ -10,7 +10,7 @@ The guest has no loop nodes, so this makes one. Inside the VM the script calls i
 import argparse, errno, glob, hashlib, json, os, shutil, stat, subprocess, sys, time
 
 OPTS = ["", "map=off", "norock,nojoliet", "norock,nojoliet,map=off"]
-EXTRA = {"ISO9660-FLAGS-001": ["hide"], "ISO9660-FLAGS-002": ["showassoc"], "ISO9660-DIR-004": ["block=1024", "block=512"]}
+EXTRA = {"ISO9660-VAL-DIR-012": ["hide"], "ISO9660-VAL-DIR-013": ["showassoc"]}
 
 
 def when(ns):

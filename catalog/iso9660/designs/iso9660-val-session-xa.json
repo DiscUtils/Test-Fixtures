@@ -1,0 +1,190 @@
+{
+  "slug": "iso9660-val-session-xa",
+  "purpose": "a last session with XA records whose folder names a file of the first session, which has none",
+  "seed": "iso9660",
+  "configuration": {
+    "size": "none",
+    "format": [
+      "mkisofs",
+      "-quiet",
+      "-R",
+      "-o",
+      "$IMG",
+      "$SRC/one"
+    ],
+    "mount": [
+      "sbsector=1000"
+    ]
+  },
+  "source": [
+    {
+      "argv": [
+        "mkdir",
+        "$SRC/one"
+      ],
+      "case": [
+        "ISO9660-VAL-SUSP-018"
+      ]
+    },
+    {
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$SRC/one/Old Long Name.txt",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/one/Old Long Name.txt",
+        "--size",
+        "700"
+      ],
+      "case": [
+        "ISO9660-VAL-SUSP-018"
+      ]
+    },
+    {
+      "argv": [
+        "mkdir",
+        "$SRC/two"
+      ],
+      "case": [
+        "ISO9660-VAL-SUSP-018"
+      ]
+    },
+    {
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$SRC/two/New Long Name.txt",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/two/New Long Name.txt",
+        "--size",
+        "800"
+      ],
+      "case": [
+        "ISO9660-VAL-SUSP-018"
+      ]
+    },
+    {
+      "argv": [
+        "chmod",
+        "0640",
+        "$SRC/one/Old Long Name.txt"
+      ],
+      "case": [
+        "ISO9660-VAL-SUSP-018"
+      ]
+    },
+    {
+      "argv": [
+        "chmod",
+        "0600",
+        "$SRC/two/New Long Name.txt"
+      ],
+      "case": [
+        "ISO9660-VAL-SUSP-018"
+      ]
+    },
+    {
+      "argv": [
+        "$OPS",
+        "times",
+        "$SRC",
+        "992606400",
+        "2000000000"
+      ],
+      "case": [
+        "ISO9660-VAL-SUSP-018"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "argv": [
+        "mkisofs",
+        "-quiet",
+        "-XA",
+        "-R",
+        "-M",
+        "$IMG",
+        "-C",
+        "0,1000",
+        "-o",
+        "$OTHER",
+        "$SRC/two"
+      ],
+      "where": "host",
+      "case": [
+        "ISO9660-VAL-SUSP-018"
+      ]
+    },
+    {
+      "argv": [
+        "$ISOEDIT",
+        "$IMG",
+        "append",
+        "$OTHER",
+        "1000"
+      ],
+      "where": "host",
+      "case": [
+        "ISO9660-VAL-SUSP-018"
+      ]
+    }
+  ],
+  "shows": {
+    "ISO9660-VAL-SUSP-018": "Goes by the session's LEN_SKP alone and finds no entries in the old file's record: it shows OLD_LONG.TXT without its name or mode, or fails the disc. mkisofs copies the old session's system use bytes unchanged and writes its own SP; SUSP 5.3 does not allow a record to contradict LEN_SKP, but a writer makes the form, so the expected names are those the writer was given (rules.md section 3). mkisofs's own reader looks for the XA signature record by record. SP missing altogether before XA-prefixed entries is not claimed: no writer was found. The disc where prefix and LEN_SKP agree on every record is ISO9660-VAL-SUSP-002. Linux differs: in builds 1 and 2 it lists old_long.txt with default mode (seen"
+  },
+  "accepted": [
+    {
+      "text": "out of volume (nzones=",
+      "reason": "Linux takes the volume space size of the last session for the end of the disc, so it refuses a continuation area behind it"
+    },
+    {
+      "text": "ISO9660-SESSION-00",
+      "reason": "Linux refuses the continuation area of the root, which lies behind the session's own volume space size"
+    },
+    {
+      "text": "ISO9660-NAME-00",
+      "reason": "the same"
+    },
+    {
+      "text": "/OLD_LONG.TXT",
+      "reason": "Linux goes by the last session's LEN_SKP alone, finds no entries in the older record and shows its identifier"
+    },
+    {
+      "text": "/Old Long Name.txt",
+      "reason": "Linux goes by the last session's LEN_SKP alone and finds no entries in the older record"
+    },
+    {
+      "text": "reader word of ISO9660-VAL-SUSP-018",
+      "reason": "Linux says in the kernel log that the older record's entries are damaged"
+    }
+  ],
+  "content": {
+    "/New Long Name.txt": [
+      {
+        "offset": 0,
+        "length": 800,
+        "kind": "content",
+        "stream": 2,
+        "seed": "iso9660",
+        "identity": "/two/New Long Name.txt"
+      }
+    ],
+    "/Old Long Name.txt": [
+      {
+        "offset": 0,
+        "length": 700,
+        "kind": "content",
+        "stream": 2,
+        "seed": "iso9660",
+        "identity": "/one/Old Long Name.txt"
+      }
+    ],
+    "/one/Old Long Name.txt": null,
+    "/two/New Long Name.txt": null
+  }
+}

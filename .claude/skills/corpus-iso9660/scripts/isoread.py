@@ -401,7 +401,7 @@ class Tree:
             return out
         if unread(r):
             return out
-        px = r.first("PX")
+        px = next(iter(r.every("PX")[-1:]), None)             # each is applied in its turn, as Linux, bsdtar and xorriso do: the last one holds
         if px and px.len >= 20:                                # a short one: the fields that it holds
             v = [struct.unpack("<I", px.b[k:k + 4])[0] for k in range(4, px.len - 7, 8)] + [None] * 3
             mode, isdir = v[0], bool(n.dir or n.last.dir or n.placeholder)

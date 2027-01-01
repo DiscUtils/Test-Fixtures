@@ -25,7 +25,9 @@ catalog/<fs>/designs/<slug>.json) or a packing file with an entry for the slug (
                format or design that is read-only, one without a "format", or one that is not mounted (a `mount:` note then holds the
                configuration's options and type, for observe).
 
-More configuration keys: "exact_size": true (format once at the explicit size, no reference); "format_env": {"NAME": "value"}
+More configuration keys: "sector_size": 512 (the default) or 4096, of the VM's drives, the loop devices and the disks themselves, said in
+a `sector size:` note that observe takes it from; "kernel_words": "gpt" (words at the end of the kernel command line of every boot
+of the fixture, said in a `kernel words:` note); "exact_size": true (format once at the explicit size, no reference); "format_env": {"NAME": "value"}
 (variables of the format command, of the format's FORMAT_ENV_NAMES, logged with it); "mount_type" (another type than the format's); "read_only": true;
 "one_boot": true (no boot of prepare's own: the design's first VM steps begin with the mkdir of /cases, build.py; for a driver that
 cannot open the volume a second time).
@@ -45,6 +47,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import casebook  # noqa: E402
 import contents  # noqa: E402
 import envlib as el  # noqa: E402
 import fixturelib as fl  # noqa: E402
@@ -98,9 +101,11 @@ def one_boot(fx):
 
 
 def check_folder_names(fx):
-    """el.Fatal when two cases of the fixture get one folder name (the plug-in's case_folder; case ignored, as FAT does)."""
+    """el.Fatal when two of the case folders that the design's steps name, or two of its cases when they name none, get one name (the plug-in's
+    case_folder; case ignored, as FAT does)."""
     folders = {}
-    for c in fx["cases"]:
+    argvs = [s.get("argv") or [] for k in ("source", "steps") for s in fx.get(k) or []]
+    for c in sorted({c for argv in argvs for a in argv for c in formats.CASE_PATH.findall(str(a))}) or fx["cases"]:
         folders.setdefault(el.FMT.case_folder(c, fx["configuration"].get("mount_type") or el.FMT.MOUNT_TYPE).lower(), []).append(c)
     if any(len(x) > 1 for x in folders.values()):
         raise el.Fatal("one folder name for several cases (the plug-in's case_folder): "
@@ -137,6 +142,11 @@ def fill_record(record, fx, uname=None, kernel_row=None):
     fl.atomic_write_text(record, json.dumps(rec, indent=2, ensure_ascii=False) + "\n")
 
 
+def loopdev(disk):
+    """The command that runs a tool with `disk` on a loop device, which has the fixture's sector size."""
+    return ["python3", str(el.COMMON / "loopdev.py"), *(["--sector-size", str(fl.SECTOR)] if fl.SECTOR != 512 else []), str(disk)]
+
+
 def fill(argv, img, disks, src):
     """`argv` with $SRC, $IMG<N> and $IMG replaced by the real paths, and the whole run through loopdev.py with the first other
     disk on a loop device when an argument says @LOOP@."""
@@ -147,7 +157,7 @@ def fill(argv, img, disks, src):
             a = a.replace(k, str(v))
         out.append(a)
     if disks and any("@LOOP@" in a for a in out):
-        out = ["python3", str(el.COMMON / "loopdev.py"), str(disks[0]), "--", *out]
+        out = [*loopdev(disks[0]), "--", *out]
     return out
 
 
@@ -233,7 +243,7 @@ def prepare(slug, packing, work, start=None, fx=None, record=None):
     ranged = el.FMT.CONTENT_STREAM == 2
     if ranged:
         contents.check_design(fx, seed)
-    recs = el.load_cases(el.CATALOG)
+    recs = casebook.cases(el.CATALOG)
     wdir = Path(work) / slug
     if wdir.exists():
         shutil.rmtree(wdir)
@@ -313,8 +323,12 @@ def prepare(slug, packing, work, start=None, fx=None, record=None):
             f"{k} {got.get(k)!r} where the reference has {v!r}" for k, v in want.items() if got.get(k) != v)
         el.log_note(record, f"size {el.size_text(size)} too small ({why}); retrying at {el.size_text(size * 2)}")
         size *= 2
-    if img.stat().st_size % 512:   # a disk is whole sectors; the format command made the file (size `none`)
-        el.log(record, "truncate", "--size", "%512", img)
+    if img.stat().st_size % fl.SECTOR:   # a disk is whole sectors; the format command made the file (size `none`)
+        el.log(record, "truncate", "--size", f"%{fl.SECTOR}", img)
+    if fl.SECTOR != 512:
+        el.log_note(record, f"{fl.SECTOR_NOTE} {fl.SECTOR}")
+    if fl.KERNEL_WORDS:
+        el.log_note(record, f"{fl.KERNEL_WORDS_NOTE} {fl.KERNEL_WORDS}")
     if cfg.get("devices"):
         el.log_note(record, "devices: " + ", ".join(f"{p.name} {d['role']}{' missing' if d.get('missing') else ''}" for d, p in zip(devices, disks)))
     if ranged:

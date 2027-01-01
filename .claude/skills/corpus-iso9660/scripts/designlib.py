@@ -1,7 +1,8 @@
 """Builders of ISO 9660 designs: the source tree a writer reads, the writer's command, later sessions and edits, as steps of a design.
 
     im = Image("iso9660-files", XORRISO + ["--norock"], purpose="...")
-    with im.case("FILE-001", shows="..."):          a folder FILE001 for the case; root=True: none (a state of the volume)
+    with im.case("ISO9660-VAL-FILE-001", shows=""):  a folder for the case (tally_iso9660.folder_of); root=True: none (a state of the volume)
+    with im.unnamed("X001"):                         steps that the disc holds and no case names, in a folder of their own or at the root
         im.w("A.DAT", 3000)                         generated content; names are relative to the case's folder, with a leading / to the root of the disc
         im.ed("record", im.at("A.DAT"), "size=5")   the field editor (isoedit.py) after the writer
 
@@ -10,7 +11,11 @@ Python 3.10+, standard library only."""
 import fnmatch
 import json
 import re
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools" / "corpus" / "common"))
+from tally_iso9660 import folder_of as tally_folder  # noqa: E402  the folder of a case on the disc
 
 SEED = "iso9660"
 XORRISO = ["xorriso", "-no_rc", "-as", "mkisofs"]
@@ -22,15 +27,12 @@ ATIME = 2000000000                                             # above every oth
 IMAGES, OK = {}, []
 
 
-def folder(cid):
-    return cid.replace("ISO9660-", "").replace("-", "")
-
-
 def shows(cid):
     """What a wrong reader returns, from the record's notes, which begin with it."""
     import records
-    n = re.sub(r"\s+", " ", records.load()[cid]["notes"])
-    n = re.sub(r"^Mistakes?: ", "", n)
+    r = records.load()[cid]
+    n = re.sub(r"\s+", " ", r.get("notes") or r["mistake"])
+    n = re.sub(r"^(?:.*?\b)??Mistakes?: | What the reference reader was expected to do:.*$", "", n)
     return (n[:1].upper() + n[1:])[:700]
 
 
@@ -41,8 +43,8 @@ def _accept():
 
 
 class Case:
-    def __init__(self, im, cid, shows, root):
-        self.im, self.id, self.shows, self.root = im, cid, shows, root
+    def __init__(self, im, cid, shows, root, folder=None):
+        self.im, self.id, self.shows, self.root, self.folder = im, cid, shows, root, folder or (cid and tally_folder(cid))
 
     def __enter__(self):
         self.before, self.im.now = self.im.now, self
@@ -62,12 +64,18 @@ class Image:
         self.source, self.steps, self.cases, self.now, self.made, self.after, self.mount, self.accepted = [], [], {}, None, set(), [], list(mount), []
         IMAGES[slug] = self
 
-    def case(self, cid, shows="", root=False, elsewhere=None):
-        cid = cid if cid.startswith("ISO9660-") else "ISO9660-" + cid
+    def case(self, cid, shows="", root=False, elsewhere=None, folder=None):
         if elsewhere:
             OK.append(("elsewhere", cid, elsewhere))
-        c = self.cases.setdefault(cid, Case(self, cid, shows, root))
+        c = self.cases.setdefault(cid, Case(self, cid, shows, root, folder))
         if not root and not c.root:
+            with c:
+                self.dir("")
+        return c
+
+    def unnamed(self, folder=None):
+        c = Case(self, None, "", folder is None, folder)
+        if folder:
             with c:
                 self.dir("")
         return c
@@ -77,11 +85,11 @@ class Image:
         """A path in the disc's source tree: of the case's folder, or from the root with a leading /."""
         if name.startswith("/") or self.now is None or self.now.root:
             return "/" + name.strip("/")
-        return "/" + folder(self.now.id) + ("/" + name if name else "")
+        return "/" + self.now.folder + ("/" + name if name else "")
 
     def _add(self, argv, host=False, late=False):
-        case = [self.now.id] if self.now else None
-        step = {"argv": [str(a) for a in argv], **({"where": "host"} if host else {}), **({"case": case} if case else {})}
+        case = None if not self.now else [self.now.id] if self.now.id else []
+        step = {"argv": [str(a) for a in argv], **({"where": "host"} if host else {}), **({"case": case} if case is not None else {})}
         (self.steps if host else self.after if late else self.source).append(step)
 
     def dir(self, *names):
@@ -154,6 +162,9 @@ class Image:
             source[0]["case"] = (source[0].get("case") or []) + silent
         for s in source:
             s.setdefault("case", [next(iter(self.cases))])
+        for s in source + steps:
+            if s.get("case") == []:
+                del s["case"]
         d = {"slug": self.slug, "purpose": self.purpose or "; ".join(self.cases), "seed": SEED, "configuration": {"size": "none", "format": fmt, **({"format_env": self.env} if self.env else {}), "mount": self.mount},
              "source": source, "steps": steps, "shows": {c: x.shows or shows(c) for c, x in self.cases.items()}, **self.extra}
         ok = [{"text": t, "reason": why} for t, why in self.accepted] + [{"text": t, "reason": why} for image, t, why in _accept() if fnmatch.fnmatch(self.slug, image)]

@@ -1,0 +1,135 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "iso9660-val-joliet-bom",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-val-joliet-bom-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "b208d345e2739007b4b80a20135cf735ea650974532e8a3e0f1acb2f0dd84048",
+      "published": {
+        "path": "iso9660-3/iso9660-val-joliet-bom-img0.vhdx.zst",
+        "bytes": 1401,
+        "sha256": "fe6d85ac0f5d8b3fb71e86ae515765759a16934c50b86fd68e813f6bb2139ef2"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-val-joliet-bom.view.jsonl",
+      "bytes": 2779,
+      "sha256": "26a017b26ea2e6260ea7eca388ba0031fb5f839b2b13edabcde0dd53c9c2a19c",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-3/iso9660-val-joliet-bom.view.jsonl.zst",
+        "bytes": 710,
+        "sha256": "40e941a34ed663051e9d0e6723beada6f938089eaff5fa45e5038f1d5197dcc3"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-val-joliet-bom.dump.txt",
+      "bytes": 2486,
+      "sha256": "74255f6d4068c1c61d89ab2cf4bccb61eaa098a3bbb7baacb78ffe6d84c42004",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-3/iso9660-val-joliet-bom.dump.txt.zst",
+        "bytes": 819,
+        "sha256": "affc337610c695f73e2d683e16891938bf3f9c0273ec296dddb891e62a73c514"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-val-joliet-bom.tally.json",
+      "bytes": 7272,
+      "sha256": "81e4fff640bb2d33e0c6962670263d6871417bd6094445de01f74c0cc7134e0f",
+      "published": {
+        "path": "iso9660-3/iso9660-val-joliet-bom.tally.json.zst",
+        "bytes": 1114,
+        "sha256": "31c1591e52a08438e6f1c7f078985396d417cadc49b48a0bd16bacf73684bb7b"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "joliet",
+  "trees": [
+    "plain",
+    "joliet"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "atime",
+      "ctime"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-VAL-JOLIET-004",
+        "class": "VAL",
+        "paths": [
+          "/JNAME004/﻿bom.txt"
+        ],
+        "holds": "iso9660:entry.tree=joliet & iso9660:name.nonascii & iso9660:name.odd_units",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Reads little-endian or Latin-1, keeps only the low byte, or scans single bytes for NUL, '/', '.' or ';' and returns a garbled, cut or split name. The code units are 00E9, 03B1 03B2, 0436, 4E00, 0100, 2F00, 013B, 3B31, 012E, 015C: among them bytes 00, 2E, 2F, 3B, 5C. Or takes a leading FE FF as a byte order mark and drops the first character (FEFF 0062 006F 006D ...: lists bom.txt).",
+        "proven": true
+      }
+    ]
+  }
+}

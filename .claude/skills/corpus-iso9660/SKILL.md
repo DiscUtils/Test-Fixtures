@@ -5,7 +5,9 @@ description: What is particular to the ISO 9660 conformance corpus (Joliet, Rock
 
 # Corpus for ISO 9660
 
-Use beside `corpus-pipeline` and the phase skills. The state is in `catalog/iso9660/README.md` (once Phase 1 has run), the scope and rulings in `catalog/iso9660/rules.md`.
+Use beside `corpus-pipeline` and the phase skills. The state is in `catalog/iso9660/README.md`, the scope and rulings in `catalog/iso9660/rules.md`.
+
+A folder inside an image has the name that its case had when the image was built, without target and dashes (`/FILE004`); `tally_iso9660.py` reads the names from `catalog/iso9660/names.tsv`.
 
 ## Scripts (`scripts/`)
 
@@ -17,15 +19,15 @@ Use beside `corpus-pipeline` and the phase skills. The state is in `catalog/iso9
 | `anchors/tool_options.py`, `mount_options.py` | The recipe lists |
 | `make-keys.py`, `make-locators.py` | `keys.tsv` and `locators.tsv` from the lists |
 | `isoparse.py` | A small ISO 9660 and SUSP parser: lists an image, finds the structure a field edit names, applies the edit |
-| `run-lines.py` | Runs every `build` line of the live cases in WSL and checks that each image holds the bytes its record claims; `--only ID,ID` for some |
+| `run-lines.py` | Runs every `build` line of its cases in WSL and checks that each image holds the bytes its record claims; `--only ID,ID` for some |
 | `read-images.py` | Lists every image of `run-lines.py` with Linux (one VM, several mount options), libarchive and xorriso, for comparison with the records |
 | `run-areas-a.py`, `run-areas-b.py` | The same as `run-lines.py` for the other areas: a = volume, tree, joliet, session; b = file, zisofs, eltorito |
 | `read-areas.py` | Reads the images of those two with Linux, libarchive and xorriso |
-| `run-breaks.py` | Makes the break of each rule on a copy of its base image and lists the result with the three readers; needs the images of the run scripts |
+| `run-breaks.py` | Makes each route of the damage, guard and check cases on a copy of its base image and lists the result with the three readers; needs the images of the run scripts |
 | `phase2.py`, `designlib.py`, `ops.py` | The plug-in of the build tools; the words a design is written with; source-tree steps that no plain tool does |
-| `records.py`, `breaks.py`, `cases_*.py` | What each image holds: the broken ones by the records' own edits, the valid ones by tables |
-| `make-designs.py` | `try` (makes each image on the host and holds it against the case rules and the checks), `tables`, `plan`, `registry`, `readmes`, `list` |
-| `isoread.py`, `isocheck.py`, `isoedit.py` | The right reader (lenient, exact values), a check for each rule, the editor by words |
+| `records.py`, `breaks.py`, `cases_*.py` | What each image holds: the image of a broken case by the edits of its record, the shared images of valid cases by tables |
+| `make-designs.py` | `try` (makes each image on the host and holds it against the tally rules and the checks), `tables` (`rule-ok.tsv`), `plan`, `registry`, `readmes`, `list` |
+| `isoread.py`, `isocheck.py`, `isoedit.py` | The right reader (lenient, exact values), the checks of the rules that broken cases break (under the cases' names), the editor by words |
 | `against-linux.py` | After a build: the right reader against the stored views; `--write` puts what is right into `expect.tsv`, with the reason from `accept.tsv` |
 | `wrongreaders.py`, `mistakes*.py` | Readers with one mistake each, against the expected answers: `SLUG...` prints, `--write` renews `proof-kinds.tsv`, `--proven` the rows of `expect.tsv`; `--show NAME` prints a mistake |
 | `record-departures.py` | Holds every design against its record; `departures.tsv` settles what differs |

@@ -184,81 +184,71 @@ def acl(t):
     f(t + "/a.txt", t=T0, at=T0 + 86400)
 
 
-def sparse(t):
-    """An encoded sparse file section by RRIP 1.12 4.1.7.1: header block, index block of depth 1, two 256-byte data blocks."""
-    import struct
-    both = lambda n: struct.pack("<I", n) + struct.pack(">I", n)
-    head = b"SF\x15\x01" + both(0) + both(1024) + b"\x01"
-    empty = 0x80000000
-    table = b"".join(both(n) for n in [16, empty, empty, 17] + [empty] * 252)
-    f(t + "/sparse.bin", head.ljust(2048, b"\0") + table + b"A" * 256 + b"B" * 256)
-
-
 L200 = "n" * 200
 TREES = {
-    "ISO9660-DIR-001": lambda t: d(t + "/EMPTY"), "ISO9660-DIR-002": files(*[f"F{i:02}.DAT" for i in range(60)], empty=1),
-    "ISO9660-DIR-003": files(*[f"FL{i:02}.TXT" for i in range(50)], empty=1), "ISO9660-DIR-004": files(*[f"F{i:02}.DAT" for i in range(30)], empty=1),
-    "ISO9660-DIR-005": files("A.TXT", "B.TXT"),
-    "ISO9660-DIR-006": lambda t: f(t + "/D1/D2/D3/D4/D5/D6/D7/D8/D9/F.TXT"), "ISO9660-DIR-007": seven, "ISO9660-DIR-008": files("A.TXT"),
-    "ISO9660-DIR-009": deep(name="F.TXT", top="Z"), "ISO9660-DIR-010": files("F.TXT"),
-    "ISO9660-FLAGS-001": seq(files("shown.txt", "hidden.txt"), lambda t: f(t + "/hdir/inner.txt")),
-    "ISO9660-FLAGS-002": lambda t: (f(t + "/aaa.txt", b"associated"), f(t + "/aab.txt", b"ordinary file")),
-    "ISO9660-FLAGS-003": lambda t: f(t + "/xar.bin", b"\0" * 2048 + b"D" * 2048),
+    "ISO9660-VAL-DIR-001": lambda t: d(t + "/EMPTY"), "ISO9660-VAL-DIR-002": files(*[f"F{i:02}.DAT" for i in range(60)], empty=1),
+    "ISO9660-VAL-DIR-003": files(*[f"FL{i:02}.TXT" for i in range(50)], empty=1),
+    "ISO9660-VAL-DIR-005": files("A.TXT", "B.TXT"),
+    "ISO9660-VAL-DIR-006": lambda t: f(t + "/D1/D2/D3/D4/D5/D6/D7/D8/D9/F.TXT"), "ISO9660-VAL-DIR-007": seven, "ISO9660-VAL-DIR-008": files("A.TXT"),
+    "ISO9660-VAL-DIR-009": deep(name="F.TXT", top="Z"), "ISO9660-VAL-DIR-010": files("F.TXT"),
+    "ISO9660-VAL-DIR-012": seq(files("shown.txt", "hidden.txt"), lambda t: f(t + "/hdir/inner.txt")),
+    "ISO9660-VAL-DIR-013": lambda t: (f(t + "/aaa.txt", b"associated"), f(t + "/aab.txt", b"ordinary file")),
+    "ISO9660-VAL-DIR-014": lambda t: f(t + "/xar.bin", b"\0" * 2048 + b"D" * 2048),
 
-    "ISO9660-NAME-001": files("name.ext"), "ISO9660-NAME-002": files("NAME"), "ISO9660-NAME-003": files(".ext"), "ISO9660-NAME-004": files("NAME.EXT;2"),
-    "ISO9660-NAME-005": files("NAMEA.TXT", "NAMEB.TXT"), "ISO9660-NAME-006": files("NAME", "OTHER.EXT"),
+    "ISO9660-VAL-NAME-001": files("name.ext"), "ISO9660-VAL-NAME-002": files("NAME"), "ISO9660-VAL-NAME-003": files(".ext"), "ISO9660-VAL-NAME-004": files("NAME.EXT;2"),
+    "ISO9660-VAL-NAME-005": files("NAMEA.TXT", "NAMEB.TXT"), "ISO9660-VAL-NAME-006": files("NAME", "OTHER.EXT"),
 
-    "ISO9660-NAME-007": lambda t: (f(t + "/abcdefghijklmnopqrstuvwxyz.abcd"), f(t + "/ABCDEFGHIJKLMNOPQRSTUVWXYZ01234/B.TXT")),
-    "ISO9660-NAME-009": files("Read Me (1)+x!.Txt", "Tail .dat"), "ISO9660-NAME-010": files("a.tar.gz", "c;d.txt"),
-    "ISO9660-NAME-011": lambda t: [f(f"{t}/{n}/F.TXT") for n in ("my.dir", "longdirectory.v2", "abcdefghijklmnopqrstuvwxyz0.abc")],
-    "ISO9660-NAME-012": files("README.TXT", "readme.txt"), "ISO9660-NAME-013": files(b"caf\xc3\xa9.txt"), "ISO9660-NAME-014": lambda t: f(t + "/A/F.TXT"),
-    "ISO9660-RRATTR-001": lambda t: f(t + "/a.txt", mode=0o640, own=(1000, 100)), "ISO9660-RRATTR-002": lambda t: f(t + "/a.txt", mode=0o640, own=(1000, 100)),
-    "ISO9660-RRATTR-003": lambda t: (d(t + "/dir1", 0o750), os.chown(t + "/dir1", 1000, 0), os.chmod(t, 0o751)), "ISO9660-RRATTR-004": modes,
-    "ISO9660-RRATTR-005": files("a.txt"), "ISO9660-RRATTR-006": hard, "ISO9660-RRATTR-007": special, "ISO9660-RRATTR-008": nodes(null=("c", 1, 3), sda=("b", 8, 1)),
-    "ISO9660-RRATTR-009": nodes(null=("c", 1, 3), sda=("b", 8, 1)), "ISO9660-RRATTR-010": lambda t: f(t + "/a.txt", t=ts(2001, 1, 1), at=ts(2002, 2, 2)),
-    "ISO9660-RRATTR-011": lambda t: f(t + "/a.txt", t=ts(2002, 2, 2, 0), at=ts(2003, 3, 3, 0)), "ISO9660-RRATTR-012": files("a.txt"),
-    "ISO9660-RRATTR-013": lambda t: (f(t + "/a.txt", t=ts(2200, 6, 15)), f(t + "/b.txt", t=T0)),
-    "ISO9660-RRATTR-014": lambda t: (f(t + "/a.txt", t=ts(1960, 6, 15)), f(t + "/b.txt", t=ts(2050, 6, 15))), "ISO9660-RRATTR-015": sparse, "ISO9660-RRLINK-009": files("a.txt"),
-    "ISO9660-RRATTR-016": nodes(dev=("c", 4, 300)), "ISO9660-RRATTR-018": lambda t: f(t + "/a.txt", t=-1, at=T0), "ISO9660-RRATTR-019": nodes(null=("c", 1, 3)),
-    "ISO9660-RRLINK-001": seq(lambda t: f(t + "/dir1/dir2/file.txt"), links(link="dir1/dir2/file.txt")),
-    "ISO9660-RRLINK-002": links(abs="/usr/share/doc", root="/"), "ISO9660-RRLINK-003": links(l_mix="../a/./b", l_mix2="c/./d", l_dot=".", l_up=".."),
-    "ISO9660-RRLINK-004": links(mid="a//b", trail="a/b/"), "ISO9660-RRLINK-005": links(link="a" * 248 + "b" * 7),
-    "ISO9660-RRLINK-006": links(link="/".join(c * 100 for c in "abc")), "ISO9660-RRLINK-007": seq(files("target.txt"), links(link="target.txt")),
+    "ISO9660-VAL-NAME-007": lambda t: (f(t + "/abcdefghijklmnopqrstuvwxyz.abcd"), f(t + "/ABCDEFGHIJKLMNOPQRSTUVWXYZ01234/B.TXT")),
+    "ISO9660-VAL-NAME-009": files("Read Me (1)+x!.Txt", "Tail .dat"), "ISO9660-VAL-NAME-010": files("a.tar.gz", "c;d.txt"),
+    "ISO9660-VAL-NAME-011": lambda t: [f(f"{t}/{n}/F.TXT") for n in ("my.dir", "longdirectory.v2", "abcdefghijklmnopqrstuvwxyz0.abc")],
+    "ISO9660-VAL-NAME-012": files("README.TXT", "readme.txt"), "ISO9660-VAL-NAME-013": files(b"caf\xc3\xa9.txt"), "ISO9660-VAL-NAME-014": lambda t: f(t + "/A/F.TXT"),
+    "ISO9660-VAL-RRATTR-001": lambda t: f(t + "/a.txt", mode=0o640, own=(1000, 100)), "ISO9660-VAL-RRATTR-002": lambda t: f(t + "/a.txt", mode=0o640, own=(1000, 100)),
+    "ISO9660-VAL-RRATTR-003": lambda t: (d(t + "/dir1", 0o750), os.chown(t + "/dir1", 1000, 0), os.chmod(t, 0o751)), "ISO9660-VAL-RRATTR-004": modes,
+    "ISO9660-VAL-RRATTR-005": files("a.txt"), "ISO9660-VAL-RRATTR-006": hard, "ISO9660-VAL-RRATTR-007": special, "ISO9660-VAL-RRATTR-008": nodes(null=("c", 1, 3), sda=("b", 8, 1)),
+    "ISO9660-VAL-RRATTR-009": nodes(null=("c", 1, 3), sda=("b", 8, 1)), "ISO9660-VAL-RRATTR-010": lambda t: f(t + "/a.txt", t=ts(2001, 1, 1), at=ts(2002, 2, 2)),
+    "ISO9660-VAL-RRATTR-011": lambda t: f(t + "/a.txt", t=ts(2002, 2, 2, 0), at=ts(2003, 3, 3, 0)), "ISO9660-VAL-RRATTR-012": files("a.txt"),
+    "ISO9660-VAL-RRATTR-013": lambda t: (f(t + "/a.txt", t=ts(2200, 6, 15)), f(t + "/b.txt", t=T0)),
+    "ISO9660-VAL-RRATTR-014": lambda t: (f(t + "/a.txt", t=ts(1960, 6, 15)), f(t + "/b.txt", t=ts(2050, 6, 15))), "ISO9660-VAL-SYMLINK-009": files("a.txt"),
+    "ISO9660-VAL-RRATTR-016": nodes(dev=("c", 4, 300)), "ISO9660-VAL-VD-023": lambda t: f(t + "/a.txt", t=-1, at=T0), "ISO9660-VAL-RRATTR-017": nodes(null=("c", 1, 3)),
+    "ISO9660-VAL-SYMLINK-001": seq(lambda t: f(t + "/dir1/dir2/file.txt"), links(link="dir1/dir2/file.txt")),
+    "ISO9660-VAL-SYMLINK-002": links(abs="/usr/share/doc", root="/"), "ISO9660-VAL-SYMLINK-003": links(l_mix="../a/./b", l_mix2="c/./d", l_dot=".", l_up=".."),
+    "ISO9660-VAL-SYMLINK-004": links(mid="a//b", trail="a/b/"), "ISO9660-VAL-SYMLINK-005": links(link="a" * 248 + "b" * 7),
+    "ISO9660-VAL-SYMLINK-006": links(link="/".join(c * 100 for c in "abc")), "ISO9660-VAL-SYMLINK-007": seq(files("target.txt"), links(link="target.txt")),
 
-    "ISO9660-RRLINK-008": seq(files(b"caf\xc3\xa9", b"na\xefve"), links(l1=b"caf\xc3\xa9", l2=b"na\xefve")),
-    "ISO9660-RRNAME-001": files("Long Mixed-Case Name.txt"), "ISO9660-RRNAME-002": lambda t: f(t + "/DOCS/readme.txt"), "ISO9660-RRNAME-003": files("x" * 200),
-    "ISO9660-RRNAME-004": files("a" * 255), "ISO9660-RRNAME-005": files(b"caf\xc3\xa9", b"na\xefve"),
-    "ISO9660-RRNAME-006": files("Case.txt", "case.txt", "with space", "a.b.c", "trail.", "semi;1"), "ISO9660-RRNAME-007": lambda t: f(t + "/sub/a.txt"),
-    "ISO9660-RRNAME-008": seq(files("a.txt"), lambda t: d(t + "/sub"), links(link="a.txt")),
-    "ISO9660-RRRELOC-001": deep(), "ISO9660-RRRELOC-003": deep(), "ISO9660-RRRELOC-004": deep(keep="rr_moved/KEEP.TXT"), "ISO9660-RRRELOC-005": deep(), "ISO9660-RRRELOC-006": same,
-    "ISO9660-RRRELOC-007": deep(many=40),
-    "ISO9660-SUSP-001": seq(lambda t: f(t + "/a long lowercase name.txt", mode=0o640), lambda t: d(t + "/sub"), links(link="sub")),
+    "ISO9660-VAL-SYMLINK-008": seq(files(b"caf\xc3\xa9", b"na\xefve"), links(l1=b"caf\xc3\xa9", l2=b"na\xefve")),
+    "ISO9660-VAL-RRNAME-001": files("Long Mixed-Case Name.txt"), "ISO9660-VAL-RRNAME-002": lambda t: f(t + "/DOCS/readme.txt"), "ISO9660-VAL-RRNAME-003": files("x" * 200),
+    "ISO9660-VAL-RRNAME-004": files("a" * 255), "ISO9660-VAL-RRNAME-005": files(b"caf\xc3\xa9", b"na\xefve"),
+    "ISO9660-VAL-RRNAME-006": files("Case.txt", "case.txt", "with space", "a.b.c", "trail.", "semi;1"), "ISO9660-VAL-RRNAME-007": lambda t: f(t + "/sub/a.txt"),
+    "ISO9660-VAL-RRNAME-008": seq(files("a.txt"), lambda t: d(t + "/sub"), links(link="a.txt")),
+    "ISO9660-VAL-RELOC-001": deep(), "ISO9660-VAL-RELOC-003": deep(), "ISO9660-VAL-RELOC-004": deep(keep="rr_moved/KEEP.TXT"), "ISO9660-VAL-RELOC-005": deep(), "ISO9660-VAL-RELOC-006": same,
+    "ISO9660-VAL-RELOC-007": deep(many=40),
+    "ISO9660-VAL-SUSP-001": seq(lambda t: f(t + "/a long lowercase name.txt", mode=0o640), lambda t: d(t + "/sub"), links(link="sub")),
 
-    "ISO9660-SUSP-002": seq(files("a long lowercase name.txt"), lambda t: d(t + "/sub")), "ISO9660-SUSP-003": files("a.txt"),
-    "ISO9660-SUSP-004": files("a.txt"), "ISO9660-SUSP-005": acl, "ISO9660-SUSP-006": files("subject.txt"), "ISO9660-SUSP-007": files("subject,fff"),
-    "ISO9660-SUSP-008": lambda t: f(f"{t}/D/{L200}", b""), "ISO9660-SUSP-009": lambda t: [f(f"{t}/D/{i}" + "n" * 199, b"") for i in range(1, 6)],
-    "ISO9660-SUSP-010": lambda t: [f(f"{t}/D/{i:02}" + "n" * 198, b"") for i in range(1, 41)], "ISO9660-SUSP-011": lambda t: f(f"{t}/D/{L200}", b""),
-    "ISO9660-SUSP-014": lambda t: (d(t + "/d"), os.symlink("a" * 200, t + "/d/l")),
-    "ISO9660-TIME-001": lambda t: f(t + "/FILE.TXT", t=T0), "ISO9660-TIME-002": lambda t: f(t + "/FILE.TXT", t=T0), "ISO9660-TIME-006": lambda t: f(t + "/FILE.TXT", t=T0),
-    "ISO9660-TIME-004": lambda t: (f(t + "/Y2038.TXT", t=ts(2038, 6, 15)), f(t + "/Y2155.TXT", t=ts(2155, 6, 15))),
-    "ISO9660-TIME-005": lambda t: (f(t + "/Y1902.TXT", t=ts(1902, 6, 15)), f(t + "/Y1969.TXT", t=ts(1969, 7, 20))),
+    "ISO9660-VAL-SUSP-002": seq(files("a long lowercase name.txt"), lambda t: d(t + "/sub")), "ISO9660-VAL-SUSP-003": files("a.txt"),
+    "ISO9660-VAL-SUSP-004": files("a.txt"), "ISO9660-VAL-SUSP-005": acl, "ISO9660-VAL-SUSP-006": files("subject,fff"),
+    "ISO9660-VAL-SUSP-007": lambda t: f(f"{t}/D/{L200}", b""), "ISO9660-VAL-SUSP-008": lambda t: [f(f"{t}/D/{i}" + "n" * 199, b"") for i in range(1, 6)],
+    "ISO9660-VAL-SUSP-009": lambda t: [f(f"{t}/D/{i:02}" + "n" * 198, b"") for i in range(1, 41)], "ISO9660-VAL-SUSP-010": lambda t: f(f"{t}/D/{L200}", b""),
+    "ISO9660-VAL-SUSP-013": lambda t: (d(t + "/d"), os.symlink("a" * 200, t + "/d/l")),
+    "ISO9660-VAL-TIME-001": lambda t: f(t + "/FILE.TXT", t=T0), "ISO9660-VAL-TIME-005": lambda t: f(t + "/FILE.TXT", t=T0),
+    "ISO9660-VAL-TIME-003": lambda t: (f(t + "/Y2038.TXT", t=ts(2038, 6, 15)), f(t + "/Y2155.TXT", t=ts(2155, 6, 15))),
+    "ISO9660-VAL-TIME-004": lambda t: (f(t + "/Y1902.TXT", t=ts(1902, 6, 15)), f(t + "/Y1969.TXT", t=ts(1969, 7, 20))),
 }
 # Trees, native xorriso actions and environments of single routes: (ID, route) or ID. `after` follows -map.
 N9 = {0: files("ABCDEFGHIJKLMNOPQRSTUVWXYZ012345.ABCD"), 2: files("B" * 88 + ".BIN"), 3: files("A" * 203 + ".BIN"), 4: files("A" * 203 + ".BIN")}
-TREE_AT = {("ISO9660-NAME-008", i): N9[i if i != 1 else 0] for i in range(5)}
-TREE_AT.update({("ISO9660-RRRELOC-003", 0): deep("rr_moved"), ("ISO9660-RRRELOC-004", 1): deep(keep="RELOC/KEEP.TXT"), ("ISO9660-RRRELOC-004", 2): deep(keep="KEEP.TXT"),
-                ("ISO9660-RRLINK-004", 2): links(mid="a//b"), ("ISO9660-RRATTR-013", 1): lambda t: f(t + "/a.txt", t=ts(2200, 6, 15)),
-                ("ISO9660-RRATTR-011", 0): pax([("mtime", ts(2002, 2, 2, 0))])})
-PAX = {("ISO9660-RRATTR-011", 0), }
+TREE_AT = {("ISO9660-VAL-NAME-008", i): N9[i if i != 1 else 0] for i in range(5)}
+TREE_AT.update({("ISO9660-VAL-RELOC-003", 0): deep("rr_moved"), ("ISO9660-VAL-RELOC-004", 1): deep(keep="RELOC/KEEP.TXT"), ("ISO9660-VAL-RELOC-004", 2): deep(keep="KEEP.TXT"),
+                ("ISO9660-VAL-SYMLINK-004", 2): links(mid="a//b"), ("ISO9660-VAL-RRATTR-013", 1): lambda t: f(t + "/a.txt", t=ts(2200, 6, 15)),
+                ("ISO9660-VAL-RRATTR-011", 0): pax([("mtime", ts(2002, 2, 2, 0))])})
+PAX = {("ISO9660-VAL-RRATTR-011", 0), }
 AFTER = {
-    "ISO9660-RRATTR-004": ["-chmod", "04755", "/suid", "--", "-chmod", "02755", "/sgid", "--", "-chmod", "01777", "/sticky", "--", "-chmod", "0000", "/none", "/nodir", "--"],
-    "ISO9660-RRATTR-005": ["-chown", "100000", "/a.txt", "--", "-chgrp", "200000", "/a.txt", "--"],
-    "ISO9660-RRATTR-013": ["-alter_date", "m", "2200.06.15.120000", "/a.txt", "--", "-alter_date", "m", "1850.06.15.120000", "/b.txt", "--"],
+    "ISO9660-VAL-RRATTR-004": ["-chmod", "04755", "/suid", "--", "-chmod", "02755", "/sgid", "--", "-chmod", "01777", "/sticky", "--", "-chmod", "0000", "/none", "/nodir", "--"],
+    "ISO9660-VAL-RRATTR-005": ["-chown", "100000", "/a.txt", "--", "-chgrp", "200000", "/a.txt", "--"],
+    "ISO9660-VAL-RRATTR-013": ["-alter_date", "m", "2200.06.15.120000", "/a.txt", "--", "-alter_date", "m", "1850.06.15.120000", "/b.txt", "--"],
 
-    "ISO9660-SUSP-004": ["-setfattr", "user.comment", "hello", "/a.txt", "--"],
-    "ISO9660-SUSP-005": ["-setfattr", "user.comment", "hello", "/a.txt", "--", "-alter_date", "a", "2010.01.02.030405", "/a.txt", "--"],
+    "ISO9660-VAL-SUSP-004": ["-setfattr", "user.comment", "hello", "/a.txt", "--"],
+    "ISO9660-VAL-SUSP-005": ["-setfattr", "user.comment", "hello", "/a.txt", "--", "-alter_date", "a", "2010.01.02.030405", "/a.txt", "--"],
 }
-TZ = {("ISO9660-TIME-001", 0): "IST-5:30", ("ISO9660-TIME-001", 1): "NST3:30", ("ISO9660-TIME-002", 0): "AAA12", ("ISO9660-TIME-002", 1): "BBB-13", "ISO9660-RRATTR-014": "EST5"}
+TZ = {("ISO9660-VAL-TIME-001", 0): "IST-5:30", ("ISO9660-VAL-TIME-001", 1): "NST3:30", "ISO9660-VAL-RRATTR-014": "EST5"}
 
 # ---- what each case claims ---------------------------------------------------------------------------------------------------
 
@@ -381,90 +371,86 @@ def short(y, m, dd, h=0, mi=0, s=0, z=0):
 
 D = "/d1/d2/d3/d4/d5/d6/d7/d8"
 CHECKS = {
-    "ISO9660-DIR-001": lambda i: [] if [r.plain for r in i.recs] == ["/.", "/..", "/EMPTY", "/EMPTY/.", "/EMPTY/.."] else [str([r.plain for r in i.recs])],
-    "ISO9660-DIR-002": allof(rootlen(4096), lambda i: [] if i.find("F47.DAT").o % 2048 == 0 and i.find("F46.DAT").end % 2048 == 2042 else ["F47 not first of sector 2"]),
-    "ISO9660-DIR-003": allof(rootlen(4096), lambda i: [] if i.find("FL44.TXT").end % 2048 == 0 else ["FL44 does not end the sector"]),
-    "ISO9660-DIR-004": lambda i: [] if i.find("F22.DAT").o % 2048 == 992 else [f"F22 at {i.find('F22.DAT').o % 2048}"],
-    "ISO9660-DIR-005": lambda i: [] if i.find("A.TXT").len == 54 and i.b[i.find("A.TXT").su + 6:i.find("A.TXT").su + 8] == b"XA" else ["no 14-byte XA record"],
+    "ISO9660-VAL-DIR-001": lambda i: [] if [r.plain for r in i.recs] == ["/.", "/..", "/EMPTY", "/EMPTY/.", "/EMPTY/.."] else [str([r.plain for r in i.recs])],
+    "ISO9660-VAL-DIR-002": allof(rootlen(4096), lambda i: [] if i.find("F47.DAT").o % 2048 == 0 and i.find("F46.DAT").end % 2048 == 2042 else ["F47 not first of sector 2"]),
+    "ISO9660-VAL-DIR-003": allof(rootlen(4096), lambda i: [] if i.find("FL44.TXT").end % 2048 == 0 else ["FL44 does not end the sector"]),
+    "ISO9660-VAL-DIR-005": lambda i: [] if i.find("A.TXT").len == 54 and i.b[i.find("A.TXT").su + 6:i.find("A.TXT").su + 8] == b"XA" else ["no 14-byte XA record"],
 
-    "ISO9660-DIR-006": ids("D1/D2/D3/D4/D5/D6/D7/D8/D9/F.TXT;1"),
-    "ISO9660-DIR-007": lambda i: [] if any(r.plain.count("/") == 8 and r.fi == 33 for r in i.recs) else ["no 33-byte name at level 8"],
-    "ISO9660-DIR-008": lambda i: [] if le32(i.b, i.find("A.TXT").o + 28) == 0 else ["sequence number"],
+    "ISO9660-VAL-DIR-006": ids("D1/D2/D3/D4/D5/D6/D7/D8/D9/F.TXT;1"),
+    "ISO9660-VAL-DIR-007": lambda i: [] if any(r.plain.count("/") == 8 and r.fi == 33 for r in i.recs) else ["no 33-byte name at level 8"],
+    "ISO9660-VAL-DIR-008": lambda i: [] if le32(i.b, i.find("A.TXT").o + 28) == 0 else ["sequence number"],
 
-    "ISO9660-DIR-009": lambda i: [] if le32(i.b, i.ent(next(r for r in i.recs if r.rr.endswith("Z7/Z8")), "CL")[1] + 4) < next(r for r in i.recs if r.rr.endswith("Z6/Z7")).ext else ["Z8 not below Z7"],
-    "ISO9660-DIR-010": allof(ids("F.TXT;1"), lambda i: [] if i.recs[0].xar == 1 else ["no XAR length"]),
-    "ISO9660-FLAGS-001": allof(flag("hidden.txt", 1), flag("hdir", 3), flag("shown.txt", 0)),
-    "ISO9660-FLAGS-002": lambda i: [] if [(r.plain, r.flags) for r in i.recs[2:]] == [("/AAA.TXT;1", 4), ("/AAA.TXT;1", 0)] else ["records"],
-    "ISO9660-FLAGS-003": allof(flag("XAR.BIN", 0x18), lambda i: [] if i.data(i.find("XAR.BIN")) == b"D" * 2048 else ["data"]),
+    "ISO9660-VAL-DIR-009": lambda i: [] if le32(i.b, i.ent(next(r for r in i.recs if r.rr.endswith("Z7/Z8")), "CL")[1] + 4) < next(r for r in i.recs if r.rr.endswith("Z6/Z7")).ext else ["Z8 not below Z7"],
+    "ISO9660-VAL-DIR-010": allof(ids("F.TXT;1"), lambda i: [] if i.recs[0].xar == 1 else ["no XAR length"]),
+    "ISO9660-VAL-DIR-012": allof(flag("hidden.txt", 1), flag("hdir", 3), flag("shown.txt", 0)),
+    "ISO9660-VAL-DIR-013": lambda i: [] if [(r.plain, r.flags) for r in i.recs[2:]] == [("/AAA.TXT;1", 4), ("/AAA.TXT;1", 0)] else ["records"],
+    "ISO9660-VAL-DIR-014": allof(flag("XAR.BIN", 0x18), lambda i: [] if i.data(i.find("XAR.BIN")) == b"D" * 2048 else ["data"]),
 
-    "ISO9660-NAME-001": ids("NAME.EXT;1"), "ISO9660-NAME-002": ids("NAME.;1"), "ISO9660-NAME-003": ids(".EXT;1"), "ISO9660-NAME-004": ids("NAME.EXT;2"),
-    "ISO9660-NAME-005": ids("NAMEX.TXT;2", "NAMEX.TXT;1"), "ISO9660-NAME-006": ids("NAME.", "OTHER.EXT"),
-    "ISO9660-NAME-007": ids("ABCDEFGHIJKLMNOPQRSTUVWXYZ.ABCD;1", "ABCDEFGHIJKLMNOPQRSTUVWXYZ01234"), "ISO9660-NAME-009": ids("Read Me (1)+x!.Txt;1", "Tail .dat;1"),
-    "ISO9660-NAME-010": ids("A.TAR.GZ;1", "C;D.TXT;1"), "ISO9660-NAME-011": ids("MY.DIR", "LONGDIRECTORY.V2", "ABCDEFGHIJKLMNOPQRSTUVWXYZ0.ABC"),
-    "ISO9660-NAME-012": ids("README.TXT;1", "readme.txt;1"), "ISO9660-NAME-013": ids("caf\xc3\xa9.txt"), "ISO9660-NAME-014": ids("A", "A/F.TXT;1"),
-    "ISO9660-RRATTR-001": px("a.txt", 0o100640, 1, 1000, 100, 36), "ISO9660-RRATTR-002": px("a.txt", 0o100640, 1, 1000, 100, 44),
-    "ISO9660-RRATTR-003": allof(px("dir1/.", 0o40750, uid=1000), px("/", 0o40751)),
-    "ISO9660-RRATTR-004": allof(px("suid", 0o104755), px("sgid", 0o102755), px("sticky", 0o41777), px("none", 0o100000), px("nodir", 0o40000)),
-    "ISO9660-RRATTR-005": px("a.txt", uid=100000, gid=200000),
-    "ISO9660-RRATTR-006": allof(px("a.txt", links=2), px("b.txt", links=2), lambda i: [] if i.find("a.txt").ext == i.find("b.txt").ext else ["two extents"]),
-    "ISO9660-RRATTR-007": allof(lambda i: [] if le32(i.b, i.ent(i.find("pipe"), "PX")[1] + 4) >> 12 == 1 and le32(i.b, i.ent(i.find("sock"), "PX")[1] + 4) >> 12 == 12 else ["types"]),
-    "ISO9660-RRATTR-008": allof(pn("null", 1, 3), pn("sda", 8, 1)), "ISO9660-RRATTR-009": allof(pn("null", 0, 0x103), pn("sda", 0, 0x801)),
-    "ISO9660-RRATTR-010": allof(tf("a.txt", 0x0E, short(2001, 1, 1, 12), short(2002, 2, 2, 12)), ),
+    "ISO9660-VAL-NAME-001": ids("NAME.EXT;1"), "ISO9660-VAL-NAME-002": ids("NAME.;1"), "ISO9660-VAL-NAME-003": ids(".EXT;1"), "ISO9660-VAL-NAME-004": ids("NAME.EXT;2"),
+    "ISO9660-VAL-NAME-005": ids("NAMEX.TXT;2", "NAMEX.TXT;1"), "ISO9660-VAL-NAME-006": ids("NAME.", "OTHER.EXT"),
+    "ISO9660-VAL-NAME-007": ids("ABCDEFGHIJKLMNOPQRSTUVWXYZ.ABCD;1", "ABCDEFGHIJKLMNOPQRSTUVWXYZ01234"), "ISO9660-VAL-NAME-009": ids("Read Me (1)+x!.Txt;1", "Tail .dat;1"),
+    "ISO9660-VAL-NAME-010": ids("A.TAR.GZ;1", "C;D.TXT;1"), "ISO9660-VAL-NAME-011": ids("MY.DIR", "LONGDIRECTORY.V2", "ABCDEFGHIJKLMNOPQRSTUVWXYZ0.ABC"),
+    "ISO9660-VAL-NAME-012": ids("README.TXT;1", "readme.txt;1"), "ISO9660-VAL-NAME-013": ids("caf\xc3\xa9.txt"), "ISO9660-VAL-NAME-014": ids("A", "A/F.TXT;1"),
+    "ISO9660-VAL-RRATTR-001": px("a.txt", 0o100640, 1, 1000, 100, 36), "ISO9660-VAL-RRATTR-002": px("a.txt", 0o100640, 1, 1000, 100, 44),
+    "ISO9660-VAL-RRATTR-003": allof(px("dir1/.", 0o40750, uid=1000), px("/", 0o40751)),
+    "ISO9660-VAL-RRATTR-004": allof(px("suid", 0o104755), px("sgid", 0o102755), px("sticky", 0o41777), px("none", 0o100000), px("nodir", 0o40000)),
+    "ISO9660-VAL-RRATTR-005": px("a.txt", uid=100000, gid=200000),
+    "ISO9660-VAL-RRATTR-006": allof(px("a.txt", links=2), px("b.txt", links=2), lambda i: [] if i.find("a.txt").ext == i.find("b.txt").ext else ["two extents"]),
+    "ISO9660-VAL-RRATTR-007": allof(lambda i: [] if le32(i.b, i.ent(i.find("pipe"), "PX")[1] + 4) >> 12 == 1 and le32(i.b, i.ent(i.find("sock"), "PX")[1] + 4) >> 12 == 12 else ["types"]),
+    "ISO9660-VAL-RRATTR-008": allof(pn("null", 1, 3), pn("sda", 8, 1)), "ISO9660-VAL-RRATTR-009": allof(pn("null", 0, 0x103), pn("sda", 0, 0x801)),
+    "ISO9660-VAL-RRATTR-010": allof(tf("a.txt", 0x0E, short(2001, 1, 1, 12), short(2002, 2, 2, 12)), ),
 
-    "ISO9660-RRATTR-012": tf("a.txt", 0x7F, *[short(2000 + k, k, k) for k in range(1, 8)]), "ISO9660-RRATTR-014": tf("a.txt", 0x0E, short(1960, 6, 15, 7, z=-20)),
-    "ISO9660-RRATTR-015": lambda i: [] if [e[0] for e in i.find("sparse.bin").sue] == ["PX", "SF", "PD", "NM"] and i.find("sparse.bin").size == 4608 and b"IEEE_1282" in i.b else ["entries"],
-    "ISO9660-RRLINK-009": allof(tgt(**{"a.txt": "not-a-link-just-txt"}), has("a.txt", "PX", "NM")), "ISO9660-SUSP-015": allof(tgt(**{"d/l": "a" * 200}), lambda i: [] if le32(i.b, i.ent(i.find("d/l"), "CE")[1] + 12) == 1948 else ["offset"]),
-    "ISO9660-RRATTR-017": tf("a.txt", 0x0E, bytes(7)), "ISO9660-RRATTR-018": tf("a.txt", 0x8E, b"0" * 16 + b"\0"),
-    "ISO9660-RRATTR-019": lambda i: [] if [e[0] for e in i.find("null").sue if e[0] in ("PX", "PN")] == ["PN", "PX"] else ["order"],
-    "ISO9660-RRATTR-020": lambda i: [] if [i.b[o + 4] for s, o, n, a in i.find("a.txt").sue if s == "TF"] == [2, 4] and i.find("a.txt").nm == b"a.txt" else ["TF entries"],
+    "ISO9660-VAL-RRATTR-012": tf("a.txt", 0x7F, *[short(2000 + k, k, k) for k in range(1, 8)]), "ISO9660-VAL-RRATTR-014": tf("a.txt", 0x0E, short(1960, 6, 15, 7, z=-20)),
+    "ISO9660-VAL-SYMLINK-009": allof(tgt(**{"a.txt": "not-a-link-just-txt"}), has("a.txt", "PX", "NM")), "ISO9660-VAL-SUSP-014": allof(tgt(**{"d/l": "a" * 200}), lambda i: [] if le32(i.b, i.ent(i.find("d/l"), "CE")[1] + 12) == 1948 else ["offset"]),
+    "ISO9660-VAL-TIME-002": tf("a.txt", 0x0E, bytes(7)), "ISO9660-VAL-VD-023": tf("a.txt", 0x8E, b"0" * 16 + b"\0"),
+    "ISO9660-VAL-RRATTR-017": lambda i: [] if [e[0] for e in i.find("null").sue if e[0] in ("PX", "PN")] == ["PN", "PX"] else ["order"],
+    "ISO9660-VAL-RRATTR-018": lambda i: [] if [i.b[o + 4] for s, o, n, a in i.find("a.txt").sue if s == "TF"] == [2, 4] and i.find("a.txt").nm == b"a.txt" else ["TF entries"],
 
-    "ISO9660-RRLINK-001": tgt(link="dir1/dir2/file.txt"), "ISO9660-RRLINK-003": tgt(l_mix="../a/./b", l_mix2="c/./d", l_dot=".", l_up=".."),
-    "ISO9660-RRLINK-005": tgt(link="a" * 248 + "b" * 7), "ISO9660-RRLINK-006": allof(tgt(link="/".join(c * 100 for c in "abc")), areas("link", 1)),
-    "ISO9660-RRLINK-007": tgt(link="target.txt"),
-    "ISO9660-RRLINK-008": tgt(l1=b"caf\xc3\xa9", l2=b"na\xefve"),
-    "ISO9660-RRNAME-001": names("Long Mixed-Case Name.txt"), "ISO9660-RRNAME-002": allof(names("DOCS"), lacks("DOCS", "NM"), has("DOCS", "PX")),
-    "ISO9660-RRNAME-004": names("a" * 255), "ISO9660-RRNAME-005": names("caf\xc3\xa9", "na\xefve"),
-    "ISO9660-RRNAME-006": names("Case.txt", "case.txt", "with space", "a.b.c", "trail.", "semi;1"),
-    "ISO9660-RRNAME-007": lambda i: [] if [(i.b[e[1] + 2], i.b[e[1] + 4]) for r in i.recs[:2] for e in r.sue if e[0] == "NM"] == [(5, 2), (5, 4)] else ["NM of . and .."],
-    "ISO9660-RRNAME-008": lambda i: [] if [i.b[i.ent(i.find(p), "RR")[1] + 4] for p in ("a.txt", "link", "/")] == [0x89, 0x8D, 0x81] else ["RR flags"],
-    "ISO9660-RRNAME-009": names("a" * 256),
+    "ISO9660-VAL-SYMLINK-001": tgt(link="dir1/dir2/file.txt"), "ISO9660-VAL-SYMLINK-003": tgt(l_mix="../a/./b", l_mix2="c/./d", l_dot=".", l_up=".."),
+    "ISO9660-VAL-SYMLINK-005": tgt(link="a" * 248 + "b" * 7), "ISO9660-VAL-SYMLINK-006": allof(tgt(link="/".join(c * 100 for c in "abc")), areas("link", 1)),
+    "ISO9660-VAL-SYMLINK-007": tgt(link="target.txt"),
+    "ISO9660-VAL-SYMLINK-008": tgt(l1=b"caf\xc3\xa9", l2=b"na\xefve"),
+    "ISO9660-VAL-RRNAME-001": names("Long Mixed-Case Name.txt"), "ISO9660-VAL-RRNAME-002": allof(names("DOCS"), lacks("DOCS", "NM"), has("DOCS", "PX")),
+    "ISO9660-VAL-RRNAME-004": names("a" * 255), "ISO9660-VAL-RRNAME-005": names("caf\xc3\xa9", "na\xefve"),
+    "ISO9660-VAL-RRNAME-006": names("Case.txt", "case.txt", "with space", "a.b.c", "trail.", "semi;1"),
+    "ISO9660-VAL-RRNAME-007": lambda i: [] if [(i.b[e[1] + 2], i.b[e[1] + 4]) for r in i.recs[:2] for e in r.sue if e[0] == "NM"] == [(5, 2), (5, 4)] else ["NM of . and .."],
+    "ISO9660-VAL-RRNAME-008": lambda i: [] if [i.b[i.ent(i.find(p), "RR")[1] + 4] for p in ("a.txt", "link", "/")] == [0x89, 0x8D, 0x81] else ["RR flags"],
+    "ISO9660-VAL-RRNAME-009": names("a" * 256),
 
-    "ISO9660-RRRELOC-001": reloc(), "ISO9660-RRRELOC-002": reloc(), "ISO9660-RRRELOC-003": reloc(), "ISO9660-RRRELOC-005": reloc(), "ISO9660-RRRELOC-007": allof(reloc(), lambda i: [] if i.find("/rr_moved/d8").size > 2048 else ["one block"]),
-    "ISO9660-RRRELOC-006": allof(reloc("/a/d2/d3/d4/d5/d6/d7", "same"), reloc("/b/d2/d3/d4/d5/d6/d7", "same", re=False), lambda i: [] if sum("CL" in [e[0] for e in r.sue] for r in i.recs) == 3 else ["CL count"]),
+    "ISO9660-VAL-RELOC-001": reloc(), "ISO9660-VAL-RELOC-002": reloc(), "ISO9660-VAL-RELOC-003": reloc(), "ISO9660-VAL-RELOC-005": reloc(), "ISO9660-VAL-RELOC-007": allof(reloc(), lambda i: [] if i.find("/rr_moved/d8").size > 2048 else ["one block"]),
+    "ISO9660-VAL-RELOC-006": allof(reloc("/a/d2/d3/d4/d5/d6/d7", "same"), reloc("/b/d2/d3/d4/d5/d6/d7", "same", re=False), lambda i: [] if sum("CL" in [e[0] for e in r.sue] for r in i.recs) == 3 else ["CL count"]),
 
 
-    "ISO9660-SUSP-001": allof(has("/", "SP", "ER"), px("a long lowercase name.txt", 0o100640), names("sub"), tgt(link="sub")),
+    "ISO9660-VAL-SUSP-001": allof(has("/", "SP", "ER"), px("a long lowercase name.txt", 0o100640), names("sub"), tgt(link="sub")),
 
-    "ISO9660-SUSP-002": allof(names("a long lowercase name.txt"), lambda i: [] if i.skip == 14 else [f"skip {i.skip}"]), "ISO9660-RRLINK-004": tgt(mid="a//b", trail="a/b/"),
-    "ISO9660-SUSP-004": allof(er("RRIP_1991A", "AAIP_0200"), has("a.txt", "ES", "NM", "PX")),
-    "ISO9660-SUSP-005": lambda i: [] if [e[0] for e in i.find("a.txt").sue if e[0] in ("NM", "AL", "TF")] == ["NM", "AL", "TF"] else [str([e[0] for e in i.find("a.txt").sue])],
-    "ISO9660-SUSP-006": lambda i: [] if [e[0] for e in i.find("subject.txt").sue] == ["PX", "PD", "NM"] else [str([e[0] for e in i.find("subject.txt").sue])],
-    "ISO9660-SUSP-007": lambda i: [] if i.find("subject,fff").sue[-1][0] == "ST" and i.b[i.find("subject,fff").sue[-1][1] + 4:][:11].lstrip(b"\0")[:9] == b"ARCHIMEDE" else ["no ST with a tail"],
+    "ISO9660-VAL-SUSP-002": allof(names("a long lowercase name.txt"), lambda i: [] if i.skip == 14 else [f"skip {i.skip}"]), "ISO9660-VAL-SYMLINK-004": tgt(mid="a//b", trail="a/b/"),
+    "ISO9660-VAL-SUSP-004": allof(er("RRIP_1991A", "AAIP_0200"), has("a.txt", "ES", "NM", "PX")),
+    "ISO9660-VAL-SUSP-005": lambda i: [] if [e[0] for e in i.find("a.txt").sue if e[0] in ("NM", "AL", "TF")] == ["NM", "AL", "TF"] else [str([e[0] for e in i.find("a.txt").sue])],
+    "ISO9660-VAL-SUSP-006": lambda i: [] if i.find("subject,fff").sue[-1][0] == "ST" and i.b[i.find("subject,fff").sue[-1][1] + 4:][:11].lstrip(b"\0")[:9] == b"ARCHIMEDE" else ["no ST with a tail"],
 
-    "ISO9660-SUSP-008": allof(names("D/" + L200), areas("D/" + L200, 1), areas("/", 1)),
-    "ISO9660-SUSP-009": allof(names(*[f"D/{k}" + "n" * 199 for k in range(1, 6)]), lambda i: [] if len({le32(i.b, i.ent(i.find(f"D/{k}" + "n" * 199), "CE")[1] + 4) for k in range(1, 6)}) == 1 else ["areas in several blocks"]),
-    "ISO9660-SUSP-010": allof(names(*[f"D/{k:02}" + "n" * 198 for k in range(1, 41)]), lambda i: [] if [k for k in range(1, 41) if max(e[3] for e in i.find(f"D/{k:02}" + "n" * 198).sue) == 2] == [19, 37] else ["chained: " + str([k for k in range(1, 41) if max(e[3] for e in i.find(f"D/{k:02}" + "n" * 198).sue) == 2])]),
-    "ISO9660-SUSP-011": lambda i: [] if i.recs[-1].nm == b"n" * 146 + b"xyz" + b"n" * 54 else [f"name {len(i.recs[-1].nm)}"],
+    "ISO9660-VAL-SUSP-007": allof(names("D/" + L200), areas("D/" + L200, 1), areas("/", 1)),
+    "ISO9660-VAL-SUSP-008": allof(names(*[f"D/{k}" + "n" * 199 for k in range(1, 6)]), lambda i: [] if len({le32(i.b, i.ent(i.find(f"D/{k}" + "n" * 199), "CE")[1] + 4) for k in range(1, 6)}) == 1 else ["areas in several blocks"]),
+    "ISO9660-VAL-SUSP-009": allof(names(*[f"D/{k:02}" + "n" * 198 for k in range(1, 41)]), lambda i: [] if [k for k in range(1, 41) if max(e[3] for e in i.find(f"D/{k:02}" + "n" * 198).sue) == 2] == [19, 37] else ["chained: " + str([k for k in range(1, 41) if max(e[3] for e in i.find(f"D/{k:02}" + "n" * 198).sue) == 2])]),
+    "ISO9660-VAL-SUSP-010": lambda i: [] if i.recs[-1].nm == b"n" * 146 + b"xyz" + b"n" * 54 else [f"name {len(i.recs[-1].nm)}"],
 
-    "ISO9660-SUSP-012": lambda i: [] if i.recs[-1].nm.endswith(b"tail") and i.recs[-1].sue[-1][3] == 31 else [f"{i.recs[-1].sue[-1]}"],
-    "ISO9660-SUSP-013": lambda i: [] if i.recs[-1].nm.endswith(b"tail") and i.recs[-1].sue[-1][3] == 1 else ["name"],
-    "ISO9660-SUSP-014": allof(tgt(**{"d/l": "a" * 200}), lambda i: [] if le32(i.b, i.ent(i.find("d/l"), "CE")[1] + 12) == 1841 else ["offset"]),
-    "ISO9660-TIME-003": date("FILE.TXT", "00" * 7), "ISO9660-TIME-004": allof(date("Y2038.TXT", "8a060f0c000000"), date("Y2155.TXT", "ff060f0c000000")),
-    "ISO9660-TIME-005": allof(date("Y1902.TXT", "02060f0c000000"), date("Y1969.TXT", "4507140c000000")), "ISO9660-TIME-006": date("FILE.TXT", "65060f0c000000"),
+    "ISO9660-VAL-SUSP-011": lambda i: [] if i.recs[-1].nm.endswith(b"tail") and i.recs[-1].sue[-1][3] == 31 else [f"{i.recs[-1].sue[-1]}"],
+    "ISO9660-VAL-SUSP-012": lambda i: [] if i.recs[-1].nm.endswith(b"tail") and i.recs[-1].sue[-1][3] == 1 else ["name"],
+    "ISO9660-VAL-SUSP-013": allof(tgt(**{"d/l": "a" * 200}), lambda i: [] if le32(i.b, i.ent(i.find("d/l"), "CE")[1] + 12) == 1841 else ["offset"]),
+    "ISO9660-VAL-TIME-002": date("FILE.TXT", "00" * 7), "ISO9660-VAL-TIME-003": allof(date("Y2038.TXT", "8a060f0c000000"), date("Y2155.TXT", "ff060f0c000000")),
+    "ISO9660-VAL-TIME-004": allof(date("Y1902.TXT", "02060f0c000000"), date("Y1969.TXT", "4507140c000000")), "ISO9660-VAL-TIME-005": date("FILE.TXT", "65060f0c000000"),
 }
-CHECK_AT = {("ISO9660-NAME-008", k): ids(v) for k, v in {0: "ABCDEFGHIJKLMNOPQRSTUVWXYZ012345.ABCD", 1: "ABCDEFGHIJKLMNOPQRSTUVWXYZ012345.ABCD", 2: "B" * 88 + ".BIN", 3: "A" * 203 + ".BIN", 4: "A" * 217 + ".BIN"}.items()}
+CHECK_AT = {("ISO9660-VAL-NAME-008", k): ids(v) for k, v in {0: "ABCDEFGHIJKLMNOPQRSTUVWXYZ012345.ABCD", 1: "ABCDEFGHIJKLMNOPQRSTUVWXYZ012345.ABCD", 2: "B" * 88 + ".BIN", 3: "A" * 203 + ".BIN", 4: "A" * 217 + ".BIN"}.items()}
 CHECK_AT.update({
-    ("ISO9660-RRATTR-011", 0): tf("a.txt", 2, short(2002, 2, 2)), ("ISO9660-RRATTR-011", 1): allof(tf("a.txt", 2, short(2002, 2, 2)), date("a.txt", "64010100000000")),
-    ("ISO9660-RRATTR-003", 1): allof(px("dir1/.", 0o40750), px("dir1", 0o40700)),
-    ("ISO9660-RRATTR-013", 0): allof(tf("a.txt", 0x8E, b"2200061512000000\0"), tf("b.txt", 0x8E, b"1850061512000000\0")), ("ISO9660-RRATTR-013", 1): tf("a.txt", 0x8E, b"2200061512000000\0"),
-    ("ISO9660-RRATTR-016", 0): pn("dev", 0, 0x10042C), ("ISO9660-RRATTR-016", 1): pn("dev", 4, 300), ("ISO9660-RRATTR-016", 2): pn("dev", 4, 300), ("ISO9660-RRATTR-016", 3): pn("dev", 0, 0x10042C),
-    ("ISO9660-RRLINK-002", 0): tgt(abs="/usr/share/doc"), ("ISO9660-RRLINK-002", 1): tgt(abs="/usr/share/doc", root="/"),
-    ("ISO9660-RRLINK-004", 2): tgt(mid="a//b"),
-    ("ISO9660-RRNAME-003", 0): names("x" * 200), ("ISO9660-RRNAME-003", 1): names("x" * 200), ("ISO9660-RRNAME-003", 2): names("Long Mixed-Case.txt"),
-    ("ISO9660-RRRELOC-004", 0): allof(reloc(), names("rr_moved/KEEP.TXT")), ("ISO9660-RRRELOC-004", 1): allof(reloc(into="/RELOC"), names("RELOC/KEEP.TXT")),
-    ("ISO9660-RRRELOC-004", 2): allof(reloc(into=""), names("KEEP.TXT")), ("ISO9660-SUSP-003", 0): er("IEEE_1282"), ("ISO9660-SUSP-003", 1): er("IEEE_P1282"),
-    ("ISO9660-TIME-001", 0): date("FILE.TXT", "65060f111e0016"), ("ISO9660-TIME-001", 1): date("FILE.TXT", "65060f081e00f2"),
-    ("ISO9660-TIME-002", 0): date("FILE.TXT", "65060f000000d0"), ("ISO9660-TIME-002", 1): date("FILE.TXT", "65061001000034"),
+    ("ISO9660-VAL-RRATTR-011", 0): tf("a.txt", 2, short(2002, 2, 2)), ("ISO9660-VAL-RRATTR-011", 1): allof(tf("a.txt", 2, short(2002, 2, 2)), date("a.txt", "64010100000000")),
+    ("ISO9660-VAL-RRATTR-003", 1): allof(px("dir1/.", 0o40750), px("dir1", 0o40700)),
+    ("ISO9660-VAL-RRATTR-013", 0): allof(tf("a.txt", 0x8E, b"2200061512000000\0"), tf("b.txt", 0x8E, b"1850061512000000\0")), ("ISO9660-VAL-RRATTR-013", 1): tf("a.txt", 0x8E, b"2200061512000000\0"),
+    ("ISO9660-VAL-RRATTR-016", 0): pn("dev", 0, 0x10042C), ("ISO9660-VAL-RRATTR-016", 1): pn("dev", 4, 300), ("ISO9660-VAL-RRATTR-016", 2): pn("dev", 4, 300), ("ISO9660-VAL-RRATTR-016", 3): pn("dev", 0, 0x10042C),
+    ("ISO9660-VAL-SYMLINK-002", 0): tgt(abs="/usr/share/doc"), ("ISO9660-VAL-SYMLINK-002", 1): tgt(abs="/usr/share/doc", root="/"),
+    ("ISO9660-VAL-SYMLINK-004", 2): tgt(mid="a//b"),
+    ("ISO9660-VAL-RRNAME-003", 0): names("x" * 200), ("ISO9660-VAL-RRNAME-003", 1): names("x" * 200), ("ISO9660-VAL-RRNAME-003", 2): names("Long Mixed-Case.txt"),
+    ("ISO9660-VAL-RELOC-004", 0): allof(reloc(), names("rr_moved/KEEP.TXT")), ("ISO9660-VAL-RELOC-004", 1): allof(reloc(into="/RELOC"), names("RELOC/KEEP.TXT")),
+    ("ISO9660-VAL-RELOC-004", 2): allof(reloc(into=""), names("KEEP.TXT")), ("ISO9660-VAL-SUSP-003", 0): er("IEEE_1282"), ("ISO9660-VAL-SUSP-003", 1): er("IEEE_P1282"),
+    ("ISO9660-VAL-TIME-001", 0): date("FILE.TXT", "65060f111e0016"), ("ISO9660-VAL-TIME-001", 1): date("FILE.TXT", "65060f081e00f2"),
 })
 
 
@@ -503,7 +489,7 @@ def command(route, short_id, img, tree, tools, at):
 def base_of(route, cid):
     """Writer route a `fresh image` edit starts from, read from its `how` (the first writer named and the options after it)."""
     how = route["how"]
-    if cid == "ISO9660-RRATTR-019":
+    if cid == "ISO9660-VAL-RRATTR-017":
         return {"writer": "mkisofs", "options": ["-R", "-rrip110"]}
     if "mkisofs -R -long-rr-time" in how:
         return {"writer": "mkisofs", "options": ["-R", "-long-rr-time"]}
@@ -560,7 +546,7 @@ def main():
             b = route["base"]
             if b.startswith("ISO9660-"):
                 bid = b
-                if cid == "ISO9660-RRATTR-019":
+                if cid == "ISO9660-VAL-RRATTR-017":
                     src, rc, err, cmd = build(cid, base_of(route, cid), k, tag + ".base")
                 else:
                     r0 = recs[bid]["build"]

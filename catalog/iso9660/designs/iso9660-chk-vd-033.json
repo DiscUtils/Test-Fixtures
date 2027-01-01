@@ -1,0 +1,110 @@
+{
+  "slug": "iso9660-chk-vd-033",
+  "purpose": "No volume descriptor before the terminator has a type from 4 to 254, which are reserved: broken (the unknown type check; round 11, back from ISO9660-INV-VD-005)",
+  "seed": "iso9660",
+  "configuration": {
+    "size": "none",
+    "format": [
+      "mkisofs",
+      "-quiet",
+      "-J",
+      "-o",
+      "$IMG",
+      "$SRC"
+    ],
+    "mount": []
+  },
+  "source": [
+    {
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$SRC/lower_case_long_name.txt",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/lower_case_long_name.txt",
+        "--size",
+        "8"
+      ],
+      "case": [
+        "ISO9660-CHK-VD-033"
+      ]
+    },
+    {
+      "argv": [
+        "mkdir",
+        "$SRC/sub"
+      ],
+      "case": [
+        "ISO9660-CHK-VD-033"
+      ]
+    },
+    {
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$SRC/sub/inner.txt",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/sub/inner.txt",
+        "--size",
+        "8"
+      ],
+      "case": [
+        "ISO9660-CHK-VD-033"
+      ]
+    },
+    {
+      "argv": [
+        "$OPS",
+        "times",
+        "$SRC",
+        "992606400",
+        "2000000000"
+      ],
+      "case": [
+        "ISO9660-CHK-VD-033"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "argv": [
+        "$ISOEDIT",
+        "$IMG",
+        "put",
+        "volume descriptor 3",
+        "0",
+        "2048",
+        "copy: the 2048 bytes of sector 18 (the terminator) of the base",
+        "+",
+        "put",
+        "volume descriptor 2",
+        "0",
+        "2048",
+        "copy: the 2048 bytes of sector 17 (the Joliet descriptor) of the base",
+        "+",
+        "put",
+        "volume descriptor 1",
+        "0",
+        "2048",
+        "04434430303101, then 00 fill"
+      ],
+      "where": "host",
+      "case": [
+        "ISO9660-CHK-VD-033"
+      ]
+    }
+  ],
+  "shows": {
+    "ISO9660-CHK-VD-033": "Takes the reserved type for a descriptor it knows, or stops the scan at it and lists the plain names (LOWER_CA.TXT, SUB/INNER.TXT) instead of the Joliet tree. Right: a strict reader refuses the disc (ecma-119 9.1.2: 4 to 254 are reserved; libarchive bids 0); a lenient one passes over it and lists the Joliet tree (lower_case_long_name.txt, sub/inner.txt), as Linux does."
+  },
+  "accepted": [
+    {
+      "text": "reader word of ISO9660-CHK-VD-033: reads-as-valid",
+      "reason": "Linux passes over a descriptor of a reserved type (linux:fs/isofs/inode.c:644-655 isofs_fill_super knows 255, 1 and 2 only) and takes the Joliet tree: the lenient answer"
+    }
+  ]
+}

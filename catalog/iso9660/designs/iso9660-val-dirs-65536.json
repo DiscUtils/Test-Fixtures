@@ -1,0 +1,69 @@
+{
+  "slug": "iso9660-val-dirs-65536",
+  "purpose": "more folders than a path table can number, and one below a folder whose number has the high bit of 16",
+  "seed": "iso9660",
+  "configuration": {
+    "size": "none",
+    "format": [
+      "xorriso",
+      "-no_rc",
+      "-as",
+      "mkisofs",
+      "--norock",
+      "-no-pad",
+      "-o",
+      "$IMG",
+      "$SRC"
+    ],
+    "mount": []
+  },
+  "source": [
+    {
+      "argv": [
+        "$OPS",
+        "folders",
+        "$SRC",
+        "0000000",
+        "0065535",
+        "D{n}"
+      ],
+      "case": [
+        "ISO9660-VAL-PATHTABLE-003"
+      ]
+    },
+    {
+      "argv": [
+        "mkdir",
+        "$SRC/D0065535/SUB"
+      ],
+      "case": [
+        "ISO9660-VAL-PATHTABLE-003"
+      ]
+    },
+    {
+      "argv": [
+        "mkdir",
+        "$SRC/D0040000/SUB"
+      ],
+      "case": [
+        "ISO9660-VAL-PATHTABLE-006"
+      ]
+    },
+    {
+      "argv": [
+        "$OPS",
+        "times",
+        "$SRC",
+        "992606400",
+        "2000000000"
+      ],
+      "case": [
+        "ISO9660-VAL-PATHTABLE-003"
+      ]
+    }
+  ],
+  "shows": {
+    "ISO9660-VAL-PATHTABLE-003": "A reader that lists from the path table puts SUB in the root (under the wrong parent); the directory records give the right tree. The two writers differ in kind: libisofs stores the low 16 bits (65537 gives 1), mkisofs stores 1 (the root) for any parent above 65535; this layout gives the same bytes from both. Linux reads no path table. The table size is 1048598 bytes (10 + 65536*16 + 12). Linux differs: reads as valid, but the default name mapping lowers A to Z: it lists d0000000 to d0065535, and sub inside d0065535.",
+    "ISO9660-VAL-PATHTABLE-006": "Reads the parent number as a signed 16-bit value (-32768), so SUB is lost or misplaced, or the reader throws. Only a reader that lists from the path table is affected. Linux reads no path table. Linux differs: reads as valid, but the default name mapping lowers A to Z: it lists d0000000 to d0032766, and sub inside d0032766."
+  }
+}

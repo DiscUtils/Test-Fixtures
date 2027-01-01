@@ -1,0 +1,131 @@
+{
+  "slug": "iso9660-val-susp-foreign-first",
+  "purpose": "an extension that no reader knows, announced before Rock Ridge, whose entries have a Rock Ridge signature",
+  "seed": "iso9660",
+  "configuration": {
+    "size": "none",
+    "format": [
+      "xorriso",
+      "-no_rc",
+      "-compliance",
+      "aaip_susp_1_12",
+      "-xattr",
+      "on",
+      "-as",
+      "mkisofs",
+      "-R",
+      "-o",
+      "$IMG",
+      "$SRC"
+    ],
+    "mount": []
+  },
+  "source": [
+    {
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$SRC/zz foreign.txt",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/zz foreign.txt",
+        "--size",
+        "700"
+      ],
+      "case": [
+        "ISO9660-VAL-SUSP-004"
+      ]
+    },
+    {
+      "argv": [
+        "chmod",
+        "0640",
+        "$SRC/zz foreign.txt"
+      ],
+      "case": [
+        "ISO9660-VAL-SUSP-004"
+      ]
+    },
+    {
+      "argv": [
+        "setfattr",
+        "-n",
+        "user.comment",
+        "-v",
+        "hello",
+        "$SRC/zz foreign.txt"
+      ],
+      "case": [
+        "ISO9660-VAL-SUSP-004"
+      ]
+    },
+    {
+      "argv": [
+        "$OPS",
+        "times",
+        "$SRC",
+        "992606400",
+        "2000000000"
+      ],
+      "case": [
+        "ISO9660-VAL-SUSP-004"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "argv": [
+        "$ISOEDIT",
+        "$IMG",
+        "use",
+        "/.",
+        "SP",
+        "ES:01",
+        "PX",
+        "TF",
+        "--",
+        "150+0",
+        "ER#2",
+        "ER",
+        "ES:00",
+        "AL",
+        "+",
+        "use",
+        "/..",
+        "ES:01",
+        "PX",
+        "TF",
+        "+",
+        "use",
+        "/zz foreign.txt",
+        "ES:01",
+        "PX",
+        "TF",
+        "NM",
+        "ES:00",
+        "NM:004646464646464646464646464646464646",
+        "then",
+        "put",
+        "system use entry ER (occurrence 1) of path /.",
+        "8",
+        "9",
+        "544553545f30303031"
+      ],
+      "where": "host",
+      "case": [
+        "ISO9660-VAL-SUSP-019"
+      ]
+    }
+  ],
+  "shows": {
+    "ISO9660-VAL-SUSP-004": "Takes only the first ER as the identification, or stops at an ES, and loses names and attributes. libisofs writes the Rock Ridge ER before the AAIP ER, both in the continuation area; no traced writer puts Rock Ridge second, so the field-edit route makes it (SUSP 5.5 wants an ER for each extension and sets no order). SUSP 5.6 makes ES mandatory when more than one extension is used in one directory hierarchy, and the sequence numbers follow the order of the ER entries, so the exchange renumbers the ES entries. A reader that looks only at the first ER turns Rock Ridge off there and shows LONG_MIX.TXT. Trial on the edited image: a Linux mount in WSL, xorriso 1.5.8 (noting that AAIP loading is no",
+    "ISO9660-VAL-SUSP-019": "Ignores ES and takes the second NM as Rock Ridge. SUSP 5.6 and 6.2: an entry after an ES that names an extension the reader does not know is ignored and skipped, whatever its signature. No writer makes the form and no real extension with such a signature is known; it rests on the document alone (rules.md section 1). ISO9660-VAL-SUSP-004 (two ER with ES) and ISO9660-VAL-SUSP-005 (an unknown signature) are read rightly without reading ES. Linux differs: it lists 'zz foreign.txtFFFFFFFFFFFFFFFFF' (WSL 6.6). bsdtar 3.7.2 lists FFFFFFFFFFFFFFFFF. xorriso 1.5.8.pl02 shows the right name only because it ignores an NM that follows one without CONTINUE, with a warning."
+  },
+  "accepted": [
+    {
+      "text": "/zz foreign.txt",
+      "reason": "Linux ignores ES and takes the NM of the unknown extension as a further piece of the name"
+    }
+  ]
+}

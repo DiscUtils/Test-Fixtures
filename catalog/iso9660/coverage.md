@@ -1,262 +1,188 @@
 # iso9660 coverage report
 
-Forms contained in a fixture against forms listed (catalog/iso9660/checklist.tsv, made by tools/corpus/common/checklist.py). `tally`: a fixture's image satisfies the form's case rule (catalog/iso9660/case-rules.tsv); `proven`: a per-case trigger and proof proved it in a fixture; `claimed`: only a build log introduces it.
+Forms contained in a fixture against forms listed (catalog/iso9660/checklist.tsv, made by tools/corpus/common/checklist.py). `tally`: a fixture's image satisfies the form's tally rule (catalog/iso9660/tally-rules.tsv); `claimed`: only a build log introduces it.
 
-**Total: 350 of 350 forms contained (100%).**
+**Total: 259 of 259 forms contained (100%).**
 
 ## By kind
 
-| | listed | contained | tally | proven | claimed | with a rule | not tallied (`-`) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| case | 229 | 229 (100%) | 229 | 0 | 0 | 229 | 0 |
-| invariant | 121 | 121 (100%) | 121 | 0 | 0 | 121 | 0 |
+| | listed | contained | tally | claimed | with a rule | not tallied (`-`) |
+|---|---:|---:|---:|---:|---:|---:|
+| check | 9 | 9 (100%) | 9 | 0 | 9 | 0 |
+| damage | 8 | 8 (100%) | 8 | 0 | 8 | 0 |
+| guard | 29 | 29 (100%) | 29 | 0 | 29 | 0 |
+| valid | 213 | 213 (100%) | 213 | 0 | 213 | 0 |
 
 ## By origin
 
-| | listed | contained | tally | proven | claimed | with a rule | not tallied (`-`) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| broken | 121 | 121 (100%) | 121 | 0 | 0 | 121 | 0 |
-| field-edit | 62 | 62 (100%) | 62 | 0 | 0 | 62 | 0 |
-| foreign | 12 | 12 (100%) | 12 | 0 | 0 | 12 | 0 |
-| old | 4 | 4 (100%) | 4 | 0 | 0 | 4 | 0 |
-| writer | 151 | 151 (100%) | 151 | 0 | 0 | 151 | 0 |
+| | listed | contained | tally | claimed | with a rule | not tallied (`-`) |
+|---|---:|---:|---:|---:|---:|---:|
+| field-edit | 96 | 96 (100%) | 96 | 0 | 96 | 0 |
+| foreign | 12 | 12 (100%) | 12 | 0 | 12 | 0 |
+| old | 3 | 3 (100%) | 3 | 0 | 3 | 0 |
+| writer | 148 | 148 (100%) | 148 | 0 | 148 | 0 |
 
 ## By scope
 
-| | listed | contained | tally | proven | claimed | with a rule | not tallied (`-`) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| object | 176 | 176 (100%) | 176 | 0 | 0 | 176 | 0 |
-| volume | 174 | 174 (100%) | 174 | 0 | 0 | 174 | 0 |
+| | listed | contained | tally | claimed | with a rule | not tallied (`-`) |
+|---|---:|---:|---:|---:|---:|---:|
+| object | 168 | 168 (100%) | 168 | 0 | 168 | 0 |
+| volume | 91 | 91 (100%) | 91 | 0 | 91 | 0 |
 
 ## By area
 
-| | listed | contained | tally | proven | claimed | with a rule | not tallied (`-`) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| directory | 63 | 63 (100%) | 63 | 0 | 0 | 63 | 0 |
-| eltorito | 37 | 37 (100%) | 37 | 0 | 0 | 37 | 0 |
-| file | 32 | 32 (100%) | 32 | 0 | 0 | 32 | 0 |
-| joliet | 24 | 24 (100%) | 24 | 0 | 0 | 24 | 0 |
-| rockridge | 111 | 111 (100%) | 111 | 0 | 0 | 111 | 0 |
-| session | 9 | 9 (100%) | 9 | 0 | 0 | 9 | 0 |
-| tree | 10 | 10 (100%) | 10 | 0 | 0 | 10 | 0 |
-| volume | 49 | 49 (100%) | 49 | 0 | 0 | 49 | 0 |
-| zisofs | 15 | 15 (100%) | 15 | 0 | 0 | 15 | 0 |
+| | listed | contained | tally | claimed | with a rule | not tallied (`-`) |
+|---|---:|---:|---:|---:|---:|---:|
+| DIR | 24 | 24 (100%) | 24 | 0 | 24 | 0 |
+| ELTORITO | 26 | 26 (100%) | 26 | 0 | 26 | 0 |
+| ENHANCED | 1 | 1 (100%) | 1 | 0 | 1 | 0 |
+| FILE | 19 | 19 (100%) | 19 | 0 | 19 | 0 |
+| INTERLEAVE | 3 | 3 (100%) | 3 | 0 | 3 | 0 |
+| JOLIET | 17 | 17 (100%) | 17 | 0 | 17 | 0 |
+| NAME | 16 | 16 (100%) | 16 | 0 | 16 | 0 |
+| PATHTABLE | 8 | 8 (100%) | 8 | 0 | 8 | 0 |
+| RELOC | 8 | 8 (100%) | 8 | 0 | 8 | 0 |
+| RRATTR | 23 | 23 (100%) | 23 | 0 | 23 | 0 |
+| RRNAME | 12 | 12 (100%) | 12 | 0 | 12 | 0 |
+| SESSION | 9 | 9 (100%) | 9 | 0 | 9 | 0 |
+| SUSP | 26 | 26 (100%) | 26 | 0 | 26 | 0 |
+| SYMLINK | 10 | 10 (100%) | 10 | 0 | 10 | 0 |
+| TIME | 7 | 7 (100%) | 7 | 0 | 7 | 0 |
+| VD | 32 | 32 (100%) | 32 | 0 | 32 | 0 |
+| ZISOFS | 18 | 18 (100%) | 18 | 0 | 18 | 0 |
 
 ## Forms per fixture
 
 | fixture | forms |
 |---|---:|
-| iso9660-rock-ridge-joliet | 37 |
-| iso9660-plain-edited | 31 |
-| iso9660-rock-fields-edited | 31 |
-| iso9660-rock-mkisofs | 30 |
-| iso9660-rock-makefs | 21 |
-| iso9660-inv-rrreloc-001-b2 | 18 |
-| iso9660-boot-joliet | 16 |
-| iso9660-rock-version-1-12 | 16 |
-| iso9660-sections-small | 16 |
-| iso9660-inv-eltorito-005 | 15 |
-| iso9660-plain-names | 15 |
-| iso9660-rock-long-times | 15 |
-| iso9660-rock-relocated-same | 15 |
-| iso9660-susp-areas-edited | 15 |
-| iso9660-boot-many | 14 |
-| iso9660-inv-rrreloc-001-b0 | 14 |
-| iso9660-inv-rrreloc-006 | 14 |
-| iso9660-session-appended | 14 |
-| iso9660-session-boot-both | 14 |
-| iso9660-session-xa-plain | 14 |
-| iso9660-tree-joliet-first | 14 |
-| iso9660-inv-rrreloc-003 | 13 |
-| iso9660-inv-susp-013 | 13 |
-| iso9660-joliet-long | 13 |
-| iso9660-plain-level1 | 13 |
-| iso9660-rock-relocated-root | 13 |
-| iso9660-session-xa | 13 |
-| iso9660-tree-joliet-below | 13 |
-| iso9660-zisofs-huge | 13 |
-| iso9660-zisofs-v1 | 13 |
-| iso9660-inv-rrreloc-002-b0 | 12 |
-| iso9660-inv-rrreloc-002-b2 | 12 |
-| iso9660-inv-rrreloc-004 | 12 |
-| iso9660-inv-susp-004 | 12 |
-| iso9660-rock-bsdtar | 12 |
-| iso9660-session-three | 12 |
-| iso9660-zisofs-v2 | 12 |
-| iso9660-blocks-512 | 11 |
-| iso9660-inv-rrattr-006 | 11 |
-| iso9660-inv-rrlink-001 | 11 |
-| iso9660-inv-rrlink-004 | 11 |
-| iso9660-inv-rrlink-006 | 11 |
-| iso9660-inv-rrreloc-005 | 11 |
-| iso9660-inv-session-002 | 11 |
-| iso9660-inv-susp-007 | 11 |
-| iso9660-inv-zisofs-002-b4 | 11 |
-| iso9660-rock-relocated | 11 |
-| iso9660-rock-xa | 11 |
-| iso9660-susp-foreign-first | 11 |
-| iso9660-boot-catalog-edited | 10 |
-| iso9660-inv-eltorito-004 | 10 |
-| iso9660-inv-eltorito-009 | 10 |
-| iso9660-inv-rrattr-004-b1 | 10 |
-| iso9660-inv-rrattr-007 | 10 |
-| iso9660-inv-rrattr-008 | 10 |
-| iso9660-inv-rrlink-003 | 10 |
-| iso9660-inv-rrlink-005 | 10 |
-| iso9660-inv-susp-003 | 10 |
-| iso9660-inv-zisofs-002-b1 | 10 |
-| iso9660-inv-zisofs-003-b0 | 10 |
-| iso9660-inv-zisofs-004-b0 | 10 |
-| iso9660-inv-zisofs-004-b2 | 10 |
-| iso9660-rock-relocated-beside | 10 |
-| iso9660-session-rewritten-head | 10 |
-| iso9660-volume-udf-bridge | 10 |
-| iso9660-enhanced-own | 9 |
-| iso9660-inv-eltorito-001 | 9 |
-| iso9660-inv-eltorito-002 | 9 |
-| iso9660-inv-eltorito-006 | 9 |
-| iso9660-inv-eltorito-010 | 9 |
-| iso9660-inv-rrattr-001 | 9 |
-| iso9660-inv-rrattr-009 | 9 |
-| iso9660-inv-rrattr-010 | 9 |
-| iso9660-inv-rrattr-011-b0 | 9 |
-| iso9660-inv-rrattr-011-b2 | 9 |
-| iso9660-inv-rrlink-002 | 9 |
-| iso9660-inv-rrname-003 | 9 |
-| iso9660-inv-rrname-004-b0 | 9 |
-| iso9660-inv-rrname-004-b1 | 9 |
-| iso9660-inv-rrname-005 | 9 |
-| iso9660-inv-rrname-006 | 9 |
-| iso9660-inv-susp-008 | 9 |
-| iso9660-inv-susp-012 | 9 |
-| iso9660-inv-zisofs-001 | 9 |
-| iso9660-inv-zisofs-003-b3 | 9 |
-| iso9660-joliet-versions | 9 |
-| iso9660-rock-prefix-no-xa | 9 |
-| iso9660-session-first-empty | 9 |
-| iso9660-susp-two-extensions | 9 |
-| iso9660-tree-root-empty | 9 |
-| iso9660-dirs-65536 | 8 |
-| iso9660-inv-eltorito-003 | 8 |
-| iso9660-inv-eltorito-007 | 8 |
-| iso9660-inv-enhanced-002 | 8 |
-| iso9660-inv-enhanced-003 | 8 |
-| iso9660-inv-pathtable-003-b0 | 8 |
-| iso9660-inv-pathtable-003-b2 | 8 |
-| iso9660-inv-pathtable-005 | 8 |
-| iso9660-inv-rrattr-002 | 8 |
-| iso9660-inv-rrattr-003 | 8 |
-| iso9660-inv-rrattr-005 | 8 |
-| iso9660-inv-rrname-001 | 8 |
-| iso9660-inv-rrname-002 | 8 |
-| iso9660-inv-rrname-004-b2 | 8 |
-| iso9660-inv-susp-005 | 8 |
-| iso9660-inv-susp-006 | 8 |
-| iso9660-inv-susp-009-b0 | 8 |
-| iso9660-inv-susp-009-b1 | 8 |
-| iso9660-inv-susp-010 | 8 |
-| iso9660-inv-susp-011-b0 | 8 |
-| iso9660-inv-susp-011-b2 | 8 |
-| iso9660-tree-unknown-extension | 8 |
-| iso9660-volume-appended | 8 |
-| iso9660-enhanced-version-1 | 7 |
-| iso9660-files-huge | 7 |
-| iso9660-inv-eltorito-008 | 7 |
-| iso9660-inv-file-003-b2 | 7 |
-| iso9660-inv-pathtable-001 | 7 |
-| iso9660-inv-rrattr-004-b0 | 7 |
-| iso9660-inv-vd-008 | 7 |
-| iso9660-inv-xar-001 | 7 |
-| iso9660-tree-joliet-enhanced | 7 |
-| iso9660-tree-other-set-first | 7 |
-| iso9660-volume-full-ids | 7 |
-| iso9660-volume-many-descriptors | 7 |
-| iso9660-boot-long-catalog | 6 |
-| iso9660-boot-single | 6 |
-| iso9660-inv-dir-005 | 6 |
-| iso9660-inv-dir-015 | 6 |
-| iso9660-inv-dir-017 | 6 |
-| iso9660-inv-file-001 | 6 |
-| iso9660-inv-file-002 | 6 |
-| iso9660-inv-file-003-b1 | 6 |
-| iso9660-inv-file-003-b3 | 6 |
-| iso9660-inv-file-004 | 6 |
-| iso9660-inv-interleave-002 | 6 |
-| iso9660-inv-jname-005 | 6 |
-| iso9660-inv-joliet-002 | 6 |
-| iso9660-inv-name-001 | 6 |
-| iso9660-inv-pathtable-002 | 6 |
-| iso9660-inv-pathtable-004 | 6 |
-| iso9660-inv-tree-001 | 6 |
-| iso9660-plain-long-names | 6 |
-| iso9660-plain-xa | 6 |
-| iso9660-volume-dates | 6 |
-| iso9660-boot-direct-entries | 5 |
-| iso9660-inv-dir-006 | 5 |
-| iso9660-inv-dir-008 | 5 |
-| iso9660-inv-dir-009 | 5 |
-| iso9660-inv-dir-010 | 5 |
-| iso9660-inv-dir-011 | 5 |
-| iso9660-inv-dir-016 | 5 |
-| iso9660-inv-dir-018-b0 | 5 |
-| iso9660-inv-dir-018-b1 | 5 |
-| iso9660-inv-enhanced-001 | 5 |
-| iso9660-inv-flags-002 | 5 |
-| iso9660-inv-jname-001 | 5 |
-| iso9660-inv-jname-006 | 5 |
-| iso9660-inv-joliet-001 | 5 |
-| iso9660-inv-joliet-003 | 5 |
-| iso9660-inv-name-003-b0 | 5 |
-| iso9660-inv-name-003-b3 | 5 |
-| iso9660-inv-susp-001 | 5 |
-| iso9660-inv-susp-002 | 5 |
-| iso9660-joliet-bsdtar | 5 |
-| iso9660-tree-hidden | 5 |
-| iso9660-inv-dir-001 | 4 |
-| iso9660-inv-dir-004 | 4 |
-| iso9660-inv-dir-007 | 4 |
-| iso9660-inv-dir-012 | 4 |
-| iso9660-inv-dir-014 | 4 |
-| iso9660-inv-flags-001 | 4 |
-| iso9660-inv-interleave-001 | 4 |
-| iso9660-inv-jname-002 | 4 |
-| iso9660-inv-jname-003 | 4 |
-| iso9660-inv-jname-004-b0 | 4 |
-| iso9660-inv-jname-004-b1 | 4 |
-| iso9660-inv-name-002 | 4 |
-| iso9660-inv-pathtable-006 | 4 |
-| iso9660-inv-time-002 | 4 |
-| iso9660-inv-vd-003-b1 | 4 |
-| iso9660-inv-vd-004 | 4 |
-| iso9660-inv-vd-005 | 4 |
-| iso9660-inv-vd-006 | 4 |
-| iso9660-inv-vd-007 | 4 |
-| iso9660-inv-vd-009 | 4 |
-| iso9660-inv-vd-010 | 4 |
-| iso9660-inv-vd-011 | 4 |
-| iso9660-sections-out-of-order | 4 |
-| iso9660-volume-partitions | 4 |
-| iso9660-volume-two-primaries | 4 |
-| iso9660-inv-dir-002 | 3 |
-| iso9660-inv-dir-013 | 3 |
-| iso9660-inv-session-001 | 3 |
-| iso9660-inv-time-001 | 3 |
-| iso9660-inv-vd-001 | 3 |
-| iso9660-joliet-level1 | 3 |
-| iso9660-tree-other-set | 3 |
-| iso9660-volume-boot-record-first | 3 |
-| iso9660-inv-block-001-b0 | 2 |
-| iso9660-inv-block-001-b3 | 2 |
-| iso9660-inv-dir-003 | 2 |
-| iso9660-inv-vd-003-b0 | 2 |
-| iso9660-inv-vd-002 | 1 |
+| iso9660-val-rock-ridge-joliet | 35 |
+| iso9660-val-rock-mkisofs | 30 |
+| iso9660-val-rock-fields-edited | 27 |
+| iso9660-val-plain-edited | 24 |
+| iso9660-val-rock-makefs | 21 |
+| iso9660-val-boot-joliet | 16 |
+| iso9660-val-plain-names | 15 |
+| iso9660-val-rock-relocated-same | 15 |
+| iso9660-val-susp-areas-edited | 15 |
+| iso9660-val-zisofs-v1 | 15 |
+| iso9660-val-rock-long-times | 14 |
+| iso9660-val-rock-names-cut | 14 |
+| iso9660-val-rock-version-1-12 | 14 |
+| iso9660-val-session-appended | 14 |
+| iso9660-val-session-boot-both | 14 |
+| iso9660-grd-eltorito-031 | 13 |
+| iso9660-val-boot-many | 13 |
+| iso9660-val-joliet-long | 13 |
+| iso9660-val-plain-level1 | 13 |
+| iso9660-val-rock-relocated-root | 13 |
+| iso9660-val-sections-small | 13 |
+| iso9660-val-session-xa | 13 |
+| iso9660-val-vd-009 | 13 |
+| iso9660-val-zisofs-huge | 13 |
+| iso9660-val-rock-bsdtar | 12 |
+| iso9660-val-session-003 | 12 |
+| iso9660-dmg-rrattr-026 | 11 |
+| iso9660-grd-reloc-009 | 11 |
+| iso9660-grd-session-009 | 11 |
+| iso9660-grd-symlink-010 | 11 |
+| iso9660-val-rock-relocated | 11 |
+| iso9660-val-rock-xa | 11 |
+| iso9660-val-susp-foreign-first | 11 |
+| iso9660-val-zisofs-v2 | 11 |
+| iso9660-chk-zisofs-016 | 10 |
+| iso9660-grd-eltorito-030 | 10 |
+| iso9660-grd-rrattr-023 | 10 |
+| iso9660-grd-zisofs-013 | 10 |
+| iso9660-grd-zisofs-015 | 10 |
+| iso9660-val-session-002 | 10 |
+| iso9660-val-vd-025 | 10 |
+| iso9660-chk-eltorito-028 | 9 |
+| iso9660-chk-susp-029 | 9 |
+| iso9660-grd-rrname-011 | 9 |
+| iso9660-grd-zisofs-012 | 9 |
+| iso9660-grd-zisofs-014 | 9 |
+| iso9660-val-joliet-versions | 9 |
+| iso9660-val-rock-prefix-no-xa | 9 |
+| iso9660-val-rrname-012 | 9 |
+| iso9660-val-session-007 | 9 |
+| iso9660-val-susp-two-extensions | 9 |
+| iso9660-val-vd-008 | 9 |
+| iso9660-val-zisofs-019 | 9 |
+| iso9660-chk-eltorito-032 | 8 |
+| iso9660-chk-rrattr-022 | 8 |
+| iso9660-grd-eltorito-029 | 8 |
+| iso9660-grd-susp-023 | 8 |
+| iso9660-grd-susp-024 | 8 |
+| iso9660-grd-susp-026 | 8 |
+| iso9660-grd-susp-027 | 8 |
+| iso9660-grd-susp-030 | 8 |
+| iso9660-val-dirs-65536 | 8 |
+| iso9660-val-rrattr-028 | 8 |
+| iso9660-val-vd-006 | 8 |
+| iso9660-val-volume-appended | 8 |
+| iso9660-val-files-huge | 7 |
+| iso9660-val-rrattr-029 | 7 |
+| iso9660-val-vd-005 | 7 |
+| iso9660-val-volume-many-descriptors | 7 |
+| iso9660-dmg-dir-021 | 6 |
+| iso9660-grd-pathtable-007 | 6 |
+| iso9660-val-blocks-512 | 6 |
+| iso9660-val-boot-catalog-edited | 6 |
+| iso9660-val-boot-long-catalog | 6 |
+| iso9660-val-boot-single | 6 |
+| iso9660-val-eltorito-003 | 6 |
+| iso9660-val-plain-long-names | 6 |
+| iso9660-val-plain-xa | 6 |
+| iso9660-val-vd-003 | 6 |
+| iso9660-val-volume-dates | 6 |
+| iso9660-val-volume-full-ids | 6 |
+| iso9660-chk-susp-021 | 5 |
+| iso9660-chk-vd-033 | 5 |
+| iso9660-dmg-dir-022 | 5 |
+| iso9660-dmg-dir-023 | 5 |
+| iso9660-grd-file-019 | 5 |
+| iso9660-grd-file-020 | 5 |
+| iso9660-grd-pathtable-009 | 5 |
+| iso9660-grd-pathtable-010 | 5 |
+| iso9660-val-dir-025 | 5 |
+| iso9660-val-interleave-001 | 5 |
+| iso9660-val-joliet-010 | 5 |
+| iso9660-val-joliet-016 | 5 |
+| iso9660-val-joliet-017 | 5 |
+| iso9660-val-joliet-bom | 5 |
+| iso9660-val-plain-shorter | 5 |
+| iso9660-val-vd-007 | 5 |
+| iso9660-chk-vd-029 | 4 |
+| iso9660-dmg-vd-031 | 4 |
+| iso9660-dmg-vd-032 | 4 |
+| iso9660-grd-dir-015 | 4 |
+| iso9660-grd-interleave-005 | 4 |
+| iso9660-grd-vd-030 | 4 |
+| iso9660-val-dir-018 | 4 |
+| iso9660-val-dir-024 | 4 |
+| iso9660-val-dir-026 | 4 |
+| iso9660-val-file-010 | 4 |
+| iso9660-val-interleave-004 | 4 |
+| iso9660-val-time-008 | 4 |
+| iso9660-val-vd-012 | 4 |
+| iso9660-dmg-vd-027 | 3 |
+| iso9660-grd-dir-016 | 3 |
+| iso9660-grd-dir-020 | 3 |
+| iso9660-val-joliet-013 | 3 |
+| iso9660-val-vd-004 | 3 |
+| iso9660-val-vd-013 | 3 |
+| iso9660-val-vd-015 | 3 |
+| iso9660-dmg-session-008 | 2 |
+| iso9660-grd-dir-017 | 2 |
+| iso9660-grd-vd-026 | 2 |
+| iso9660-chk-vd-028 | 1 |
 
-## Uncovered forms with a case rule (the next gap fixtures)
+## Uncovered forms with a tally rule (the next gap fixtures)
 
 Writer-produced first; each line: id, origin, scope, rule, form.
 
 
-## Uncovered forms without a case rule (0)
+## Uncovered forms without a tally rule (0)
 
 These need a fixture built for them whose log introduces them (or a richer tally).
 

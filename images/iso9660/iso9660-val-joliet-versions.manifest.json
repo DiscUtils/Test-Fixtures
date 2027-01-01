@@ -1,0 +1,159 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "iso9660-val-joliet-versions",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-val-joliet-versions-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "417bf8acab15dcbf874b92f9d0b2e8f54d53f13b03a63095c1de2faad0af51d2",
+      "published": {
+        "path": "iso9660-3/iso9660-val-joliet-versions-img0.vhdx.zst",
+        "bytes": 1925,
+        "sha256": "a45b595e52b7bcdeaa30403cb541a5f23fa31ec43e04cba4c18916a1c69a8dd7"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-val-joliet-versions.view.jsonl",
+      "bytes": 7609,
+      "sha256": "c6adb45eef27359a7e3e552a6bad0709a523db0e15decf48fd5dddd72d615cf9",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-3/iso9660-val-joliet-versions.view.jsonl.zst",
+        "bytes": 991,
+        "sha256": "6ccd61a3b32a013930468f26e986705bfa8016b8f37b17723e96885eb3fda6fd"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-val-joliet-versions.dump.txt",
+      "bytes": 3281,
+      "sha256": "4198eda333ce55c1fa6f5d943218cf42ee486cea8f6ef1d1fcd84eb354845252",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-3/iso9660-val-joliet-versions.dump.txt.zst",
+        "bytes": 872,
+        "sha256": "abbff1a2d3cee3ca7b940d85f3094c96f73f6ac609eb3ab87e6bc31094bb7bfd"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-val-joliet-versions.tally.json",
+      "bytes": 21402,
+      "sha256": "40c04ce5404a948529d00505d414d7dca23fa494759f796233ff05c3e3139117",
+      "published": {
+        "path": "iso9660-3/iso9660-val-joliet-versions.tally.json.zst",
+        "bytes": 1610,
+        "sha256": "4add261defb903a1fecb8cb09ff68bc0736a9f2dd00162b43b523f11c59bba73"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "joliet",
+  "trees": [
+    "plain",
+    "joliet"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "atime",
+      "ctime"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-VAL-JOLIET-001",
+        "class": "VAL",
+        "paths": [
+          "/JNAME001/README.TXT"
+        ],
+        "holds": "iso9660:entry.tree=joliet & iso9660:name.version=1 & !iso9660:name.empty_ext",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Returns the name with ';1' on it. Neither xorriso by default (only_iso_version, which omits the version in Joliet) nor mkisofs or genisoimage (they convert the source name) writes it, so the stub's 'mkisofs default' was wrong. Linux removes a final ';1'.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-JOLIET-002",
+        "class": "VAL",
+        "paths": [
+          "/JNAME002/README"
+        ],
+        "holds": "iso9660:entry.tree=joliet & iso9660:name.version=1 & iso9660:name.empty_ext",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Returns 'README.' instead of 'README'. The default no_j_force_dots adds no dot; with it off libisofs appends one to a name without extension. Linux strips ';1' and then every trailing period.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-JOLIET-006",
+        "class": "VAL",
+        "paths": [
+          "/JNAME006/NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN.data"
+        ],
+        "holds": "iso9660:entry.tree=joliet & iso9660:name.chars=64",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Limits the identifier to 128 bytes, or to ECMA-119's 30 or 31 characters, and returns a cut name or an error. Annex C.4.9.2 allows 128 bytes of name plus extension, separators not counted, so this is within it. mkisofs counts the dot in its 64 and writes no ';1', so it cannot reach 134 bytes. Linux shows the whole names.",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,152 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "iso9660-val-volume-many-descriptors",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-val-volume-many-descriptors-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "6acc77a6fc3c902805eb6b127ecca41c3f272f93a9010b1d86ec9e6159e6a563",
+      "published": {
+        "path": "iso9660-3/iso9660-val-volume-many-descriptors-img0.vhdx.zst",
+        "bytes": 1705,
+        "sha256": "672b8673df836d9118ffb90ffb7f6ab341576329e1bff462acacabff6971089d"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-val-volume-many-descriptors.view.jsonl",
+      "bytes": 4143,
+      "sha256": "59ea58d3ebe10191e528b6f52359430b31a5a554b4a3f9387d6bc59799e07980",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-3/iso9660-val-volume-many-descriptors.view.jsonl.zst",
+        "bytes": 894,
+        "sha256": "99704747506fce2dc1d6952947be0d98e6b9f979b71674cc4d40029d596eb7e8"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-val-volume-many-descriptors.dump.txt",
+      "bytes": 5421,
+      "sha256": "12fd6223343480a2a4cf6331bb361be6297f0a7c71ce9262ddabcb9326fc444d",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-3/iso9660-val-volume-many-descriptors.dump.txt.zst",
+        "bytes": 1012,
+        "sha256": "c56d6c7aeefa9121a089127687d6445b5d36b616b901d69f8c5e3d0624ae9819"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-val-volume-many-descriptors.tally.json",
+      "bytes": 6032,
+      "sha256": "6946f804bc1040eb2f55559557a51775efed7f3ad085cfa18d256238e31bbe83",
+      "published": {
+        "path": "iso9660-3/iso9660-val-volume-many-descriptors.tally.json.zst",
+        "bytes": 1019,
+        "sha256": "38d4f86d1fe54a5fc417661e8c8acf3b550579672e6b7287c32f29e214c24a71"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "plain",
+  "trees": [
+    "plain"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "atime",
+      "ctime"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-VAL-ELTORITO-002",
+        "class": "VAL",
+        "volume": true,
+        "holds": "iso9660:seq.boot_other~17 & !iso9660:boot.entries",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader takes any type 0 descriptor as El Torito, follows offset 71 and lists boot entries that do not exist.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-VD-014",
+        "class": "VAL",
+        "volume": true,
+        "holds": "iso9660:seq.partition",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Rejects the volume on a partition descriptor, or adds the partition location to the root location and lists another directory: its user sees only A.TXT at the root instead of BOOT.BIN, BOOT.CAT, HELLO.TXT and SUB.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-VD-021",
+        "class": "VAL",
+        "volume": true,
+        "holds": "iso9660:seq.count>8",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Reads only a fixed first window of the descriptor set and does not recognise the disc.",
+        "proven": true
+      }
+    ]
+  }
+}

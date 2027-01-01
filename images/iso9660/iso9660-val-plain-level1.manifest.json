@@ -1,0 +1,269 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "iso9660-val-plain-level1",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-val-plain-level1-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "bf67ce5a1de2d7fb3f5bf843a6c7ee0c5490fedc0575da48c34735e46e95d1f4",
+      "published": {
+        "path": "iso9660-3/iso9660-val-plain-level1-img0.vhdx.zst",
+        "bytes": 2872,
+        "sha256": "31c587e34b1f5028afbfe70c406bb14c0c9e3bc441d29180de9b34b5ce0c77b3"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-val-plain-level1.view.jsonl",
+      "bytes": 50787,
+      "sha256": "7057eb3478a1490f1fb8d1b2b9e05ff1492b725afdff431007122cdac9bcbb2f",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8"
+      ],
+      "published": {
+        "path": "iso9660-3/iso9660-val-plain-level1.view.jsonl.zst",
+        "bytes": 1629,
+        "sha256": "b0e03ff0b7c42ba2bed56fdf2d03495babfa6868ad83ab4e95eba323179637bb"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-val-plain-level1.dump.txt",
+      "bytes": 9316,
+      "sha256": "b17d72a8de9159c9ba22693924e7912e9625a39c6e0a8601b6a82a28b68e350d",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-3/iso9660-val-plain-level1.dump.txt.zst",
+        "bytes": 1276,
+        "sha256": "4ff7d20fe22015844607655ec11dd9a37ad0e0f4aa4b87bf2d2e6c59ff3f358e"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-val-plain-level1.tally.json",
+      "bytes": 81773,
+      "sha256": "da4eda6da34a719838efad65a4738c7c6fbdf30d6c669efe8257d3539977606a",
+      "published": {
+        "path": "iso9660-3/iso9660-val-plain-level1.tally.json.zst",
+        "bytes": 2157,
+        "sha256": "24bb3cc0cf6b67e46b4a4afb3788280719cf272614031757c5ccd21b351fff69"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "plain",
+  "trees": [
+    "plain"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "atime",
+      "ctime"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-VAL-DIR-001",
+        "class": "VAL",
+        "paths": [
+          "/DIR001/EMPTY"
+        ],
+        "holds": "iso9660:dir.empty & iso9660:entry.level>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Lists two extra entries with control-byte names, or follows them and recurses without end. Linux takes '.' and '..' from LEN_FI 1 with byte 00 or 01 and lets the VFS supply names and targets.",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "ISO9660-VAL-DIR-002",
+        "class": "VAL",
+        "paths": [
+          "/DIR002"
+        ],
+        "holds": "iso9660:dir.gap",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Stops at the first zero length byte and misses every later entry.",
+        "proven": false,
+        "unproven": "empty-answer"
+      },
+      {
+        "id": "ISO9660-VAL-FILE-004",
+        "class": "VAL",
+        "paths": [
+          "/FILE004/A.DAT"
+        ],
+        "holds": "iso9660:file.shares & !iso9660:px.hard_link",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Keys files or content by extent location: the second name is missing, empty, or given the first name's size.",
+        "proven": false,
+        "unproven": "empty-answer"
+      },
+      {
+        "id": "ISO9660-VAL-NAME-001",
+        "class": "VAL",
+        "paths": [
+          "/NAME001/NAME.EXT"
+        ],
+        "holds": "iso9660:name.level1 & iso9660:entry.tree=plain",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Returns the name with ';1', or with the separators taken as part of it. Linux differs: it shows name.ext. The standard records the capitals NAME.EXT;1 and defines no case folding; leaving out ';1' is the corpus's naming (rules.md section 7). In Linux A-Z are lowered and ';1' dropped by map=normal only (map=off shows the recorded bytes).",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-NAME-002",
+        "class": "VAL",
+        "paths": [
+          "/NAME002/NAME"
+        ],
+        "holds": "iso9660:name.empty_ext & iso9660:entry.tree=plain",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Returns 'NAME.' with a trailing dot. The standard allows an empty extension when the file name is not empty (8.5.1). Linux differs: it lowers the name (name).",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-NAME-014",
+        "class": "VAL",
+        "paths": [
+          "/NAME014/A"
+        ],
+        "holds": "iso9660:name.len=1 & iso9660:entry.type=dir & iso9660:entry.tree=plain",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Treats every record with LEN_FI 1 as '.' or '..' and drops it: the directory and everything below it is missing. Only the single bytes 00 and 01 mean '.' and '..'; Linux skips in lookup only a one-byte name whose value is 0 or 1. LEN_FI 1 is odd, so the record has no pad byte and is 34 bytes long without system use. On a disc that also has Rock Ridge or Joliet the case is read in the plain tree.",
+        "proven": false,
+        "unproven": "empty-answer"
+      },
+      {
+        "id": "ISO9660-VAL-NAME-016",
+        "class": "VAL",
+        "paths": [
+          "/NAME016/FOO"
+        ],
+        "holds": "iso9660:name.shown_twin & iso9660:entry.tree=plain",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Keys a directory's entries by the shown name: it throws a duplicate key, or one entry replaces the other and the file or the directory with its contents is missing. The writer routes record the directory before the file, the field edit the file before the directory; the listing is the same.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-PATHTABLE-001",
+        "class": "VAL",
+        "volume": true,
+        "holds": "iso9660:pt.odd & iso9660:pt.even",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Takes the pad byte of an odd identifier into the name or does not step over it, and loses the folders behind it.",
+        "proven": false,
+        "unproven": "empty-answer"
+      },
+      {
+        "id": "ISO9660-VAL-TIME-003",
+        "class": "VAL",
+        "paths": [
+          "/TIME004/Y2038.TXT"
+        ],
+        "holds": "iso9660:date.year>=2038",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Reads the byte as signed or uses a 32-bit time: a year before 1900 or a wrapped time. Linux adds 1900 to the unsigned byte and uses a 64-bit time. libisofs clamps years above 2155 to 2155-12-31 23:59:59; mkisofs does not clamp.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-TIME-004",
+        "class": "VAL",
+        "paths": [
+          "/TIME005/Y1902.TXT"
+        ],
+        "holds": "iso9660:date.year<1970",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Adds 2000, clamps to 1970 or wraps to a far future date: a wrong year. Linux adds 1900 and keeps the negative time. NetBSD returns time 0 for years before 1970. libisofs clamps only years below 1900. The route stays above 1901 so that an ext4 input tree can hold the mtime; year bytes 0 and 1 are reachable only if the host or a writer date option holds them.",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-TIME-005",
+        "class": "VAL",
+        "paths": [
+          "/TIME006"
+        ],
+        "holds": "iso9660:date.zone=0 & iso9660:date.year>=1970 & iso9660:date.year<2038",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Takes the year byte as two digits or from 2000, or counts months from 0, and returns a wrong time. A plain tree (no Rock Ridge, so no TF stamp replaces the record date: cross-area rockridge: TF times override the record date).",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "ISO9660-VAL-VD-011",
+        "class": "VAL",
+        "volume": true,
+        "holds": "iso9660:seq.types=1 255 & iso9660:pvd.block=2048",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Takes the volume size or the block size from another field and lists nothing, or cuts the volume short.",
+        "proven": false,
+        "unproven": "no-sibling"
+      }
+    ]
+  }
+}

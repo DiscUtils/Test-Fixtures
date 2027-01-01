@@ -2735,3 +2735,101 @@ The audits start with a search for excess cases (SI-131, SI-134) and have at mos
 User, 2026-12-28. Which format a disk holds is decided before a parser is chosen, by the magic values of each format. Whoever runs the exFAT parser on some bytes has made
 that choice, and the parser takes them as they are. So no case and no rule asks a reader to notice that a volume is really another format, or was formatted over by one.
 First use: a FAT32 volume formatted over an exFAT one, whose exFAT backup boot region is still there, gets no exFAT record.
+
+### SI-137: partition tables are one target (decided)
+
+MBR, GPT and the Apple partition map are one target, `partitions`, with one catalog, branch, pull request and set. The table is part of an ID:
+`PARTITIONS-MBR-...`, `PARTITIONS-GPT-...`, `PARTITIONS-APM-...`, and `PARTITIONS-MIXED-...` for a disk with more than one.
+
+- They are small, they give the same kind of answer (a list of partitions), and some cases belong to two tables.
+- Windows dynamic disks are left out: they have no public specification, and their answer is a list of volumes. They can be a target of their own later.
+- Virtual disk formats (VHD, VHDX and the others) are a target each.
+
+### SI-138: NTFS starts with a scope on paper, and Windows is its reference (decided)
+
+NTFS is a target. Its scope is written first, without a disk and without a machine that runs Windows: making its images is cumbersome, so what is needed has to be known before.
+
+- Windows is the reference reader, in a virtual machine: the latest server release reads every image. QEMU's and other tools' readers are not the reference.
+- Old releases of Windows write images where the latest no longer writes a form. They are writers, not judges.
+- Data Deduplication is a layer on NTFS. One or two cases ask what a reader without it shows; the rest is out.
+
+### SI-139: scope answers for partition tables (decided; its `rules.md` and the shared files follow)
+
+User, 2026-12-29. All eleven proposals of the scope report:
+
+1. The expected answer is a list of partitions: number, first byte, length, content hash, and type, ID, name and flags where the table has them. For the disk: the kind of table, its ID and the sector size. The extended partition is not listed.
+2. A reader is told which table to read (SI-136). Another table on the disk counts only where the definition of the named one mentions it. A missing protective MBR: strict finds no GPT, lenient lists it.
+3. A damaged primary GPT with a sound backup has one right answer: the partitions of the backup.
+4. Overlap, an end past the disk's end, and a broken chain: strict gives an error or refuses the table, lenient lists as written, and for a broken chain what comes before the break. Bytes past the end are not compared. Silent cutting, dropping, repeating or hanging is wrong.
+5. A manifest may say `sector_size`; without it the size is 512.
+6. GPT is checked against the UEFI 2.11 text, which the user downloads, before its rules are frozen.
+7. MBR: Microsoft's and EFI's texts decide where they speak; elsewhere two unrelated programs have to agree.
+8. Chain forms that old systems wrote and Microsoft's text forbids are in, as damage: strict gives an error, lenient reads them.
+9. Harmless departures in a protective MBR that programs write (size, boot flag) are valid with one right answer. Forms that no program writes are dropped.
+10. The Apple map is in, small, mostly with 512-byte blocks.
+11. The oldest Linux is v2.6.12. There is no checking program.
+
+### SI-140: scope answers for NTFS (decided; its `rules.md` and the shared files follow)
+
+User, 2026-12-29. All nine proposals of the scope report:
+
+1. Windows NT 4.0 writes NTFS 1.2 and Windows 2000 writes 3.0 and an upgraded volume.
+2. The old releases may run in QEMU. It is only the computer: Windows writes every byte, and QEMU judges nothing. The current server runs on Hyper-V.
+3. The reference is Windows Server 2025 Standard without desktop, kept at one build.
+4. A volume that was not closed cleanly has one right answer: its state after the log is replayed, as for ext4 and XFS. A clear refusal fails, and is told apart from wrong files.
+5. Where Microsoft published nothing, what the current Windows writes is valid and what it shows is the answer, marked "observed". For 1.2 and 3.0 the listing made by the old Windows itself comes before it. When Windows contradicts a document or all other programs, the user decides.
+6. A file that a reader cannot decode (encrypted, deduplicated, WOF-compressed) is listed, and reading it gives an error or a mark. Zeros or encrypted bytes given as its content are wrong.
+7. Out: decryption, NTFS before 1.2, open transactions, and the rest of the report's list.
+8. The programs in `tools/lab` are reused to make small images, with credit. The large images in `dataset/ntfs` are not fixtures.
+9. FreeDOS and Open Watcom may be downloaded from their official sites.
+
+### SI-141: a partition table's parser reports, and every image is read by a working system (decided)
+
+User, 2026-12-29.
+
+1. A parser reports what the table says; whether that makes sense is for whoever uses it. So for one bad entry in an otherwise sound table (its end before its start, a map entry without its signature): an error is right, and so is a list with the entry as written. Leaving it out silently is wrong, and so is a made-up length or content. Of such an entry only the start is compared, and the sound partitions have to be right.
+2. A link of the logical chain that points outside the extended partition stays a rule. Stopping there and following it are both right; a crash, a hang or a made-up list is wrong.
+3. No image is finished before a working program that is not ours has read it and returned the expected data. For a valid form that is the whole expected answer. For a damaged one, the record says what each real reader did, and at least one of the accepted answers was given by one of them. An image that no real reader confirms is not released: it goes to the user with what each reader showed.
+
+### SI-142: the last answers on partition tables, and an expected object that may be missing (decided)
+
+User, 2026-12-29. All three proposals on the finished set:
+
+1. Two images stay although no working program gives their whole expected answer, documented as partly confirmed. PARTITIONS-APM-008: each entry is confirmed by some program, and no program confirms all of them. PARTITIONS-INV-APM-001: three programs refuse the map, which confirms the strict answer; the lenient one follows from SI-141 item 1 and is not confirmed. This is an exception for these two images. The rule that a working program confirms every image (SI-141 item 3) stays.
+2. An expected answer can mark an object as optional: a reader may list it or not, and both are right. If it is listed, its values have to be right. In a manifest this is `{"path": "/8", "optional": true}` in `lenient` or `right` (fixture.md section 3.1). The first and only user is PARTITIONS-INV-MBR-002, the partition behind a chain link that leaves the extended partition (SI-141 item 2). Another use needs a decision of its own.
+3. PARTITIONS-INV-MBR-004, PARTITIONS-INV-MBR-010, PARTITIONS-INV-APM-002, PARTITIONS-INV-APM-003 and PARTITIONS-INV-APM-004 follow the table of faults in the catalog's `rules.md` section 7: an error is right, and so is the list that the table gives.
+
+The mark is a new optional form of a change, so the manifest's schema version stays and no other manifest changes. A program from before it does not take such a manifest silently: the schema refuses it, the code of using-the-sets.md stops with an error, and `expect.judge` asks for the object.
+
+### SI-143: NT 4.0's volume with work left in its log is out (decided)
+
+User, 2026-12-29. An NTFS 1.2 volume that NT 4.0 did not close, with changes only in its log, is no case and no fixture. NT 4.0 replays it; the reference, Windows Server 2025, mounts it without
+a word and shows the state before those changes. Asking every reader for it would be an unreasonable demand for a system this old. Replay of the log is tested on volumes that the current Windows writes. NT 4.0's
+closed volumes stay in.
+
+### SI-144: the rule book on what a good case is (decided; applied to the rules, the sets follow)
+
+Two rounds of asking "can this happen?" of every edited image agreed in four of five cases only. Seven reviewers (forensics, operations, library developer, filesystem author, security, archivist, suite curator)
+judged the rules and voted on the same images; all of them called that question unusable. Decided by the user: every case is valid, damage with a named cause, a guard or a check
+(`.claude/skills/_shared/case-rules.md`); in doubt a rule is a candidate without an image; rules that only a writer or checker uses, padding, hints and text oddities get no image; the same mistake is one case; the
+answer of a broken image says what still reads and has a limit; two outside programs read each broken image. This replaces "in doubt the rule stays" and the quotas of SI-111, and one image per broken rule.
+Rejected by the user: keeping a broken image only because two real readers show different content. The class stands in the name, right after the target, in three letters, and a number is used once per target and area (`FAT-GRD-CHAIN-042`; case-rules, "Names").
+All names change once, together with the removal, and a list of old and new names is kept.
+
+### SI-145: hidden objects of a UDF volume may be missing from a listing (decided)
+
+Coordinator, 2026-12-31, on the terms of SI-142 (2). The Hidden bit of a UDF file identifier says that the existence of the object "need not be made known to the user" (ECMA-167, 4/14.4.3); UDF 2.01 (3.3.1.1.2) has UNIX
+systems list it like any other. Linux leaves it out without the mount option `unhide`. So both listings are right: the object is `optional` in the expected answer, a folder together with what lies below it. A reader that
+lists it has its type, values and content right. It holds for the hidden file `Non-Allocatable Space` of sparable volumes and for the hidden objects of UDF-VAL-DIR-003 and UDF-VAL-DIR-020. The cases stay: a reader that
+stops at the hidden entry, or shows the hidden folder as a file, is still found out.
+
+### SI-146: VHD and VHDX, sets whose container is the thing under test (decided)
+
+User, 2026-12-31. Two targets, `vhd` and `vhdx`. VHD Set files, change-tracking files and full-disk encryption are out, and so is a parent name in another letter case. A pending log of a VHDX: a reader may refuse the disk with a clear message; to show the old data without a word is a failure.
+
+Coordinator, same day; what follows from it in the shared files:
+
+1. The files of such a set are stored as they are (`container` `none`), never converted, each with its `place`: the name that it needs when the fixture is opened.
+2. The view is a list of ranges of the virtual disk, each with a hash, `zeros` or `errors`; it is what was written and no reader's answer.
+3. `may_refuse` in a manifest's case is the second right answer of a disk that reads as listed: a refusal. Its text says why. It is for a log that waits and for a form that the reference reader itself does not open (split disks), not for a form that Windows reads although the text does not allow it.
+4. Where the text and Windows differ, or the text is silent, the answer is what Windows and at least one other reader do, and the basis is `agreed`.

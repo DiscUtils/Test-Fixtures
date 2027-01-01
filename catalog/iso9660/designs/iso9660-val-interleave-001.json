@@ -1,0 +1,20 @@
+{
+ "slug": "iso9660-val-interleave-001",
+ "purpose": "a file section recorded in interleaved mode (File Unit Size 1, Interleave Gap Size 1): units of one block with one-block gaps between, the last unit partly used (field edit; no writer makes it)",
+ "seed": "iso9660",
+ "configuration": {"size": "none", "format": ["xorriso", "-no_rc", "-as", "mkisofs", "--norock", "-o", "$IMG", "$SRC"], "mount": []},
+ "source": [
+  {"argv": ["$CONTENT", "write", "$SRC/A.DAT", "--seed", "$SEED", "--identity", "/A.DAT", "--size", "10240"], "case": ["ISO9660-VAL-INTERLEAVE-001"]},
+  {"argv": ["$OPS", "times", "$SRC", "992606400", "2000000000"], "case": ["ISO9660-VAL-INTERLEAVE-001"]}
+ ],
+ "steps": [
+  {"argv": ["$ISOEDIT", "$IMG", "put", "directory record of path /A.DAT in the plain tree", "26", "1", "01", "+", "put", "directory record of path /A.DAT in the plain tree", "27", "1", "01", "+", "put", "directory record of path /A.DAT in the plain tree", "10", "8", "both32 5000"], "where": "host", "case": ["ISO9660-VAL-INTERLEAVE-001"]}
+ ],
+ "shows": {
+  "ISO9660-VAL-INTERLEAVE-001": "A reader returns the interleaved blocks contiguously (gap bytes as content), shows size 0, or rejects the file."
+ },
+ "accepted": [{"text": "/A.DAT", "reason": "Linux has no interleaved files and shows this one empty"}, {"text": "Interleaved files not (yet) supported", "reason": "Linux has no interleaved files"}, {"text": "File unit size != 0 for ISO file", "reason": "Linux says so of every file with a file unit"}, {"text": "ISO9660-VAL-INTERLEAVE-00", "reason": "Linux has no interleaved files, and says a line about the file unit"}],
+ "content": {
+  "/A.DAT": [{"offset": 0, "length": 2048, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/A.DAT"}, {"offset": 2048, "length": 2048, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/A.DAT", "at": 4096}, {"offset": 4096, "length": 904, "kind": "content", "stream": 2, "seed": "iso9660", "identity": "/A.DAT", "at": 8192}]
+ }
+}

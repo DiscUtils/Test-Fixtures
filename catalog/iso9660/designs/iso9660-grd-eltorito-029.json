@@ -1,0 +1,109 @@
+{
+  "slug": "iso9660-grd-eltorito-029",
+  "purpose": "The Boot Catalog pointer at offset 71 of the El Torito boot record names a sector that lies inside the image: broken",
+  "seed": "iso9660",
+  "configuration": {
+    "size": "none",
+    "format": [
+      "xorriso",
+      "-no_rc",
+      "-as",
+      "mkisofs",
+      "-R",
+      "-b",
+      "boot.bin",
+      "-c",
+      "boot.cat",
+      "-no-emul-boot",
+      "-boot-load-size",
+      "4",
+      "-o",
+      "$IMG",
+      "$SRC"
+    ],
+    "mount": []
+  },
+  "source": [
+    {
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$SRC/boot.bin",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/boot.bin",
+        "--size",
+        "2048"
+      ],
+      "case": [
+        "ISO9660-GRD-ELTORITO-029"
+      ]
+    },
+    {
+      "argv": [
+        "$CONTENT",
+        "write",
+        "$SRC/readme.txt",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/readme.txt",
+        "--size",
+        "8"
+      ],
+      "case": [
+        "ISO9660-GRD-ELTORITO-029"
+      ]
+    },
+    {
+      "argv": [
+        "$OPS",
+        "times",
+        "$SRC",
+        "992606400",
+        "2000000000"
+      ],
+      "case": [
+        "ISO9660-GRD-ELTORITO-029"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "argv": [
+        "$ISOEDIT",
+        "$IMG",
+        "put",
+        "boot record descriptor",
+        "71",
+        "4",
+        "le32 4294967040 (ffffff00 hex)"
+      ],
+      "where": "host",
+      "case": [
+        "ISO9660-GRD-ELTORITO-029"
+      ]
+    }
+  ],
+  "shows": {
+    "ISO9660-GRD-ELTORITO-029": "Fails the whole open instead of the listing only, crashes, or reads unrelated data as a catalog. el-torito 1.0 figure 7: an absolute pointer to the first sector of the Boot Catalog; a place outside the image holds none. The right answer, strict or lenient, is an error for the boot catalog only; the file tree, boot.cat and boot.bin included, still reads. libisofs fails the whole open when the block cannot be read (fs_image.c:3128, not WRONG or UNSUPPORTED). Linux: not-detected (fs/isofs has no boot catalog code; the file tree reads as on the base)."
+  },
+  "accepted": [
+    {
+      "text": "reader word of ISO9660-GRD-ELTORITO-029: reads-as-valid",
+      "reason": "the record says that Linux does not notice this"
+    }
+  ],
+  "content": {
+    "/boot.cat": [
+      {
+        "offset": 0,
+        "length": 2048,
+        "kind": "other",
+        "what": "what the image has at these blocks",
+        "sha256": "f366797d31b1e4655b7cc8fc8c53ec80b1789f60452b5af2f752877417293cb2"
+      }
+    ]
+  }
+}

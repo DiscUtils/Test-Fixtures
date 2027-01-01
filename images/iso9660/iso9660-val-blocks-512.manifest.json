@@ -1,0 +1,145 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "iso9660-val-blocks-512",
+  "catalog": "iso9660",
+  "images": [
+    {
+      "file": "iso9660-val-blocks-512-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "7a250d5e91dbf2154fb116e5a8faebcd4e05dfec53e8d2b3bbd54ca32ac99f28",
+      "published": {
+        "path": "iso9660-3/iso9660-val-blocks-512-img0.vhdx.zst",
+        "bytes": 1695,
+        "sha256": "625e00bc460d4729b016d4eb07490d78965aed9beda5124d9ad7aa65d7119689"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "iso9660-val-blocks-512.view.jsonl",
+      "bytes": 4820,
+      "sha256": "3530ff3bdf58a2b2dbb57bce6f26d90e4c3b483b8111ed362f27ae0f28d334d1",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "map=off",
+        "check=strict",
+        "iocharset=utf8",
+        "block=512"
+      ],
+      "published": {
+        "path": "iso9660-3/iso9660-val-blocks-512.view.jsonl.zst",
+        "bytes": 983,
+        "sha256": "1caf5c4687d5ace4de75c1e8f3a1725f7b9d0ad1f613d085950db124c57db108"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "iso9660-val-blocks-512.dump.txt",
+      "bytes": 2174,
+      "sha256": "fc77bf38da831573e3021f45beb92ef2a5cbafc85f29c1d68c16c11b85a4a67d",
+      "tool": "libisoburn",
+      "published": {
+        "path": "iso9660-3/iso9660-val-blocks-512.dump.txt.zst",
+        "bytes": 505,
+        "sha256": "0ad2ff0e63c994de129630af4c5fdc4863f35aa9d370e6a208f213a19978e91d"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "iso9660-val-blocks-512.tally.json",
+      "bytes": 7351,
+      "sha256": "b0e8f51494cda02a1475dca0e95ec99c0114c63e8e4d3eddd4a641d7bd33e0c5",
+      "published": {
+        "path": "iso9660-3/iso9660-val-blocks-512.tally.json.zst",
+        "bytes": 1180,
+        "sha256": "09e59d43a315262725f0fea1a5a9687c9ee4b26489c2efbf0526e9dcfb803fba"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "libisoburn",
+      "version": "1.5.8.pl02",
+      "pin": "1.5.8.pl02",
+      "role": "dump-tool"
+    },
+    {
+      "name": "schilytools",
+      "version": "2024-03-21",
+      "pin": "2024-03-21",
+      "role": "dump-tool"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.12",
+      "pin": "v3.8.12",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "tree": "plain",
+  "trees": [
+    "plain"
+  ],
+  "session_start": 0,
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "iso9660:statfs_bfree",
+      "iso9660:statfs_bavail",
+      "iso9660:statfs_files",
+      "iso9660:statfs_ffree",
+      "iso9660:statfs_frsize",
+      "iso9660:statfs_namemax",
+      "iso9660:statfs_flags",
+      "iso9660:mount_options",
+      "iso9660:tree",
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      "iso9660:blksize",
+      "iso9660:blocks",
+      "iso9660:statx_attributes",
+      "mode_octal",
+      "owner",
+      "nlink",
+      "atime",
+      "ctime"
+    ],
+    "cases": [
+      {
+        "id": "ISO9660-VAL-ELTORITO-026",
+        "class": "VAL",
+        "volume": true,
+        "holds": "iso9660:pvd.block=512 & iso9660:boot.file_blocks=4",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Scales the catalog pointer or Load RBA by the volume's logical block size, as it does extent locations, and finds no catalog (byte 16896) or reads the boot image at a quarter of its offset (byte 17408, zeros in the system area: wrong hash).",
+        "proven": true
+      },
+      {
+        "id": "ISO9660-VAL-VD-001",
+        "class": "VAL",
+        "paths": [
+          "/BLOCK001/A.DAT"
+        ],
+        "holds": "iso9660:pvd.block=512 & iso9660:rec.in_sector & iso9660:entry.type=file",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that multiplies block numbers by 2048, rounds the extent of A.DAT down to its sector (returns the first 2000 bytes of the sector instead of those 512 bytes on) or looks for descriptors at block 16 returns wrong bytes or a wrong or empty listing.",
+        "proven": true
+      }
+    ]
+  }
+}

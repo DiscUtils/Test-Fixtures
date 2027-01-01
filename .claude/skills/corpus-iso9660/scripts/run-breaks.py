@@ -326,18 +326,14 @@ def fresh(iid, el, d, repo):
     shutil.rmtree(d, ignore_errors=True)
     os.makedirs(t)
     env = dict(os.environ, TZ="UTC0", LC_ALL="C")
-    if iid.endswith("ISO9660-INV-PATHTABLE-006"):
-        os.mkdir(t + "/AAA")
-        os.mkdir(t + "/BBB")
-        cmd = [MKISOFS, "-quiet"]
-    elif iid.endswith("ISO9660-INV-ZISOFS-001"):
-        case = next(json.loads(l) for l in open(repo + "/catalog/iso9660/cases.jsonl", encoding="utf8") if '"id": "ISO9660-ZISOFS-001"' in l or '"id":"ISO9660-ZISOFS-001"' in l)
+    if iid.endswith("ISO9660-GRD-ZISOFS-012"):
+        case = next(json.loads(l) for l in open(repo + "/catalog/iso9660/cases.jsonl", encoding="utf8") if '"id": "ISO9660-VAL-ZISOFS-001"' in l or '"id":"ISO9660-VAL-ZISOFS-001"' in l)
         how = case["build"][1]["how"]
         open(d + "/mkz.py", "w").write(how.split("<<'EOF'\n", 1)[1].split("\nEOF\n", 1)[0] + "\n")
         open(d + "/small.src", "wb").write(b"".join(b"line %08d\n" % i for i in range(1000))[:10000])
         subprocess.run(["python3", d + "/mkz.py", d + "/small.src", t + "/small.txt"], check=True)
         cmd = [MKISOFS, "-quiet", "-R", "-z"]
-    else:  # ISO9660-TREE-001 invariant: a tree of its own
+    else:  # a tree of its own
         open(t + "/lower_case_long_name.txt", "w").write("long\n")
         os.mkdir(t + "/sub")
         open(t + "/sub/inner.txt", "w").write("inner\n")
@@ -349,9 +345,7 @@ def fresh(iid, el, d, repo):
 def base_path(iid, b):
     case = b["base"]
     k = "1" if re.search(r"route 2 of the case|mkisofs route of the base case|the base's mkisofs route", b["how"]) else "0"
-    if iid.endswith("ISO9660-INV-NAME-003"):  # "LEN_DR stays 44": a record without system use, the mkisofs route
-        k = "1"
-    if case == "ISO9660-ELTORITO-008":
+    if case == "ISO9660-VAL-ELTORITO-008":
         k = "0.1474560"
     for w in WORK:
         p = f"{w}/{case}.{k}.iso"
@@ -361,24 +355,22 @@ def base_path(iid, b):
 
 
 def elements(repo):
-    for l in open(repo + "/catalog/iso9660/invariants.jsonl", encoding="utf8"):
+    """The routes of the broken cases: of those whose rule a disc breaks, which their former names tell."""
+    for l in open(repo + "/catalog/iso9660/cases.jsonl", encoding="utf8"):
         x = json.loads(l)
-        if x.get("status") == "retired" or not x.get("break"):
+        if not (any("-INV-" in o for o in x["old"]) if x.get("old") else x["class"] != "VAL"):
             continue
-        br = x["break"] if isinstance(x["break"], list) else [x["break"]]
-        for i, b in enumerate(br):
+        for i, b in enumerate(x["build"]):
             yield x, i, b
 
 
 def opts(iid):
     o = ["", "norock", "norock,nojoliet"]
-    if "ISO9660-INV-BLOCK-001" in iid:
+    if "ISO9660-GRD-VD-026" in iid:
         o.append("block=512")
-    if "ISO9660-INV-FILE-004" in iid or "ISO9660-INV-FLAGS-002" in iid:
-        o += ["hide", "showassoc"]
-    if "ISO9660-INV-SESSION-001" in iid:
+    if "ISO9660-DMG-SESSION-008" in iid:
         o += ["sbsector=1000", "sbsector=1000,norock,nojoliet"]
-    if "ISO9660-INV-SESSION-002" in iid:
+    if "ISO9660-GRD-SESSION-009" in iid:
         o += ["sbsector=32"]
     return o
 
@@ -398,7 +390,7 @@ def build(repo, out, only):
         name = f"{short}.{i}"
         inf = info[name] = {"id": iid, "el": i, "base": b["base"], "edit": "no-edit", "note": ""}
         try:
-            src = fresh(iid, i, f"{out}/fresh/{name}", repo) if b["base"] == "fresh image" or iid.endswith("ISO9660-INV-TREE-001") else base_path(iid, b)
+            src = fresh(iid, i, f"{out}/fresh/{name}", repo) if b["base"] == "fresh image" else base_path(iid, b)
             inf["basefile"] = src.replace("/root/", "")
             bname = "base_" + (name if b["base"] == "fresh image" else os.path.basename(src)[:-4])
             if bname not in bases:
