@@ -83,7 +83,7 @@ def differs(slug, tree):
 def main():
     wrong, every, raws, readers = "--wrong" in sys.argv, "--all" in sys.argv, sorted(x for x in sys.argv[1:] if not x.startswith("--")), w.readers()
     known = [tuple(x.split("\t")[:4]) for x in KNOWN.read_text(encoding="utf-8").splitlines()[1:]] if KNOWN.is_file() and not every else []
-    rule = {s: k.rpartition("-b")[0] for k, s, *_ in (x.split("\t") for x in PLAN.read_text(encoding="utf-8").splitlines()[1:])}
+    rule = {s: k for k, s, *_ in (x.split("\t") for x in PLAN.read_text(encoding="utf-8").splitlines()[1:])}
     tried = found = 0
     for raw in map(pathlib.Path, raws):
         slug = raw.stem

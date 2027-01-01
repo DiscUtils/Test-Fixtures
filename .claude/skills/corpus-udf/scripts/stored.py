@@ -5,7 +5,7 @@ Usage (in WSL, from the repository root):
   stored.py [--store DIR] [--jobs N] [SLUG...]     against-linux.py and the named wrong readers over each image; a line per image with something to say
   stored.py --unpack DIR [--store DIR] SLUG...     only the raw disks, as DIR/SLUG.raw
 
-Without SLUG every image; of the broken forms (`-inv-`) only against-linux.py (the wrong readers need the volume before the break:
+Without SLUG every image; of the broken forms (break-plan.tsv) only against-linux.py (the wrong readers need the volume before the break:
 wrongreaders.py --unbroken). Exit 0, or 1 when an
 image could not be read or a reader said something."""
 import argparse
@@ -19,6 +19,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[3] / "tools" / "corpus" / "common"))
 import fixturelib as fl  # noqa: E402
+sys.path.insert(0, str(HERE))
+import wrongreaders  # noqa: E402
 
 TAIL = "-img0.vhdx"
 
@@ -30,7 +32,7 @@ def look(path, work):
     try:
         said = []
         for script, fine in (("against-linux.py", lambda x: x.startswith("1 compared, 0 ")), ("wrongreaders.py", lambda x: "THE SAME" not in x and "Error" not in x)):
-            if script == "wrongreaders.py" and "-inv-" in slug:
+            if script == "wrongreaders.py" and slug in wrongreaders.breaks():
                 continue
             r = subprocess.run([sys.executable, "-B", str(HERE / script), str(raw)], capture_output=True, text=True, encoding="utf-8")
             lines = r.stdout.splitlines()

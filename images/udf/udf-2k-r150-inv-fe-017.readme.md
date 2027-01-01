@@ -1,5 +1,0 @@
-# udf-2k-r150-inv-fe-017
-
-**Facts** (generated from the build log and the tally): a 8 MiB image; UDF 1.50 (minimum read 1.50, minimum write 1.50, maximum write 2.01) with 2048-byte blocks; partition maps type1; a free space bitmap.
-
-Break of UDF-INV-FE-017 (lengthExtendedAttr of a file entry or extended file entry is a multiple of 4): lengthExtendedAttr of the fileEntry (the file entry of path /f1 (FE, tag 261; EFE, tag 266: offset 208)) = le32 1; descCRCLength of the fileEntry (the file entry of path /f1 (FE and EFE: same offset)), tag = le16 descCRCLength + 1. Paths are those of the base in the record; here they lie under `/cases/UDF-INV-FE-017`. The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. A reader that does not check it rounds the attributes' length up, looks for a block outside the volume and gives nothing, where the driver gives data. Linux is partly wrong: the driver reads the descriptors one byte late and gives other data than the file had.

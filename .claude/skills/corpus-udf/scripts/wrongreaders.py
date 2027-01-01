@@ -18,10 +18,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "tools" / "corpus" / "common"))
+import casebook  # noqa: E402
 import tally_udf as tu  # noqa: E402
 
 SHOWS = ROOT / "catalog" / "udf" / "case-shows.tsv"
 BREAKS = SHOWS.with_name("break-shows.tsv")                    # the same of the breaks: the reader is the fourth column
+PLAN = SHOWS.with_name("break-plan.tsv")
+CATALOG = SHOWS.parent
 get, Unreadable = tu.get, tu.Unreadable
 FAILS = (Unreadable, ValueError, struct.error)                               # what a broken volume causes; any other exception is a fault of this file
 
@@ -80,6 +83,9 @@ class Right(tu.Volume):
         if any(len(x["use"]) % 4 or get(x["raw"], "td", "tag.crc_length") != len(x["raw"]) - 16 for x in out):
             raise Unreadable("an entry whose lengths do not fit")
         return out
+
+    def link_count(self, stored):
+        return stored
 
     def icb(self, block, part, hidden=False):
         """Only the place of an entry is compared with the partition's length (inode.c udf_read_inode); data, lists, the file set descriptor
@@ -504,7 +510,7 @@ class Right(tu.Volume):
                 if e["refused"] or e["name"] not in ("fe", "efe"):
                     raise Unreadable(e["refused"])
                 kind = self.kind(e, at)
-                x = {"kind": kind, "entry": e["icb"], "attributes": self.attributes(e), "streams": self.streams_of(e)}
+                x = {"kind": kind, "entry": e["icb"], "links": self.link_count(get(e["data"], e["name"], "links")), "attributes": self.attributes(e), "streams": self.streams_of(e)}
                 self.links.setdefault((e["physical"], get(e["data"], e["name"], "links")), []).append(path or "/")
                 if there := self.separate(e):
                     x["separate"] = there
@@ -1616,7 +1622,7 @@ class LinkPastItsData(Right):
 
     def content(self, e, limit=1 << 26):
         d = super().content(e, limit)
-        self.behind = e["data"][e["ads_at"] + e["ad_length"]:] if e["form"] == 3 else b""
+        self.behind = e["data"][e["ads_at"] + e["ad_length"]:] if e["form"] == 3 else super().content({**e, "size": -(-e["size"] // self.bs) * self.bs}, limit)[len(d):]
         return d
 
     def target(self, data):
@@ -2087,6 +2093,74 @@ class ExtendedAsShort(Right):
         return e
 
 
+class ReservedFormAsShort(Right):
+    """a reserved form of allocation descriptors (4 to 7) is taken for the short one"""
+    def icb(self, block, part, hidden=False):
+        e = super().icb(block, part, hidden)
+        if e.get("form", 0) > 3 and e["refused"] == "allocation form":
+            e.update(form=0, refused=None)
+            self.extents(e)
+        return e
+
+
+class RoundsUp(Right):
+    """the last block is the size of the disk rounded up; the anchor is looked for at 256, last and last-256"""
+    def anchor_places(self, bs, session=0):
+        last = -(-self.disk.size // bs) - 1
+        return {k: b for k, b in {"256": session + 256, "last": last, "last-256": last - 256}.items() if b >= 0}
+
+    def search_anchor(self, session_only=False):
+        return False
+
+
+class TerminatorNeeded(Right):
+    """a volume descriptor sequence without a terminating descriptor is no sequence"""
+    def sequence(self, start, length):
+        out, end, n, after = super().sequence(start, length)
+        if end != "td" and any(r["name"] == "pvd" for r in out):
+            return [], end, n, after
+        return out, end, n, after
+
+
+class FsdAtStart(Right):
+    """the file set descriptor is taken from the first blocks of the partition, where mkudffs puts it"""
+    def read_fsd(self):
+        for b in (0, 1, 2):
+            try:
+                pb = self.physical(b, 0)
+                d, name, bad = self.tagged(pb, b)
+            except Unreadable:
+                continue
+            if name == "fsd" and not bad:
+                self.fsd = {"block": b, "part": 0, "physical": pb, "data": d}
+                return
+        self.errors.append("file set descriptor: none in the first blocks")
+
+
+class RevisionOrder(Right):
+    """a 2.01 reader takes the maximum write revision for the minimum read one (the fields in the wrong order)"""
+    def refusals(self):
+        yield from super().refusals()
+        if self.lvid and len(u := self.lvid_use()) >= 46 and int.from_bytes(u[44:46], "little") > 0x201:
+            yield "revision"
+
+
+class Contiguous(Right):
+    """the first extent is read as if it ended where the second begins"""
+    def extents(self, e):
+        super().extents(e)
+        x = e["extents"]
+        if len(x) >= 2 and x[0][0] == 0 and x[1][0] == 0:
+            t, ln, _, p = x[0]
+            x[0] = (t, ln, x[1][2] - -(-ln // self.bs), p)
+
+
+class SignedLinkCount(Right):
+    """the link count is kept in a signed 16-bit number"""
+    def link_count(self, stored):
+        return stored - 0x10000 if stored & 0x8000 else stored
+
+
 def slugged(name):
     return re.sub(r"(?<!^)([A-Z]|(?<=[a-z])\d+)", r"-\1", name).lower()
 
@@ -2116,25 +2190,31 @@ def look(img, cls):
         d.close()
 
 
+def breaks():
+    """{slug: case} of the designs of broken cases, from the break plan"""
+    rows = (x.split("\t") for x in PLAN.read_text(encoding="utf-8").splitlines()[1:])
+    return {x[1]: x[0] for x in rows if len(x) > 1 and x[1] != "-"}
+
+
 def named(slug=""):
-    """{case: [reader, ...]} of the lines that name one; for the design of a break those of that break"""
+    """{case: [reader, ...]} of the lines that name one; for the design of a break that case's"""
+    broken = breaks().get(slug)
+    file, column = (BREAKS, 3) if broken else (SHOWS, 2)
     out = {}
-    if "-inv-" in slug:
-        element = re.search(r"-b(\d+)$", slug)
-        for x in BREAKS.read_text(encoding="utf-8").splitlines()[1:]:
-            c = x.split("\t")
-            if len(c) > 3 and c[3] and c[0].endswith(f"-b{element[1] if element else 0}"):
-                out["UDF-INV-" + c[0].rpartition("-b")[0]] = c[3].split(",")
-        return out
-    for x in SHOWS.read_text(encoding="utf-8").splitlines()[1:]:
+    for x in file.read_text(encoding="utf-8").splitlines()[1:]:
         c = x.split("\t")
-        if len(c) > 2 and c[2]:
-            out["UDF-" + c[0]] = c[2].split(",")
+        if len(c) > column and c[column] and broken in (None, c[0]):
+            out[c[0] if c[0].startswith("UDF-") else "UDF-" + c[0]] = c[column].split(",")
     return out
 
 
+def folder_of(tree, case):
+    """The case's folder in a tree: a disk keeps the name of the day it was built (names.tsv)"""
+    return next((h for h in (f"/cases/{n}" for n in casebook.folders(CATALOG, case)) if h in tree), f"/cases/{case}")
+
+
 def of_case(tree, case):
-    home = f"/cases/{case}"
+    home = folder_of(tree, case)
     return {p: x for p, x in tree.items() if p in ("", home) or p.startswith(home + "/")}
 
 class EmbeddedAttributesOnly(Right):
@@ -2232,17 +2312,27 @@ def seen(tree):
     return out
 
 
+def in_listing_only(cls):
+    """Whether a mistake shows only in what the listing says of an object (times, owner, mode), or is what the driver does: proofs.py judges it"""
+    mine = {n for c in cls.__mro__[:cls.__mro__.index(Right)] for n in vars(c) if not n.startswith("__")}
+    return mine <= {"meta", "mode", "owned", "stamp"}
+
+
 def same(img, cases, slug="", unbroken=None):
     """[(case, reader)]: the named readers that prove nothing, and the pairs that were tried. One proves nothing when a user sees no difference
     from the right reader, or when he sees one on the volume before the break (`unbroken`) too"""
     want, all_of, right, wrong, bad, tried = named(slug), readers(), seen(look(img, Right)), {}, [], []
+    broken = slug in breaks()
     before = unbroken and seen(look(unbroken, Right))
     for case in sorted(set(cases) & set(want)):
+        first = len(bad)
         for r in want[case]:
+            if in_listing_only(all_of[r]):
+                continue
             if r not in wrong:
                 wrong[r] = seen(look(img, all_of[r]))
-            a, b = (right, wrong[r]) if "-inv-" in slug else (of_case(right, case), of_case(wrong[r], case))
-            home = f"/cases/{case}"
+            a, b = (right, wrong[r]) if broken else (of_case(right, case), of_case(wrong[r], case))
+            home = folder_of(right, case)
             if set(a) <= {"", home}:                                # no folder, or an empty one: the case is the volume's
                 a, b = right, wrong[r]
             tried.append((case, r))
@@ -2251,6 +2341,8 @@ def same(img, cases, slug="", unbroken=None):
             elif unbroken and before != seen(look(unbroken, all_of[r])):
                 tried[-1] = (case, f"{r}, wrong on the unbroken volume too")
                 bad.append(tried[-1])
+        if not broken and len(bad) - first < sum(c == case for c, _ in tried):      # one of its readers differs here: another disk has the rest
+            del bad[first:]
     return bad, tried
 
 
@@ -2264,9 +2356,9 @@ def main():
         d = json.loads((ROOT / "catalog" / "udf" / "designs" / f"{slug}.json").read_text(encoding="utf-8"))
         cases = {c for x in (d.get("source") or []) + d["steps"] for c in x.get("case") or []}
         before = Path(folder) / f"{slug}.raw" if folder else None
-        if before and "-inv-" in slug and not before.is_file():
+        if before and slug in breaks() and not before.is_file():
             sys.exit(f"wrongreaders: no unbroken volume of {slug} in {folder}")
-        bad, done = same(img, cases, slug, before if "-inv-" in slug else None)
+        bad, done = same(img, cases, slug, before if slug in breaks() else None)
         tried, failed = tried + len(done), failed + len(bad)
         for c, r in done if verbose else bad:
             print(f"{slug}\t{c}\t{r}\t{'THE SAME' if (c, r) in bad else 'differs'}")

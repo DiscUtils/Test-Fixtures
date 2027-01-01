@@ -1,0 +1,94 @@
+{
+ "slug": "udf-chk-tag-004",
+ "purpose": "Break of UDF-CHK-TAG-004 (tagChecksum (byte 4) of a descriptor tag is the sum modulo 256 of tag bytes 0-3 and 5-15): tagChecksum of the primaryVolDesc (tag identifier 1) at position 0 of the main volume descriptor sequence (tag, bytes 0-15) = (stored tagChecksum + 1) mod 256.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "accepted": [
+  {
+   "text": "pvd at ",
+   "reason": "the break UDF-CHK-TAG-004 is this wrong checksum, or leaves it"
+  },
+  {
+   "text": "reader word of UDF-CHK-TAG-004: warn-continue",
+   "reason": "the driver takes the reserve sequence, as the record says, and logs the wrong checksum besides"
+  }
+ ],
+ "shows": {
+  "UDF-CHK-TAG-004": "uses the main sequence although the checksum of its first tag is wrong, and shows the volume `Other` with the file `other`"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-CHK-TAG-004"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-TAG-004"
+   ]
+  },
+  {
+   "case": [
+    "UDF-CHK-TAG-004"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-TAG-004/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-TAG-004/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-CHK-TAG-004"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "other",
+    "main"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-CHK-TAG-004"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-CHK-TAG-004"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "main:pvd",
+    "--tag",
+    "none",
+    "tag.checksum=+1"
+   ]
+  }
+ ]
+}

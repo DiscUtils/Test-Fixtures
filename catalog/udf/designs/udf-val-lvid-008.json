@@ -1,0 +1,66 @@
+{
+ "slug": "udf-val-lvid-008",
+ "purpose": "A file that the driver of Linux 5.0 made on a volume without an integrity descriptor. There the driver finds no next number and gives the file the number 0, which belongs to the root.",
+ "writers": {
+  "linux": "5.0"
+ },
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--label=past-linux-5-0-read-only-only-",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-LVID-008"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "main:lvd",
+    "--tag",
+    "both",
+    "integrity=0:0"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VAL-LVID-008"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-UNIQUE-095"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VAL-LVID-008"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-UNIQUE-095/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-UNIQUE-095/subject",
+    "--size",
+    "3000"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-VAL-LVID-008": "takes the number 0 for the root's: two objects with one number"
+ }
+}

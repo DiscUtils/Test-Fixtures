@@ -1,0 +1,44 @@
+{
+ "slug": "udf-val-block-009",
+ "purpose": "UDF-VAL-BLOCK-009: UDF 2.01 with 2048-byte blocks on an image of 4096 blocks and a tail of 1024 bytes; the anchor at block 256 zeroed, so the anchors at 3839 and 4095 (the last full block) are the ones left.",
+ "configuration": {
+  "size": "8193K",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--label=partial-tail-2",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-VAL-BLOCK-009"
+   ],
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-BLOCK-009"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "zero",
+    "sector:256",
+    "1"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-VAL-BLOCK-009": "computes the last block from the size rounded up: the anchor search looks at the cut-off block 4096 and at 3840, finds none, and refuses"
+ }
+}

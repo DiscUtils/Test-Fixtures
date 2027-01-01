@@ -1,0 +1,186 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "udf-val-2k-adshort",
+  "catalog": "udf",
+  "images": [
+    {
+      "file": "udf-val-2k-adshort-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "cb2a3a06e98da431655896a0eac78633c89e7fd1d2c832210db58d233a540273",
+      "published": {
+        "path": "udf-4/udf-val-2k-adshort-img0.vhdx.zst",
+        "bytes": 8427,
+        "sha256": "f71d36820cb6591025a929d66d84b57d21efe03e84db0e6011f45383a6a60506"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "udf-val-2k-adshort.view.jsonl",
+      "bytes": 32042,
+      "sha256": "954bead4f6450cccd12dba3323562330975a21357eda68e5962fe86bf6b913ec",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "bs=2048"
+      ],
+      "published": {
+        "path": "udf-4/udf-val-2k-adshort.view.jsonl.zst",
+        "bytes": 2317,
+        "sha256": "90d2a30ae5e8dcbbaeae111db1f57069f567b3ef3f0cd188616c958f43414143"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "udf-val-2k-adshort.dump.txt",
+      "bytes": 799,
+      "sha256": "15b2bbc4ff1fcf5be10c24d05952b01b3edcad44156281fe3aeebe999ccee2ec",
+      "tool": "udftools",
+      "published": {
+        "path": "udf-4/udf-val-2k-adshort.dump.txt.zst",
+        "bytes": 440,
+        "sha256": "f836996d77b9bed11dbcc77a05886d2d3b7eafe460862c9bcd570c7a29ba0299"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "udf-val-2k-adshort.tally.json",
+      "bytes": 68841,
+      "sha256": "898a107076b17fe2ddbc9797f3f9db872480575957852e9953d177dc36281b89",
+      "published": {
+        "path": "udf-4/udf-val-2k-adshort.tally.json.zst",
+        "bytes": 4557,
+        "sha256": "0bc7dc36a7ba53b3ae41ddd346cd602e4ce977dd9e56e4708a0d89bbe4dd5c91"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "udftools",
+      "version": "2.3",
+      "pin": "v2.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "UDF-VAL-EXTENT-013",
+        "path": "/",
+        "field": "btime",
+        "value": "2026-12-24T16:18:14.590691000Z"
+      },
+      {
+        "case": "UDF-VAL-EXTENT-013",
+        "path": "/cases",
+        "field": "btime",
+        "value": "2026-12-24T16:18:17.293659000Z"
+      },
+      {
+        "case": "UDF-VAL-EXTENT-013",
+        "path": "volume",
+        "field": "uuid",
+        "value": "0123abcd4c696e75"
+      }
+    ],
+    "not_compared": [
+      "udf:statfs_bfree",
+      "udf:statfs_bavail",
+      "udf:statfs_ffree",
+      "udf:statfs_namemax",
+      "udf:statfs_flags",
+      "udf:mount_options",
+      "udf:statfs_files",
+      "udf:device_block_size",
+      "udf:write_allowed",
+      "object",
+      "udf:blksize",
+      "udf:blocks",
+      "udf:fibmap",
+      "udf:ea_block",
+      "udf:statx_attributes",
+      "udf:statfs_bsize",
+      "udf:statfs_frsize",
+      "udf:statfs_blocks",
+      {
+        "field": "nlink",
+        "type": "dir"
+      },
+      {
+        "field": "size",
+        "type": "symlink"
+      }
+    ],
+    "cases": [
+      {
+        "id": "UDF-VAL-EA-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/UDF-EA-009"
+        ],
+        "holds": "udf:ea.header & udf:ea.impl_absent & udf:ea.app_absent",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "takes the absent area's 0xFFFFFFFF for an offset: the attributes, or the whole file, are refused",
+        "proven": true
+      },
+      {
+        "id": "UDF-VAL-EA-016",
+        "class": "VAL",
+        "paths": [
+          "/cases/UDF-EA-066"
+        ],
+        "holds": "udf:ea.header_version=2 | udf:ea.header_version=3",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "wants one version in the attribute header's tag, whatever the revision: the attributes are refused",
+        "proven": true
+      },
+      {
+        "id": "UDF-VAL-EXTENT-013",
+        "class": "VAL",
+        "paths": [
+          "/cases/UDF-AD-036"
+        ],
+        "holds": "udf:inode.type=file & udf:inode.size>4294967296 & udf:ad.extents>=2 & udf:ad.recorded>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "keeps the offset in 32 bits: the data at 4 GiB + 2 KiB is missing, or shows at 2 KiB",
+        "proven": true
+      },
+      {
+        "id": "UDF-VAL-SYMLINK-014",
+        "class": "VAL",
+        "paths": [
+          "/cases/UDF-SYMLINK-032"
+        ],
+        "holds": "udf:symlink.types=3 | udf:symlink.types=5,4",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "keeps a slash behind a last parent or current component: another target",
+        "proven": true
+      },
+      {
+        "id": "UDF-VAL-VDS-022",
+        "class": "VAL",
+        "volume": true,
+        "holds": "udf:pvd.set_ident_hex8 & udf:pvd.volume_set_ident_length=17",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "takes the first 16 characters for hexadecimal digits: here the last eight are letters, so the volume fails to open",
+        "proven": true
+      }
+    ]
+  }
+}

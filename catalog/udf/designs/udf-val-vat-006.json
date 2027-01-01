@@ -1,0 +1,67 @@
+{
+ "slug": "udf-val-vat-006",
+ "purpose": "UDF 2.01 with 2048-byte blocks as mkudffs formats a CD-R with a virtual partition (startblock 1024). The volume's own structures, as that program leaves them: VAT.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "read_only": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--media-type=cdr",
+   "--blocksize=2048",
+   "--startblock=1024",
+   "--label=start1024-cdr-vat-open",
+   "--uuid=0123456789abcdef",
+   "--minblocks=3072"
+  ],
+  "mount": [
+   "bs=2048",
+   "session=1024"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "UDF-VAL-VAT-006"
+   ],
+   "argv": [
+    "mkdir",
+    "$SRC/made-by-the-format"
+   ]
+  }
+ ],
+ "content": {
+  "/file": [
+   {
+    "offset": 0,
+    "length": 100,
+    "kind": "other",
+    "what": "the text the field editor put into the file's entry",
+    "sha256": "ae0ae8436858523cb7a01184a3aeb83252c110bb5f6d98a5211681d5dd7139fa"
+   }
+  ]
+ },
+ "accepted": [
+  {
+   "text": "checker word of UDF-VAL-VAT-006: no-change",
+   "reason": "the record's word is for udfinfo without the start of the session; here it is given --startblock, as the driver is given session="
+  }
+ ],
+ "steps": [
+  {
+   "where": "host",
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "vat-file",
+    "file",
+    "8",
+    "54686520656e747279206f6620746869732066696c652069732061207669727475616c20626c6f636b207468617420746865207461626c65206d61707320746f20626c6f636b2038206f662074686520706172746974696f6e2062656c6f772069742e0a"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-VAL-VAT-006": "counts the table's blocks from the disk's start and not from the session's"
+ }
+}

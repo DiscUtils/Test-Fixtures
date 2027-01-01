@@ -24,7 +24,7 @@ anything that depends on its order is `unobserved`. Block sizes are written B.
 
 - Layout: bit = 1 means free. Bit of partition block n is bit `n + 192` counted from the start of the descriptor (24-byte header). Bitmap block g covers bits `g*8B .. (g+1)*8B-1`; block 0 therefore describes `8B - 192` partition blocks: **3904 (B=512), 16192 (B=2048), 32576 (B=4096)**. `nr_groups = ceil((partitionLength + 192) / (8B))` (`super.c:1039-1045`).
 - `udf_bitmap_new_block` (`balloc.c:261-428`): goal >= partition length becomes 0. If the goal bit is free, take it. Else the first free bit before the next multiple of 64. Else the first byte `0xFF` (8 free blocks) later in the same bitmap block, then backed up over at most 7 free bits (`:387-393`); else any free bit later in that block. Else the other groups: first pass looks for a `0xFF` byte, second pass for any free bit (`:352-378`). None: `-ENOSPC`. The chosen bit is cleared, `freeSpaceTable -= 1` (`:413-419`).
-- A found bit at or past `partitionLength` ("bits following are non-compliant"): error "bitmap for partition corrupted", `-EIO`, nothing cleared (`balloc.c:399-409`). This is what the break of UDF-INV-SPACE-014 meets once the real free blocks run out (UDF-SPACE-095, at v7.3).
+- A found bit at or past `partitionLength` ("bits following are non-compliant"): error "bitmap for partition corrupted", `-EIO`, nothing cleared (`balloc.c:399-409`). This is what the break of UDF-INV-SPACE-014 meets once the real free blocks run out (UDF-DMG-SPACE-004, at v7.3).
 - Preallocation takes consecutive free bits from a given block, stops at the first used one, clamps to the partition length (`balloc.c:202-259`).
 - Freeing sets bits one by one, crossing bitmap blocks (`balloc.c:120-200`).
 - On load, a bitmap block is rejected (`-EFSCORRUPTED`, cached) if a tested low-numbered bit is set (`balloc.c:37-83 read_block_bitmap`); see `linux-space.md`.
@@ -70,7 +70,7 @@ anything that depends on its order is `unobserved`. Block sizes are written B.
 ## delete, truncate: blocks freed and what stays
 
 - Truncate shorter: the straddling extent is cut; a preallocated (type 1) extent that is cut loses all its blocks and becomes type 2; whole later extents are freed, unless type 2; emptied AEDs are freed (`truncate.c:25-58 extent_trunc`, `:197-290`).
-- The order in `udf_setsize` is: zero the tail, change `i_size`, `udf_truncate_extents`; all in memory/buffers, the FE is marked dirty and written later (`inode.c:1318-1343`). So "new size on disk, extents not yet trimmed" is **not** a step the code writes by itself (UDF-AD-039); only concurrent writeback could produce it (`unobserved`).
+- The order in `udf_setsize` is: zero the tail, change `i_size`, `udf_truncate_extents`; all in memory/buffers, the FE is marked dirty and written later (`inode.c:1318-1343`). So "new size on disk, extents not yet trimmed" is **not** a step the code writes by itself (UDF-VAL-EXTENT-019); only concurrent writeback could produce it (`unobserved`).
 - Last link removed: at eviction `udf_setsize(0)`, then the FE is written (`sync_inode_metadata`, waiting only if the inode is sync), then its block is freed (`inode.c:134-165 udf_evict_inode`, `ialloc.c:28-31`). The freed block keeps a valid FE with size 0 and no extents; v7.3 stores `fileLinkCount` 0 for it, **also for a directory** (`nlink - 1` is used only while `i_nlink > 0`, `inode.c:1801-1810`).
 
 ## LVID: what each operation writes
@@ -120,16 +120,16 @@ Offsets in the LVID block, N = `numOfPartitions`: `recordingDateAndTime` 16 (12 
 Facts for v7.3 only; the builds named below often specify older kernels, which were not traced. Cases were not changed or judged.
 
 - UDF-SPACE-072/073: v7.3 refuses rw on a freed bitmap or freed table (guard above); the text says allocation uses the freed bitmap (build era v2.6.12).
-- UDF-LVID-001: v7.3 increments `numFiles` for `ln` (`namei.c:751`); the text (era v5.17) says counters change only at inode allocation and freeing.
+- UDF-VAL-LVID-001: v7.3 increments `numFiles` for `ln` (`namei.c:751`); the text (era v5.17) says counters change only at inode allocation and freeing.
 - a removed case: v7.3 writes link count 0 for a removed directory, not 0xFFFF (era v3.16).
 - UDF-SPACE-002: v7.3 zeroes a new AED block and sets `previousAllocExtLocation` only with `nostrict` (era v4.4).
-- UDF-UNIQUE-095: v7.3 refuses rw on a volume with no LVID (era v5.0).
-- UDF-AD-039: no code-ordered on-disk cut point between new size and extent trim (above).
+- UDF-VAL-LVID-008: v7.3 refuses rw on a volume with no LVID (era v5.0).
+- UDF-VAL-EXTENT-019: no code-ordered on-disk cut point between new size and extent trim (above).
 
 ## users of the trace
 
-- LVID open/close, sync, cut points: UDF-LVID-002, -095, UDF-SPACE-051 -> "LVID", "sync, clean umount, forced stop".
-- Counters and unique IDs: UDF-LVID-001, UDF-UNIQUE-001, -005, -095 -> "counters", "unique IDs".
+- LVID open/close, sync, cut points: UDF-VAL-LVID-002, -095, UDF-VAL-LVID-002 -> "LVID", "sync, clean umount, forced stop".
+- Counters and unique IDs: UDF-VAL-LVID-001, UDF-VAL-LVID-007, -005, -095 -> "counters", "unique IDs".
 - Space table and bitmaps: UDF-SPACE-071..073, -095, -271, UDF-SPACE-002 -> "space", "alloc", "free".
-- Allocation, preallocation, hole and AED forms built by writing and closing (UDF-AD-001..041, -120..129, UDF-AD-036): "alloc: inode, data, directory and AED blocks", "delete, truncate"; the AD forms themselves are in `linux-file.md`.
-- Inode placement, directory growth (UDF-FID-004..070) and all other `writer: linux` cases depend only on allocation near the parent and on the open/close LVID writes.
+- Allocation, preallocation, hole and AED forms built by writing and closing (UDF-VAL-EXTENT-001..041, -120..129, UDF-VAL-EXTENT-013): "alloc: inode, data, directory and AED blocks", "delete, truncate"; the AD forms themselves are in `linux-file.md`.
+- Inode placement, directory growth (UDF-VAL-DIR-002..070) and all other `writer: linux` cases depend only on allocation near the parent and on the open/close LVID writes.

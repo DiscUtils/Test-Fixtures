@@ -1,0 +1,98 @@
+{
+ "slug": "udf-val-extent-012",
+ "purpose": "UDF 2.01 with 2048-byte blocks and short allocation descriptors. A list of extents ends with one of length zero, with another file's data named behind it: EXTENT.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--ad=short",
+   "--label=extent-012",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-VAL-EXTENT-012"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-VAL-EXTENT-012"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VAL-EXTENT-012"
+   ],
+   "argv": [
+    "mount",
+    "-o",
+    "remount,noadinicb,shortad",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VAL-EXTENT-012"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-VAL-EXTENT-012/other",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-VAL-EXTENT-012/other",
+    "--size",
+    "2048"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VAL-EXTENT-012"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-VAL-EXTENT-012/behind",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-VAL-EXTENT-012/behind",
+    "--size",
+    "6144"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-EXTENT-012"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "ads",
+    "/cases/UDF-VAL-EXTENT-012/behind",
+    "--tag",
+    "both",
+    "--form",
+    "short",
+    "--size",
+    "6144",
+    "0:6144:[ad:0:/cases/UDF-VAL-EXTENT-012/behind]",
+    "0:0:0",
+    "0:2048:[ad:0:/cases/UDF-VAL-EXTENT-012/other]"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-VAL-EXTENT-012": "takes the descriptor of length zero, or the one behind it, for a fault: behind does not open"
+ }
+}

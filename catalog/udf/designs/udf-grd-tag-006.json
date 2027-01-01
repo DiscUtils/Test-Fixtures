@@ -1,0 +1,78 @@
+{
+ "slug": "udf-grd-tag-006",
+ "purpose": "Break of UDF-GRD-TAG-006 (A descriptor's descCRCLength does not exceed the bytes available to it in its block, except a space bitmap descriptor, which may span blocks: its descCRCLength is at most min(24 + numOfBytes - 16, 65535) (UDF 2.60 2.2.1.2, 2.3.8.1).): descCRCLength of the fileSetDesc of the file set descriptor = le16 2033.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "accepted": [
+  {
+   "text": "fsd at 258+0: crc_length",
+   "reason": "the break is this length: the checksum covers more than the block holds"
+  }
+ ],
+ "shows": {
+  "UDF-GRD-TAG-006": "computes the checksum past what the descriptor may cover"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-GRD-TAG-006"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-TAG-008"
+   ]
+  },
+  {
+   "case": [
+    "UDF-GRD-TAG-006"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-TAG-008/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-TAG-008/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-GRD-TAG-006"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-GRD-TAG-006"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "fsd",
+    "--tag",
+    "checksum",
+    "tag.crc_length=2033"
+   ]
+  }
+ ]
+}

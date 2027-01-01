@@ -1,0 +1,72 @@
+{
+ "slug": "udf-dmg-anchor-018",
+ "purpose": "UDF-DMG-ANCHOR-018: UDF 2.01 with 2048-byte blocks as mkudffs formats a hard disk of 4096 blocks; the block of the anchor at 256 is lost (zeroed whole) and the disk is two blocks longer than the volume, so its last block is the volume's end anchor plus 2.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--label=anchor-run-out",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-DMG-ANCHOR-018"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-DMG-ANCHOR-018"
+   ]
+  },
+  {
+   "case": [
+    "UDF-DMG-ANCHOR-018"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-DMG-ANCHOR-018/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-DMG-ANCHOR-018/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-DMG-ANCHOR-018"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "zero",
+    "sector:256"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-DMG-ANCHOR-018"
+   ],
+   "argv": [
+    "truncate",
+    "--size",
+    "8392704",
+    "$IMG"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-DMG-ANCHOR-018": "looks for the end anchor only at the disk's last block and 256 before it: no volume"
+ }
+}

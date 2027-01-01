@@ -1,509 +1,247 @@
 # udf coverage report
 
-Forms contained in a fixture against forms listed (catalog/udf/checklist.tsv, made by tools/corpus/common/checklist.py). `tally`: a fixture's image satisfies the form's case rule (catalog/udf/case-rules.tsv); `proven`: a per-case trigger and proof proved it in a fixture; `claimed`: only a build log introduces it.
+Forms contained in a fixture against forms listed (catalog/udf/checklist.tsv, made by tools/corpus/common/checklist.py). `tally`: a fixture's image satisfies the form's tally rule (catalog/udf/tally-rules.tsv); `claimed`: only a build log introduces it.
 
-**Total: 577 of 577 forms contained (100%).**
+**Total: 253 of 253 forms contained (100%).**
 
 ## By kind
 
-| | listed | contained | tally | proven | claimed | with a rule | not tallied (`-`) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| case | 340 | 340 (100%) | 335 | 0 | 5 | 335 | 3 |
-| invariant | 237 | 237 (100%) | 0 | 0 | 237 | 0 | 0 |
+| | listed | contained | tally | claimed | with a rule | not tallied (`-`) |
+|---|---:|---:|---:|---:|---:|---:|
+| check | 22 | 22 (100%) | 3 | 19 | 3 | 0 |
+| damage | 26 | 26 (100%) | 17 | 9 | 17 | 2 |
+| guard | 8 | 8 (100%) | 3 | 5 | 3 | 0 |
+| valid | 197 | 197 (100%) | 194 | 3 | 194 | 1 |
 
 ## By origin
 
-| | listed | contained | tally | proven | claimed | with a rule | not tallied (`-`) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| broken | 237 | 237 (100%) | 0 | 0 | 237 | 0 | 0 |
-| field-edit | 203 | 203 (100%) | 200 | 0 | 3 | 200 | 1 |
-| foreign | 4 | 4 (100%) | 3 | 0 | 1 | 3 | 1 |
-| old | 26 | 26 (100%) | 25 | 0 | 1 | 25 | 1 |
-| writer | 107 | 107 (100%) | 107 | 0 | 0 | 107 | 0 |
+| | listed | contained | tally | claimed | with a rule | not tallied (`-`) |
+|---|---:|---:|---:|---:|---:|---:|
+| field-edit | 154 | 154 (100%) | 120 | 34 | 120 | 1 |
+| foreign | 3 | 3 (100%) | 2 | 1 | 2 | 1 |
+| old | 19 | 19 (100%) | 18 | 1 | 18 | 1 |
+| writer | 77 | 77 (100%) | 77 | 0 | 77 | 0 |
 
 ## By scope
 
-| | listed | contained | tally | proven | claimed | with a rule | not tallied (`-`) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| object | 392 | 392 (100%) | 174 | 0 | 218 | 174 | 3 |
-| volume | 185 | 185 (100%) | 161 | 0 | 24 | 161 | 0 |
+| | listed | contained | tally | claimed | with a rule | not tallied (`-`) |
+|---|---:|---:|---:|---:|---:|---:|
+| - | 36 | 36 (100%) | 0 | 36 | 0 | 3 |
+| object | 121 | 121 (100%) | 121 | 0 | 121 | 0 |
+| volume | 96 | 96 (100%) | 96 | 0 | 96 | 0 |
 
 ## By area
 
-| | listed | contained | tally | proven | claimed | with a rule | not tallied (`-`) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| desctag | 2 | 2 (100%) | 2 | 0 | 0 | 2 | 0 |
-| directory | 100 | 100 (100%) | 74 | 0 | 26 | 74 | 2 |
-| ea | 65 | 65 (100%) | 30 | 0 | 35 | 30 | 0 |
-| file | 114 | 114 (100%) | 75 | 0 | 39 | 75 | 1 |
-| partition | 131 | 131 (100%) | 59 | 0 | 72 | 59 | 0 |
-| space | 28 | 28 (100%) | 13 | 0 | 15 | 13 | 0 |
-| spec | 1 | 1 (100%) | 0 | 0 | 1 | 0 | 0 |
-| tag | 2 | 2 (100%) | 0 | 0 | 2 | 0 | 0 |
-| vat | 1 | 1 (100%) | 1 | 0 | 0 | 1 | 0 |
-| vds | 1 | 1 (100%) | 0 | 0 | 1 | 0 | 0 |
-| volume | 132 | 132 (100%) | 81 | 0 | 51 | 81 | 0 |
+| | listed | contained | tally | claimed | with a rule | not tallied (`-`) |
+|---|---:|---:|---:|---:|---:|---:|
+| ANCHOR | 14 | 14 (100%) | 13 | 1 | 13 | 0 |
+| BLOCK | 6 | 6 (100%) | 6 | 0 | 6 | 0 |
+| DIR | 22 | 22 (100%) | 20 | 2 | 20 | 1 |
+| EA | 15 | 15 (100%) | 11 | 4 | 11 | 0 |
+| EXTENT | 30 | 30 (100%) | 28 | 2 | 28 | 1 |
+| FILE | 12 | 12 (100%) | 8 | 4 | 8 | 0 |
+| FSD | 4 | 4 (100%) | 4 | 0 | 4 | 0 |
+| ICB | 16 | 16 (100%) | 15 | 1 | 15 | 0 |
+| LVID | 7 | 7 (100%) | 6 | 1 | 6 | 0 |
+| METAPART | 8 | 8 (100%) | 7 | 1 | 7 | 0 |
+| NAME | 19 | 19 (100%) | 17 | 2 | 17 | 1 |
+| PMAP | 10 | 10 (100%) | 7 | 3 | 7 | 0 |
+| REVISION | 5 | 5 (100%) | 5 | 0 | 5 | 0 |
+| SPACE | 4 | 4 (100%) | 4 | 0 | 4 | 0 |
+| SPARING | 8 | 8 (100%) | 7 | 1 | 7 | 0 |
+| STREAM | 2 | 2 (100%) | 2 | 0 | 2 | 0 |
+| SYMLINK | 13 | 13 (100%) | 11 | 2 | 11 | 0 |
+| TAG | 6 | 6 (100%) | 2 | 4 | 2 | 0 |
+| TIME | 5 | 5 (100%) | 5 | 0 | 5 | 0 |
+| VAT | 18 | 18 (100%) | 13 | 5 | 13 | 0 |
+| VDS | 18 | 18 (100%) | 17 | 1 | 17 | 0 |
+| VRS | 11 | 11 (100%) | 9 | 2 | 9 | 0 |
 
 ## Forms per fixture
 
 | fixture | forms |
 |---|---:|
-| udf-2k-adshort-objects-edit | 87 |
-| udf-2k-default | 61 |
-| udf-2k-r150-objects-edit | 53 |
-| udf-2k-adshort | 36 |
-| udf-2k-objects-edit-open | 35 |
-| udf-2k-objects-edit-refused | 34 |
-| udf-2k-cdrw-objects-edit | 31 |
-| udf-2k-objects-edit-5 | 29 |
-| udf-2k-r250-metadata-second-partition | 29 |
-| udf-2k-cdrw-inv-stream-010 | 28 |
-| udf-2k-cdrw-pmap-unobserved | 28 |
-| udf-2k-cdrw-sparing-refuses | 28 |
-| udf-2k-cdrw-inv-space-046-b0 | 27 |
-| udf-2k-cdrw-inv-stream-004 | 27 |
-| udf-2k-cdrw-inv-stream-008 | 27 |
-| udf-2k-cdrw-inv-stream-025-b0 | 27 |
-| udf-2k-cdrw-r150-inv-sparing-001 | 27 |
-| udf-2k-cdrw-volume-edit-10 | 27 |
-| udf-2k-cdrw-volume-edit-3 | 27 |
-| udf-2k-cdrw-volume-edit-5 | 27 |
-| udf-2k-cdrw-volume-edit-6 | 27 |
-| udf-2k-cdrw-volume-edit-7 | 27 |
-| udf-2k-cdrw-r150-inv-sparing-007 | 26 |
-| udf-2k-cdrw-r150-inv-sparing-015 | 26 |
-| udf-2k-cdrw-r150-inv-sparing-018 | 26 |
-| udf-2k-cdrw-r150-inv-sparing-020 | 26 |
-| udf-2k-cdrw-spare128 | 26 |
-| udf-2k-cdrw-sparing-unsorted | 26 |
-| udf-2k-cdrw-volume-edit-2 | 26 |
-| udf-2k-objects-edit-2 | 26 |
-| udf-512-bitmap-moved | 26 |
-| udf-2k-cdrw-inv-stream-016 | 25 |
-| udf-2k-cdrw-inv-stream-025-b1 | 25 |
-| udf-2k-cdrw-r150-inv-sparing-004 | 25 |
-| udf-2k-cdrw-r150-inv-sparing-005 | 25 |
-| udf-2k-cdrw-r150-inv-sparing-006-b0 | 25 |
-| udf-2k-cdrw-r150-inv-sparing-021 | 25 |
-| udf-2k-cdrw-sparing-crossing | 25 |
-| udf-2k-cdrw-volume-edit | 25 |
-| udf-2k-fid-crc-short-hangs | 25 |
-| udf-2k-strat4096-objects-edit | 25 |
-| udf-2k-volume-edit | 25 |
-| udf-2k-cdrw | 24 |
-| udf-2k-cdrw-r150-inv-sparing-002-b0 | 24 |
-| udf-2k-cdrw-r150-inv-sparing-002-b1 | 24 |
-| udf-2k-cdrw-r150-inv-sparing-019 | 24 |
-| udf-2k-cdrw-r150-sparing-tags-zero | 24 |
-| udf-2k-cdrw-r150-st2-inv-space-043 | 24 |
-| udf-2k-cdrw-spartable-1 | 24 |
-| udf-2k-cdrw-spartable-3 | 24 |
-| udf-2k-cdrw-spartable-4 | 24 |
-| udf-2k-r150-inv-fe-007-b0 | 24 |
-| udf-2k-r150-objects-edit-2 | 24 |
-| udf-2k-r260-bdr-meta-read-only-only | 24 |
-| udf-512-inv-ad-003 | 24 |
-| udf-512-r250-lvd-two-blocks | 24 |
-| udf-2k-cdrw-r150-sparing-none-good | 23 |
-| udf-2k-dvdrw-inv-efe-003 | 23 |
-| udf-2k-inv-ad-008 | 23 |
-| udf-2k-inv-directory-010 | 23 |
-| udf-2k-inv-ea-033 | 23 |
-| udf-2k-objects-edit | 23 |
-| udf-2k-p32-spartable-inv-sparing-032 | 23 |
-| udf-2k-past-linux-2-6-12-open | 23 |
-| udf-2k-r102-cdrw-past-mkudffs-1-0-0b3 | 23 |
-| udf-2k-r150-2 | 23 |
-| udf-2k-r150-cdrw-objects-refused | 23 |
-| udf-2k-r150-inv-ea-008 | 23 |
-| udf-2k-r150-inv-fe-017 | 23 |
-| udf-2k-r250-metadata-meta-unobserved-2 | 23 |
-| udf-2k-vds-read-only-only | 23 |
-| udf-512-inv-ad-005 | 23 |
-| udf-512-inv-anchor-013 | 23 |
-| udf-512-spartable-refuses | 23 |
-| udf-2k-cdr-vat-extents-apart | 22 |
-| udf-2k-genisoimage | 22 |
-| udf-2k-genisoimage-long-name-hangs | 22 |
-| udf-2k-inv-ea-013-b0 | 22 |
-| udf-2k-inv-pmap-005 | 22 |
-| udf-2k-inv-symlink-013-b0 | 22 |
-| udf-2k-inv-symlink-013-b1 | 22 |
-| udf-2k-inv-vds-019 | 22 |
-| udf-2k-past-linux-5-17-open-2 | 22 |
-| udf-2k-pmap-edit | 22 |
-| udf-2k-r150-cdr-vat-ext-renamed | 22 |
-| udf-2k-r150-cdr-vat-extent-objects-ro | 22 |
-| udf-2k-r150-cdrw | 22 |
-| udf-2k-r150-inv-ea-007 | 22 |
-| udf-2k-r150-inv-ea-029 | 22 |
-| udf-2k-r150-times | 22 |
-| udf-2k-r250-metadata | 22 |
-| udf-2k-r250-metadata-file-in-aed | 22 |
-| udf-2k-r250-metadata-hole | 22 |
-| udf-2k-strat4096-chains | 22 |
-| udf-2k-volume-edit-20 | 22 |
-| udf-2k-writer | 22 |
-| udf-4k-inv-ftype-010 | 22 |
-| udf-512-inv-ad-028 | 22 |
-| udf-512-r150-spartable | 22 |
-| udf-2k-cdr-r150-inv-ea-031 | 21 |
-| udf-2k-cdr-r150-inv-ea-042 | 21 |
-| udf-2k-cdr-r150-inv-ea-079 | 21 |
-| udf-2k-inv-ad-007 | 21 |
-| udf-2k-inv-ad-009 | 21 |
-| udf-2k-inv-ad-018 | 21 |
-| udf-2k-inv-ad-023 | 21 |
-| udf-2k-inv-anchor-001 | 21 |
-| udf-2k-inv-directory-009 | 21 |
-| udf-2k-inv-fid-020 | 21 |
-| udf-2k-inv-ftype-015-b0 | 21 |
-| udf-2k-inv-ftype-015-b1 | 21 |
-| udf-2k-inv-meta-001 | 21 |
-| udf-2k-inv-meta-006 | 21 |
-| udf-2k-inv-name-005 | 21 |
-| udf-2k-inv-path-001 | 21 |
-| udf-2k-inv-pmap-008 | 21 |
-| udf-2k-inv-pmap-017 | 21 |
-| udf-2k-inv-pmap-020 | 21 |
-| udf-2k-inv-pmap-054 | 21 |
-| udf-2k-inv-symlink-001-b0 | 21 |
-| udf-2k-inv-symlink-001-b1 | 21 |
-| udf-2k-inv-symlink-007 | 21 |
-| udf-2k-inv-symlink-008 | 21 |
-| udf-2k-inv-symlink-011 | 21 |
-| udf-2k-inv-symlink-012 | 21 |
-| udf-2k-inv-tag-004 | 21 |
-| udf-2k-inv-vds-001 | 21 |
-| udf-2k-inv-vds-002 | 21 |
-| udf-2k-inv-vds-017-b1 | 21 |
-| udf-2k-inv-vds-043 | 21 |
-| udf-2k-inv-vds-044 | 21 |
-| udf-2k-inv-vds-051-b1 | 21 |
-| udf-2k-mo | 21 |
-| udf-2k-objects-edit-refused-2 | 21 |
-| udf-2k-other-label-past-mkudffs-1-0-0b3 | 21 |
-| udf-2k-past-linux-5-0-3 | 21 |
-| udf-2k-pd-access-read-only-only | 21 |
-| udf-2k-pmap-unobserved-7 | 21 |
-| udf-2k-r102-cdr-past-mkudffs-1-0-0b3-ro | 21 |
-| udf-2k-r150-cdr-vat-ext-netbsd | 21 |
-| udf-2k-r150-cdr-vat-extent-vat-ro-2 | 21 |
-| udf-2k-r150-inv-ea-024 | 21 |
-| udf-2k-r150-inv-ea-025 | 21 |
-| udf-2k-r150-inv-ea-048 | 21 |
-| udf-2k-r150-inv-ea-065 | 21 |
-| udf-2k-r150-objects-edit-4 | 21 |
-| udf-2k-r150-worm-strat4-fsd-ro | 21 |
-| udf-2k-r150-worm-strat4-fsd-ro-3 | 21 |
-| udf-2k-r250-metadata-aed-inside | 21 |
-| udf-2k-r250-metadata-align-zero | 21 |
-| udf-2k-r250-metadata-meta-unobserved | 21 |
-| udf-2k-r250-metadata-meta-unobserved-3 | 21 |
-| udf-2k-volume-edit-4 | 21 |
-| udf-512-inv-ad-021 | 21 |
-| udf-512-inv-ad-022 | 21 |
-| udf-512-inv-ad-024 | 21 |
-| udf-2k-cdr-inv-vat-025-b0 | 20 |
-| udf-2k-cdr-inv-vat-025-b1 | 20 |
-| udf-2k-cdr-ro-pmap-ro | 20 |
-| udf-2k-cdr-vat-read-only-only-2 | 20 |
-| udf-2k-heap-past-mkudffs-1-0-0b3 | 20 |
-| udf-2k-inv-ad-016 | 20 |
-| udf-2k-inv-anchor-002-b1 | 20 |
-| udf-2k-inv-fid-021 | 20 |
-| udf-2k-inv-fid-027 | 20 |
-| udf-2k-inv-fid-035 | 20 |
-| udf-2k-inv-fsd-001 | 20 |
-| udf-2k-inv-fsd-006-b1 | 20 |
-| udf-2k-inv-fsd-018 | 20 |
-| udf-2k-inv-lvid-004 | 20 |
-| udf-2k-inv-lvid-014 | 20 |
-| udf-2k-inv-meta-010-b0 | 20 |
-| udf-2k-inv-meta-010-b1 | 20 |
-| udf-2k-inv-meta-011 | 20 |
-| udf-2k-inv-meta-013 | 20 |
-| udf-2k-inv-meta-014-b1 | 20 |
-| udf-2k-inv-name-002 | 20 |
-| udf-2k-inv-pmap-004 | 20 |
-| udf-2k-inv-pmap-026-b1 | 20 |
-| udf-2k-inv-rev-001 | 20 |
-| udf-2k-inv-space-013 | 20 |
-| udf-2k-inv-stream-003 | 20 |
-| udf-2k-inv-tag-001 | 20 |
-| udf-2k-inv-unique-011 | 20 |
-| udf-2k-inv-vds-010 | 20 |
-| udf-2k-inv-vds-015 | 20 |
-| udf-2k-inv-vds-017-b0 | 20 |
-| udf-2k-inv-vds-022 | 20 |
-| udf-2k-inv-vds-023 | 20 |
-| udf-2k-inv-vds-045 | 20 |
-| udf-2k-inv-vds-071 | 20 |
-| udf-2k-inv-vds-072 | 20 |
-| udf-2k-inv-vrs-006 | 20 |
-| udf-2k-main-vds-lost-uses-redundant-copy | 20 |
-| udf-2k-past-linux-2-6-12 | 20 |
-| udf-2k-past-linux-5-0 | 20 |
-| udf-2k-past-mkudffs-1-0-0b1-warn | 20 |
-| udf-2k-pd-contents-read-only-only | 20 |
-| udf-2k-pmap-refs | 20 |
-| udf-2k-pmap-unobserved-3 | 20 |
-| udf-2k-pmap-unobserved-6 | 20 |
-| udf-2k-r150-cdr-vat-extent-vat-ro | 20 |
-| udf-2k-r150-cdr-vat-newer-entry | 20 |
-| udf-2k-r150-inv-ea-009 | 20 |
-| udf-2k-r150-inv-ea-053 | 20 |
-| udf-2k-r150-inv-ea-060 | 20 |
-| udf-2k-r150-past-linux-2-6-37-refused | 20 |
-| udf-2k-r250-metadata-no-bitmap | 20 |
-| udf-2k-start1024-cdr-vat-open | 20 |
-| udf-2k-strat4096-worm-read-only-only | 20 |
-| udf-2k-two-sessions | 20 |
-| udf-2k-vds-edit | 20 |
-| udf-2k-volume-edit-11 | 20 |
-| udf-2k-volume-edit-16 | 20 |
-| udf-2k-volume-edit-22 | 20 |
-| udf-2k-volume-edit-23 | 20 |
-| udf-2k-volume-edit-3 | 20 |
-| udf-2k-volume-edit-9 | 20 |
-| udf-512-inv-anchor-007 | 20 |
-| udf-512-inv-anchor-017 | 20 |
-| udf-512-r150-inv-fe-007-b2 | 20 |
-| udf-512-usd-of-two-blocks | 20 |
-| udf-2k-anchor-512-other | 19 |
-| udf-2k-anchor-edit | 19 |
-| udf-2k-cdr-inv-vat-014-b0 | 19 |
-| udf-2k-cdr-inv-vat-024 | 19 |
-| udf-2k-cdr-inv-vat-029-b1 | 19 |
-| udf-2k-cdr-objects-edit-read-only-only | 19 |
-| udf-2k-cdr-read-only-only-vat-unobserved | 19 |
-| udf-2k-cdr-vat-read-only-only-3 | 19 |
-| udf-2k-cdr-vat-read-only-only-4 | 19 |
-| udf-2k-data-past-2t | 19 |
-| udf-2k-dstring-length-edit | 19 |
-| udf-2k-ext-ad | 19 |
-| udf-2k-fsd-stamp-zero | 19 |
-| udf-2k-inv-ad-001 | 19 |
-| udf-2k-inv-ad-002 | 19 |
-| udf-2k-inv-anchor-002-b0 | 19 |
-| udf-2k-inv-anchor-005 | 19 |
-| udf-2k-inv-fe-004 | 19 |
-| udf-2k-inv-fe-015 | 19 |
-| udf-2k-inv-fid-026 | 19 |
-| udf-2k-inv-fsd-014 | 19 |
-| udf-2k-inv-lvid-001 | 19 |
-| udf-2k-inv-lvid-010 | 19 |
-| udf-2k-inv-meta-003 | 19 |
-| udf-2k-inv-meta-009 | 19 |
-| udf-2k-inv-meta-012 | 19 |
-| udf-2k-inv-meta-014-b0 | 19 |
-| udf-2k-inv-meta-023 | 19 |
-| udf-2k-inv-meta-024 | 19 |
-| udf-2k-inv-meta-029 | 19 |
-| udf-2k-inv-meta-031-b0 | 19 |
-| udf-2k-inv-meta-031-b1 | 19 |
-| udf-2k-inv-name-001 | 19 |
-| udf-2k-inv-name-004 | 19 |
-| udf-2k-inv-pmap-003 | 19 |
-| udf-2k-inv-pmap-015 | 19 |
-| udf-2k-inv-pmap-019 | 19 |
-| udf-2k-inv-pmap-041-b0 | 19 |
-| udf-2k-inv-pmap-041-b1 | 19 |
-| udf-2k-inv-rev-006 | 19 |
-| udf-2k-inv-space-001 | 19 |
-| udf-2k-inv-space-003-b1 | 19 |
-| udf-2k-inv-space-015 | 19 |
-| udf-2k-inv-space-016 | 19 |
-| udf-2k-inv-stream-020-b0 | 19 |
-| udf-2k-inv-stream-020-b2 | 19 |
-| udf-2k-inv-stream-023 | 19 |
-| udf-2k-inv-vds-012 | 19 |
-| udf-2k-inv-vrs-001 | 19 |
-| udf-2k-inv-vrs-005 | 19 |
-| udf-2k-lvid-warn-continue | 19 |
-| udf-2k-past-linux-4-4-refused | 19 |
-| udf-2k-past-linux-5-0-warn-continue | 19 |
-| udf-2k-pmap-unobserved-4 | 19 |
-| udf-2k-r150-cdr-vat-extent | 19 |
-| udf-2k-r150-inv-ea-010 | 19 |
-| udf-2k-r150-inv-fe-005 | 19 |
-| udf-2k-r150-inv-fe-012-b0 | 19 |
-| udf-2k-r150-inv-fid-002 | 19 |
-| udf-2k-r150-inv-file-002 | 19 |
-| udf-2k-r250-bdr-read-only-only | 19 |
-| udf-2k-r250-metadata-meta-warn-2 | 19 |
-| udf-2k-r260-bdr-read-only-only | 19 |
-| udf-2k-read-only-only | 19 |
-| udf-2k-reserve-vds-lost | 19 |
-| udf-2k-space-unalloctable-inv-block-003 | 19 |
-| udf-2k-space-unalloctable-inv-space-004 | 19 |
-| udf-2k-space-unalloctable-inv-space-007 | 19 |
-| udf-2k-space-unalloctable-inv-space-039 | 19 |
-| udf-2k-start4096 | 19 |
-| udf-2k-strat4096 | 19 |
-| udf-2k-unalloctable-linux-2-6-37 | 19 |
-| udf-2k-vds-unobserved | 19 |
-| udf-2k-vds-unobserved-2 | 19 |
-| udf-2k-vds-warn-continue-2 | 19 |
-| udf-2k-volume-edit-10 | 19 |
-| udf-2k-volume-edit-12 | 19 |
-| udf-2k-volume-edit-13 | 19 |
-| udf-2k-volume-edit-15 | 19 |
-| udf-2k-volume-edit-18 | 19 |
-| udf-2k-volume-edit-5 | 19 |
-| udf-2k-volume-edit-6 | 19 |
-| udf-2k-volume-edit-8 | 19 |
-| udf-4k-volume-edit | 19 |
-| udf-512-inv-anchor-010 | 19 |
-| udf-512-inv-space-036 | 19 |
-| udf-512-inv-vds-003 | 19 |
-| udf-512-r150-inv-ea-018-b1 | 19 |
-| udf-512-r150-inv-ea-040 | 19 |
-| udf-512-r150-inv-ea-041 | 19 |
-| udf-512-r150-inv-ea-061 | 19 |
-| udf-2k-anchor-only-session | 18 |
-| udf-2k-cdr-closed-read-only-only | 18 |
-| udf-2k-cdr-r150-old-2-0-inv-vat-013-b1 | 18 |
-| udf-2k-cdr-r150-old-2-0-inv-vat-015 | 18 |
-| udf-2k-cdr-read-only-only | 18 |
-| udf-2k-cdr-vat-read-only-only | 18 |
-| udf-2k-cdr-vds-read-only-only | 18 |
-| udf-2k-freedbitmap-past-linux-2-6-12-ro | 18 |
-| udf-2k-inv-ftype-001 | 18 |
-| udf-2k-inv-ftype-005 | 18 |
-| udf-2k-inv-lvid-007 | 18 |
-| udf-2k-inv-pmap-007 | 18 |
-| udf-2k-inv-space-002 | 18 |
-| udf-2k-latin1-label | 18 |
-| udf-2k-mbr | 18 |
-| udf-2k-partial-tail | 18 |
-| udf-2k-r150-inv-fe-012-b1 | 18 |
-| udf-2k-r150-inv-fe-020 | 18 |
-| udf-2k-r150-inv-icb-003 | 18 |
-| udf-2k-r150-past-linux-5-0 | 18 |
-| udf-2k-start4100-volume-edit | 18 |
-| udf-2k-unalloctable | 18 |
-| udf-2k-volume-edit-17 | 18 |
-| udf-2k-volume-edit-19 | 18 |
-| udf-2k-volume-edit-7 | 18 |
-| udf-2k-warn-continue | 18 |
-| udf-4k-mbr | 18 |
-| udf-512-r150-inv-ea-018-b0 | 18 |
-| udf-512-r150-inv-ea-032 | 18 |
-| udf-512-r150-inv-ea-034 | 18 |
-| udf-512-r150-inv-ea-037 | 18 |
-| udf-512-r150-inv-ea-056 | 18 |
-| udf-512-start2048 | 18 |
-| udf-1k-default | 17 |
-| udf-2k-ad-short-r150-inv-fid-004 | 17 |
-| udf-2k-ad-short-r150-inv-spec-002 | 17 |
-| udf-2k-block-edit | 17 |
-| udf-2k-cdr-past-mkudffs-1-3-refuses | 17 |
-| udf-2k-empty-names-past-mkudffs-1-3 | 17 |
-| udf-2k-inv-lvid-008-b0 | 17 |
-| udf-2k-inv-meta-019 | 17 |
-| udf-2k-inv-vds-054-b0 | 17 |
-| udf-2k-past-linux-5-0-2 | 17 |
-| udf-2k-past-linux-5-0-read-only-only | 17 |
-| udf-2k-past-mkudffs-1-3 | 17 |
-| udf-2k-r150 | 17 |
-| udf-2k-r150-cdr-vat-refuses-2 | 17 |
-| udf-2k-r150-inv-ea-005 | 17 |
-| udf-2k-r150-inv-ea-006 | 17 |
-| udf-2k-r150-volume-edit | 17 |
-| udf-2k-r150-volume-edit-2 | 17 |
-| udf-2k-r250-past-mkudffs-1-3-ro | 17 |
-| udf-4k-default | 17 |
-| udf-512-default | 17 |
-| udf-512-inv-stream-005 | 17 |
-| udf-512-mbr-past-mkudffs-2-2 | 17 |
-| udf-2k-ad-short-r150-inv-fid-001 | 16 |
-| udf-2k-anchor-edit-3 | 16 |
-| udf-2k-empty | 16 |
-| udf-2k-inv-lvid-005-b0 | 16 |
-| udf-2k-inv-lvid-006 | 16 |
-| udf-2k-inv-pmap-042-b0 | 16 |
-| udf-2k-inv-vds-054-b1 | 16 |
-| udf-2k-past-linux-5-0-read-only-only-2 | 16 |
-| udf-2k-r150-cdr-vat-read-only-only | 16 |
-| udf-2k-r150-inv-fe-002 | 16 |
-| udf-2k-r150-inv-icb-013 | 16 |
-| udf-2k-r150-past-linux-4-4-refused | 16 |
-| udf-2k-r250-metadata-meta-warn-continue | 16 |
-| udf-512-space-unalloctable-inv-space-008 | 16 |
-| udf-2k-freedtable-read-only-only | 15 |
-| udf-2k-lvid-read-only-only | 15 |
-| udf-2k-past-mkudffs-1-3-refuses | 15 |
-| udf-2k-r101 | 15 |
-| udf-2k-r102 | 15 |
-| udf-2k-r150-inv-fe-001 | 15 |
-| udf-2k-r150-inv-fe-010 | 15 |
-| udf-512-200-blocks | 15 |
-| udf-512-inv-space-014 | 15 |
-| udf-8k-refuses | 15 |
-| udf-2k-ad-short-r150-inv-fid-005-b0 | 14 |
-| udf-2k-ad-short-r150-inv-fid-005-b1 | 14 |
-| udf-2k-fsd-edit | 14 |
-| udf-2k-inv-lvid-008-b1 | 14 |
-| udf-2k-r150-inv-fid-003 | 14 |
-| udf-2k-r150-inv-fid-013 | 14 |
-| udf-2k-strategy-4096-inv-icb-002 | 14 |
-| udf-2k-inv-fsd-004 | 13 |
-| udf-2k-cdrw-r150-inv-sparing-014-b0 | 12 |
-| udf-2k-cdrw-r150-inv-sparing-014-b1 | 12 |
-| udf-2k-cdr-inv-vat-009 | 11 |
-| udf-2k-cdr-inv-vat-003 | 10 |
-| udf-2k-cdr-vat-refuses | 10 |
-| udf-2k-cdr-inv-vat-013-b0 | 9 |
-| udf-2k-cdr-inv-vat-029-b0 | 9 |
-| udf-2k-cdr-r150-old-2-0-inv-vat-001 | 9 |
-| udf-2k-cdrw-r150-inv-sparing-028 | 9 |
-| udf-2k-cdrw-r150-inv-sparing-029 | 9 |
-| udf-2k-cdr-inv-pmap-031 | 8 |
-| udf-2k-cdr-inv-vat-002 | 8 |
-| udf-2k-cdr-inv-vat-004-b0 | 8 |
-| udf-2k-cdr-inv-vat-004-b1 | 8 |
-| udf-2k-cdr-inv-vat-014-b1 | 8 |
-| udf-2k-cdr-inv-vat-016 | 8 |
-| udf-2k-cdr-inv-vat-020 | 8 |
-| udf-2k-cdr-inv-vat-022 | 8 |
-| udf-2k-inv-meta-002 | 8 |
-| udf-2k-inv-meta-022 | 8 |
-| udf-2k-pmap-unobserved-8 | 8 |
-| udf-2k-cdr-past-mkudffs-2-2-refuses | 7 |
-| udf-2k-cdr-r150-inv-vat-019 | 7 |
-| udf-2k-inv-meta-015 | 7 |
-| udf-2k-inv-pmap-009 | 7 |
-| udf-2k-inv-tag-007 | 7 |
-| udf-2k-inv-tag-008 | 7 |
-| udf-2k-cdr-inv-vat-012 | 6 |
-| udf-2k-inv-fsd-006-b0 | 6 |
-| udf-2k-inv-pmap-028 | 6 |
-| udf-2k-inv-tag-006 | 6 |
-| udf-2k-inv-vds-042 | 6 |
-| udf-2k-cdrw-r150-inv-vds-052 | 5 |
-| udf-2k-inv-meta-005 | 5 |
-| udf-2k-inv-pmap-002 | 5 |
-| udf-2k-inv-pmap-006 | 5 |
-| udf-2k-inv-vds-005 | 5 |
-| udf-2k-inv-vds-051-b0 | 5 |
-| udf-2k-inv-pmap-001 | 4 |
-| udf-2k-inv-pmap-034 | 3 |
-| udf-2k-inv-vds-011-b1 | 3 |
-| udf-2k-inv-tag-003 | 2 |
-| udf-2k-inv-anchor-003 | 1 |
-| udf-2k-inv-anchor-006 | 1 |
-| udf-2k-inv-tag-002 | 1 |
-| udf-2k-inv-vds-008 | 1 |
-| udf-2k-inv-vds-011-b0 | 1 |
-| udf-2k-inv-vds-018 | 1 |
+| udf-val-2k-default | 49 |
+| udf-val-2k-adshort-objects-edit | 48 |
+| udf-val-2k-r150-objects-edit | 32 |
+| udf-val-2k-adshort | 27 |
+| udf-val-2k-objects-edit-open | 23 |
+| udf-val-2k-objects-edit-5 | 20 |
+| udf-val-512-bitmap-moved | 19 |
+| udf-val-2k-strat4096-objects-edit | 18 |
+| udf-chk-sparing-020 | 17 |
+| udf-val-2k-volume-edit | 17 |
+| udf-val-dir-018 | 17 |
+| udf-val-sparing-004 | 17 |
+| udf-val-sparing-007 | 17 |
+| udf-val-sparing-012 | 17 |
+| udf-val-stream-002 | 17 |
+| udf-val-2k-cdrw-spartable-1 | 16 |
+| udf-val-2k-cdrw-spartable-4 | 16 |
+| udf-val-extent-014 | 16 |
+| udf-val-metapart-008 | 16 |
+| udf-val-revision-006 | 16 |
+| udf-val-sparing-009 | 16 |
+| udf-val-sparing-011 | 16 |
+| udf-val-vat-011 | 16 |
+| udf-dmg-dir-016 | 15 |
+| udf-dmg-extent-039 | 15 |
+| udf-dmg-symlink-016 | 15 |
+| udf-dmg-vat-017 | 15 |
+| udf-val-2k-objects-edit | 15 |
+| udf-val-2k-r150-times | 15 |
+| udf-val-2k-volume-edit-4 | 15 |
+| udf-val-dir-027 | 15 |
+| udf-val-ea-031 | 15 |
+| udf-val-extent-022 | 15 |
+| udf-val-icb-008 | 15 |
+| udf-val-sparing-001 | 15 |
+| udf-val-vat-014 | 15 |
+| udf-val-vat-016 | 15 |
+| udf-chk-symlink-011 | 14 |
+| udf-dmg-file-005 | 14 |
+| udf-dmg-name-018 | 14 |
+| udf-dmg-pmap-017 | 14 |
+| udf-grd-symlink-006 | 14 |
+| udf-grd-symlink-015 | 14 |
+| udf-val-2k-r250-metadata | 14 |
+| udf-val-2k-volume-edit-3 | 14 |
+| udf-val-2k-volume-edit-9 | 14 |
+| udf-val-ea-022 | 14 |
+| udf-val-extent-018 | 14 |
+| udf-val-file-021 | 14 |
+| udf-val-metapart-005 | 14 |
+| udf-val-name-010 | 14 |
+| udf-val-name-013 | 14 |
+| udf-val-name-015 | 14 |
+| udf-val-pmap-006 | 14 |
+| udf-val-pmap-007 | 14 |
+| udf-val-space-005 | 14 |
+| udf-val-vat-006 | 14 |
+| udf-val-vat-009 | 14 |
+| udf-val-vds-002 | 14 |
+| udf-val-vds-017 | 14 |
+| udf-val-vds-019 | 14 |
+| udf-chk-lvid-009 | 13 |
+| udf-chk-name-008 | 13 |
+| udf-chk-pmap-016 | 13 |
+| udf-chk-tag-004 | 13 |
+| udf-chk-vds-026 | 13 |
+| udf-dmg-anchor-006 | 13 |
+| udf-dmg-extent-008 | 13 |
+| udf-dmg-extent-016 | 13 |
+| udf-dmg-space-049 | 13 |
+| udf-dmg-vds-008 | 13 |
+| udf-dmg-vds-076 | 13 |
+| udf-dmg-vrs-005 | 13 |
+| udf-grd-name-005 | 13 |
+| udf-grd-name-007 | 13 |
+| udf-grd-vat-028 | 13 |
+| udf-val-2k-r150-objects-edit-2 | 13 |
+| udf-val-2k-volume-edit-5 | 13 |
+| udf-val-anchor-007 | 13 |
+| udf-val-anchor-012 | 13 |
+| udf-val-dir-021 | 13 |
+| udf-val-extent-012 | 13 |
+| udf-val-extent-040 | 13 |
+| udf-val-file-002 | 13 |
+| udf-val-fsd-003 | 13 |
+| udf-val-lvid-004 | 13 |
+| udf-val-lvid-005 | 13 |
+| udf-val-lvid-006 | 13 |
+| udf-val-lvid-008 | 13 |
+| udf-val-metapart-006 | 13 |
+| udf-val-metapart-007 | 13 |
+| udf-val-pmap-002 | 13 |
+| udf-val-pmap-003 | 13 |
+| udf-val-pmap-004 | 13 |
+| udf-val-revision-001 | 13 |
+| udf-val-revision-004 | 13 |
+| udf-val-space-048 | 13 |
+| udf-val-vat-003 | 13 |
+| udf-val-vat-004 | 13 |
+| udf-val-vat-005 | 13 |
+| udf-val-vat-007 | 13 |
+| udf-val-vds-003 | 13 |
+| udf-val-vds-004 | 13 |
+| udf-val-vds-005 | 13 |
+| udf-val-vds-006 | 13 |
+| udf-val-vds-011 | 13 |
+| udf-val-vds-014 | 13 |
+| udf-val-vds-015 | 13 |
+| udf-val-vds-021 | 13 |
+| udf-val-vds-075 | 13 |
+| udf-chk-anchor-014 | 12 |
+| udf-chk-icb-021 | 12 |
+| udf-chk-metapart-012 | 12 |
+| udf-chk-name-022 | 12 |
+| udf-chk-vat-023 | 12 |
+| udf-chk-vrs-012 | 12 |
+| udf-chk-vrs-013 | 12 |
+| udf-dmg-anchor-002 | 12 |
+| udf-dmg-anchor-018 | 12 |
+| udf-dmg-dir-015 | 12 |
+| udf-dmg-extent-021 | 12 |
+| udf-dmg-file-013 | 12 |
+| udf-dmg-name-014 | 12 |
+| udf-val-2k-cdr-read-only-only | 12 |
+| udf-val-anchor-013 | 12 |
+| udf-val-block-008 | 12 |
+| udf-val-fsd-005 | 12 |
+| udf-val-icb-009 | 12 |
+| udf-val-icb-011 | 12 |
+| udf-val-metapart-002 | 12 |
+| udf-val-metapart-004 | 12 |
+| udf-val-vat-002 | 12 |
+| udf-val-vds-074 | 12 |
+| udf-val-vrs-006 | 12 |
+| udf-val-vrs-010 | 12 |
+| udf-chk-ea-027 | 11 |
+| udf-chk-icb-015 | 11 |
+| udf-dmg-file-012 | 11 |
+| udf-dmg-space-004 | 11 |
+| udf-val-anchor-004 | 11 |
+| udf-val-anchor-008 | 11 |
+| udf-val-anchor-011 | 11 |
+| udf-val-extent-017 | 11 |
+| udf-val-extent-023 | 11 |
+| udf-val-revision-005 | 11 |
+| udf-val-vat-010 | 11 |
+| udf-val-vrs-001 | 11 |
+| udf-val-vrs-002 | 11 |
+| udf-val-vrs-009 | 11 |
+| udf-val-vrs-011 | 11 |
+| udf-chk-ea-018 | 10 |
+| udf-dmg-file-015 | 10 |
+| udf-val-block-001 | 10 |
+| udf-val-block-002 | 10 |
+| udf-val-block-004 | 10 |
+| udf-val-block-009 | 10 |
+| udf-val-extent-041 | 10 |
+| udf-val-fsd-004 | 10 |
+| udf-val-vrs-007 | 10 |
+| udf-chk-dir-024 | 9 |
+| udf-chk-file-009 | 9 |
+| udf-dmg-extent-020 | 9 |
+| udf-val-anchor-003 | 9 |
+| udf-val-anchor-010 | 9 |
+| udf-val-revision-002 | 9 |
+| udf-val-name-019 | 8 |
+| udf-grd-vat-022 | 5 |
+| udf-dmg-vat-021 | 4 |
+| udf-grd-vat-019 | 4 |
+| udf-chk-pmap-010 | 3 |
+| udf-dmg-anchor-009 | 3 |
+| udf-chk-tag-005 | 2 |
+| udf-grd-tag-006 | 2 |
+| udf-chk-tag-003 | 1 |
 
-## Uncovered forms with a case rule (the next gap fixtures)
+## Uncovered forms with a tally rule (the next gap fixtures)
 
 Writer-produced first; each line: id, origin, scope, rule, form.
 
 
-## Uncovered forms without a case rule (0)
+## Uncovered forms without a tally rule (0)
 
 These need a fixture built for them whose log introduces them (or a richer tally).
 

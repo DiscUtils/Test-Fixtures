@@ -1,5 +1,0 @@
-# udf-2k-r150-inv-ea-060
-
-**Facts** (generated from the build log and the tally): a 8 MiB image; UDF 1.50 (minimum read 1.50, minimum write 1.50, maximum write 2.01) with 2048-byte blocks; partition maps type1; a free space bitmap.
-
-Break of UDF-INV-EA-060 (A device specification attribute's attrLength is at least 24, so its major and minor device numbers (attribute offsets 16 to 23) lie inside the attribute): attrLength of the genericFormat of the deviceSpec attribute at EA offset 24 of path /dev0 = le32 16. Paths are those of the base in the record; here they lie under `/cases/UDF-INV-EA-060`. The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. Readers differ here, and the manifest's `expect` holds the one right answer. One kind of reader refuses the node, as its attribute is too short for the numbers. Linux is right only by luck: the driver reads the numbers behind the attribute's end, where they still stand.

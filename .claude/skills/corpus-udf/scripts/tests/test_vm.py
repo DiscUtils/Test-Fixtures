@@ -15,7 +15,7 @@ import envlib as el  # noqa: E402
 import tally_udf as tu  # noqa: E402
 
 el.use("udf")
-CASE = "UDF-TEST-001"                    # no folder in the volume: its state is the case
+CASE = "UDF-VAL-TEST-001"                    # no folder in the volume: its state is the case
 FILE = [["take", "0:200:1"],
         ["make", "lb:0:200", "efe", "--tag", "both", "icb.strategy=4", "icb.max_entries=1", "icb.file_type=5", "icb.flags=3", "links=1",
          "permissions=0x1484", "unique_id=40", *[f"{t}=hex:0010ea070c15000000000000" for t in ("atime", "mtime", "btime", "ctime")]], ["fid-add", "/", "-1", "8:hand", "200:0"]]

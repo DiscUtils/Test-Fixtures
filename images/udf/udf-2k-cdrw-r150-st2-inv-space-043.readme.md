@@ -1,5 +1,0 @@
-# udf-2k-cdrw-r150-st2-inv-space-043
-
-**Facts** (generated from the build log and the tally): a 8 MiB image; UDF 1.50 (minimum read 1.50, minimum write 1.50, maximum write 2.01) with 2048-byte blocks; partition maps sparable; a free space bitmap.
-
-Break of UDF-INV-SPACE-043 (On a UDF 1.50 volume with a sparable partition the Non-Allocatable Space List is a file Non-Allocatable Space in the root directory, hidden (FID characteristics bit 0, ICB flags bit 10 system), with informationLength zero and allocation descriptors of type 1 (allocated, not recorded) only.): fileCharacteristics of the fileIdentDesc of the FID of name Non-Allocatable Space in directory / = 0x00 (hidden bit cleared; base 0x01). Paths are those of the base in the record; here they lie under `/cases/UDF-INV-SPACE-043`. The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. A reader that does not check it hides the list of blocks by its name, although its entry does not say so.

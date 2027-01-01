@@ -1,5 +1,0 @@
-# udf-2k-inv-meta-003
-
-**Facts** (generated from the build log and the tally): a 8 MiB image; UDF 2.50 (minimum read 2.50, minimum write 2.50, maximum write 2.50) with 2048-byte blocks; partition maps type1, metadata (the file set on the metadata one); a free space bitmap.
-
-Break of UDF-INV-META-003 (When metadataBitmapFileLoc is not 0xFFFFFFFF it names a readable file entry in the physical partition): metadataBitmapFileLoc of the metadataPartitionMap of partition map 1 of the logical volume descriptor (tag identifier 6) of the main volume descriptor sequence = le32 0 (partition block 0 of the type 1 partition: the space bitmap, no file entry; a choice); metadataBitmapFileLoc of the metadataPartitionMap of partition map 1 of the logical volume descriptor (tag identifier 6) of the reserve volume descriptor sequence = le32 0 (partition block 0 of the type 1 partition: the space bitmap, no file entry; a choice). The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. Linux takes it. A reader that is too strict refuses the volume for a bitmap that reading does not need.

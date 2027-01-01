@@ -1,5 +1,0 @@
-# udf-2k-r150-inv-ea-008
-
-**Facts** (generated from the build log and the tally): a 8 MiB image; UDF 1.50 (minimum read 1.50, minimum write 1.50, maximum write 2.01) with 2048-byte blocks; partition maps type1; a free space bitmap.
-
-Break of UDF-INV-EA-008 (The extended attribute header descriptor's tag checksum is the byte sum of tag bytes 0-3 and 5-15 modulo 256, and its descCRC is the CRC-ITU-T of the descCRCLength bytes after the tag): descTag.descCRC of the extendedAttrHeaderDesc of the file entry of path /dev0 = stored descCRC XOR 0x0001; descTag.tagChecksum of the extendedAttrHeaderDesc of the file entry of path /dev0 = (tagChecksum - (descCRC & 0xFF) + ((descCRC ^ 0x0001) & 0xFF)) & 0xFF. Paths are those of the base in the record; here they lie under `/cases/UDF-INV-EA-008`. The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. Readers differ here, and the manifest's `expect` holds the one right answer. One kind of reader refuses the node for the header's checksum, which the driver does not look at.

@@ -1,5 +1,0 @@
-# udf-2k-r150-inv-file-002
-
-**Facts** (generated from the build log and the tally): a 8 MiB image; UDF 1.50 (minimum read 1.50, minimum write 1.50, maximum write 2.01) with 2048-byte blocks; partition maps type1; a free space bitmap.
-
-Break of UDF-INV-FILE-002 (A file entry's fileLinkCount equals the number of file identifier descriptors that name it, except a directory written by linux v2.6.19 to v2.6.21, whose count stays one higher for each subdirectory removed from it, and a deleted directory's file entry written by linux v2.6.12 to v3.16 under the nostrict mount option, whose count is 65535): fileLinkCount of the fileEntry of the file entry of path /f1 = le16 2. Paths are those of the base in the record; here they lie under `/cases/UDF-INV-FILE-002`. The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. Linux takes it. A reader that is too strict refuses the file, as it counts more names than it has. Linux is partly wrong: the link count is the recorded one, not the number of names; the data is right.

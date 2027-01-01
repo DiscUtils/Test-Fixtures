@@ -107,9 +107,9 @@ check({i // B for i in differing(hd, q)} == {main_pvd, res_pvd}, "set both:pvd c
 check(volume(q)["udf:pvd.volume_ident"] == "changed", "the tally reads the new identifier")
 check("udf:vds.reserve_volume_ident" not in volume(q), "equal copies: no identifier of the reserve one")
 edit(q, "set", "main:pvd", "--tag", "both", "volume_ident=8:other")
-check(volume(q).get("udf:vds.reserve_volume_ident") == "changed" and "UDF-VDS-012" not in cases(q), "another main identifier is not the reserve copy's case")
+check(volume(q).get("udf:vds.reserve_volume_ident") == "changed" and "UDF-DMG-VDS-008" not in cases(q), "another main identifier is not the reserve copy's case")
 edit(q, "set", "reserve:pvd", "--tag", "both", "volume_ident=8:RESERVED")
-check("UDF-VDS-012" in cases(q), "the reserve copy's own identifier is")
+check("UDF-DMG-VDS-008" in cases(q), "the reserve copy's own identifier is")
 q = clone(hd, "checksum-wrong")
 edit(q, "set", "reserve:pvd", "--tag", "none", "tag.checksum=0")
 check({i for i in differing(hd, q)} == {res_pvd * B + 4}, "set tag.checksum changes one byte of the reserve copy")
@@ -252,7 +252,7 @@ with open(longer, "ab") as fh:
     fh.write(bytes(3 * 512))
 check((volume(longer).get(after) or 0) > 0 and not volume(va).get(after), "a longer disk has them, a VAT volume does not", volume(longer))
 vat260 = make("vat260", "--media-type=bdr", "--udfrev=0x0260", "--blocksize=2048", "--minblocks=2048")
-check("UDF-REV-006" in cases(vat260) and "UDF-REV-006" not in cases(hd), "mkudffs' 2.60 volume holds UDF-REV-006")
+check("UDF-VAL-REVISION-001" in cases(vat260) and "UDF-VAL-REVISION-001" not in cases(hd), "mkudffs' 2.60 volume holds UDF-VAL-REVISION-001")
 
 # -- the sparing tables
 sp = make("sparable", "--blocksize=2048", "--media-type=cdrw", "--udfrev=0x0201", mib=12)
@@ -333,8 +333,8 @@ changed(q, "access type made read-only", ["udf:pd.access"])
 q = clone(hd, "t-crc")
 poke(q, main_pvd * B + 8, bytes(x ^ 255 for x in before[main_pvd * B + 8:main_pvd * B + 10]))
 changed(q, "CRC flipped in the main volume descriptor", [])
-only = {c for c in cases(sp) if c.startswith("UDF-SPARING")}
-check(only and not {c for c in base_c if c.startswith(("UDF-SPARING", "UDF-VAT", "UDF-META"))}, "sparing cases only on the sparable volume", (only, base_c))
+only = {c for c in cases(sp) if c.split("-")[2] == "SPARING"}
+check(only and not {c for c in base_c if c.split("-")[2] in ("SPARING", "VAT", "METAPART")}, "sparing cases only on the sparable volume", (only, base_c))
 
 # -- the wrong checksums of an image, found on its bytes
 def sums(p):

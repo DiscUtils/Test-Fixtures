@@ -21,6 +21,7 @@ this script does not know may have changed. Prints one line of counts. Exit 0; 1
 import argparse
 import base64
 import collections
+import copy
 import datetime
 import hashlib
 import json
@@ -47,7 +48,8 @@ HASHED = 64 << 20          # more bytes than this of one file are not generated 
 KINDS = {"c": "chardev", "u": "chardev", "b": "blockdev", "p": "fifo"}
 HARMLESS = {"sync", "mount", "umount", "vm-run.sh", "true", "sleep", "sh", "stat", "ls", "cat", "readdir", "read", "checkpoint", "freeze",
             "quotacheck", "quotaon", "quotaoff", "xfs_freeze", "hold-writeback", "measure-verity", "crypt-keys", "add-keys", "fallocate",
-            "chattr", "setquota", "set-quota", "xfs_quota", "swap-boot", "resize", "tune-sb", "crash", "xfs_growfs", "xfs_spaceman", "log-to-end"}   # they change no value that is compared
+            "chattr", "setquota", "set-quota", "xfs_quota", "swap-boot", "resize", "tune-sb", "crash", "xfs_growfs", "xfs_spaceman", "log-to-end",
+            "mkfs.btrfs", "mkfs.ext4", "btrfstune", "fsync", "verity", "relocate"}   # they change no value that is compared
 QUIET_IO = {"chattr", "fsync", "fdatasync", "syncfs", "sync", "chproj", "extsize", "cowextsize", "stat", "statfs", "bmap", "fiemap", "shutdown", "freeze", "thaw", "fsmap"}   # of xfs_io
 CRASH = re.compile(r"\b(crash|poweroff|gdbcut\.py|shutdown)\b")
 MAKERS = re.compile(r"^(truncate|mkfs\S*|mke2fs|mkudffs|mksquashfs|gensquashfs|sqfstar|genisoimage|vm-run\.sh|pvcreate|cp|qemu-img|fallocate)$")
@@ -57,7 +59,7 @@ class Node:
     """An object, with only what a command said of it."""
 
     def __init__(self, kind):
-        self.kind, self.said, self.xattrs, self.loose = kind, {}, {}, False
+        self.kind, self.said, self.xattrs, self.loose, self.volume = kind, {}, {}, False, False   # volume: a subvolume of Btrfs
 
 
 class Tree:
@@ -65,7 +67,6 @@ class Tree:
 
     def __init__(self):
         self.nodes, self.unclear, self.many = {"/": Node("dir")}, set(), 0
-        self.extents = {}   # volume group -> bytes of an extent
 
     def into(self, source, to):
         return f"{to.rstrip('/')}/{source.rsplit('/', 1)[1]}" if to in self.nodes and self.nodes[to].kind == "dir" else to
@@ -254,36 +255,59 @@ class Tree:
     def do_link_many(self, args, paths):
         self.make(paths[1], "dir")
 
-    def do_lvcreate(self, args, paths):   # a plain volume with a size and a name
-        at = {x: args[i + 1] for i, x in enumerate(args[:-1]) if x in ("-L", "--size", "-n", "--name")}
-        size, name = at.get("-L", at.get("--size")), at.get("-n", at.get("--name"))
-        group = next((x for x in args if re.fullmatch(r"(/dev/)?[\w.+-]+", x) and "/" + x + "/" + str(name) in self.nodes), None)
-        m = re.fullmatch(r"(\d+)([bskmgt]?)b?", (size or "").lower())
-        if group and m and not {"-V", "--virtualsize", "-s", "--snapshot"} & set(args):
-            word = lambda *names: next((args[i + 1] for i, x in enumerate(args[:-1]) if x in names), None)  # noqa: E731
-            step = self.extents.get(group, 4 << 20) * int(word("-i", "--stripes") or 1)   # rounded up to extents, one in each stripe
-            self.nodes[f"/{group}/{name}"].said["lv_size"] = -(-self.bytes_of(m) // step) * step
-
-    @staticmethod
-    def bytes_of(m):
-        return int(m[1]) << {"b": 0, "s": 9, "k": 10, "m": 20, "": 20, "g": 30, "t": 40}[m[2]]
-
     def do_xfs_io(self, args, paths):
         words = [args[i + 1].split()[0] for i, x in enumerate(args[:-1]) if x == "-c"]
         if not contents.operations(["xfs_io", *args]) and not set(words) <= QUIET_IO:
             self.unclear |= set(paths)
 
-    def do_vgcreate(self, args, paths):
-        for i, x in enumerate(args[:-1]):
-            m = re.fullmatch(r"(\d+)([bskmgt]?)b?", args[i + 1].lower())
-            if x in ("-s", "--physicalextentsize") and m:
-                self.extents.update({y: self.bytes_of(m) for y in args if re.fullmatch(r"[\w.+-]+", y) and not y.startswith("-")})
+    # ---- Btrfs
+    def do_btrfs(self, args, paths):
+        """Subvolumes; what the other commands change (devices, places, quotas) no listing shows."""
+        if args[0] == "subvolume" and args[1] == "snapshot":
+            self.twin(paths[0], self.into(*paths[:2]))
+        elif args[0] == "subvolume" and args[1] in ("create", "delete"):
+            for p in paths:
+                if args[1] == "delete":
+                    self.apply("remove", p)
+                else:
+                    self.make(p, "dir").volume = True
+        elif args[0] in ("receive", "restore"):
+            self.unclear |= set(paths)
 
-    def do_lvextend(self, args, paths):
-        for p, n in self.nodes.items():
-            n.said.pop("lv_size", None)
+    def twin(self, source, to):
+        """What is below `source` once more at `to`, a subvolume in it as an empty folder; the bytes of its files are not followed."""
+        inner = [p for p in self.under(source) if p != source and self.nodes[p].volume]
+        nodes = copy.deepcopy({p: self.nodes[p] for p in self.under(source) if not any(p.startswith(q + "/") for q in inner)})
+        for p in inner:
+            if p in nodes:
+                nodes[p] = Node("dir")
+        self.make(to, "dir")
+        for p, n in nodes.items():
+            n.loose = n.kind == "file"
+            self.nodes[to + p[len(source):]] = n
+        self.nodes[to].volume = True
 
-    do_lvreduce = do_lvresize = do_lvconvert = do_lvrename = do_lvextend
+    def do_resend(self, args, paths):
+        self.twin(paths[0], f"{paths[1].rstrip('/')}/{paths[0].rsplit('/', 1)[1]}")
+
+    def do_hold_unlinked(self, args, paths):   # files without a name
+        for p in paths:
+            self.touched(p + "/x")
+
+    def do_names(self, args, paths):
+        for x in args[1:]:
+            self.make(f"{paths[0].rstrip('/')}/{bytes.fromhex(x).decode('utf-8', 'surrogateescape')}", "file")
+
+    def do_symlink(self, args, paths):
+        self.make(paths[0], "symlink").said["target"] = bytes.fromhex(args[1]).decode("utf-8", "surrogateescape")
+
+    def do_setxattr(self, args, paths):
+        name, value = (b"" if x == "-" else bytes.fromhex(x) for x in args[1:3])
+        n = self.nodes[paths[0]]
+        if name.startswith(b"system."):
+            n.said.pop("mode", None)
+        else:
+            n.xattrs[name.decode("utf-8", "surrogateescape")] = value
 
     # ---- SquashFS: the helper's file makers, and what the writer changes on the way to the image
     def loose(self, path, kind="file"):
@@ -385,9 +409,10 @@ def value_of(text):
 
 def time_of(text):
     """(seconds, nanoseconds) of a date in UTC that touch takes; None for another, and for one without a zone, which is the build machine's."""
-    m = re.fullmatch(r"@(-?\d+)(?:\.(\d{1,9}))?", text or "")
-    if m:
-        return int(m[1]), int((m[2] or "0").ljust(9, "0"))
+    m = re.fullmatch(r"@(-?)(\d+)(?:\.(\d{1,9}))?", text or "")
+    if m:   # the sign is the whole number's: @-0.5 is half a second before 1970, seconds -1
+        ns = int(m[2]) * 10 ** 9 + int((m[3] or "0").ljust(9, "0"))
+        return divmod(-ns if m[1] else ns, 10 ** 9)
     m = re.fullmatch(r"(\d{4}-\d\d-\d\d)[T ](\d\d:\d\d:\d\d)(?:\.(\d{1,9}))?(?: ?(?:Z|UTC|\+00:?00))", text or "")
     if not m:
         return None
@@ -430,8 +455,9 @@ def seconds_of(text):
     return (int(m[1]), int(m[2])) if m else time_of(text)
 
 
-def compared(node, line, want, fs):
-    """(field, asked, shown, equal) of each value that a command gave for one object."""
+def compared(node, line, want, fs, inside=False):
+    """(field, asked, shown, equal) of each value that a command gave for one object. inside: the object is one of the format's listing of
+    what is inside, which says its size."""
     yield "type", node.kind, line["type"], node.kind == line["type"]
     said = node.said
     if "target" in said and "target_raw" not in line:
@@ -447,8 +473,11 @@ def compared(node, line, want, fs):
             step = {"fat": None if k == "atime" else 2, "squashfs": 1}.get(fs, 0)
             yield k, fl.iso_time(*said[k]), line[k], in_steps(said[k], seconds_of(line[k]), step)
     shown = line.get("xattrs") or {}
+    alike = collections.Counter(map(display, node.xattrs))
     for name, value in node.xattrs.items():
         name = display(name)
+        if alike[name] > 1:   # bytes that are no UTF-8: the view shows them all as one name
+            continue
         have = shown.get(name)
         if value is None:
             yield f"xattr {name}", "removed", "there" if have else "removed", have is None
@@ -456,7 +485,7 @@ def compared(node, line, want, fs):
             ok = have is not None and have.get("bytes") == len(value) and have.get("sha256") in (None, hashlib.sha256(value).hexdigest())
             yield f"xattr {name}", f"{len(value)} bytes", f"{have.get('bytes')} bytes" + ("" if ok else ", or other ones") if have else "absent", ok
     if want is not None and not node.loose and node.kind == "file" and line["type"] == "file":
-        if fs != "lvm":   # of a volume the log tells how far it was written, not its size
+        if not inside:   # of a volume the log tells how far it was written, not its size
             yield "size", want["size"], line["size"], want["size"] == line["size"]
         if line.get("content"):
             plain = lambda rs: [{k: v for k, v in r.items() if k != "what"} for r in rs]  # noqa: E731
@@ -488,12 +517,12 @@ def of_fixture(path, folders):
     build = fl.load_json(path.parent / f"{owner}.build.json")
     entries = manifest.get("expect", {}).get("cases", [])
     design = path.parents[2] / "catalog" / path.parent.name / "designs" / f"{owner}.json"   # says itself which bytes a volume has that no command names
-    design = {k: v for k, v in fl.load_json(design).items() if k == "content"} if design.is_file() else {}
+    whole = fl.load_json(design) if design.is_file() else {}
+    design = {k: v for k, v in whole.items() if k == "content"}
     runs = [e for e in fl.log_runs(build) if e.get("exit") == 0]
     argvs = [[str(a) for a in fl.entry_argv(e)] for e in runs]
     edits = [a for e, a in zip(runs, argvs) if e.get("on") == "linux-host" and any(re.search(r"-img\d+\.dd", x) for x in a)
              and not MAKERS.match(Path(a[formats.program(a)]).name)]
-    changed = "edited after it was written" if edits else "its writer crashed" if any(CRASH.search(" ".join(a[:6])) for a in argvs) else ""
     into = [a for a in argvs if MAKERS.match(Path(a[formats.program(a)]).name) and any(re.match(r"^(\$WORK/source|\$SRC)$", x) for x in a)]
     top = next((x for a in argvs if MAKERS.match(Path(a[formats.program(a)]).name) for x in a if re.match(r"^\$WORK/source/[^/]+$", x)
                 and any(b[0] == "mkdir" and x in b for b in argvs)), None)
@@ -502,12 +531,22 @@ def of_fixture(path, folders):
         argvs = [[put(x) for x in a] for a in argvs]
     elif not into:   # a source folder that no writer was given is no part of the disk
         argvs = [a for a in argvs if MAKERS.match(Path(a[formats.program(a)]).name) or not any(re.match(r"^(\$WORK/source|\$SRC)(/|$)", x) for x in a)]
-    volumes = el.FMT.NO_MOUNT   # LVM2: the objects are volumes, of which the commands say the size and the bytes
+    if el.FMT.DISK_WRITES:   # the writers of what is inside are not the makers above: only the format's editors edit
+        edits = [a for e, a in zip(runs, argvs) if e.get("on") == "linux-host" and any(re.search(r"-img\d+\.dd", x) for x in a)
+                 and any(re.fullmatch(el.FMT.EDIT_TOOLS, Path(x).name) for x in a[formats.program(a):][:2])]
+    changed = "edited after it was written" if edits else "its writer crashed" if any(CRASH.search(" ".join(a[:6])) for a in argvs) else ""
     tree = Tree()
     try:
+        inside = el.FMT.inside(argvs, whole)   # None: a file tree
         for a in argvs:
             tree.run(a)
-        files = contents.expected([a for a in argvs if Path(a[0]).name != "rmdir"], design, fl.content_seed(build, owner))[0]
+        if el.FMT.DISK_WRITES:
+            for p in [p for p in tree.nodes if contents.DISK_PATH.fullmatch(p)]:
+                del tree.nodes[p]
+        if inside is not None and el.FMT.INSIDE_IS_ALL:
+            for p in inside:
+                tree.make(p, "file")
+        files = contents.expected([a for a in argvs if Path(a[0]).name != "rmdir"], design, fl.content_seed(build, owner), inside)[0]
     except (el.Fatal, KeyError, ValueError, IndexError, StopIteration) as e:
         return [(slug, e_["id"], "unfollowed", 0, "", "", "", "", f"the log cannot be followed: {type(e).__name__} {str(e)[:100]}") for e_ in entries]
     vague = lambda p: "/" in tree.unclear or any(expect.covers(q, p) for q in tree.unclear)  # noqa: E731
@@ -515,12 +554,14 @@ def of_fixture(path, folders):
     if shown is None:
         opens = manifest["expect"]["open"] == "ok"
         return [(slug, e["id"], "unfollowed" if opens else "unasked", 0, "", "", "", "", "the listing is missing or too long" if opens else "the volume does not open") for e in entries]
-    found, asked, values = compare(tree, files, shown, vague, volumes)
+    found, asked, values = compare(tree, files, shown, vague, inside)
     return judged(slug, entries, found, asked, values, changed, vague)
 
 
-def compare(tree, files, shown, vague, volumes):
-    """([(path, field, asked, shown)] of the differences, names compared by path, values compared by path)."""
+def compare(tree, files, shown, vague, inside=None):
+    """([(path, field, asked, shown)] of the differences, names compared by path, values compared by path). inside: the format's listing of
+    what is inside a target without files (Format.inside), whose objects are of the type file here."""
+    volumes = inside is not None
     found, asked, values = [], collections.Counter(), collections.Counter()
     sealed = [p for p, x in shown.items() if x.get("errors") and "readdir" in str(x["errors"])]
     for p, node in tree.nodes.items():
@@ -536,19 +577,26 @@ def compare(tree, files, shown, vague, volumes):
             continue
         asked[q] += 1
         if volumes and node.kind == "file":
-            line, asked_size = {**line, "type": "file"}, node.said.get("lv_size")
+            said = inside.get(p, {})
+            line, asked_size = {**line, "type": "file"}, said.get("length")
             if asked_size and line["size"]:
                 values[q] += 1
                 if asked_size != line["size"]:
                     found.append((q, "size", asked_size, line["size"]))
             node.loose = not line.get("content")
-        for field, a, b, ok in compared(node, line, files.get(p), el.FS):
+        for key, value in (inside or {}).get(p, {}).items():
+            if key not in ("length", "content", "disk") and value is not None:
+                field = f"{el.FS}:{key}" if key in ("start", "type") else key
+                values[q] += 1
+                if line.get(field) != value:
+                    found.append((q, field, value, line.get(field)))
+        for field, a, b, ok in compared(node, line, files.get(p), el.FS, volumes):
             if field != "type":
                 values[q] += 1
             if not ok:
                 found.append((q, field, a, b))
     written = {display(p) for p in tree.nodes}
-    for q, line in shown.items() if not volumes else ():
+    for q, line in shown.items() if not volumes or el.FMT.INSIDE_IS_ALL else ():
         if q not in written and q != "/lost+found" and line.get("category") == "ordinary" and not vague(q):
             found.append((q, "name", "nothing wrote it", "in the view"))
     return found, asked, values

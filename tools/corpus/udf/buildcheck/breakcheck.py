@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Run what the UDF catalog says a reader and a checker do: the breaks of the invariants, and the images of the cases.
+"""Run the UDF catalog's broken cases and its recipes on udfinfo and Linux, beside the answer each record gives.
 
 Run in WSL Ubuntu as root, as buildcheck.py (same tools, same VM):
   wsl -d Ubuntu -u root -- python3 -I <this file> [--cases] [--ids ID,...] [--out FILE] [--observations DIR] [--breaks DIR]
                                                    [--recipes DIR] [--editor udfedit.py] [--host-only] [--keep]
   (nothing)       every break file of breaks/, and the self-test
-  --cases         the images of the build check's recipes instead, against the cases' expected words
-  --ids           only these: UDF-INV-VDS-017 or UDF-INV-VDS-017-b0; with --cases UDF-AD-004 or UDF-AD-004-r0; SELFTEST (then
+  --cases         the images of the build check's recipes instead, against the cases' expected results
+  --ids           only these case names; with --cases also a recipe (NAME-r0); SELFTEST (then
                   also its two that crash and hang the guest). The other rows of --out are kept
   --out           default ./breaks.tsv, with --cases ./cases.tsv; written after every group of elements
   --observations  folder of the full observations, one JSON per element (default: --out without .tsv, '-json' added)
@@ -82,6 +82,7 @@ def as_list(x):
 
 
 def load_breaks(folder, records):
+    """The break files: CASE.py of a case with a broken image; the selftest's SELFTEST-bN.py carry their own records."""
     out = []
     for f in sorted(os.listdir(folder)):
         if not f.endswith('.py'):
@@ -90,11 +91,11 @@ def load_breaks(folder, records):
         with open(path, encoding='utf-8') as h:
             exec(compile(h.read(), path, 'exec'), b)
         b = {k: v for k, v in b.items() if k.isupper()}
-        b['name'] = '%s-b%d' % (b['ID'], b['ELEMENT'])
+        b['name'] = b['ID'] + ('-b%d' % b['ELEMENT'] if 'ELEMENT' in b else '')
+        b.setdefault('ELEMENT', 0)
         record, strange = b.get('RECORD') or records.get(b['ID']), set(b) - KEYS - {'name'}
         wrong = ('the name does not match ID and ELEMENT' if f != b['name'] + '.py' else
-                 'no invariant ' + b['ID'] if not record else
-                 'no such break element' if b['ELEMENT'] >= len(as_list(record['break'])) else
+                 'no case ' + b['ID'] if not record else
                  'unknown names ' + ', '.join(strange) if strange else
                  'CHECKSUM' if b.get('CHECKSUM') not in ('recompute', 'leave-stale', 'none') else
                  'no BASE' if not b.get('BASE') else
@@ -103,7 +104,7 @@ def load_breaks(folder, records):
                                           for e in b['EDITS'] + b.get('CONTROL', [])) else None)
         if wrong:
             sys.exit('breakcheck: %s: %s' % (path, wrong))
-        b['record'], b['element'] = record, as_list(record['break'])[b['ELEMENT']]
+        b['record'], b['element'] = record, record['break'][b['ELEMENT']] if 'break' in record else {}      # `break`: the selftest's records
         out.append(b)
     return out
 
@@ -669,17 +670,6 @@ def checker_row(entry, a, b):
     return [seen], 'agree' if word == seen else 'differs', facts
 
 
-def message_index(records):
-    """[(message text, invariant)]: the messages the records name for each invariant."""
-    out = []
-    for r in records.values():
-        if r.get('status') != 'retired' and r.get('break'):
-            texts = {str(e.get('problem') or '') for e in r['expected'].get('checker') or [] if e['action'] in ('report-only', 'abort')}
-            texts |= {x for b in as_list(r['break']) for x in b.get('exercises') or [] if ' ' in x}
-            out += [(t, r['id']) for t in texts if len(t) > 12]
-    return out
-
-
 # ---------------------------------------------------------------- output
 
 class Table:
@@ -711,8 +701,12 @@ def save_json(folder, name, obj):
 
 def entries_of(b, side):
     """[(index, entry)] of the expected entries that speak of this element."""
-    out = []
-    for i, e in enumerate(b['record']['expected'].get(side) or []):
+    out, expected = [], b['record']['expected']
+    listed = expected.get(side) or []                          # lists of words: the selftest's records
+    if not listed and side == 'reader' and 'result' in expected:      # what Linux shows of a right reader's answer
+        word = {'reads-as-valid': 'not-detected'}.get(expected['result'], expected['result'])
+        listed = [{'path': 'mount' if word == 'refuses' else 'read', 'action': word}]
+    for i, e in enumerate(listed):
         nums = re.findall(r'\d+', str(e.get('element') if e.get('element') is not None else ''))
         if not nums or str(b['ELEMENT']) in nums:
             out.append((i, e))
@@ -744,7 +738,7 @@ def prepare(b, bases, folder):
 
 
 def run_breaks(todo, recipes, a, work, env, table, records):
-    bases, vm, index, spent, need, checked = Bases(work, env, a.editor), VM(work, a.run_timeout), message_index(records), Counter(), {}, {}
+    bases, vm, index, spent, need, checked = Bases(work, env, a.editor), VM(work, a.run_timeout), [], Counter(), {}, {}
     for b in todo:
         r = recipes.get(b['BASE'])
         if 'HOST' in b or 'GUEST' in b:
@@ -826,8 +820,8 @@ def finish(b, seen, checked, folder, a, env, table, index):
         ids = sorted({i for t, i in index if problem_seen(t, [line])})
         if ids and not set(ids) & listed:
             other[line] = ids
-    text = '; '.join('%s [%s]' % (short(k, 80), ' '.join(x.replace('UDF-INV-', '') for x in v[:4])) for k, v in other.items()) or '-'
-    full['messages of other invariants, not in also_breaks'] = other
+    text = '; '.join('%s [%s]' % (short(k, 80), ' '.join(v[:4])) for k, v in other.items()) or '-'
+    full['messages of other cases, not in also_breaks'] = other
     expected = entries_of(b, 'reader') if seen else []
     for i, e in expected:
         if e['path'] == 'write' and 'WRITE' not in b:
@@ -911,16 +905,12 @@ def finish_case(r, case, note, images, opts, seen, a, built, table):
         if seen:
             tell_block_size(seen[ro], [seen[ro], seen[rw]])
             words, facts = case_words(seen[ro], seen[rw])
-            want = exp['reader']
-            verdict = 'unclear' if words == ['not run'] else 'fill-in' if want == 'unobserved' else 'agree' if want in words else 'differs'
-            if want == 'uses-redundant-copy' and went(seen[ro]) == 'ok':
-                verdict = 'unclear'
-                facts.append('whether another copy was read is to be judged from the messages')
-            elif verdict == 'agree' and 'read-only-only' in words and want != 'read-only-only':
-                facts.append('ALSO read-only-only')
+            want = exp['result']
+            agrees = want in words or want == 'reads-as-valid' and set(words) <= {'read-only-only', 'warn-continue'}
+            verdict = 'unclear' if words == ['not run'] else 'agree' if agrees else 'differs'
             facts = ['THE BUILD CHECK SAYS %s: %s' % built] * (built[0] != 'made') + ['-o ' + opts] * bool(opts) + facts + note
             rows.append(key + ['reader', want, ', '.join(words), verdict, '; '.join(facts),
-                               'to judge: %s || shown: %s' % (short(exp.get('logical_effect', ''), 400), view(seen[ro]))])
+                               'to judge: %s || shown: %s' % (short(exp.get('shows', ''), 400), view(seen[ro]))])
             full['images'][n].update(ro=seen[ro], rw=seen[rw])
         w, want = checker_word(info), exp.get('checker', 'unobserved')
         w = 'no-change' if w == 'clean' else w
@@ -964,7 +954,7 @@ def run_cases(todo, cases, a, work, env, table):
 
 def rescore(todo, cases, a, table, records):
     """finish() and finish_case() over the stored observations instead of a run."""
-    index, before = message_index(records or {}), {k: list(v) for k, v in table.rows.items()}
+    index, before = [], {k: list(v) for k, v in table.rows.items()}
     for x in todo:
         path = os.path.join(a.observations, x['name'] + '.json')
         if not os.path.exists(path):
@@ -1031,7 +1021,7 @@ def main():
         cases = catalog('cases.jsonl')
         todo = pick([r for r in recipes if not r['CASE'].startswith('SELFTEST')], a.ids, lambda r: (r['name'], r['CASE']))
     else:
-        records = catalog('invariants.jsonl')
+        records = catalog('cases.jsonl')
         todo = load_breaks(os.path.join(HERE, 'breaks', 'selftest'), records) + load_breaks(os.path.abspath(a.breaks), records)
         todo = [b for b in todo if not b.get('SLOW') or 'SELFTEST' in a.ids]
         todo = pick(todo, a.ids, lambda b: (b['name'], b['ID'], 'SELFTEST' if 'EXPECT' in b else b['ID']))

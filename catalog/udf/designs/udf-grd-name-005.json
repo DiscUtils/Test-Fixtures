@@ -1,0 +1,62 @@
+{
+ "slug": "udf-grd-name-005",
+ "purpose": "Break of UDF-GRD-NAME-005 (ordinary file identifier named '..', file characteristics bit 0x08 clear) alone, on the base image udf-val-2k-default's format: one file aa in the root, its FID renamed to '..' (d-characters 08 2E 2E), FID and root entry checksums recomputed.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--media-type=hd",
+   "--udfrev=0x0201",
+   "--blocksize=2048",
+   "--label=boot",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "content": {
+  "/aa": null
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-GRD-NAME-005"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/aa"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-GRD-NAME-005"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-GRD-NAME-005"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-set",
+    "/",
+    "2",
+    "name=hex:082e2e"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-GRD-NAME-005": "hands out the name '..' or '.': a walk leaves the directory or never ends"
+ }
+}

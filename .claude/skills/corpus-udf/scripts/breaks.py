@@ -1,17 +1,14 @@
-"""The designs of the invariants' breaks, made from the break files of the catalog's break check (tools/corpus/udf/buildcheck/breaks,
-applied there by breakcheck.py) with no step written by hand. See `breaks` in the usage of make-designs.py.
+"""The designs of the broken cases that a break file of the build check describes (tools/corpus/udf/buildcheck/breaks/<CASE>.py, applied there
+by breakcheck.py), made with no step written by hand. See `breaks` in the usage of make-designs.py.
 
 A break file names a base recipe and the bytes it changes. The base's volume is formatted with the recipe's own options and size, its
 files are made by the recipe's steps, and what the break changes is turned into the field editor's commands (recipesteps.derive).
-Every break has an image to itself, never two in one. The base's files are made in the break's own folder.
-
-Which breaks are built is said by the build check's break-list.tsv: the first choice of every rule, and another one only where a reader
-fails in a different way. LEFT_OUT holds those that are not built all the same, with the reason; the plan lists them without a design.
+Every case has an image to itself, named for it. The base's files are made in the break's own folder.
 
 Shared bases: the recipes are made anew with 2048-byte blocks on a disk of 8 MiB (`shared`), so that the breaks of one medium and one
 revision start from the same volume, and a volume that Linux can write to gets one file in the break's own folder, for a reader that
 goes on to show what it reads. Where the break file or the recipe does not fit such a volume, the recipe's own form is the base.
-Where the record's strongest word needs a state of the volume (`state` of the break file's ENTRIES), the base is brought into it."""
+Where the break file's ENTRIES need a state of the volume (`state`) to show the mistake, the base is brought into it."""
 import csv
 import hashlib
 import json
@@ -22,6 +19,7 @@ import sys
 import traceback
 from pathlib import Path
 
+import casebook
 import onebreak
 import recipesteps as rs
 import tally
@@ -37,17 +35,6 @@ CODE = "".join((HERE / f"{f}.py").read_text(encoding="utf-8") for f in ("recipes
 DEFAULT = {"--media-type=hd", "--ad=inicb", "--udfrev=0x0201", "--new-file", "--space=unallocbitmap", "--strategy=4"}
 
 
-LEFT_OUT = {
-    "UDF-INV-FE-007-b1": "the same failure as -b0: one comparison of both lengths with the block, and the same EIO",
-    "UDF-INV-LVID-005-b1": "the same failure as -b0: one size check over both numbers, and the same line of the kernel",
-    "UDF-INV-STREAM-028-b0": "no reader gets anything wrong: the address leads to the volume's own stream directory, which is empty; rule to retire",
-    "UDF-INV-SPARING-003-b0": "no reader gets anything wrong: the longer table gives the right data; rule to retire",
-    "UDF-INV-META-030-b0": "no reader gets anything wrong that AD-008 does not show: the driver has no bounds check here and refuses only as the block is behind the disk; rule to retire",
-    "UDF-INV-AD-026-b0": "no reader gets anything wrong: the file's size ends it before the byte too many, and the driver reads no such descriptor at all; rule to retire",
-    "UDF-INV-PMAP-026-b0": "nothing on the volume shows the wrong result; -b1 has the overlap",
-    "UDF-INV-SPARING-021-b1": "sparing space that starts inside a packet is a valid form, which mkudffs writes: case UDF-SPARING-033",
-}
-
 # What a spoiled copy leads to when a reader takes it all the same: another valid volume. The commands of the field editor behind the base.
 TO_OTHER = [["other", "vds", "112"], ["set", "anchor:256", "--tag", "both", "main=32768:112"]]
 
@@ -58,57 +45,18 @@ def older_root(sector, entry, to=21):
 
 
 OLDER_ROOT = older_root(258, ["vat", "--tag", "both", "@372"])
-FSD_BELOW = [["copy", "fsd", "sector:294"], ["set", "sector:294", "--tag", "both", "tag.location=5"], ["zero", "sector:289"],      # the file set in block 5 of the metadata, another one in block 5 of the partition
-             ["set", "main:lvd", "--tag", "both", "fsd=2048:5:1:000000000000"], ["set", "reserve:lvd", "--tag", "both", "fsd=2048:5:1:000000000000"], ["other", "fsd", "5", "262", "1"]]
 OTHER = {
-    "UDF-INV-ANCHOR-001-b0": TO_OTHER[:1],                     # the break itself names block 112
-    "UDF-INV-ANCHOR-002-b0": TO_OTHER,
-    "UDF-INV-ANCHOR-002-b1": TO_OTHER[:1],                     # the break itself names block 112
-    "UDF-INV-ANCHOR-007-b0": [["other", "main"]],
-    "UDF-INV-TAG-004-b0": [["other", "main"]],
-    "UDF-INV-VDS-010-b0": [["other", "main"]],
-    "UDF-INV-AD-023-b0": [["make", "lb:1:4", "aed", "--tag", "both", "tag.crc_length=24", "ad_length=16", "@24=00080000050000000100000000000000"],
-                          ["set", "lb:1:5", "--tag", "none", "@0=" + b"A reader that shows this took the list from the other partition.\n".hex()]],
-    "UDF-INV-FSD-006-b0": [["other", "fsd", "2147483632", "241"]],      # 241: where the byte offset, kept in 32 bits, leads
-    "UDF-INV-ICB-013-b0": [["other", "file", "3576", "3833"]],     # the partition's length, the first block too high
-    "UDF-INV-META-022-b0": [["other", "fsd", "16777200", "273", "1"]],
-    "UDF-INV-PMAP-007-b0": [["other", "fsd", "1", "0"]],
-    "UDF-INV-PMAP-034-b0": [["other", "fsd", "1", "1"]],
-    "UDF-INV-SPACE-002-b0": [["other", "fsd", "1", "1"]],
-    "UDF-INV-SPARING-028-b0": [["copy", "sector:1344", "sector:320", "--count", "32"]],
-    "UDF-INV-VAT-022-b0": [["other", "root", "986", "1243", "1"]],      # where a reader without the table looks for the root
-    "UDF-INV-VAT-003-b0": [["other", "root", "3", "260", "1"]],
-    **{f"UDF-INV-VAT-{n}": OLDER_ROOT for n in ("002-b0", "004-b1", "009-b0", "012-b0", "013-b0", "014-b1", "016-b0", "020-b0")},
-    "UDF-INV-VAT-001-b0": older_root(289, ["vat", "--tag", "both", "@180"], 9),
-    "UDF-INV-VAT-019-b0": older_root(258, ["sector:2046", "--tag", "none", "@4"]),
-    "UDF-INV-VAT-029-b0": [["copy", "lb:0:0", "lb:0:20"], ["other", "fsd", "0", "257", "1"], ["set", "vat", "--tag", "both", "@368=14000000"]],
-    **{f"UDF-INV-{n}-b0": FSD_BELOW for n in ("META-002", "META-005", "META-015", "PMAP-028")},
-    **{f"UDF-INV-SPARING-014-b{n}": [["other", "root", "64", "1376", "0"]] for n in (0, 1)},
-    **{f"UDF-INV-EA-{n}-b0": [["set", "vat", "--tag", "both", "@266=" + (b"\x08NameOfTheTable".ljust(127, b"\0") + b"\x0f").hex()]] for n in ("031", "042", "079")},      # not the older name in the descriptors
-    "UDF-INV-STREAM-003-b0": [["other", "file", "3000", "3257"], ["fid-add", "sysstream", "-1", "8:stream", "3000:0"]],
-    **{f"UDF-INV-META-{n}": [["other", "meta"]] for n in ("001-b0", "010-b0", "011-b0", "013-b0", "014-b0", "014-b1")},
+    "UDF-CHK-TAG-004": [["other", "main"]],
+    **{f"UDF-{n}": OLDER_ROOT for n in ("GRD-VAT-019", "DMG-VAT-021", "GRD-VAT-022")},
+    **{f"UDF-{n}": [["set", "vat", "--tag", "both", "@266=" + (b"\x08NameOfTheTable".ljust(127, b"\0") + b"\x0f").hex()]] for n in ("VAL-EA-031",)},      # not the older name in the descriptors
+    **{f"UDF-{n}": [["other", "meta"]] for n in ("CHK-METAPART-012",)},
 }
 
-WITH_FILE = {f"UDF-INV-{n}" for n in ("META-001-b0", "META-003-b0", "META-006-b0", "META-010-b0", "META-010-b1", "META-011-b0", "META-012-b0", "META-013-b0", "META-014-b0", "META-014-b1",
-                                        "META-023-b0", "META-024-b0", "META-029-b0", "META-031-b0", "META-031-b1", "REV-006-b0")}      # the build check's volume is empty: nobody would miss it. Not META-019, whose break writes the bitmap that counts the file
+WITH_FILE = {"UDF-CHK-METAPART-012"}      # the build check's volume is empty: nobody would miss it
 TEXT = "The file of a volume that a reader must open.\n"
-VM = {                                                         # what the files hold, where the build check left them empty and a reader's mistake would not show
-    "UDF-INV-UNIQUE-011-b0": [{"mount": "", "do": [["write", "$C/file1", 700], ["write", "$C/file2", 900], ["mkdir", "$C/dir1"]]}],
-}
-AFTER = {                                                      # behind the marks: zeros where the break lets its object grow into the slack
-    "UDF-INV-SPACE-046-b0": [["set", "sysstream:*UDF Unique ID Mapping Data", "--tag", "none", "@216=" + "00" * 64]],
-    "UDF-INV-FE-017-b0": [["set", "path:$C/f1", "--tag", "none", "@184=00"]],      # as in the record's run: the block number shifted by a byte is a low one
-    "UDF-INV-STREAM-016-b0": [["set", "sector:1440", "--tag", "none", "@264=" + "00" * 16]],
-}
-SAYS_SO = ("UDF-INV-ANCHOR-007", "UDF-INV-TAG-004", "UDF-INV-VDS-010")      # the driver takes the other copy, and its log or the volume shown says so
-REFUSAL = {"UDF-INV-VAT-022-b0": "Cannot allocate memory"}      # the driver refuses with a text that a VM out of memory gives too: the design names it
+SAYS_SO = ("UDF-CHK-TAG-004",)      # the driver takes the other copy, and its log or the volume shown says so
 REPAIR = {                                                     # values that a break leaves behind and `repairs` does not see
-    "UDF-INV-SPACE-013-b0": [["set", "lvid", "--tag", "both", "free0=+4294967288"]],      # 8 free blocks fewer in the bitmap
-    "UDF-INV-UNIQUE-011-b0": [["fid-set", "$C", "2", "@32=+ffffffff"]],                   # the number in the name's entry is the file's
-    "UDF-INV-FE-020-b0": [["fid-set", "$C", "1", "@32=+01000000"]],
-    "UDF-INV-FE-007-b0": [["set", "path:$C/f2", "--tag", "both", "ea_length=4294967280"]],     # a second form, not of the break file: a sum in 32 bits
-    "UDF-INV-FID-002-b0": [["data", "$C/d", "76", "0000"], ["fid-set", "$C/d", "1", "use=" + (b"\0*Test".ljust(32, b"\0") + bytes(1980)).hex()]],     # the whole long entry, not only its length
-    "UDF-INV-AD-003-b0": [["ads", "$C/b", "--tag", "both", "--form", "short", "--split", "512", "--aed", "3001", "--per", "1", "--loop", "1"]],     # a loop that brings extents
+    "UDF-VAL-DIR-023": [["data", "$C/d", "76", "0000"], ["fid-set", "$C/d", "1", "use=" + (b"\0*Test".ljust(32, b"\0") + bytes(1980)).hex()]],     # the whole long entry, not only its length
 }
 
 
@@ -132,26 +80,15 @@ def shared(r, size=True):
     return {**r, k: t, **own, "name": r["name"] + ("-2k8" if size else "-2k")}
 
 
-def key(b):
-    return f"{b['ID']}-b{b['ELEMENT']}"
+def edits(r):
+    """The field edits of the record's route"""
+    return next(b["edits"] for b in r["build"] if b.get("by") == "field-edit")
 
 
-def elements(r):
-    return r["break"] if isinstance(r["break"], list) else [r["break"]]
-
-
-def says(r, i):
-    """[(index, entry)] of what the record expects of the reader for element i"""
-    return [(n, e) for n, e in enumerate(r["expected"].get("reader") or [])
-            if not (nums := re.findall(r"\d+", str(e.get("element") if e.get("element") is not None else ""))) or str(i) in nums]
-
-
-def words(r, i):
-    return {e["action"] for _, e in says(r, i)} or {"unobserved"}
-
-
-def rank(r, i):
-    return min(RANK[w] for w in words(r, i))
+def homes():
+    """{slug: case} of the designs made here, from the break plan"""
+    rows = PLAN.read_text(encoding="utf-8").splitlines()[1:] if PLAN.is_file() else []
+    return {x[1]: x[0] for x in (row.split("\t") for row in rows) if len(x) > 1 and x[1] != "-"}
 
 
 def moved(loc, paths):
@@ -172,36 +109,29 @@ class Breaks:
         sys.path.insert(0, str(w.a.recipes))
         import breakcheck
         self.bk = breakcheck
-        self.records = breakcheck.catalog("invariants.jsonl")
+        self.records = breakcheck.catalog("cases.jsonl")
         folder = w.a.recipes / "breaks"
-        self.files = {key(b): b for b in breakcheck.load_breaks(str(folder), self.records)} if folder.is_dir() else {}
+        self.files = {b["ID"]: b for b in breakcheck.load_breaks(str(folder), self.records)} if folder.is_dir() else {}
         self.text = {k: (folder / f"{k}.py").read_text(encoding="utf-8") for k in self.files}
-        with (w.a.recipes / "break-list.tsv").open(encoding="utf-8", newline="") as f:
-            self.role = {f"{x['id']}-b{x['element']}": x for x in csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE)}
-        self.hand = json.loads(HAND.read_text(encoding="utf-8")) if HAND.is_file() else {}      # steps written by hand: {break: {format, size, bs, vm, base, host, paths}}
+        self.hand = json.loads(HAND.read_text(encoding="utf-8")) if HAND.is_file() else {}      # steps written by hand: {case: {format, size, bs, vm, base, host, paths}}
         with SHOWS.open(encoding="utf-8", newline="") as f:    # what a wrong reader shows of a break, by hand
-            rows = {f"UDF-INV-{x['break']}": x for x in csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE)}
+            rows = {x["break"]: x for x in csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE)}
         self.shows = {k: x["shows"] for k, x in rows.items()}
         self.also = {k: [dict(zip(("text", "reason"), a.split(" => "))) for a in x["accept"].split(" ;; ")] for k, x in rows.items() if x["accept"]}      # TEXT => REASON ;; ...
         with (w.a.recipes / "breaks-results.tsv").open(encoding="utf-8", newline="") as f:
             self.seen = list(csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE))
-        self.form = {}                                         # break: which form of its recipe is the base (0, 1: shared; 2: the recipe's own)
+        self.form = {}                                         # case: which form of its recipe is the base (0, 1: shared; 2: the recipe's own)
         self.store = json.loads(STORE.read_text(encoding="utf-8")) if STORE.is_file() else {}
 
     # -- the base
     def recipe(self, b):
         r = self.plain(b)
-        n = self.form.setdefault(key(b), self.store.get(key(b), {}).get("form", 0))
+        n = self.form.setdefault(b["ID"], self.store.get(b["ID"], {}).get("form", 0))
         return r if n == 2 else shared(r, n == 0) or r
-
-    def leave_out(self, k):
-        """Why the break is not built, or None"""
-        x = self.role.get(k)
-        return LEFT_OUT.get(k) or ("not in the list of breaks" if not x else x["why"] if x["role"] == "same" else None)
 
     def plain(self, b):
         if "HOST" in b or "GUEST" in b:
-            return {"name": "own-" + key(b), "CASE": b["ID"], "ROUTE": 0, "WRITER": (), "CHECKS": [("avdp", 0, 2, 2)], **{k: b[k] for k in ("HOST", "GUEST") if k in b}}
+            return {"name": "own-" + b["ID"], "CASE": b["ID"], "ROUTE": 0, "WRITER": (), "CHECKS": [("avdp", 0, 2, 2)], **{k: b[k] for k in ("HOST", "GUEST") if k in b}}
         r = self.w.recipes.get(b["BASE"])
         if not r or "NOTCHECKABLE" in r:
             raise rs.Cannot(f"no recipe {b['BASE']}" if not r else f"{b['BASE']}: {r['NOTCHECKABLE'][:80]}")
@@ -255,7 +185,7 @@ class Breaks:
     # -- what is added to the base and to the break
     def marks(self, k, x):
         """The steps between the base and the break: where a copy that must be rejected leads, and text behind every bound"""
-        return [["meta-file", "file", TEXT.encode().hex()]] * (k in WITH_FILE) + OTHER.get(k, []) + [["mark"]] + AFTER.get(k, [])
+        return [["meta-file", "file", TEXT.encode().hex()]] * (k in WITH_FILE) + OTHER.get(k, []) + [["mark"]]
 
     @staticmethod
     def repairs(k, x):
@@ -280,14 +210,17 @@ class Breaks:
     # -- the steps of one break
     def of(self, b):
         r = self.recipe(b)
-        return hashlib.sha256((json.dumps([self.form.get(key(b), 0), self.hand.get(key(b))]) + CODE + self.text[key(b)] + repr([r.get(k) for k in ("HOST", "GUEST", "EDITS")])).encode()).hexdigest()[:12]
+        return hashlib.sha256((json.dumps([self.form.get(b["ID"], 0), self.hand.get(b["ID"])]) + CODE + self.text[b["ID"]] + repr([r.get(k) for k in ("HOST", "GUEST", "EDITS")])).encode()).hexdigest()[:12]
 
     def state(self, b):
-        """The index of the ENTRIES state the base needs for the strongest word of the record, or None"""
-        ranked = sorted(says(self.records[b["ID"]], b["ELEMENT"]), key=lambda x: RANK[x[1]["action"]])
-        first = [n for n, e in ranked if RANK[e["action"]] == RANK[ranked[0][1]["action"]]]
-        with_state = [n for n in first if b.get("ENTRIES", {}).get(n, {}).get("state")]
-        return with_state[0] if first and len(with_state) == len(first) else None
+        """The index of the ENTRIES state the base needs to show the mistake, or None: the one the steps were made with, else the first
+        when every entry needs one"""
+        had = self.store.get(b["ID"], {})
+        if "why" not in had and had:
+            return had.get("entry")
+        entries = b.get("ENTRIES", {})
+        with_state = [n for n, e in entries.items() if e.get("state")]
+        return min(with_state) if with_state and len(with_state) == len(entries) else None
 
     def steps(self, b):
         """{"format", "size", "bs", "vm", "base": commands that finish the base, "host": those of the break, "paths"}"""
@@ -317,7 +250,7 @@ class Breaks:
             base, places = base + extra, places + there
         cmds, more = rs.derive(ready, broken, scratch, not phases)
         stale = [e for e in self.wrong(broken) if e not in self.wrong(ready)]
-        turned = re.search(r"\^ *(0x[0-9A-Fa-f]+|\d+)", self.text[key(b)])
+        turned = re.search(r"\^ *(0x[0-9A-Fa-f]+|\d+)", self.text[b["ID"]])
         if turned:                                             # a checksum that the break file turns bits of
             n = int(turned[1], 0)
             cmds = [[re.sub(r"^(tag\.(?:checksum|crc))=\+\d+$", rf"\1=^{n}", w) for w in c] for c in cmds]
@@ -360,7 +293,7 @@ class Breaks:
             if form == 3 or not any(self.names_root(c) for c in base + cmds):
                 return vm
             return [{**p, "mount": p["mount"] or ("noadinicb,shortad" if form == 0 else "noadinicb")} for p in vm]
-        if not any(self.names_root(c) for c in base + cmds) or not made_by_format and not re.search(r"\broot\b", self.records[cid]["rule"]):       # else any directory will do
+        if not any(self.names_root(c) for c in base + cmds) or not made_by_format and not re.search(r"\broot\b", self.records[cid]["scenario"]):       # else any directory will do
             try:
                 got = self.w.own_folder(cid, phases, {"img": (base + cmds, places + more)}, rename=False)
                 return {**one, "vm": held(got["vm"]), "base": got["host"][:len(base)], "host": got["host"][len(base):], "paths": got["paths"]}
@@ -432,10 +365,14 @@ class Breaks:
                         "reason": f"the break {cid} is this wrong checksum, or leaves it"})
         return out
 
-    def words(self, cid, i):
+    def linux(self, cid):
+        """What the build check says Linux does of the case, else the record's result"""
+        return {x["recorded"] for x in self.seen if x["id"] == cid and x["side"] == "reader"} or {self.records[cid]["expected"]["result"]}
+
+    def words(self, cid):
         """The reader words that the observation gives although the build check, which also looked at the unbroken volume and at the volume
         with the other copy broken, saw what the record says"""
-        rows = [x for x in self.seen if x["id"] == cid and x["element"] == i and x["side"] == "reader" and x["verdict"] == "agree"]
+        rows = [x for x in self.seen if x["id"] == cid and x["side"] == "reader" and x["verdict"] == "agree"]
         out = []
         if any("uses-redundant-copy" in x["observed"] for x in rows) and "-META-" not in cid and cid not in SAYS_SO:      # of a metadata file the driver has a line
             out.append({"text": f"reader word of {cid}: reads-as-valid", "reason": "the driver takes the other copy without a line; that it does was seen with that copy broken too (the catalog's build check)"})
@@ -446,11 +383,10 @@ class Breaks:
 
     def against_base(self, k, x):
         """The design's `break_steps`, and its `refusal`, where observe has to look at the volume before the break too"""
-        cid, i = k.rsplit("-b", 1)
-        read_only = any(y["id"] == cid and y["element"] == i and y["side"] == "reader" and "(base EACCES)" in y["facts"] for y in self.seen)
-        if not (read_only or k in REFUSAL):
+        read_only = any(y["id"] == k and y["side"] == "reader" and "(base EACCES)" in y["facts"] for y in self.seen)
+        if not read_only:
             return {}
-        return {"break_steps": len(x["host"]) + len(self.repairs(k, x)), **({"refusal": REFUSAL[k]} if k in REFUSAL else {})}
+        return {"break_steps": len(x["host"]) + len(self.repairs(k, x))}
 
     # -- the plan and the designs
     @staticmethod
@@ -467,15 +403,15 @@ class Breaks:
 
     def make(self, names):
         """Writes the steps of the break files `names` (all that are built when none is given), every design and the plan. True when none was refused"""
-        todo = [self.files[n] for n in names or self.files if not self.leave_out(n)]
+        todo = [self.files[n] for n in names or self.files]
         good = True
         for form in range(3):
             for b in todo:
-                self.form[key(b)] = form if names or "why" in self.store.get(key(b), {"why": 0}) else self.store[key(b)].get("form", 0)
+                self.form[b["ID"]] = form if names or "why" in self.store.get(b["ID"], {"why": 0}) else self.store[b["ID"]].get("form", 0)
             self.guests(todo)
             again = []
             for b in todo:
-                k = key(b)
+                k = b["ID"]
                 try:
                     now = self.of(b)
                     if not names and self.store.get(k, {}).get("of") == now and "why" not in self.store[k]:
@@ -490,48 +426,38 @@ class Breaks:
                     again.append(b)
             todo = again
         good = not todo
-        self.store = {k: x for k, x in sorted(self.store.items()) if k in self.files and not self.leave_out(k)}
+        self.store = {k: x for k, x in sorted(self.store.items()) if k in self.files}
         STORE.write_text(json.dumps(self.store, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
         self.write()
         return good
 
-    def slug(self, k):
-        cid, element = k.rsplit("-b", 1)
-        area, n = re.fullmatch(r"UDF-INV-(.+)-(\d+)", cid).groups()
-        name = f"udf-{self.shape(self.store[k])}-inv-{area.lower()}-{n}" + (f"-b{element}" if len(elements(self.records[cid])) > 1 else "")
-        return name if len(name) <= 40 else name.replace("-spartable-", "-st")      # a slug has at most 40 characters
+    @staticmethod
+    def slug(k):
+        return k.lower()
 
     def base(self, x):
         """A short name of the volume before the break: images with the same one are copies of one base"""
         return hashlib.sha256(json.dumps([x[k] for k in ("format", "size", "bs", "vm", "base")]).encode()).hexdigest()[:8]
 
     def write(self):
-        folder, homes, bases, left = CAT / "designs", {}, set(), 0
+        folder, made, bases, had = CAT / "designs", {}, set(), homes()
         with PLAN.open("w", encoding="utf-8", newline="") as f:
             t = csv.writer(f, delimiter="\t", lineterminator="\n")
             t.writerow(["break", "home", "base", "linux", "note"])
-            for cid, r in sorted(self.records.items()):
-                if r.get("status") in ("retired", "not-relevant"):
-                    continue
-                for i in range(len(elements(r))):
-                    k = f"{cid}-b{i}"
-                    out = self.leave_out(k)
-                    x = {"why": f"not built: {out}"} if out else self.store.get(k, {"why": "no break file yet"})
-                    left += bool(out)
-                    if "why" not in x:
-                        homes[self.slug(k)] = k
-                        bases.add(self.base(x))
-                    t.writerow([k, "-" if "why" in x else self.slug(k), "-" if "why" in x else self.base(x), ",".join(sorted(words(r, i))), x.get("why", "")[:200]])
-        for p in folder.glob("udf-*-inv-*.json"):
-            if p.stem not in homes:
-                p.unlink()
-        for slug, k in homes.items():
+            for k in sorted(self.files):
+                x = self.store.get(k, {"why": "no steps yet"})
+                if "why" not in x:
+                    made[self.slug(k)] = k
+                    bases.add(self.base(x))
+                t.writerow([k, "-" if "why" in x else self.slug(k), "-" if "why" in x else self.base(x), ",".join(sorted(self.linux(k))), x.get("why", "")[:200]])
+        for slug in had.keys() - made.keys():
+            (folder / f"{slug}.json").unlink(missing_ok=True)
+        for slug, k in made.items():
             (folder / f"{slug}.json").write_text(json.dumps(self.design(slug, k), indent=1, ensure_ascii=False), encoding="utf-8", newline="\n")
-        print(f"breaks: {len(homes)} designs on {len(bases)} bases, {left} left out, {sum('why' in x for x in self.store.values())} without steps")
+        print(f"breaks: {len(made)} designs on {len(bases)} bases, {sum('why' in x for x in self.store.values())} without steps")
 
     def design(self, slug, k):
-        x, (cid, i) = self.store[k], k.rsplit("-b", 1)
-        x = {**x, "vm": VM.get(k, x["vm"])}
+        x, cid = self.store[k], k
         size, bs, r = x["size"], x["bs"], self.records[cid]
         opts = [o for o in x["format"] if o != "--new-file" and not o.startswith(("--minblocks", "--blocksize"))]
         if not any(o.startswith(("--vid", "--lvid", "--label", "--fullvsid", "--uuid")) for o in opts):
@@ -542,9 +468,9 @@ class Breaks:
         cfg = {"size": f"{size >> 20}M" if size % (1 << 20) == 0 else f"{size >> 10}K", "exact_size": True, **({} if x["vm"] else {"read_only": True}),
                "format": argv, "mount": [f"bs={bs}"]}
         cfg = x.get("configuration", cfg)
-        what = "; ".join(f"{e['field']} of the {e['structure']} = {e['value']}" for e in elements(r)[int(i)]["edits"])
-        purpose = f"Break of {cid} ({r['rule']}): {what}." + (" The volume is in the state in which the reader uses the field." if "entry" in x else "")
-        accepted, writers = self.accept(cid, x) + self.words(cid, i) + self.also.get(k, []), {"udftools": x["writer"]} if "writer" in x else {}
+        what = "; ".join(f"{e['field']} of the {e['structure']} = {e['value']}" for e in edits(r))
+        purpose = f"{cid} ({r['scenario']}): {what}." + (" The volume is in the state in which the reader uses the field." if "entry" in x else "")
+        accepted, writers = self.accept(cid, x) + self.words(cid) + self.also.get(k, []), {"udftools": x["writer"]} if "writer" in x else {}
         content = {}
         for c in x["base"] + self.marks(k, x):
             if c[0] in ("vat-file", "meta-file"):
@@ -564,7 +490,7 @@ class Breaks:
     def differs(self, slug, base, img, edit, d):
         """What keeps the design's own edits on `base` (after the VM steps) from giving what the break file gives there; [] when every byte is equal"""
         k = next(k for k, x in self.store.items() if "why" not in x and self.slug(k) == slug)
-        cid, x, b = k.rsplit("-b", 1)[0], self.store[k], self.files[k]
+        cid, x, b = k, self.store[k], self.files[k]
         got, out = Path(img).with_name("steps.dd"), []
         shutil.copyfile(base, got)
         todo = [s for s in d["steps"] if s.get("where") == "host" and cid in s["case"]]
@@ -579,7 +505,8 @@ class Breaks:
                            for p in (got, self.w.ran(self.recipe(b)) / f"{b.get('IMAGE', 'img')}.img"))
             out += [(k, f"the base is not the recipe's: {n} is {here.get(n)}, not {there.get(n)}") for n in sorted(here.keys() | there.keys())
                     if here.get(n) != there.get(n) and not (n.startswith("udf:usd.") and "minblocks" in x) and not ("grown" in x and re.match(r"udf:(usd|anchor|lvid|pd|space|vol\.blocks_after)[._]", n))][:3]     # a shorter disk has less space outside the partition
-        paths = [(a, n.replace("$C", f"/cases/{cid}")) for a, n in x["paths"]]
+        folder = next((n for n in casebook.folders(CAT, cid) if f"/cases/{n}" in json.dumps(d["steps"])), cid)      # the name on the disk
+        paths = [(a, n.replace("$C", f"/cases/{folder}")) for a, n in x["paths"]]
         more = len(self.marks(k, x))
         for s in todo[made:made + more]:
             edit(got, s["argv"])
@@ -614,9 +541,8 @@ class Breaks:
         for s in todo[first + len(x["host"]):]:
             edit(got, s["argv"])
         before, after = onebreak.relations(whole), onebreak.relations(got)
-        listed = elements(self.records[cid])[int(k.rsplit("-b", 1)[1])].get("also_breaks") or []
         for name in sorted(set(after) - set(before)):
-            print(f"{slug}\tRELATION\t{name}\t{after[name][:120]}\talso_breaks {','.join(listed) or '-'}")
+            print(f"{slug}\tRELATION\t{name}\t{after[name][:120]}")
         return out
 
     def shapes(self, k, b, got, paths):

@@ -1,40 +1,42 @@
-# Kind: review
+# Kind: review (made by the driver)
 
-Review batch, made by the driver for a step with `"review": "full"` (conventions section 0, "Review rounds"). No hand brief:
-this file is the brief. Common rules: corpus-unit, SKILL.md. Haiku by default; mechanical, against a packet.
+This file is the brief of three kinds of unit: `review`, `re-review` and `settle`. Read `brief_was` first; its `kind:` names the kind file of the method, whose checks are yours
+too. Read rules and record format by heading, only where a record needs them. A reviewer edits no record, runs no format program and reads no other unit's log.
 
-## Find your inputs
-The driver's JSON line in your prompt gives: `folder` (yours), `step`, `batch` (batch i; the line has no count of batches),
-`batch_records` (your `batch.jsonl`: the records you review), `records` (the whole output, for context only), `packets`
-(`context.md` and `packet-<n>.md`; or `packets_error` set: say so in your summary and stop), `brief_was` (the brief of the step's
-root unit: its `kind:` line names the kind file of the method that wrote the records, and it names the area and the check). Read
-`batch.jsonl`, every packet file and `brief_was` in the first turn. Do not read logs of other units or whole trace, rules or skill
-files.
+**What is asked, in all three:** could a real or damaged image fall outside every form listed here (only forms that a source defines or a known writer makes count); can each record
+be built from what it says; does the image show the mistake; does the answer follow from its authority; is the class right. Whether a cited line says the claim word for word is not
+asked: the image will show it.
 
-## The question
-Two questions, and nothing else:
-1. **Could a real image fall outside every class listed here?** A yes is a missing case. For each object in the batch, with its
-   rows of `variation.tsv` and anchor rows in the packet: go through the dimensions of record-format section 11 and check each
-   boundary has a class on both sides. Only classes some source defines or a known writer produces count (conventions section 7,
-   scope).
-2. **Can each record be built** from what it says? The route's options exist (rules.md and tool-options rows), `requires` and
-   `excludes` are consistent, a field edit has a structure, offset, size and base, an invariant's `break` names a base case in which
-   the edited structure exists.
+## Part review: one batch, for a step with `"review": "full"`
+**Inputs, from the driver's line:** `batch_records` (`batch.jsonl`, yours), `packets` (when `packets_error` is set, say so and stop), `records` for context. Go through the
+dimensions of record-format 10 for each object of the batch, with its rows of `variation.tsv`; each boundary has both sides. For each record: the route's options exist, `requires`
+and `excludes` agree, an edit has structure, offset, size and a base that holds the structure.
 
-Not asked: whether a pointed-to line states the claim word for word. Phase 2 builds and observes that.
-The step's own check (what the produce unit checked, in the kind file named by the `kind:` of `brief_was`; `step` is the step's name) is the
-completeness question for an enumeration or map step: ask that question of your batch instead of question 1 where the kind file
-says so.
+**Output:** `out.jsonl`, `{"id": "<ID>" or "new", "answer": "ok|missing|unbuildable", "detail": "<one line>"}`: one line per record, and one `new` line per missing form with its
+pointer. A question that the rules leave open starts with `QUESTION:`. **Counts:** ok, missing, unbuildable.
 
-## Output
-`out.jsonl` in your folder: one JSON line per answer, `{"id": "<record ID>" or "new", "answer": "<ok|missing|unbuildable>",
-"detail": "<one line>"}`. `ok` for each record with nothing to add (one line per record, kept short). `missing`: a scenario the
-batch lacks: `new`, with the object, dimension, class and a pointer or the reasoning in `detail`. `unbuildable`: the record, and what
-cannot be built. Do not edit the records; do not start agents; run no format program. A question the rules do not settle is a
-question line, not a ruling (`detail` starts `QUESTION:`).
+## Part re-review: a sample, or everything that changed
+**Inputs:** `records` (the unit's `out.jsonl`; its `log.md` has the worked numbers), `changed` (the IDs that you review), `sample` (`true` a sample, `false` all; absent after a
+settle or a fix), `packets` (absent then too). Put each record through the checks of its method against the trace sections, and compute each number again.
 
-## Before finishing
-One answer per record of `batch.jsonl`; `log.md` has `READ` lines for every file read and `RECORDS <n>` (answers). No gates.
+- **Key `sample` present:** `errors.tsv`, `<ID> <what is wrong: field, value, right value>`, empty when there is none. Errors in a sample queue a review of the whole unit; errors
+  in a whole one queue a fix. A question that the rules do not answer goes to `disputes.tsv` (`<ID> <question>`) instead. A record stands in one of the two files only: with lines
+  in `disputes.tsv` the driver does not read `errors.tsv`.
+- **Key `sample` absent:** no second settle follows, and the driver reads `disputes.tsv` alone. Put every finding there as a question with field, value and right value;
+  `errors.tsv` is empty.
+- **An enumeration pass:** `missing.jsonl` (candidate lines, ids going on from the highest), `drop.tsv` (`<id> <reason>`: an option, an operation, a double, no mistake to name),
+  `kind.tsv` (`<id> candidate|recipe`), and an empty `errors.tsv`. A bad sentence: the old id in `drop.tsv`, the better line in `missing.jsonl` under a new id.
+  `apply-pass-review.py` applies them.
 
-## Summary-line counts
-records reviewed, ok, missing cases named, unbuildable.
+Every file named for your case must exist, empty if need be. **Counts:** records looked at, errors or disputes, missing forms.
+
+## Part settle: act on the answers of all batches
+**Inputs:** `before` (`given.jsonl`), `fix_list`, `reviews` (folders whose `out.jsonl` hold the answers), `packets`.
+- `missing`: check the claim. If it holds, write the line or record in the output's own form, once. A new case takes the next free number of its area over all classes, counting the
+  catalog, `candidates.tsv` (`old` and `into`), `names.tsv` and what other settle units of this step wrote. If it does not hold: `NOTWRONG <what> <reason> <pointer>` in `log.md`.
+- `unbuildable` or a question: check it. If it holds, correct every field that it touches; else keep the record and log why. What the rules leave open goes in `notes` and your
+  summary.
+
+**Output:** `out.jsonl`, every record of `given.jsonl` in its order, untouched ones byte for byte, then the new ones; `log.md` with a line `FIXED <ID> <what>`, `ADDED <ID>` or
+`NOTWRONG` per answer.
+**Gates:** `lint-catalog.py <out> --kind <cases|ledger> --catalog catalog/<fs>`, `check-citations.py`, `check-fix-scope.py`. **Counts:** fixed, added, rejected, questions.

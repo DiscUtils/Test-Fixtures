@@ -47,7 +47,7 @@ KMSG_MARK = "corpus-job: the job starts here"
 CLOCK_SLACK = 60   # seconds by which the VM's clock may differ from the host's
 READ_ONLY_MARK = "corpus-job: the read-write open was refused, now read-only"   # vmjob.py read
 CONTEXT_MARK = "corpus-job: what follows is read as context"   # vmjob.py read_context
-# A case's folder in a step's path, by its ID (Format.case_folder)
+# A case's folder in a step's path, by the ID of the case when the design was written (Format.case_folder)
 CASE_PATH = re.compile(r"(?<=/cases/)[A-Z0-9]+(?:-[A-Z0-9]+)*-[0-9]{3,}(?![\w.-])")
 
 
@@ -67,9 +67,20 @@ def word_script(word, fs):
     return REPO / "tools" / "corpus" / "common" / {"$CONTENT": "content.py", "$FSOP": "fsop.py"}[word]
 
 
+def disk_letters(n):
+    """The letters of the Linux disk name of the VM's disk `n`, from 0: a to z, then aa, ab, ..."""
+    out = ""
+    n += 1
+    while n:
+        n, r = divmod(n - 1, 26)
+        out = chr(ord("a") + r) + out
+    return out
+
+
 class Format:
     # ---- names and the environment -------------------------------------------------------------------------------------------
     fs = None                   # the catalog's name; load() sets it
+    REFERENCE_READER = "linux"  # whose answers expect.py takes and names; another name for a format whose reference reader is not Linux
     ENV_FILE = None             # the environment file in /opt/corpus; None: env-<fs>.tsv
     PACKAGES = ()               # the env.tsv rows whose tools go on PATH (<prefix>/sbin, <prefix>/bin), on the host and in the VM;
     #                             the first is the dependency a dump's `tool` names
@@ -101,6 +112,11 @@ class Format:
         """The fixture's other disks, <slug>-img1, -img2, ... in order: [{"role", "size", "format": [tool, args...] or absent}]."""
         return cfg.get("devices") or []
 
+    # The <n> of the fixture's disks <slug>-img<n> that are built but not attached in the boots of this job or in the host's runs on its
+    # files (a design's `"missing": true` of a device; always the last ones): view_options, replayed_options, reader_options and the
+    # check, dump and view hooks read it. The host's and the VM's jobs set it; () at a build.
+    missing = ()
+
     def format_argv(self, tool, args):
         """The format command; `$IMG` is the image, `$IMG<N>` another disk, `$SRC` the source tree."""
         named = any(re.search(r"\$IMG(?![0-9])", str(a)) for a in args)
@@ -125,9 +141,30 @@ class Format:
         return None
 
     def device_name(self, arg):
-        """The view's path of a volume that a step names by its device ($CONTENT write /dev/VG/LV: "/VG/LV"), None for another word."""
+        """The view's path of a volume that a step names by its device ($CONTENT write /dev/VG/LV: "/VG/LV"), None for another word. With
+        DISK_WRITES, a disk is "/@disk" (the image) or "/@disk<N>", as a step or the log names it: $IMG, $DEV, /dev/vda, <slug>-img0.dd.
+        /dev/vda<N>, the block device that the driver makes of partition N of the image, is that partition's path in the listing, "/<N>"."""
+        part = self.DISK_WRITES and re.fullmatch(r"/dev/vda(\d+)", arg)
+        if part:
+            return f"/{part[1]}"
+        disk = self.DISK_WRITES and re.fullmatch(r"\$(?:IMG|DEV)(\d*)|/dev/vd([a-z])|(?:.*[/\\])?[^/\\]+-img(\d+)\.dd", arg)
+        if disk:
+            n = ord(disk[2]) - ord("a") if disk[2] else int(disk[1] or disk[3] or 0)
+            return f"/@disk{n or ''}"
         m = re.fullmatch(r"/dev/(?!mapper/|disk/)([^/]+/[^/]+)", arg) if self.NO_MOUNT else None
         return f"/{m[1]}" if m else None
+
+    def inside(self, commands, fx):
+        """The listing of what is inside a target without files (partition tables, LVM2): {view path: {"start": bytes into the disk,
+        "length": bytes, "type": the table's word for it, ...}} as the build made it, or None for a format with a file tree. `commands`: the
+        argvs of the log (of the design's steps, placeholders and all, when prepare checks them); `fx`: the design, whose
+        configuration.sector_size says the sector size. Each value may be None or left out; a further key is a scoped key of the view
+        ("partitions:name"), "start" and "type" are the view's "<fs>:start" and "<fs>:type", and "length" its "size". written.py compares
+        them with the view. With DISK_WRITES, an entry with start and length has the content of those bytes of a disk (the image, or
+        "disk": <n> for <slug>-img<n>), as the content writer left them, whether a step wrote them to the disk or to the
+        partition's own block device (/dev/vda<N>, listed as "/<N>"); "content": None says that it has none to compare. A plug-in whose
+        view has objects that the listing does not name sets INSIDE_IS_ALL = False."""
+        return None
 
     def content_steps(self, argv):
         """CONTENT_STREAM 2: what a command of the format's own (ops.py, lvcreate) does to the bytes of files or volumes, as a list of
@@ -169,6 +206,8 @@ class Format:
     #                             undamaged.py takes the volume before them to judge the repair of one that the reader refuses
     REPLAY_LINES = None         # regex of the kernel log lines that say the driver replays a log (XFS: `Starting recovery`): one of
     #                             them in the boot of view_options, or in the reader's when replayed_options gave None, stops observe
+    DISK_WRITES = False         # the content writer writes at byte offsets of a disk, and what is inside (`inside`) has those bytes
+    INSIDE_IS_ALL = True        # `inside` names every object of the view; False: the view may have more (hidden LVs)
     CASE_FOLDERS = True         # every case has /cases/<ID>, made by the build: a case the log never makes one for fails observe.
     #                             False: such a case is a state of the volume, and its reader word is the mount's own
     OBSERVED_VOLUME = ()        # keys of the view's volume record that the observation keeps too, under `volume` (UDF:
@@ -180,14 +219,15 @@ class Format:
     OBJECT_NUMBERS = True       # st_ino names the object on the disk. False (FAT: a counter of the mount): the view has no `object`
 
     def case_folder(self, case, mtype):
-        """The name of a case's folder under /cases on a volume opened as `mtype`, the ID where the driver keeps it as it is. Design
-        steps always write `/cases/<ID>`; the engine puts this name there. Different for every case of a fixture, also when case is
+        """The name that a folder /cases/<ID> has on a volume opened as `mtype`, the ID where the driver keeps it as it is. Design
+        steps always write `/cases/<ID>`; the engine puts this name there. `case` may be an older name of a case: a step keeps the names its
+        image was built with, and fixturelib.case_folder gives all that a case can have. Different for every case of a fixture, also when case is
         ignored (FAT as msdos: 8 characters, lower case)."""
         return case
 
     def case_lines(self, lines, case, folder):
         """The view lines that carry `case`, compared before and after the checker's repair: what is under /cases/<folder>/, else
-        the folder itself (a case that is a state of the volume). A format with a `view` of its own names its lines here."""
+        the folder itself (a case that is a state of the volume). Asked once for each folder that the case can have. A format with a `view` of its own names its lines here."""
         return [x for x in lines if x["path"].startswith(f"/cases/{folder}/")] or [x for x in lines if x["path"] == f"/cases/{folder}"]
 
     def dump_paths(self, text):
@@ -210,6 +250,11 @@ class Format:
         """The options that open the volume as it lies, from the build's: read-only, log replay off, the other disks still named. They are
         the view's, unless replayed_options gives others."""
         return ["ro"]
+
+    def reader_options(self, mount):
+        """The options of the reader run, from the build's: with READER_OPTIONS. A format whose volume opens with a device left out
+        (self.missing) only with an option of its own adds it here and in view_options."""
+        return list(mount) + [o for o in self.READER_OPTIONS if o not in mount]
 
     RUN_VALUES = ()   # volume keys of the view of a replayed log that count the run that made it (ext4: the bytes written since the format)
 
@@ -294,7 +339,7 @@ class Format:
         disks = [img] + [p for p, _ in others]
         names = [str(p) if p.parent == Path("/dev") else p.name for p in disks]   # in the VM: the devices
         for argv in self.dump_commands(el, names, numbers):
-            r = subprocess.run(el.resolved(argv), cwd=img.parent, env=el.tool_env(), capture_output=True, text=True, errors="replace")
+            r = subprocess.run(el.resolved(argv), cwd=img.parent, env=el.tool_env(), capture_output=True, text=True, errors="surrogateescape")
             if r.returncode != 0 and not (r.stdout + r.stderr).strip():
                 raise el.Fatal(f"{argv[0]} exit {r.returncode}")
             text = f"$ {' '.join(argv)}\n" + r.stderr + r.stdout
@@ -319,17 +364,43 @@ class Format:
         return checked["state"]
 
     def plain_volumes(self):
-        """Volumes nobody edited, for rule-check.py --make-plain: [(format argv with $IMG, size in bytes), ...], every revision, block
-        size and kind of volume the format tool writes. The rule of a case an edit makes must hold on none of them."""
+        """Volumes nobody edited, for rule-check.py --make-plain: [(format argv with $IMG, size in bytes), ...], or
+        (argv, size, sector size) for a disk whose sectors are not 512 bytes: every revision, block size and kind of volume the format
+        tool writes. The rule of a case an edit makes must hold on none of them."""
         return []
+
+    def boot_lines(self, el, img):
+        """The view lines of the boot entries that the disc's boot catalog holds (fixture.md section 4), in catalog order, read from
+        the image on the host. The engine writes them after the view's first line; `view` returns entries alone. None by default."""
+        return []
+
+    def disc_fields(self, el, img, options):
+        """The manifest's `tree`, `trees` and `session_start` (fixture.md section 3) of the view read with these mount options, for
+        an image that holds more than its view shows. None by default."""
+        return {}
 
     def other_readers(self, el, img, others):
         """Readers that are not graded, run on a copy, their results kept in the observation: [argv, ...]."""
         return []
 
+    # ---- readers.tsv (readers-table.py) ---------------------------------------------------------------------------------------
+    READERS = {}   # {program: {"reader": its package's name in env.tsv, "version", "origin", "role"}}, what readers-table.py's defaults do not say
+    IDLE_LINES = re.compile(r"^\s*(Pass|Phase) \d|^\s*- |^\S+ \d[\w.]* \(")   # lines of a checker that say no finding
+
+    def reader_result(self, case, run):
+        """The reader word (record-format section 7) of one run of other_readers for a case, or None when it says nothing about it. By default
+        its end: a program that ended itself with 0 read everything."""
+        ended = run.get("ended") or ""
+        return "hangs" if ended.startswith("no end") else "crashes" if ended else "error-on-access" if run["exit"] else "reads-as-valid"
+
 
 TOOL_LIMIT = 600            # seconds for one run of a checker, a dump tool or another reader (a design's "tool_limit")
 TOOL_OUTPUT = 64 << 20      # bytes: a run that writes more does not end either
+
+
+def view_rows(fmt, el, img, head, entries):
+    """The lines of a view file in their order: the volume or disk record, the disc's boot entries, the entries."""
+    return [head, *fmt.boot_lines(el, img), *entries]
 
 
 def lines(text):
@@ -338,19 +409,40 @@ def lines(text):
     return out if out[-1] else out[:-1]
 
 
+def resident(pid):
+    """The resident memory in KiB of a running process and all below it, or None where /proc does not say. Of one process its peak so far
+    counts, of several what they have now."""
+    now, peak, todo = 0, 0, [pid]
+    while todo:
+        p = todo.pop()
+        try:
+            said = dict(re.findall(r"^(VmHWM|VmRSS):\s*(\d+)", Path(f"/proc/{p}/status").read_text(), re.M))
+            for t in Path(f"/proc/{p}/task").iterdir():
+                todo += [int(c) for c in (t / "children").read_text().split()]
+        except OSError:   # it ended, or this kernel lists no children
+            said = said if todo else {}
+        now, peak = now + int(said.get("VmRSS", 0)), max(peak, int(said.get("VmHWM", 0)))
+    return max(now, peak) or None
+
+
 def run_to_end(argv, limit, shown=None, **how):
-    """Run a tool for at most `limit` seconds, then stop it and all it started: {"argv" (`shown`, else argv), "exit", "output" (lines)},
-    and "ended" when it did not come to its own end: the signal, or the limit (the output is then its start only)."""
+    """Run a tool for at most `limit` seconds, then stop it and all it started: {"argv" (`shown`, else argv), "exit", "output" (lines), "seconds",
+    "memory_mb" (the peak of `resident`, looked at while it ran; left out when nobody saw any)}, and "ended" when it did not come to its own
+    end: the signal, or the limit (the output is then its start only)."""
     with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+        start = time.monotonic()
         p = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=out, stderr=err, start_new_session=True, **how)
-        end, over = time.monotonic() + limit, None
+        end, over, memory, pause = start + limit, None, 0, 0.001
         while over is None:
             try:
-                p.wait(min(1, max(limit / 10, 0.01)))
+                memory = max(memory, resident(p.pid) or 0)
+                p.wait(pause)
                 break
             except subprocess.TimeoutExpired:
+                pause = min(2 * pause, 0.1)
                 over = f"no end within {limit} s" if time.monotonic() > end else \
                     f"no end: more than {TOOL_OUTPUT >> 20} MiB of output" if os.fstat(out.fileno()).st_size + os.fstat(err.fileno()).st_size > TOOL_OUTPUT else None
+        took = time.monotonic() - start
         if over:
             getattr(os, "killpg", os.kill)(p.pid, getattr(signal, "SIGKILL", signal.SIGTERM))
             try:
@@ -363,7 +455,8 @@ def run_to_end(argv, limit, shown=None, **how):
             text += f.read(20_000 if over else -1).decode("utf-8", "replace")
     code = p.returncode if p.returncode is not None else -9
     ended = over or (f"signal {-code}" + (f" ({signal.Signals(-code).name})" if -code in list(signal.Signals) else "") if code < 0 else None)
-    return {"argv": [str(a) for a in (shown or argv)], "exit": code, "output": lines(text), **({"ended": ended} if ended else {})}
+    return {"argv": [str(a) for a in (shown or argv)], "exit": code, "output": lines(text), "seconds": round(took, 2),
+            **({"memory_mb": round(memory / 1024, 1)} if memory else {}), **({"ended": ended} if ended else {})}
 
 
 def program(argv):
@@ -399,9 +492,47 @@ def load(fs):
     if set(fmt.IN_VM) - {"dump", "check", "other_readers"}:
         raise Fatal(f"{path}: IN_VM {fmt.IN_VM}: dump, check, other_readers")
     fmt.fs = fs
+    if fmt.DISK_WRITES and fmt.CONTENT_STREAM != 2:
+        raise Fatal(f"{path}: DISK_WRITES takes CONTENT_STREAM = 2, else no content is compared")
+    if fs == "lvm" and type(fmt).inside is Format.inside:   # LVM2's listing is in the shared tools until its plug-in gives one
+        fmt.inside, fmt.INSIDE_IS_ALL = lvm_listing, False
     fmt.ENV_FILE = fmt.ENV_FILE or f"env-{fs}.tsv"
     fmt.MOUNT_TYPE = fmt.MOUNT_TYPE or fs
+    if getattr(mod, "subprocess", None) is subprocess:
+        mod.subprocess = BYTES_KEPT
     return fmt
+
+
+def bytes_kept(kw):
+    """Popen's keywords with a text run's output decoded as UTF-8 with surrogate escapes, where it names neither encoding nor errors."""
+    if (kw.get("text") or kw.get("universal_newlines")) and kw.get("encoding") is None and kw.get("errors") is None:
+        return {**kw, "encoding": "utf-8", "errors": "surrogateescape"}
+    return kw
+
+
+class BytesKept:
+    """The `subprocess` a plug-in sees (load): a text run of its own decodes its output with surrogate escapes, as Python has a file name,
+    so a byte that is not UTF-8 (dumpe2fs printing a label caf e9, EXT4-VAL-SUPER-023) stays that byte and does not stop the build. The
+    rest is subprocess itself."""
+    def __getattr__(self, name):
+        return getattr(subprocess, name)
+
+    def run(self, *args, **kw):
+        return subprocess.run(*args, **bytes_kept(kw))
+
+    def check_output(self, *args, **kw):
+        return subprocess.check_output(*args, **bytes_kept(kw))
+
+    def Popen(self, *args, **kw):  # noqa: N802
+        return subprocess.Popen(*args, **bytes_kept(kw))
+
+
+BYTES_KEPT = BytesKept()
+
+
+def lvm_listing(commands, fx):
+    import lvm_inside   # not at the top: it needs written.py, which no boot of the VM does
+    return lvm_inside.inside(commands, fx)
 
 
 def fs_of(slug):

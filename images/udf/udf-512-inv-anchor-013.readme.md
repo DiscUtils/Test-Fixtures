@@ -1,5 +1,0 @@
-# udf-512-inv-anchor-013
-
-**Facts** (generated from the build log and the tally): a 2 MiB image; UDF 2.01 (minimum read 2.01, minimum write 2.01, maximum write 2.01) with 512-byte blocks; partition maps type1; a free space bitmap.
-
-Break of UDF-INV-ANCHOR-013 (The extLength of a volume descriptor sequence extent is below 2^30 (the two high bits are zero), and the extLocation is 0 when the extLength is 0): mainVolDescSeqExt.extLength of the anchorVolDescPtr at the sector 256 of the volume = le32: 0x40000000 + 16 * block size (0x40002000); mainVolDescSeqExt.extLength of the anchorVolDescPtr at the sector 3839 of the volume = le32: 0x40000000 + 16 * block size (0x40002000); mainVolDescSeqExt.extLength of the anchorVolDescPtr at the sector 4095 of the volume = le32: 0x40000000 + 16 * block size (0x40002000). The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. Linux takes it. A reader that is too strict refuses the volume for a length with the high bits set. Linux is right only by luck: the driver takes the high bits as length, and only the terminating descriptor ends its walk.

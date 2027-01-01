@@ -1,0 +1,82 @@
+{
+ "slug": "udf-dmg-extent-008",
+ "purpose": "UDF 2.01 with 2048-byte blocks as mkudffs formats a hard disk. Objects in a folder of their own for each case, each changed by the field editor to the form of its case: EXTENT.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--label=dmg-extent-008",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "accepted": [
+  {
+   "text": "has inode size 243712 different from extent length 231424",
+   "reason": "the case's empty continuation ends the descriptor list, so the 6 extents behind it are not counted; the driver compares the two when it drops the inode (linux:fs/udf/inode.c udf_evict_inode)"
+  }
+ ],
+ "steps": [
+  {
+   "case": [
+    "UDF-DMG-EXTENT-008"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-DMG-EXTENT-008"
+   ]
+  },
+  {
+   "case": [
+    "UDF-DMG-EXTENT-008"
+   ],
+   "argv": [
+    "mount",
+    "-o",
+    "remount,noadinicb,longad",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "UDF-DMG-EXTENT-008"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-DMG-EXTENT-008/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-DMG-EXTENT-008/subject",
+    "--ranges",
+    "0:2048,4096:2048,8192:2048,12288:2048,16384:2048,20480:2048,24576:2048,28672:2048,32768:2048,36864:2048,40960:2048,45056:2048,49152:2048,53248:2048,57344:2048,61440:2048,65536:2048,69632:2048,73728:2048,77824:2048,81920:2048,86016:2048,90112:2048,94208:2048,98304:2048,102400:2048,106496:2048,110592:2048,114688:2048,118784:2048,122880:2048,126976:2048,131072:2048,135168:2048,139264:2048,143360:2048,147456:2048,151552:2048,155648:2048,159744:2048,163840:2048,167936:2048,172032:2048,176128:2048,180224:2048,184320:2048,188416:2048,192512:2048,196608:2048,200704:2048,204800:2048,208896:2048,212992:2048,217088:2048,221184:2048,225280:2048,229376:2048,233472:2048,237568:2048,241664:2048"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-DMG-EXTENT-008"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "aed:0:/cases/UDF-DMG-EXTENT-008/subject",
+    "--tag",
+    "both",
+    "tag.crc_length=8",
+    "ad_length=0"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-DMG-EXTENT-008": "stops with an error, or waits for more, at the block without an address: the file's last bytes are missing"
+ }
+}

@@ -1,5 +1,0 @@
-# udf-2k-r150-inv-fid-002
-
-**Facts** (generated from the build log and the tally): a 8 MiB image; UDF 1.50 (minimum read 1.50, minimum write 1.50, maximum write 2.01) with 2048-byte blocks; partition maps type1; a free space bitmap.
-
-Break of UDF-INV-FID-002 (The padded length of a file identifier descriptor, ALIGN(38 + lengthOfImpUse + lengthFileIdent, 4), is at most the logical block size): lengthOfImpUse of the fileIdentDesc of the FID of name a in directory / = le16 2012 (was 0; stream offset 76; entry 38+2012+2=2052, one 4-byte step above 2048). Paths are those of the base in the record; here they lie under `/cases/UDF-INV-FID-002`. The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. Readers differ here, and the manifest's `expect` holds the one right answer. One kind of reader takes the long entry of a and lists the names behind it, or never ends the listing, as Linux 7.3. On this disk the whole long entry is written, into the folder's second block, with a right CRC and checksum, and the other names follow it.

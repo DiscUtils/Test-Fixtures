@@ -61,7 +61,7 @@ def neighbours(a, cases, rules, texts):
                 continue
             opts, img = fixtures[home]["opts"], Path(d) / "base.img"
             todo = [(c, first_edit(cases[c]), texts.get(c, "-")) for c in ids]
-            objects = [x for x in todo if x[0].split("-")[1] in mp.OBJECTS]
+            objects = [x for x in todo if x[0].split("-")[2] in mp.OBJECTS]
             try:
                 re_.format_volume(img, opts, env)
                 own = re_.make_subjects(img, objects or [("", {"edits": []}, "")] * 3, "fe" if opts.get("--udfrev", "0x0201") < "0x0200" else "efe")

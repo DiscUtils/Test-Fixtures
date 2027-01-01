@@ -1,0 +1,160 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "udf-grd-symlink-006",
+  "catalog": "udf",
+  "images": [
+    {
+      "file": "udf-grd-symlink-006-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "ad0b25d762dde3a3552b2c9b3464a20bb5c5932069d8b11cc924fecee6bd31aa",
+      "published": {
+        "path": "udf-4/udf-grd-symlink-006-img0.vhdx.zst",
+        "bytes": 2071,
+        "sha256": "14473a52825ed2c86583c73ed98dc3d6d74defcf398fb93796397bba5b2c132a"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "udf-grd-symlink-006.view.jsonl",
+      "bytes": 2643,
+      "sha256": "bb7879a36a62d31927fa5605297013f279df0e4863692ef8fa7681898f31fdcd",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "bs=2048"
+      ],
+      "published": {
+        "path": "udf-4/udf-grd-symlink-006.view.jsonl.zst",
+        "bytes": 685,
+        "sha256": "8e5f8569b14ff3dae699e4c24ceb939faface34a014b1e10c40450bf74dfe4e3"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "udf-grd-symlink-006.dump.txt",
+      "bytes": 831,
+      "sha256": "113a1f21ed0f5b44641506a4f17b2e1cbcac8ea6d01f1cc732920ad54343c160",
+      "tool": "udftools",
+      "published": {
+        "path": "udf-4/udf-grd-symlink-006.dump.txt.zst",
+        "bytes": 440,
+        "sha256": "ae560cda5a3888ffd5933c6ea149f0c25939a8c2fb15f03370175a36ddd56b29"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "udf-grd-symlink-006.tally.json",
+      "bytes": 18238,
+      "sha256": "d6459b6d499b936dc91c31076b5026b5b1e0f709765b31ecd15d1ea10edc7d6f",
+      "published": {
+        "path": "udf-4/udf-grd-symlink-006.tally.json.zst",
+        "bytes": 2691,
+        "sha256": "32742be8d4df6e37576557d5b496e8c0df2876d1288e7d805cad5762f782142e"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "udftools",
+      "version": "2.3",
+      "pin": "v2.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "UDF-GRD-SYMLINK-006",
+        "path": "/cases/UDF-GRD-SYMLINK-006/subject",
+        "field": "errors",
+        "value": {
+          "readlink": "EIO"
+        }
+      },
+      {
+        "case": "UDF-GRD-SYMLINK-006",
+        "path": "/cases/UDF-GRD-SYMLINK-006/subject",
+        "field": "target",
+        "value": null
+      },
+      {
+        "case": "UDF-GRD-SYMLINK-006",
+        "path": "volume",
+        "field": "uuid",
+        "value": "0123456789abcdef"
+      }
+    ],
+    "not_compared": [
+      "udf:statfs_bfree",
+      "udf:statfs_bavail",
+      "udf:statfs_ffree",
+      "udf:statfs_namemax",
+      "udf:statfs_flags",
+      "udf:mount_options",
+      "udf:statfs_files",
+      "udf:device_block_size",
+      "udf:write_allowed",
+      "object",
+      "udf:blksize",
+      "udf:blocks",
+      "udf:fibmap",
+      "udf:ea_block",
+      "udf:statx_attributes",
+      "udf:statfs_bsize",
+      "udf:statfs_frsize",
+      "udf:statfs_blocks",
+      {
+        "field": "nlink",
+        "type": "dir"
+      },
+      {
+        "field": "size",
+        "type": "symlink"
+      }
+    ],
+    "cases": [
+      {
+        "id": "UDF-GRD-SYMLINK-006",
+        "class": "GRD",
+        "paths": [
+          "/cases/UDF-GRD-SYMLINK-006/subject"
+        ],
+        "edit": "set path:/cases/UDF-GRD-SYMLINK-006/subject --tag both size=0 object_size=0 ad_length=0",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/cases/UDF-GRD-SYMLINK-006/subject",
+            "field": "errors",
+            "value": null
+          },
+          {
+            "path": "/cases/UDF-GRD-SYMLINK-006/subject",
+            "field": "target",
+            "value": ""
+          }
+        ],
+        "basis": "defined",
+        "fails": "the target of the link /cases/UDF-GRD-SYMLINK-006/subject",
+        "still_reads": "every other object of the image",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "Reads bytes behind the counted length and gives a target that the disk does not state.",
+        "proven": true
+      }
+    ]
+  }
+}

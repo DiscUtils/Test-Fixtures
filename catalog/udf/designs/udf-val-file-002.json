@@ -1,0 +1,230 @@
+{
+ "slug": "udf-val-file-002",
+ "purpose": "UDF 1.50 with 2048-byte blocks as mkudffs formats a hard disk. Objects in a folder of their own for each case, each changed by the field editor to the form of its case: EFE, STREAM.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--udfrev=0x0150",
+   "--blocksize=2048",
+   "--label=r150-objects-edit-4",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-VAL-FILE-002"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-EFE-006",
+    "$MOUNT/cases/UDF-STREAM-005"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VAL-FILE-002"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-EFE-006/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-EFE-006/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-STREAM-005/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-STREAM-005/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-STREAM-005/streams"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-STREAM-005/streams/one",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-STREAM-005/streams/one",
+    "--size",
+    "300"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-FILE-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "to-efe",
+    "/cases/UDF-EFE-006/subject"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-FILE-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "lvid",
+    "--tag",
+    "both",
+    "iu.max_write=0x150"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "to-efe",
+    "/cases/UDF-STREAM-005/subject"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "to-efe",
+    "/cases/UDF-STREAM-005/streams/one"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "to-efe",
+    "/cases/UDF-STREAM-005/streams"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-STREAM-005/streams/one",
+    "--tag",
+    "both",
+    "icb.flags=8195"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-add",
+    "/cases/UDF-STREAM-005/streams",
+    "0",
+    "",
+    "/cases/UDF-STREAM-005/subject",
+    "characteristics=10"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-remove",
+    "/cases/UDF-STREAM-005/streams",
+    "1"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-STREAM-005/streams",
+    "--tag",
+    "both",
+    "icb.file_type=13",
+    "links=0"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-STREAM-005/subject",
+    "--tag",
+    "both",
+    "object_size=3300",
+    "streams=2048:[path:/cases/UDF-STREAM-005/streams]:0:000000000000",
+    "links=2"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-remove",
+    "/cases/UDF-STREAM-005",
+    "2"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-STREAM-005",
+    "--tag",
+    "both",
+    "links=1"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "count",
+    "-1",
+    "-1"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-VAL-FILE-002": "refuses or misreads an extended entry because every number of the volume says 1.50: the file does not open"
+ }
+}

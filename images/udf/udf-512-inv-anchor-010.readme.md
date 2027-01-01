@@ -1,5 +1,0 @@
-# udf-512-inv-anchor-010
-
-**Facts** (generated from the build log and the tally): a 2 MiB image; UDF 2.01 (minimum read 2.01, minimum write 2.01, maximum write 2.01) with 512-byte blocks; partition maps type1; a free space bitmap.
-
-Break of UDF-INV-ANCHOR-010 (The reserve volume descriptor sequence extent of an anchor volume descriptor pointer, when it is not empty, is at least 16 logical sectors long): reserveVolDescSeqExt.extLength of the anchorVolDescPtr at the sector 256 of the volume = le32: 1 * block size (512), 1 sector; reserveVolDescSeqExt.extLength of the anchorVolDescPtr at the sector 3839 of the volume = le32: 1 * block size (512), 1 sector; reserveVolDescSeqExt.extLength of the anchorVolDescPtr at the sector 4095 of the volume = le32: 1 * block size (512), 1 sector. The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. Linux takes it. A reader that is too strict refuses the volume for a reserve sequence that is too short, though it is not needed.

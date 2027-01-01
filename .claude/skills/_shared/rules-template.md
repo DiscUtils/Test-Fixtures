@@ -1,134 +1,94 @@
-# Rules file template
+# Template: `rules.md` and `causes.md`
 
-The run's rules file is `catalog/<fs>/rules.md`, one file for every agent that writes, reviews or settles a record (conventions
-section 0, "The rules file"). It follows [record-format.md](record-format.md) **version 5** and holds only what that file leaves to
-the format (record-format section 13): nothing general is repeated here.
+`catalog/<fs>/rules.md` holds what the shared texts leave to one format and repeats nothing general. When it changes, and who may change it: [conventions.md](conventions.md)
+section 0, "The rules file".
 
-How to make the file (orchestrator, at pre-flight, corpus-discover step 2c):
-
-1. Copy everything below the line into `catalog/<fs>/rules.md` and fill in the placeholders `<...>`, answering the known questions
-   of record-format section 12.
-2. Add the pilot's format-specific scope exceptions in section 1 and the format's own rulings in section 7, each as a question the
-   user answered, marked `(user, <date>)`.
-3. Set the header to version 1, frozen, and name that version in every brief.
-
-After the freeze a change comes only from a user decision (conventions section 0, "The rules file"), with a line in "Changes". A
-new record-format version is taken in the same way: a new rules version that names it. A gap in this file is a question for the
-user, not a ruling. Section 8 is the exception: the Environment unit writes it with the format's first fixture and the user reviews
-it with that fixture's report (corpus-build, Workers); later, Phase 2 adds keys as the observe script needs them, each
-reviewed in the batch that adds it.
+1. Before the pilot, copy the first part below the line and answer each question from the sources, or put it to the user together with the scope questions. No question stays
+   unanswered; "none" is an answer.
+2. Add the pilot's exceptions (section 1) and rulings (section 7), each as an answer of the user, marked `(user, <date>)`.
+3. Freeze it as version 1. Section 8 alone is written later: with the format's first fixture, approved by the user; keys added afterwards are reviewed with the fixture that needs
+   them.
+4. Fill `causes.md` in step 3 (model at the end). It is not frozen: a new cause with a source adds a line.
 
 ---
 
 # Rules for `<fs>` records
 
-**Version:** 1, frozen `<date>`. **Record format:** version 5. **Changes:** none yet (one line per later version: number, date,
-the user decision, the migration).
+**Version:** 1, frozen `<date>`. **Record format:** version 6. **Changes:** none yet (one line per later version: number, date, the user's decision, the migration).
 
-The record, its vocabulary, placement and the general rulings are in `.claude/skills/_shared/record-format.md`, at the version
-above. This file holds only what is specific to `<fs>`. A rule marked (user, date) is a user decision and is not reopened by a
-worker, reviewer or settler.
+A rule marked (user, date) is not reopened by a worker or reviewer.
 
 ## 0. Run facts
-
-- Sources: `<name>` `<tag or revision>` under `${CORPUS_SRC:-$HOME/.cache/corpus-src}/<name>/<version>`. Authority: `<source>`,
-  class `<reference-implementation | specification | reverse-engineered>`.
-- Cut-off: `<first release of the reference writer the sources cover (a real tag; for a format older than its tags the oldest release tag of the reference writer's or reader's history), or the user's later cut-off>`.
-- Areas (the `area` field), the features they own, and the owner of each cross-area topic: `<list>`.
-- Audit wave limit: `<whole-catalog waves, default 3>`, plus one targeted wave on what each fix round touched (corpus-audit).
+- Sources: `<name>` `<tag or revision>`, as in `sources.json`. Authority: `<source>`, class `<specification | reference-implementation | reverse-engineered>`.
+- Cut-off: `<a real tag: the first release the sources cover, or the user's later one>`.
+- Variants of the format in this catalog, and how a record says which it means (`requires`, `variants` or prose): `<list, or one only>`.
+- Areas: `areas.tsv`. Who owns a topic that touches several: `<list>`.
 
 ## 1. Scope
+- What is valid: `<the specification decides: which documents and extensions | the original program decides>` (user, `<date>`).
+- Does the original program accept more than the text says? `<the leniencies known so far, or none>`
+- Exceptions to the default scope (conventions section 7): `<exception>` (user, `<date>`)
 
-The default scope is conventions section 7, and the goal and its limit are at the top of the conventions.
+## 2. Writers and readers
+- Reference writers: `<driver, official tools, earlier drivers with until>`. Common writers and foreign creators: `<list, or none>`.
+- Debugging tools (never writers): `<debugfs, xfs_db, ...>`.
+- Reference reader: `<reader>`. A working system that is not ours and reads valid images: `<system>`. Outside readers for broken images, at least two of different origin:
+  `<list; which are checkers>`.
+- Systems that differ from the reference reader: `<system: where, or none known>`.
 
-What is valid (record-format section 8): `<the specification decides: <source and extension documents> | the programs decide>` (user, `<date>`).
+## 3. Checker, log and reading
+- Checker: `<tool, or none>`. Repair run: `<command line>`. Its exit code on a sound volume: `<code>`.
 
-Format-specific exceptions (from the pilot, each answered by the user):
+| Verdict | `<checker>` result | Example, ext4: `e2fsck -f -y` |
+|---|---|---|
+| clean | `<result>` | exit 0 |
+| repaired | `<result>` | exit 1 or 2 |
+| problem left | `<result>` | exit 4 |
+| stopped | `<result>` | exit 8 and above |
 
-- `<exception>` (user, `<date>`)
+- Results that do not follow the table: `<e.g. a state flag that forces "repaired">`.
+- The log: `<journal or log, or none; what a replay by the reader, and by the checker, writes>`.
+- Opening and reading, with the commands run: `<mount and file reads | attach and range reads | ...>`.
+- Known disagreements of the authority and the reference reader: `<list, or none known>`. The order of truth decides (conventions section 5).
 
-## 2. Writers
+## 4. Keys and build host
+- Option keys (`keys.tsv`, from the recipe lists): `<tool>:<option>` for `<tools>`; `<tool>:env` for `<tools that read variables>`; `<file>:<key>` for `<files>`.
+- Settings that look like actions, and actions that look like settings: `<list, or none>`.
+- Standard build host: `<OS, driver version, tool versions, modules>`, also in `sources.json` `environment`. Set up once by a person: `<VM, group membership, or none>`.
+- Closed writer: `<traces/base-<writer>.md per default base, made by a script unit on that host: structure offsets, marked observed; or none>`.
 
-Record-format section 9. The entries are `writers` in `catalog/<fs>/sources.json`.
-
-- Reference writers: `<driver, official tools, predecessor drivers with until>`.
-- Common writers and foreign creators: `<list, or none>`.
-- Reference reader: `<reader>`.
-- Debugging tools of this format (never writers; build methods): `<debugfs, xfs_db, ...>`.
-
-## 3. Checker and verdict mapping
-
-Record-format sections 7 and 10.
-
-- Checker: `<tool, or "none": then `expected.checker` is left out (record-format section 7)>`. Repair run Phase 2 observes: `<command
-  line>`. Verdicts (skip the table for "none"):
-
-| Verdict | `<checker>` result |
-|---|---|
-| clean | `<clean result>` |
-| fixed | `<fixed result>` |
-| problem left | `<problem-left result>` |
-| aborted | `<aborted result>` |
-
-  *Example (ext4):* `e2fsck -f -y`; clean is exit 0, fixed exit 1 or 2, problem left exit 4, aborted exit 8 and above.
-
-- Edges: `<results that do not follow the table, e.g. a state flag that forces "fixed">`.
-- The log: `<journal or log; what a replay by the reader and by the checker writes>`.
-- The reader's open step and read (record-format section 7): `<mount and file reads | attach and range reads | ...>`, with the commands Phase 2 runs.
-- Authority and reference reader (record-format section 12, question 9): the order of truth (conventions.md section 5) decides which is right. Known disagreements: `<list with their cases, or "none known">`.
-
-## 4. Key mapping and build host
-
-Record-format sections 4 and 6.
-
-- Option keys: `<tool>:<option>` for `<tools>`, rows of `catalog/<fs>/keys.tsv` (made from the recipe lists).
-- Environment keys: `<tool>:env` for `<tools that read variables>`; configuration keys: `<file>:<key>` for `<files>`.
-- Settings of this format that look like actions, and actions that look like settings: `<list, or none>`.
-- Standard build host: `<OS, kernel or driver version, tool versions, modules>`, named in `sources.json` `environment`; its one-time
-  setup by a person: `<VM, group membership, or none>`.
-- Closed-writer base dumps: `<traces/base-<writer>.md per default base, or none>`.
-
-## 5. Reference kinds
-
-Record-format section 5. The closed list of references a field edit may use to locate an allocator-placed structure:
-
-- `<the block named by <field> of <object>>`
-- `<the block mapping file offset <n> of inode <n>>`
-
-Locators: `catalog/<fs>/locators.tsv`. Edit values: `<notation for integers and byte order, byte strings, fills>`; expressions of
-named fields of the base: `<allowed where ..., or not allowed>`.
+## 5. Field edits
+- References to a structure that an allocator placed, a closed list: `<the block named by <field> of <object>>`, `<the block at file offset <n> of inode <n>>`. Locators:
+  `locators.tsv`.
+- Values: `<notation of integers with byte order, byte strings, fills>`. Expressions over named fields of the base: `<allowed where ..., or not>`.
+- Structures stored compressed: `<which, and the writer option that stores each uncompressed; or none>`.
 
 ## 6. Objects and granularity
-
-Record-format section 11.
-
-- Objects: `<one per object a reader resolves, with the structs each owns>`.
-- Granularity: `<what one case is, fixed by the pilot>`.
+- Objects of the variation table: `<one per object that a reader resolves, with its structs>`.
+- What one case is here, where the rule book leaves room: `<fixed by the pilot>`.
 
 ## 7. Format-specific rulings
-
 - `<ruling>` (user, `<date>`)
 
 ## 8. Scoped view keys
-
-The fixture view's keys that only this format has (`_shared/fixture.md` section 4): one row per key, `<scope>:<name>`. Common keys
-are not listed. Written by the Environment unit with the first fixture; reviewed by the user: `<not yet reviewed | reviewed
-(user, date)>`. `lint-fixture.py` reads this table, rejects any other key, rejects a number in a `named` key, a value in a `number` key
-that is not a number (or a list of numbers), a value in an `object` key that is not a list or an object, a kind that is none of the
-four, a row with more or fewer cells than the header (a `|` in a cell; write `\|`), and a table without the Source column.
-
-- **Record more values rather than fewer.** A value may be hard to produce later, so the view records every
-  value the origin driver exposes, for every entry and for the volume, raw as a scoped key, and a named value by its name. This
-  table lists them all, not only the ones today's cases need. The values the format's dump tools show are facts of the tally
-  (`catalog/<fs>/facts.md`; `_shared/fixture.md` section 8), not view keys; the raw dump file stays as well.
-- **Kind** is `named` (written by name: a word, a list of flag names, `unknown_0x...` for a bit with no name), `number` (a size,
-  a tick count, an offset; a JSON number, or a list of them), `text` (a label, a formatted date: a string the format gives as
-  text) or `object` (a list or an object: an extent list, a raw `{base, extra}` time). `null` fits every kind.
-- **Source** is `reader`: the origin driver gives the value. What only the dump tools show has no view key; it is a fact of the
-  tally, and the second oracle compares the facts with the view where both report a value.
-- **A structure no driver interface gives** (ext4's extent tree index levels; FIEMAP gives only the leaves, which the oracle does
-  compare) is a known class: its values are tally facts only, and that is not a defect of the observe route.
+`<not yet reviewed | reviewed (user, date)>`. Every value that the original driver gives for an entry or the volume, not only those that today's cases need, since it may be hard to
+get later. What only dump tools show is a fact of the tally, not a key. `lint-fixture.py` reads this table; a `|` in a cell is written `\|`. **Kind**: `named` (a word, a list of
+flag names, `unknown_0x...`), `number` (or a list), `text`, `object` (a list or object); `null` fits all. **Source** is always `reader`. A structure that no driver interface gives
+(ext4's inner extent tree levels) is a fact only, no defect.
 
 | Key | Meaning | Kind | Encoding | Source |
 |---|---|---|---|---|
-| `<fs>:<name>` | `<what it is, on which line (volume or entry), and the driver interface the observer reads it from>` | `<named, number, text or object>` | `<list of flag names, raw native value and unit, ...>` | `reader` |
+| `<fs>:<name>` | `<what, on which line (volume or entry), from which driver interface>` | `<kind>` | `<unit, raw native value, flag names>` | `reader` |
+
+---
+
+# Causes of damage in `<fs>`
+
+One row per state that a known cause leaves; a record's `cause.key` names it, and `kind` is the letter of case-rules B. The state is what is on the disk after it, whole sectors
+with stale checksums and counts.
+
+| Key | Kind | Cause | Written | Not written | Source |
+|---|---|---|---|---|---|
+| `extend-chain-first` | a | `<writer>` extends a file, stopped between two writes | the longer chain | the size in the directory entry | `<source:path:line of the order of the writes>` |
+| `image-cut` | c | a copy ended early | everything before the cut | everything behind it | `<bug report, or: any format>` |
+| `<key>` | e | `<program and version>` | `<what it writes>` | `<what it leaves out>` | `<bug report, source line or checker test>` |

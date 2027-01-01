@@ -6,7 +6,7 @@ import struct
 from collections import Counter
 
 import tally_udf as tu
-from wrongreaders import Never, Right, StreamsOfStreams, Unreadable, get
+from wrongreaders import AnchorUsual, Never, Right, StreamsOfStreams, Unreadable, get
 
 ALL = 0xFFFFFFFF
 
@@ -638,6 +638,19 @@ class HiddenByName(Right):
         return super().listed([{**x, "chars": x["chars"] | (x["name"][1:] == b"Non-Allocatable Space")} for x in fids])
 
 
+class HiddenEndsList(Right):
+    """the list of a folder ends at a hidden name, which should only be passed over"""
+    def listed(self, fids):
+        return super().listed(fids[:next((k for k, x in enumerate(fids) if x["name"] and x["chars"] & 1), len(fids))])
+
+
+class ObjectSizeAsSize(Right):
+    """the size of an object with all its streams is taken for the size of its data"""
+    def stored(self, e):
+        n = get(e["data"], "efe", "object_size") if e["name"] == "efe" else e["size"]
+        return super().stored({**e, "size": n})
+
+
 class StreamsForEver(StreamsOfStreams):
     """any entry named as a stream directory is walked, and what it names as its own"""
     STREAM_KINDS = range(256)
@@ -969,6 +982,88 @@ STRICT = {                                                     # the reader: wha
     "VolumeNameNeeded": ("the volume is refused without a name", lambda v: not v.text("lvd", "logical_volume_ident")[0]),
     "VolumeTimeStrict": ("the volume is refused when its time cannot be", lambda v: pvd(v, "recorded")[4] not in range(1, 13)),
     "RecognitionStrict": ("the volume is refused when a structure of the recognition sequence has another type or version", lambda v: any(d[0] != 0 or d[6] != 1 for d in recognition(v))),
+    "RecognitionEndNeeded": ("the volume is refused when no TEA01 ends its recognition sequence", lambda v: b"TEA01" not in [d[1:6] for d in recognition(v)]),
+    "CharsetStrict": ("the volume is refused when a character set is not the one of UDF (type 0)", lambda v: get(v.records["lvd"]["data"], "lvd", "charset")[0] or get(v.fsd["data"], "fsd", "charset")[0]),
+    "SpaceMapNeeded": ("the volume is refused when its map of free blocks is not a sound descriptor", lambda v: any(m.get("pd") and get(m["pd"], "pd", "unalloc_bitmap")[0] and v.bits(m) is None for m in v.maps)),
+    "VolumeSetHexNeeded": ("the volume is refused when its set identifier does not start with 16 hexadecimal digits",
+        lambda v: any(c not in "0123456789abcdefABCDEF" for c in (tu.dstring(pvd(v, "volume_set_ident"))[0] or "")[:16])),
+    "VolumeStreamParentApart": ("the volume is refused when its stream directory is its own parent",
+        lambda v: get(v.fsd["data"], "fsd", "streams")[0] and any(x["chars"] & 8 and x["icb"][1:3] == get(v.fsd["data"], "fsd", "streams")[1:3] for x in v.fids(v.icb(*get(v.fsd["data"], "fsd", "streams")[1:3], hidden=True)))),
+    "IntegrityUse46": ("the volume is refused when the integrity descriptor's own use is not exactly 46 bytes",
+        lambda v: v.lvid and get(v.lvid["data"], "lvid", "impl_length") != 46),
+    "OneVolumeOnly": ("the volume is refused when its set may have more than one volume: a reader that waits for the others",
+        lambda v: pvd(v, "max_vol_seq") > 1),
+    "ClosedOnly": ("the volume is refused when its integrity descriptor says that it is open",
+        lambda v: v.lvid and get(v.lvid["data"], "lvid", "type") == 0),
+    "PartitionNumberSmall": ("the volume is refused when a partition has the number 0xFFFF, as if it were none",
+        lambda v: any(m["number"] == 0xFFFF for m in v.maps)),
+    "AnchorReservedZero": ("the volume is refused when the reserved bytes of its anchor are not zero",
+        lambda v: any(any(d[32:512]) for d in v.anchors.values() if d)),
+    "SequenceInFrontOfAnchor": ("the volume is refused when its main sequence does not lie in front of the anchor",
+        lambda v: v.sequences["main"]["start"] > v.places[v.used_anchor]),
+    "SequenceBehindSession": ("the volume is refused when a descriptor sequence starts in front of the session",
+        lambda v: any(x["start"] < v.session for x in v.sequences.values())),
+    "BlocksOf2048Only": ("the anchor is looked for at 256 times 2048 bytes: a volume with other blocks is refused",
+        lambda v: v.bs != 2048),
+    "BlocksOfSectorsOnly": ("only 512, 2048 and 4096 are tried for the block: a volume with blocks of 1024 bytes is refused",
+        lambda v: v.bs == 1024),
+    "RecognitionBy2048": ("the recognition sequence is stepped through by 2048 bytes, also with larger blocks, and the gap ends it",
+        lambda v: v.bs > 2048 and v.disk.read(v.session * v.bs + 32768 + 2048, 7)[1:4] != b"NSR"),
+    "RecognitionByBlock": ("the recognition sequence is stepped through by the block, also with blocks of 4096 bytes, and no NSR is found",
+        lambda v: v.bs > 2048 and not any(d[1:4] == b"NSR" for d in recognition(v))),
+    "FileSetNameInField": ("the volume is refused when the length of the file set's name is more than its field has",
+        lambda v: get(v.fsd["data"], "fsd", "file_set_ident")[-1] > 31),
+    "NameNotEmpty": ("the volume is refused when a name has the length 1: a compression code and no character",
+        lambda v: 1 in (get(v.records["lvd"]["data"], "lvd", "logical_volume_ident")[-1], pvd(v, "volume_ident")[-1], get(v.fsd["data"], "fsd", "file_set_ident")[-1])),
+    "IntegrityTagSound": ("the volume is refused when the tag of an integrity descriptor is wrong",
+        lambda v: bool(v.__dict__.get("lvid_bad"))),
+    "IntegrityEndNeeded": ("the volume is refused when no terminating descriptor follows the integrity descriptor",
+        lambda v: v.lvid_end != "td"),
+    "IntegrityEndSound": ("the volume is refused when what follows the integrity descriptor is not sound",
+        lambda v: v.lvid_end.startswith("invalid")),
+    "IntegrityNeeded": ("the volume is refused without an integrity descriptor",
+        lambda v: v.lvid is None),
+    "KnownMapsOnly": ("the volume is refused when it has a partition map of an unknown kind, also one that nothing uses",
+        lambda v: any(m["kind"] == "unknown" for m in v.maps)),
+    "KnownContentsOnly": ("the volume is refused when the contents of its partition are unknown",
+        lambda v: any(m.get("pd") and get(m["pd"], "pd", "contents")[1:24].rstrip(b"\0") not in (b"+NSR02", b"+NSR03") for m in v.maps)),
+    "VirtualMapSecond": ("the volume is refused when its virtual partition is not the second map",
+        lambda v: any(m["kind"] == "virtual" and i != 1 for i, m in enumerate(v.maps))),
+    "WriteRevisionToo": ("the volume is refused when it needs a newer revision to be written than 2.01",
+        lambda v: v.lvid and int.from_bytes(v.lvid_use()[42:44], "little") > 0x201),
+    "RevisionFrom102": ("the volume is refused when its revision is older than 1.02",
+        lambda v: revision(v) < 0x102),
+    "SparableFrom150": ("the volume is refused when it has a sparable partition and a revision older than 1.50",
+        lambda v: revision(v) < 0x150 and any(m["kind"] == "sparable" for m in v.maps)),
+    "MetadataMapExpected": ("the root is looked for in the metadata partition when the revision is 2.50 or later, and there is none",
+        lambda v: revision(v) >= 0x250 and not meta(v)),
+    "PlainMapsOnly": ("the volume is refused when it has no partition map of type 1",
+        lambda v: not any(m["type"] == 1 for m in v.maps)),
+    "VatInEntry": ("the volume is refused when the data of its virtual allocation table is not in the entry",
+        lambda v: any(m.get("vat") and m["vat"]["entry"]["form"] != 3 for m in v.maps)),
+    "VatLinked": ("the volume is refused when the entry of its virtual allocation table has the link count 0",
+        lambda v: any(m.get("vat") and not get(m["vat"]["entry"]["data"], m["vat"]["entry"]["name"], "links") for m in v.maps)),
+    "SequenceInOrder": ("the volume is refused when the partition descriptor does not stand in front of the logical volume descriptor, behind the primary one",
+        lambda v: (lambda n: n[:1] != ["pvd"] or n.index("pd") > n.index("lvd"))([x["name"] for x in v.sequences["main"]["seq"]])),
+    "CrcInsideDescriptor": ("the volume is refused when the CRC of the logical volume descriptor covers more than the descriptor",
+        lambda v: get(v.records["lvd"]["data"], "td", "tag.crc_length") + 16 > 440 + get(v.records["lvd"]["data"], "lvd", "map_table_length")),
+    "RecognitionStartsWithBea": ("the volume is refused when the recognition sequence does not start with BEA01",
+        lambda v: recognition(v)[0][1:6] != b"BEA01"),
+    "IsoFirst": ("a disk with a CD001 descriptor at the start is taken for ISO 9660",
+        lambda v: v.disk.read(32769, 5) == b"CD001"),
+    "NsrOfRevision": ("the volume is refused when NSR03 stands on a volume of a revision older than 2.00, or NSR02 on a later one",
+        lambda v: (b"NSR03" in [d[1:6] for d in recognition(v)]) != (revision(v) >= 0x200)),
+    "BootRecordFirst": ("a disk with the signature 55 AA at byte 510 is taken for a partitioned one",
+        lambda v: v.disk.read(510, 2) == b"\x55\xaa"),
+    "RecognitionWithin8MiB": ("the volume is refused when its recognition sequence starts behind 8 MiB",
+        lambda v: v.session * v.bs + 32768 >= 0x800000),
+    "SizeOfSector512": ("the anchor is looked for at 256 times 512 bytes: a volume with other blocks is refused",
+        lambda v: v.bs != 512),
+    "UnexpectedStructureEnds": ("the recognition sequence ends at a structure that is not expected in front of NSR0x, such as BOOT2",
+        lambda v: any(d[1:6] == b"BOOT2" for d in recognition(v))),
+    "FileSetDomainNeeded": ("the volume is refused when the file set does not name the domain of UDF", lambda v: get(v.fsd["data"], "fsd", "domain")[1:20] != b"*OSTA UDF Compliant"),
+    "MbrInSectorsOf512": ("the volume is refused when it is longer than the partition of the boot record, counted in units of 512 bytes",
+        lambda v: v.disk.read(510, 2) == b"\x55\xaa" and int.from_bytes(v.disk.read(458, 4), "little") * 512 < (v.maps[0]["start"] + v.maps[0]["blocks"]) * v.bs),
     "RootLengthStrict": ("the root is taken for missing when its address has the length 0", lambda v: not get(v.fsd["data"], "fsd", "root")[0]),
 }
 
@@ -1015,6 +1110,42 @@ ENTRY = {
     "AedTagStrict": ("a file is refused when the block of its next list is no allocation extent descriptor with a sound tag", lambda v, e: any(x["ident"] != 258 or x["problems"] for x in e["aeds"])),
     "AedCrcCoversList": ("a file is refused when the CRC of a continuation block does not cover its list", lambda v, e: any(x["crc_length"] != 8 + x["ad_length"] for x in e["aeds"])),
     "PreviousListStrict": ("a file is refused when a list names a previous one", lambda v, e: any(x["previous"] for x in e["aeds"])),
+    "AttributeChecksumStrict": ("a file with an attribute whose header checksum is wrong is refused, also when the attribute only keeps room",
+                                lambda v, e: any(int.from_bytes(a[48:50], "little") != sum(a[:48]) & 0xFFFF for a, _ in keeps_room(v, e))),
+    "DeviceUseNeeded": ("a device node is refused when the attribute of its numbers has no implementation use",
+        lambda v, e: any(a[0] == 12 and not any(a[2][12:16]) for a in Right.attributes(v, e) if len(a) == 3)),
+    "FileTypeNeeded": ("an entry with the file type 0 is refused",
+        lambda v, e: e["data"][27] == 0),
+    "FileTypeOfTheStandard": ("an entry with a file type of 249 or another above 13 is refused",
+        lambda v, e: e["data"][27] > 13),
+    "AttributeOffsetsInside": ("an entry is refused when its attribute header names an area behind the attributes, also 0xFFFFFFFF for none",
+        lambda v, e: len(e["ea"]) >= 24 and any(x > len(e["ea"]) for x in struct.unpack_from("<II", e["ea"], 16))),
+    "AttributeHeaderVersionThree": ("an entry is refused when the tag of its attribute header has not the version 3",
+        lambda v, e: len(e["ea"]) >= 24 and get(e["ea"], "eahd", "tag.version") != 3),
+    "AttributeHeaderVersionTwo": ("an entry is refused when the tag of its attribute header has not the version 2",
+        lambda v, e: len(e["ea"]) >= 24 and get(e["ea"], "eahd", "tag.version") != 2),
+    "AttributesNeeded": ("an entry without an attribute header is refused",
+        lambda v, e: len(e["ea"]) < 24),
+    "InlineBelowBlock": ("a file is refused when the data in its entry ends with the block",
+        lambda v, e: e["form"] == 3 and e["ads_at"] + e["ad_length"] >= v.bs),
+    "InlineNotEmpty": ("a file is refused when its entry holds its data and there is none",
+        lambda v, e: e["form"] == 3 and not e["ad_length"]),
+    "ListEndNeeded": ("a file is refused when no descriptor of length 0 ends its list",
+        lambda v, e: e["form"] in (0, 1) and e["ads_end"] != "zero" and e["ads_at"] + e["ad_length"] + (8 << e["form"]) > v.bs),
+    "AttributesBelowBlock": ("an entry is refused when its attributes end with the block",
+        lambda v, e: len(e["ea"]) and e["ads_at"] >= v.bs),
+    "CrcCoversEntry": ("an entry is refused when its CRC does not cover it to the end of its descriptors",
+        lambda v, e: get(e["data"], "td", "tag.crc_length") + 16 < e["ads_at"] + e["ad_length"]),
+    "ExtendedFrom200": ("an Extended File Entry is refused on a volume of a revision older than 2.00",
+        lambda v, e: e["name"] == "efe" and revision(v) < 0x200),
+    "NoTerminalEntry": ("an entry with a terminal entry behind it is refused",
+        lambda v, e: e["next"] == "te"),
+    "ExtentNeeded": ("an entry without an extent is refused when its data is not in it",
+        lambda v, e: e["form"] != 3 and not e["extents"]),
+    "ZeroDescriptorRefused": ("a file is refused when a descriptor of length 0 stands in its list",
+        lambda v, e: e["ads_end"] == "zero"),
+    "NextListLengthInside": ("a file is refused when a list behind its entry is longer than its block, also when it is not needed",
+        lambda v, e: any(24 + x["ad_length"] > v.bs for x in e["aeds"])),
     "AreaLengthStrict": ("a file is refused when the length of its descriptors is no multiple of their size", lambda v, e: e["form"] in (0, 1) and e["ad_length"] % (8 << e["form"])),
     "DeviceAttributeStrict": ("a node is refused when the attribute with its numbers is too short for them",
                               lambda v, e: any(a[0] == 12 and int.from_bytes(a[2][8:12], "little") < 24 for a in Right.attributes(v, e) if len(a) == 3)),
@@ -1050,6 +1181,483 @@ class LinkCountStrict(Right):
             if out.get(paths[0], {}) != "fails" and out[paths[0]].get("kind") == 5 and n != len(paths):
                 out.update(dict.fromkeys(paths, "fails"))
         return out
+
+
+# ---- what a reader does with something that it cannot read
+class EmptyOnFailure(Right):
+    """a volume that cannot be opened is shown as an empty one, without an error"""
+    def tree(self):
+        return super().tree() or {"": {"volume": (None, None), "name": (None, None), "free": None, "vat": [], "use": None, "streams": {}, "read-only for": []},
+                                "/": {"kind": 4, "entry": None, "links": 1, "attributes": [], "streams": {}}}
+
+
+class FailuresLeftOut(Right):
+    """an object that cannot be read is left out of the list, without an error"""
+    def tree(self):
+        return {p: x for p, x in super().tree().items() if x != "fails"}
+
+
+class FolderNeedsEveryEntry(Right):
+    """a folder is given up as a whole when one of its entries cannot be read"""
+    def tree(self):
+        out = super().tree()
+        bad = {p.rpartition("/")[0] or "/" for p, x in out.items() if x == "fails"}
+        return {p: "fails" if p in bad else x for p, x in out.items() if not any(p != b and p.startswith(b.rstrip("/") + "/") for b in bad)}
+
+
+class BrokenListEnds(Right):
+    """a list of descriptors that cannot be read on ends the file: what is missing is zeros, without an error"""
+    def icb(self, block, part, hidden=False):
+        e = super().icb(block, part, hidden)
+        if str(e["refused"]).startswith("allocation extent"):
+            e["refused"] = None
+        return e
+
+
+class NodesAsFiles(Right):
+    """a device node without the attribute of its numbers is shown as an empty file"""
+    def kind(self, e, at):
+        kind = super().kind(e, at)
+        return 5 if kind in (6, 7) and not any(a[0] == 12 for a in self.attributes(e) if isinstance(a, tuple)) else kind
+
+
+class AnyComponentAsName(Right):
+    """a component of a link of an unknown kind is taken for a name, also an empty one"""
+    def target(self, data):
+        at, out = 0, []
+        while at + 4 <= len(data):
+            n = data[at + 1]
+            out.append(super().target(data[at:at + 4 + n]) if data[at] < 6 else data[at + 5:at + 4 + n])
+            at += 4 + n
+        return b"/".join(out)
+
+
+class LinkUntilZero(Right):
+    """the components of a link in its entry are read until one of type 0, whatever the size says"""
+    def content(self, e, limit=1 << 26):
+        if e["form"] != 3 or e["data"][27] != 12:
+            return super().content(e, limit)
+        d, at = e["data"][e["ads_at"]:], 0
+        while d[at]:
+            at += 4 + d[at + 1]
+        return d[:at]
+
+
+class AnchorsUsualOrEmpty(EmptyOnFailure, AnchorUsual):
+    """the anchor is looked for at the usual three places only, and without one the volume is shown empty"""
+
+
+class ForeignDomainEmpty(EmptyOnFailure):
+    """a logical volume of a domain that is not UDF's is passed over: the volume is shown empty"""
+    def refusals(self):
+        yield from super().refusals()
+        if not get(self.records["lvd"]["data"], "lvd", "domain")[1:].startswith(b"*OSTA UDF"):
+            yield "domain"
+
+
+class AedUnchecked(Right):
+    """the block of a next list is taken for one whatever its tag says, and an empty one ends the file: what the driver does"""
+
+
+class ZerosPastThePartition(Right):
+    """a block that lies behind the partition reads as zeros"""
+    def past(self, part, block):
+        m = self.maps[part] if part < len(self.maps) else {}
+        return m.get("kind") == "type1" and m.get("blocks") and block >= m["blocks"]
+
+    def runs(self, e):
+        return [(1, *x[1:]) if x[0] == 0 and self.past(x[3], x[2] + (x[1] - 1) // self.bs) else x for x in super().runs(e)]
+
+
+class FilesInsideThePartition(ZerosPastThePartition):
+    """the volume is refused when a file has blocks behind the partition"""
+    def runs(self, e):
+        self.outside = self.__dict__.get("outside") or any(x[0] == 0 and self.past(x[3], x[2] + (x[1] - 1) // self.bs) for x in Right.runs(self, e))
+        return Right.runs(self, e)
+
+    def tree(self):
+        out = super().tree()
+        return {} if self.__dict__.get("outside") else out
+
+
+class DotDotAsItIs(Right):
+    """a name `..` is handed out as it is stored"""
+    def shown(self, x):
+        raw = x["name"][1:]
+        return raw if raw in (b".", b"..") else super().shown(x)
+
+
+class TagLengthTrusted(Right):
+    """the checksum of a descriptor is summed over as many bytes as its tag says, over the end of the block's buffer"""
+    def tagged(self, block, location=None):
+        d, name, bad = super().tagged(block, location)
+        if name and get(d, "td", "tag.crc_length") + 16 > len(d) and name != "lvd":
+            raise Never(f"crashes: reads {get(d, 'td', 'tag.crc_length') + 16 - len(d)} bytes behind the block")
+        return d, name, bad
+
+
+class ZeroAsIndirect(Right):
+    """a block of zeros behind an entry of strategy 4096 is taken for an indirect entry, which leads to block 0"""
+    def icb(self, block, part, hidden=False):
+        e = super().icb(block, part, hidden)
+        return super().icb(0, part, hidden) if self.fsd and not any(self.block(self.physical(block + 1, part))) else e
+
+
+class VolumeNeedsExtents(Right):
+    """the volume is refused when a file, also a hidden one, has a size and no extent"""
+    def stored(self, e):
+        self.empty = self.__dict__.get("empty") or e["form"] != 3 and not e["extents"]
+        return super().stored(e)
+
+    def tree(self):
+        out = super().tree()
+        return {} if self.__dict__.get("empty") else out
+
+
+class FirstFileSet(Right):
+    """the first file set is shown, and the one that it names as the next is not looked at: what the driver does"""
+
+
+class KindByNameOnly(Right):
+    """what a name leads to is a folder or a file, as the bit of the name says: a link or a device is shown as a file"""
+    def kind(self, e, at):
+        kind = super().kind(e, at)
+        return kind if kind == 4 else 5
+
+
+# ---- what a listing says of an object. meta, mode, owned and stamp are those of the listing (proofs.py)
+class PermissionsByThree(Right):
+    """the permissions are taken for those of POSIX: three bits for each, not five"""
+    def mode(self, permissions, flags):
+        return permissions & 0o777
+
+
+class DeleteIsWrite(Right):
+    """the bits for deleting and for changing attributes are shown as the right to write"""
+    def mode(self, permissions, flags):
+        return super().mode(permissions, flags) | sum(2 << 3 * k for k in range(3) if permissions >> 5 * k & 24)
+
+
+class SpecialBitsLost(Right):
+    """the set-id and sticky flags of an entry are left out"""
+    def mode(self, permissions, flags):
+        return super().mode(permissions, 0)
+
+
+class SignedOwner(Right):
+    """an owner is kept in a signed 32-bit number"""
+    def owned(self, uid, gid):
+        return {k: v - (1 << 32) if v >> 31 else v for k, v in super().owned(uid, gid).items()}
+
+
+class OwnerOfAlternate(Right):
+    """owner, group and permissions are taken from the Alternate Permissions attribute (ECMA-167 4/14.10.4)"""
+    def meta(self, e):
+        out = super().meta(e)
+        for a in self.attributes(e):
+            if a[0] == 3 and len(a) == 3:
+                uid, gid, bits = struct.unpack_from("<HHH", a[2], 12)
+                out.update(owner=self.owned(uid, gid), mode=out["mode"] & ~0o777 | self.mode(bits, 0))
+        return out
+
+
+class AttributeTimeAsModification(Right):
+    """the time of the last change of attributes is shown as that of the last modification, and the reverse"""
+    def meta(self, e):
+        out = super().meta(e)
+        return {**out, "mtime": out["ctime"], "ctime": out["mtime"]}
+
+
+class ZoneIgnored(Right):
+    """a time is shown as it is stored, whatever its zone"""
+    def stamp(self, raw):
+        return super().stamp(struct.pack("<H", struct.unpack_from("<H", raw)[0] & 0xF000) + raw[2:])
+
+
+class NoZoneAsOffset(Right):
+    """-2047, which says that a time has no zone, is taken for an offset in minutes"""
+    def stamp(self, raw):
+        bits = struct.unpack_from("<H", raw)[0]
+        return super().stamp(struct.pack("<H", bits + 1) + raw[2:] if bits & 0xFFF == 0x801 else raw)
+
+
+class CentisecondsOnly(Right):
+    """of the parts of a second only the hundredths are taken"""
+    def stamp(self, raw):
+        return super().stamp(raw[:10] + bytes(2))
+
+
+class OneLink(Right):
+    """every object is shown with one link"""
+    def link_count(self, stored):
+        return 1
+
+
+class DeviceNumbersLost(Right):
+    """a device node is shown with the numbers 0, 0"""
+    def device(self, e):
+        return bytes(8)
+
+
+class FirstAttribute(Right):
+    """only the first attribute is looked at"""
+    def attributes(self, e):
+        got = super().attributes(e)
+        return got[:1] if isinstance(got, list) else got
+
+
+class KnownAttributesOnly(Right):
+    """the attributes end at the first one of an unknown type"""
+    def attributes(self, e):
+        got = super().attributes(e)
+        end = next((k for k, a in enumerate(got) if a[0] not in (1, 3, 5, 6, 12, 2048, 65536)), len(got)) if isinstance(got, list) else 0
+        return got[:end] if isinstance(got, list) else got
+
+
+class DirectoriesAsFiles(Right):
+    """a directory below the root is shown as a file"""
+    KINDS = (4,)
+
+    def kind(self, e, at):
+        kind = super().kind(e, at)
+        return 5 if kind in self.KINDS and at != tuple(get(self.fsd["data"], "fsd", "root")[1:3]) else kind
+
+
+class SpecialAsFiles(DirectoriesAsFiles):
+    """devices, pipes and sockets are shown as files"""
+    KINDS = (6, 7, 9, 10)
+
+
+class LinksAsFiles(DirectoriesAsFiles):
+    """a symbolic link is shown as a file with its components as the content"""
+    KINDS = (12,)
+
+
+# ---- names
+class NamesCutAt250(Right):
+    """a name has room for 250 bytes of UTF-8 and is cut with a checksum behind it"""
+    def shown(self, x):
+        return tu.file_name(x["name"], 250)[0]
+
+
+class VolumeNameHalf(Right):
+    """the length of a name of the volume in two-byte characters is taken for their number"""
+    def text(self, record, field):
+        text, n = super().text(record, field)
+        return (text[:(n - 1) // 4], n) if text and get(self.records[record]["data"], record, field)[0] == 16 else (text, n)
+
+
+class VolumeNameShort(Right):
+    """a name of the volume is cut at 30 characters, the room that the volume identifier has"""
+    def text(self, record, field):
+        text, n = super().text(record, field)
+        return text and text[:30], n
+
+
+class SurrogateHalfFails(Right):
+    """half of a surrogate pair in a name fails the folder"""
+    def shown(self, x):
+        if x["name"][:1] == b"\x10":
+            try:
+                x["name"][1:].decode("utf-16-be")
+            except UnicodeDecodeError:
+                raise Unreadable("half a surrogate pair") from None
+        return super().shown(x)
+
+
+class SurrogatesApart(Right):
+    """a surrogate pair is read as two characters"""
+    def shown(self, x):
+        raw = x["name"]
+        if raw[:1] != b"\x10" or not any(0xD8 <= b < 0xE0 for b in raw[1::2]):
+            return super().shown(x)
+        return b"".join(chr(raw[k] << 8 | raw[k + 1]).encode("utf-8", "surrogatepass") for k in range(1, len(raw) - 1, 2))
+
+
+class NamesAsUtf8(Right):
+    """the bytes of a name with one-byte characters are taken for UTF-8"""
+    def shown(self, x):
+        return x["name"][1:].decode("utf-8", "replace").encode() if x["name"][:1] == b"\x08" else super().shown(x)
+
+
+class NamesWithoutCase(Right):
+    """names are looked up without their case: two that differ in it lead to one object"""
+    def listed(self, fids):
+        first, out = {}, {}
+        for (name, hidden), icb in super().listed(fids).items():
+            out[name, hidden] = first.setdefault((name or b"").decode("utf-8", "replace").casefold(), icb)
+        return out
+
+
+class ParentShown(Right):
+    """the entry of the parent is listed as a name"""
+    LISTS = 4
+
+    def shown(self, x):
+        return b"?parent" if x["chars"] & 8 else super().shown(x)
+
+
+class PaddingForgotten(Right):
+    """the next entry of a folder is looked for right behind the name, without the padding: there is none"""
+    def fids(self, e):
+        out = super().fids(e)
+        if any(x["pad"] for x in out[:-1]):
+            raise Unreadable("no entry behind the name")
+        return out
+
+
+class DeletedNamesDecoded(Right):
+    """the name of a deleted entry is decoded before the deleted bit is looked at, and fails the folder"""
+    def listed(self, fids):
+        if any(x["chars"] & 4 and tu.file_name(x["name"])[0] is None for x in fids):
+            raise Unreadable("a deleted name")
+        return super().listed(fids)
+
+
+class EmbeddedNamesAtDiskBlock(Right):
+    """the location in the tag of a name that is held in the entry is compared with the block of the disk, not of the partition"""
+    def fids(self, e):
+        out = super().fids(e)
+        if e["form"] == 3 and any(x["location"] != e["physical"] for x in out):
+            raise Unreadable("the location of a name")
+        return out
+
+
+class CrcCoversName(Right):
+    """a folder is refused when the CRC of a name does not cover all of it: what the driver does"""
+
+
+class LastOfEqualNumbers(Right):
+    """of two descriptors with one sequence number the later one counts: what the driver does"""
+
+
+# ---- symbolic links
+class RootJoined(Right):
+    """a root in the middle of a link is joined to what stands in front of it"""
+    DROPPED, JOIN = (), True
+
+    def target(self, data):
+        at, out = 0, []
+        while at + 4 <= len(data):
+            n = data[at + 1]
+            if data[at] not in self.DROPPED:
+                out.append(b"" if data[at] in (1, 2) else self.component(data[at], data[at + 4:at + 4 + n], 0))
+            at += 4 + (0 if data[at] in self.NAMELESS else n)
+        return b"/".join(out) or b"/"
+
+
+class RootDropped(RootJoined):
+    """the root of a link is left out: the target is a relative one"""
+    DROPPED = (1, 2)
+
+
+class DotsDropped(RootJoined):
+    """the components `.` and `..` of a link are left out"""
+    DROPPED = (3, 4)
+
+
+class ComponentHeaderShown(Right):
+    """the bytes of a link are shown as they are, with the head of each component"""
+    def target(self, data):
+        return bytes(data)
+
+
+class ComponentsOneByte(Right):
+    """the name in a component is read as one of one-byte characters"""
+    def component(self, kind, name, version):
+        return super().component(kind, b"\x08" + name[1:] if name[:1] == b"\x10" else name, version)
+
+
+class ComponentLengthSigned(Right):
+    """the length of a component is kept in a signed byte"""
+    def component(self, kind, name, version):
+        if len(name) > 127:
+            raise Unreadable("a length below zero")
+        return super().component(kind, name, version)
+
+
+class FinalSlashTrimmed(Right):
+    """a slash at the end of a target is cut off, also the only one"""
+    def target(self, data):
+        return super().target(data).rstrip(b"/")
+
+
+class LinkShortOfBlock(Right):
+    """the last component of a link that ends with the block is not read"""
+    def link(self, e):
+        out = super().link(e)
+        return out.rpartition(b"/")[0] if e["size"] >= self.bs - 8 else out
+
+
+# ---- where data lies
+class ShortAsLong(Right):
+    """the descriptors of 8 bytes are taken for those of 16"""
+    FORMS = {0: 1}
+
+    def extents(self, e):
+        e["form"] = self.FORMS.get(e["form"], e["form"])
+        super().extents(e)
+
+
+class LongAsShort(ShortAsLong):
+    """the descriptors of 16 bytes are taken for those of 8"""
+    FORMS = {1: 0}
+
+
+class InlineAsShort(ShortAsLong):
+    """the data in an entry is taken for descriptors of 8 bytes"""
+    FORMS = {3: 0}
+
+
+class LengthsIn29Bits(Right):
+    """one bit too many is taken off the length of an extent"""
+    def runs(self, e):
+        return [(t, ln & 0x1FFFFFFF, *x) for t, ln, *x in super().runs(e)]
+
+
+class ExtentsSorted(Right):
+    """the extents of a file are read in the order of their blocks"""
+    def runs(self, e):
+        return sorted(super().runs(e), key=lambda x: x[2])
+
+
+class ExtendedAsPlain(Right):
+    """an Extended File Entry is read at the offsets of a File Entry"""
+    def icb(self, block, part, hidden=False):
+        e = super().icb(block, part, hidden)
+        if e["name"] == "efe" and not e["refused"]:
+            d = e["data"]
+            e["ea"], e["ads_at"], e["ad_length"] = b"", 176 + get(d, "fe", "ea_length"), get(d, "fe", "ad_length")
+            if e["ads_at"] + e["ad_length"] > self.bs:
+                raise Unreadable("lengths behind the block")
+            self.extents(e)
+        return e
+
+
+class RootFromNext(Right):
+    """the address of the root is taken from the field of the next file set"""
+    def read_fsd(self):
+        super().read_fsd()
+        if self.fsd:
+            d = self.fsd["data"]
+            self.fsd["data"] = d[:400] + d[448:464] + d[416:]
+
+
+class VatFromDisk(Right):
+    """the entries of the virtual allocation table are counted from the start of the disk"""
+    def read_vat(self, m):
+        super().read_vat(m)
+        start = self.maps[m["base"]]["start"]
+        m["vat"]["entries"] = [x - start if x >= start else 0xFFFFFFFF for x in m["vat"]["entries"]]
+
+
+class PartitionInSectors(Right):
+    """the length of the partition is taken in units of 512 bytes"""
+    def read_maps(self):
+        super().read_maps()
+        for m in self.maps:
+            if m.get("blocks") and self.bs > 512:
+                m["blocks"] = m["blocks"] * 512 // self.bs
 
 
 MADE = [type(n, (StrictVolume,), {"__doc__": doc, "TEST": lambda self, t=t: t(self)}) for n, (doc, t) in STRICT.items()] + \

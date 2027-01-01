@@ -1,7 +1,0 @@
-# udf-2k-inv-pmap-034
-
-**Facts** (generated from the build log and the tally): a 8 MiB image; UDF 2.01 (minimum read 2.01, minimum write 2.01, maximum write 2.01) with 2048-byte blocks; partition maps type1; no free space map in the partition header.
-
-**Refused** (generated from the manifest's `expect`): a right reader refuses this volume, with an error and in bounded time. UDF-INV-PMAP-034: descTag.tagIdentifier (main sequence) of the partitionDesc of the partition descriptor of partition 0 (the descriptor with tag identifier 5 in the main volume descriptor sequence) = le16 0; descTag.tagIdentifier (reserve sequence) of the partitionDesc of the partition descriptor of partition 0 in the reserve volume descriptor sequence = le16 0. The mistake it shows: reads a partition from block 0 on, as no descriptor says where it starts.
-
-Break of UDF-INV-PMAP-034 (The volume descriptor sequence holds at least one partition descriptor, so that partition map 0 names a partition): descTag.tagIdentifier (main sequence) of the partitionDesc of the partition descriptor of partition 0 (the descriptor with tag identifier 5 in the main volume descriptor sequence) = le16 0; descTag.tagIdentifier (reserve sequence) of the partitionDesc of the partition descriptor of partition 0 in the reserve volume descriptor sequence = le16 0. The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. A reader that does not check it reads a partition from block 0 on, as no descriptor says where it starts.

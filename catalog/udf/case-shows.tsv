@@ -1,305 +1,224 @@
 case	shows	reader	stale
-AD-001	takes the 8-byte addresses for 16-byte ones: the second extent is lost and the first's is wrong		
-AD-002	takes the 16-byte addresses for 8-byte ones: the partition's number is read as an extent		
-AD-003	takes extended descriptors of 20 bytes for short ones of 8, so that a recorded length is read as a block: a file of the same size with other data	extended-as-short	
-AD-004	reads embedded content as addresses: other bytes, or the open fails		
-AD-005	takes the largest in-ICB file for one in extents: its last bytes are missing or an address		
-AD-007	reads an unrecorded extent from the disk: bytes that were there before instead of zeros	unrecorded-as-data	the file's own first bytes
-AD-008	reads a hole's position 0 as a block: the partition's first block instead of zeros	unrecorded-as-data	
-AD-009	takes the pointer extent for data, or stops there: the file ends early or holds a descriptor block	continuations	
-AD-011	stops with an error, or waits for more, at the block without an address: the file's last bytes are missing		
-AD-013	reads the last extent to the end of its block: more than the size	extent-blocks-as-size	
-AD-017	reads eight bytes more behind the last address of the full block, or stops one address early		
-AD-025	masks the length wrongly or sums it in 32 bits: the data in the last block, behind two holes of 1 GiB less a block, comes from another offset		
-AD-026	goes on behind the zero-length descriptor, or takes it for an error: behind ends with another file's bytes or does not open	past-zero-length	
-AD-030	reads an unrecorded extent from the disk: the file's bytes instead of zeros	unrecorded-as-data	the file's own bytes
-AD-035	takes the size from the extents: the last block, which reads as zeros, is missing	size-from-extents	
-AD-036	keeps the offset in 32 bits: the data at 4 GiB + 2 KiB is missing, or shows at 2 KiB	offset-32	
-AD-039	trusts the extents over the size: 6144 bytes instead of 2048	size-from-extents	
-AD-043	leaves out the allocation table: both files' entries are at other blocks, so neither opens	no-vat	
-AD-070	follows the overflowed hole as a pointer to block 0, where no list is; one that corrects the bits reads zeros		
-AD-071	goes by the extents: a shorter file, where the size says 10240 bytes	size-from-extents	
-AD-122	reads to the end of the hole: more than the size	size-from-extents	
-AD-123	reads the preallocated extent behind the end: more than the size, and there the bytes of another file	size-from-extents	another file's bytes
-AD-127	trusts the length of the descriptor list: reads past the block; one that stops at the block edge shows a file where the driver shows an error		
-AD-128	refuses the file for the wrong location in the tag of its last, empty list: every block's data is missing		
-AD-129	takes the length below zero for a large one and reads past the block		
-AD-130	goes by the extent: 100 bytes instead of 150, or an error at the end	size-from-extents	
-AD-132	takes the short_ad's block from the physical partition: the folder lists `wrong`, or is broken	short-ad-physical	
-AD-133	asks the CRC of the continuation block to cover its list too: it rejects the block and does not return the file	aed-crc-covers-list	
-AD-134	adds the partition's start and the block in 64 bits: the place lies behind the disk and the file does not read as with Linux	block-sum-unwrapped	
-AD-135	takes position 0 for no place: the file reads as zeros	block-zero-is-no-place	
-AD-136	follows no more than 50 lists, as NetBSD: the file's end is missing	fifty-continuations	
-AD-137	reads a folder through the file entry's descriptors only: 76 names instead of 84	directory-entry-list-only	
-ANCHOR-002	wants a second anchor: the volume is not found	anchor-last	
-ANCHOR-003	looks for the anchor in the last block, where the table is: the volume is not found	anchor-last	
-ANCHOR-004	looks at 256 or the last block only: no volume	anchor-256,anchor-last	
-ANCHOR-006	looks at 256 and the end only: no volume	anchor-usual	
-ANCHOR-008	looks at 256 of the disk, not of the session: no volume	anchor-256	
-ANCHOR-012	takes the length 0 for an error, or reads a sequence at that address		
-ANCHOR-013	scans 16 blocks: the partition descriptor is the 18th, so there is no partition, or the volume is named RESERVE	sixteen	
-ANCHOR-023	rounds the length up and reads a block more		
-ANCHOR-026	does not turn to the reserve sequence: no volume	main-only	
-ANCHOR-220	wants the reserved bytes to be zero: every anchor is refused		
-ANCHOR-245	wants a recognition sequence, or an anchor at 256: no volume		
-ANCHOR-270	expects the sequence at a fixed place in front of the anchor		
-ANCHOR-320	looks for the table in the last block, where the second anchor is		
-ANCHOR-321	looks only at block 256, which is behind the end, and finds no volume	anchor-256	
-ANCHOR-324	takes the addresses in the later session's anchor from the session's start: no descriptors there		
-ANCHOR-325	reads the first session: the volume SESSION1 with a file `other`	earlier-session	
-ANCHOR-326	takes the anchor at block 512: a volume named ALTVDS	anchor-512	
-BLOCK-003	takes the disk's sector for the block: the anchor is looked for at another byte		
-BLOCK-008	computes the last block from the size rounded up: an anchor search in a block that is cut off		
-BLOCK-018	looks at 256 and the last block only: no volume	anchor-256,anchor-last	
-BLOCK-321	knows no block above 4096 bytes and refuses the volume, as Linux does; a reader that takes them shows an empty root		
-BLOCK-322	keeps the sector number or the byte offset of a block in 32 bits: it reads the tree at block 257, without an error, and shows other in place of subject	wraps	
-EA-002	expects an attribute header in every entry: the open fails		
-EA-004	reads attributes behind the header: descriptors taken for attributes	no-attributes	
-EA-006	shows no attribute and no creation time: it does not read the space that the extended attribute ICB names	embedded-attributes-only	
-EA-009	takes the absent area's 0xFFFFFFFF for an offset: the attributes, or the whole file, are refused		
-EA-010	refuses the entry whose attributes fill the block		
-EA-012	stops at the first attribute: the device number is missing		
-EA-021	drops the attributes, and with them the creation time, because the header gives location 0	attribute-header-needs-place	
-EA-022	takes the first time for the creation time, and shows one for `subject-2`, which records none	first-time-as-creation	
-EA-024	wants an implementation identifier in the device attribute: a device without a number		
-EA-026	steps over the attribute without its use area: the attributes behind it are misread		
-EA-042	reads the data at the fixed offset: attribute bytes in front of the content	no-attributes	
-EA-043	reads the path at the fixed offset: a broken link target	no-attributes	
-EA-048	starts the content at the fixed offset: the attribute's bytes in front of the file's own	no-attributes	
-EA-049	meets a length of 0 between the areas and loses the implementation and application attributes	attributes-run-on	
-EA-066	wants one version in the attribute header's tag, whatever the revision: the attributes are refused		
-EFE-001	reads the fields of an extended entry at the short one's offsets: other lengths and no content		
-EFE-003	trusts the object size over the information length: the file is empty		
-EFE-006	refuses or misreads an extended entry because every number of the volume says 1.50: the file does not open		
-EFE-016	shows the modification time as the creation time		
-FE-004	keeps the link count in a signed 16-bit number: 65535 links show as -1		
-FE-015	reads the data at the fixed offset: attribute bytes in front of the content	no-attributes	
-FE-016	reads the first address of an empty file: a failure where there is none		
-FE-222	refuses a file whose link count is below the number of its names: neither a nor b opens	link-count-strict	
-FID-002	takes the parent entry for a name: an entry without a name shows in every directory		
-FID-003	wants the directory bit beside the parent bit: '..' shows as a file without a name, or the directory is refused		
-FID-004	shows the directory as a file, or the file as a directory		
-FID-005	lists the hidden name although it does not show hidden ones	hidden-bit-lost	
-FID-006	leaves out the deleted bit: file1 is listed and its entry is gone	lists-deleted	
-FID-007	treats the metadata bit as hidden or deleted: file1 is missing		
-FID-008	takes a reserved bit for deleted or hidden: the name is missing		
-FID-010	wants version 1: the name is missing		
-FID-011	reads the name behind the fixed fields: the use area's zeros instead of the name; of split/Y, whose name lies wholly in the next block, a reader that joins two blocks only for a split header or name shows other bytes or nothing	no-use-area,name-behind-block	
-FID-013	pads by another rule: the names behind the first are lost		
-FID-014	reads an entry from one block only: the name over the edge is broken	first-block	
-FID-015	reads the names of a directory in one form only: the other directory is empty		
-FID-016	stops at the first block or extent: the last names are missing	first-block	
-FID-018	makes two files of the two names		
-FID-019	stops at the empty name, or lists it: the names behind it are missing	stops-at-empty-name	
-FID-022	takes the first entry for the parent without looking at its bit: the name x is missing	first-is-parent	
-FID-023	takes the type from the name's entry: a link or a device shows as a file		
-FID-025	lists the system streams among the root's names		
-FID-026	checks the location in the entry's tag: the name is missing		
-FID-029	opens the zeroed address of the deleted entry	lists-deleted	
-FID-031	tests the directory or hidden bit first: the deleted folder is listed	lists-deleted	
-FID-036	keeps the later of two equal names: 400 bytes instead of the 300 of the first	last-name	
-FID-048	wants a further entry in the same block: the names of the next block are missing	first-block	
-FID-070	stops at the end of the extents: the last names are missing		
-FID-271	takes the parent entry with a name for a file: a name 'A' in the root	parent-by-name	
-FID-272	lists the names of the first block without an error, reads on behind the extent, or never comes to an end	past-extent	
-FID-273	reads on behind the name's one byte, or takes an entry with an empty name for the end of the folder		
-FID-274	fails at the name that it cannot decode, though the entry is deleted, or lists it		
-FID-275	checks the CRC length against the entry and loses the 50th name; Linux stays there without an end		
-FID-276	looks names up without the deleted bit: aa is the deleted file, 300 bytes of old contents in place of 400	lists-deleted	
-FID-277	takes only the byte 0x02 for a directory: the hidden folder is a file and what is in it is missing	directory-byte	
-FID-278	leaves out the partition number of the entry's address: second shows the size and content of first	partition-zero	
-FID-279	checks the CRC of each identifier and gives up: the folder does not list, not even its good names	identifier-crc-checked	
-FSD-001	takes the root's address from another field: no root		
-FSD-011	writes to a volume whose file set is protected		
-FSD-013	makes a date of the recording time at once: one of zeros is month 0, and the volume does not open	zero-stamp-refused	
-FSD-195	fails on a text whose length lies past the field		
-FSD-246	shows the first file set, whose root is empty; UDF's default is the one with the highest number	next-file-set	
-FSD-248	reads one block of the file set's extent: the superseded descriptor's empty root		
-FTYPE-001	has no word for type 0: the file is refused		
-FTYPE-005	takes the type from the name's directory bit alone, or from no known number: a directory shows as a file		
-FTYPE-007	shows the block device without its number, or as a file		
-FTYPE-008	shows the character device without its number, or as a file		
-FTYPE-010	shows the pipe as a file, or waits when it opens it		
-FTYPE-011	shows the socket as a file		
-FTYPE-013	shows the link as a file whose content is its components		
-FTYPE-016	has no word for type 249: the file is refused		
-ICB-002	reads the first entry: 3000 bytes instead of the 1000 of the one the indirect entry leads to; with three entries in the chain it shows 2000 bytes after one indirect entry, or the file entry's data under the last entry's size, as NetBSD	direct-entry,one-indirect-entry,file-entry-before-extended	
-ICB-003	takes the terminal entry for the file entry		
-ICB-004	follows an indirect entry of length 0: 1000 bytes instead of 3000	indirect-always	
-ICB-005	wants the indirect entry behind the first one: the root does not open		
-ICB-007	follows an indirect entry under strategy 4: 1000 bytes instead of 3000	indirect-always	
-ICB-014	leaves the three bits out of the mode		
-ICB-020	stops following below 1024 steps: the file does not open	thousand-steps	
-LVID-001	nothing can differ: the usual closed volume		
-LVID-002	refuses an open volume, or repairs it before a read		
-LVID-003	wants an integrity descriptor, or reads one at the address 0		
-LVID-008	wants 46 bytes of implementation use exactly: the counts are missing or the descriptor is refused		
-LVID-016	reads the use area behind numbers that are not there		
-LVID-095	trusts the counts of the descriptor with the wrong checksum		
-LVID-122	wants a terminating descriptor behind the integrity descriptor		
-LVID-124	throws the last integrity descriptor away with the bad one, or refuses the volume		
-META-001	leaves out the metadata map: root and folder are read from the partition itself, where other bytes are	no-metadata-map	
-META-004	stops when the main file's entry is not readable: no root	no-mirror	
-META-007	looks for the metadata bitmap file at block 0xFFFFFFFF, or refuses a volume without one: it does not open	metadata-bitmap-expected	
-META-009	divides by the alignment unit, which is 0: the volume does not open	align-unit-divides	
-META-011	leaves out the sparing table under the metadata file: its packet is blank at the old place, and the first packet there holds the old metadata file	no-sparing,metadata-entries-unspared	
-META-022	reads the unrecorded extent of the main file: zeros where the root and /file are; both come from the mirror only	no-mirror	
-META-025	reads through the metadata map although the table's map is the one in use: other bytes	no-vat	
-META-027	reads only the addresses in the metadata file's entry: no block of it is found	metadata-own-addresses	
-META-028	looks for the allocation extent in the physical partition: other bytes, or the file's data elsewhere	continuation-as-data	
-META-030	leaves the hole out of the count: metadata block 64 is taken from behind the file's end or from other data	metadata-first-extent	
-META-031	maps the folder's first block and reads on from there: the second half of the names is `wrong-NNN`, or lost	metadata-run-from-start	
-META-032	looks for the metadata file in the first partition: no volume	metadata-on-first-partition	
-META-033	reads the metadata file's entry as an Extended File Entry: no volume	metadata-entry-as-extended	
-MISC-002	compares the location in an embedded name's tag with its own idea of a block: the names are missing		
-NAME-004	reads a surrogate pair as two characters: another name		
-NAME-005	hands out a name with '/': the path cannot be opened, or leads elsewhere; or ends a name at its first zero character	name-cut-at-zero	
-NAME-006	keeps the length in fewer bits or cuts early: a shorter name	short-names	
-NAME-007	cuts the name inside a character		
-NAME-009	hands out the name '..' or '.': a walk leaves the directory or never ends		
-NAME-010	cuts without the checksum or the extension: another name		
-NAME-014	refuses the volume for a character set that it does not know		
-NAME-024	reads one-byte names as two-byte ones	wide-names	
-NAME-028	counts characters, not bytes: half the volume name		
-NAME-030	reads the bytes as UTF-8: a broken name		
-NAME-033	fails on the half of a surrogate pair: the name, or the whole directory, is missing		
-NAME-034	takes the bytes for UTF-8, where they are Latin-1: the name fails or shows a replacement character		
-NAME-036	compares names without their case: both names open one file		
-NAME-095	drops the whole name or reads past its end		
-NAME-221	hands out a name with '//', or makes two characters of it where the driver makes one		
-NAME-223	puts the check value before `.abcde`, or lets the slash through: another name		
-NAME-224	fails at the half character, or eats the letter behind it	surrogate-pair-taken-on-trust	
-NAME-225	ends the folder at the entry without a name length, or never gets past it as Linux does		
-NAME-226	keeps the zero character that the length byte counts at the end of the label	label-by-length-byte	
-NAME-227	brings the names to one Unicode form or compares them as a language does: one file shows, or both names open the first	names-normalised	
-NAME-228	cuts periods and spaces off the end of a name: three files called a, or one opened for another	names-trimmed	
-PERM-001	shows the file without the bits, or refuses the one that nobody may read		
-PERM-002	shows the bits for deleting and changing attributes as a right to write		
-PERM-004	shows the owner 4294967295 where none is recorded, or takes a number behind 2^31 for a negative one		
-PMAP-004	takes the number 0xFFFF for none: the volume has no partition		
-PMAP-005	refuses the volume for the map it does not know, or miscounts the length of the maps		
-PMAP-006	binds both maps to the last partition descriptor: every block is off by 1024	last-partition	
-PMAP-008	refuses access type 0, or writes to it	access-zero-refused	
-PMAP-009	refuses the volume because the partition contents are unknown; only opening for writing may be refused		
-PMAP-012	lets the later descriptor win, whatever the sequence numbers: every block is 64 off and nothing is found	last-descriptor	
-PMAP-016	walks the map area to its end: a third map of zeros, or no end		
-PMAP-018	leaves out the partition number of the file set's address: the block there is blank	partition-zero	
-PMAP-022	expects the plain map first: the table is loaded from a wrong partition		
-PMAP-031	refuses the partition as not allocated		
-PMAP-036	takes the start 0 for a missing value		
-PMAP-038	binds the maps to the partition descriptors by their order: the root is looked for in the other partition	partition-by-order	
-PMAP-039	looks the map up by its partition number alone and shows a local block	map-by-number-alone	
-REV-007	refuses 1.01		
-REV-220	chooses the table's form by the volume's revision: 1.02 has none		
-REV-270	wants a metadata map at 2.50		
-REV-271	takes 0x0250 for the largest minimum read revision and refuses the whole volume	min-read-up-to-250	
-SPACE-001	reads the bitmap's address for the table's: no free space is known		
-SPACE-020	adds the counts of the table and of the bitmap: twice the free space		
-SPACE-050	compares the revisions as decimal numbers, or in the wrong order: the volume is refused		
-SPACE-051	refuses a volume that was not closed, or repairs it before a read		
-SPACE-071	leaves out the tag's version: the volume opens where the driver refuses it		
-SPACE-095	stops at the partition's end: the end of the file is missing		
-SPACE-272	lists the hidden file, or fails at an entry without any extent		
-SPARING-001	reads a table although no packet is replaced; the replaced packet is UDF-SPARING-006		
-SPARING-002	expects two sparing tables, as most writers make: a volume with another number does not open	sparing-exactly-two	
-SPARING-003	reads the tables that the map no longer counts: they replace the packet of the root and the file, whose spare is blank, so nothing opens	sparing-four-tables	
-SPARING-005	reads only as much of the table as its size says: no entry, so nothing opens	no-sparing	
-SPARING-006	leaves out the table: the root and the file are in the replaced packet, and its old place is blank	no-sparing	
-SPARING-008	stops at the first 0xFFFFFFF0, or at an original beyond the wanted one: files b and c show the old text of their first places	sparing-stops	
-SPARING-009	takes the first readable table, not the one with the higher number: the file shows an older text	sparing-first-valid	
-SPARING-012	gives up at the first address, or has room for two, where no table is: the root and the file are not found	sparing-first-table,sparing-two-tables	
-SPARING-024	reads entries behind the count of 0: the first replaces the packet of the root and the file by a blank one, so nothing opens	sparing-all-entries	
-SPARING-031	refuses the size of the table as the driver does, although every entry fits in its first block	sparing-size-refused	
-SPARING-032	reads the first block of each table only: the entries from the 57th on are missed, and the file shows old text there	sparing-one-block	
-SPARING-033	rounds the sector of the disk to a packet, finds no entry and shows the old text of the file	sparing-rounds-sector	
-SPARING-035	nothing differs where it stops at the first higher packet, as Linux does; one that expects order for a binary search misses entries	sparing-binary-search	
-SPARING-036	reads an extent on from its first block, or looks up its first packet only: blocks of the file come from the wrong place	sparing-runs-on,sparing-first-packet	
-SPARING-037	takes a packet for 32 blocks: the second half of the file is the text of the old place	sparing-packet-of-32	
-SPARING-038	wants a sound tag, drops both tables and shows the old text of the file	sparing-tag-needed	
-SPARING-039	goes on without a table and shows the old text as the file's contents	sparing-without-table	
-STREAM-002	lists the stream directory among the folder's names, or counts the stream in the file's size		
-STREAM-005	refuses streams, or misreads the extended entry, because every number of the volume says 1.50: the stream or the file is missing		
-STREAM-006	lists the resource fork beside the file, or adds its bytes to the file's size; or takes the parent entry without the directory bit for a stream of its own	stream-parent-by-both-bits	
-STREAM-015	lists the stream among the folder's names, hides the file as one of the system's, or misses the streams of a folder	streams-of-files-only	
-STREAM-016	lists the volume's own stream as a file of the root		
-STREAM-018	drops the empty stream		
-STREAM-019	stops at the stream name that it cannot decode and leaves the file out		
-STREAM-023	looks for the root's streams in the file set's directory: 'own stream' is missing		
-SYMLINK-001	shows the component's header in the target		
-SYMLINK-002	leaves the root marker out: a relative target		
-SYMLINK-003	drops the parent or current components: another target		
-SYMLINK-004	reads the component as one-byte characters: another target		
-SYMLINK-019	stops before the end of the block: a shorter target		
-SYMLINK-020	fails on a link without components, or reads bytes behind it		
-SYMLINK-022	keeps the component's length in a signed byte: the target is cut or refused		
-SYMLINK-024	reads the second extent too: rubbish behind the target		
-SYMLINK-025	joins the root marker to the name in front of it: a relative target instead of an absolute one		
-SYMLINK-026	steps over the root marker without its length: the bytes behind it are read as components		
-SYMLINK-027	steps over a parent or current component without its length: the bytes behind it are read as components		
-SYMLINK-028	hands out a component with '/': the target has a level more		
-SYMLINK-029	fails on the unknown component, where the driver drops it		
-SYMLINK-030	reads the first block only and gives a cut target		
-SYMLINK-031	gives an empty target, or trims the only slash		
-SYMLINK-032	keeps a slash behind a last parent or current component: another target	trailing-slash-kept	
-TAG-001	compares the checksum of zero bytes with what it computes over the descriptor: the descriptor is refused; or takes a CRC length of 0 for a damaged file entry: subject does not open	bare-entry-refused	
-TAG-003	computes the checksum over the whole descriptor, not over the length recorded: it is refused		
-TIME-004	throws on a month 13, an hour 24 or a 31 February: the folder cannot be listed	dates-by-library	
-TIME-007	shows one of the four times at another's place		
-UNIQUE-001	fails on a volume whose next unique ID is not the usual 16		
-UNIQUE-095	takes the number 0 for the root's: two objects with one number		
-VAT-003	reads the entries from the attributes in front of the table: the root is another block		
-VAT-004	reads the entries at offset 0: the root is not found	vat-at	
-VAT-005	takes the header for 152 bytes: every entry is one too early and the root is not a directory	vat-at-152	
-VAT-011	looks for the table in the last recorded block only: the volume is not found		
-VAT-013	goes back to the earlier table: its root is empty, /new is missing	previous-vat	
-VAT-017	leaves out the table: the entry of /file is at block 8, not at its own number 2	no-vat	
-VAT-018	takes the long descriptor for the in-ICB form: no table		
-VAT-019	counts the table's blocks from the disk's start and not from the session's		
-VAT-029	takes the name from the volume descriptor and the counts from the integrity descriptor, not those of the table's header	vat-header-ignored	
-VAT-037	wants file type 248 or a link: no table		
-VAT-038	goes back to the earlier table: its root is empty, /new is missing	previous-vat	
-VAT-039	lists the deleted /gone, or drops unused entries of the table, so that /kept is looked up in the wrong place	lists-deleted	
-VAT-245	leaves out the block that lies outside the partition: no table, as the driver		
-VAT-299	reads the counts and the name 4 bytes too early	vat-use-taken	
-VAT-300	shows the logical volume's old name and counts instead of the ones in the table's attribute, or takes the old body under '*UDF FreeEASpace', the first attribute that can hold them, and shows VATSTALE	no-vat-use,first-implementation-use-as-vat	
-VAT-301	reads the table on from its first block, or its first extent only: the root's entry is not found, nothing opens	vat-runs-on,vat-first-extent	
-VAT-302	takes the file entry in the last block for the table: no file opens	vat-any-entry	
-VDS-001	wants the descriptors in another order: no volume		
-VDS-002	expects a fixed order: no partition or no volume		
-VDS-003	goes on behind the unrecorded block or fails for want of a terminator		
-VDS-004	goes on behind the terminator: the volume has another name	no-terminator	
-VDS-007	stops at the end of the first extent: no partition descriptor	no-pointers	
-VDS-008	takes the last descriptor, or the one with the lower number: the UUID is fedcba9876543210	last-descriptor	
-VDS-009	takes the later or the last of the two and shows fedcba9876543210		
-VDS-010	keeps the first descriptor, or the lower number: looks for the file set 64 blocks off and shows no file	first-descriptor	
-VDS-012	reads the reserve sequence first: the volume is named RESERVED	reserve-first	
-VDS-013	counts the terminating length byte or an even 32 and 128: a character of the longest names is missing or added		
-VDS-015	computes with the zone -2047, which says that there is none: a stamp more than a day off		
-VDS-018	waits for the other volumes of the set		
-VDS-027	keeps the last partition descriptor for every number: every block is off by 1024	last-partition	
-VDS-028	refuses the partition because it ends behind the disk		
-VDS-031	writes to a volume that is marked as protected		
-VDS-033	refuses a volume of another domain, or writes to it; it opens for reading only		
-VDS-034	takes the file set at the partition's first blocks instead of where the descriptor says		
-VDS-035	reads past the text's field, or cuts the longest name		
-VDS-039	computes the CRC over the descriptor it parsed, or refuses a length beyond it: the volume does not open		
-VDS-043	wants a terminating descriptor: no volume		
-VDS-044	stops before the 64th pointer: no partition descriptor	few-pointers	
-VDS-046	keeps the first of two equal numbers and shows fedcba9876543210	first-descriptor	
-VDS-047	keeps the descriptor of the lower number: its start is 64 blocks off, so no file set is found	first-descriptor	
-VDS-049	makes a serial number from the first characters of the identifier in another way: another number		
-VDS-050	makes a serial number from 16 hexadecimal digits: the identifier is short and holds other letters, so the volume fails to open		
-VDS-220	takes the first 16 characters for hexadecimal digits: here the last eight are letters, so the volume fails to open		
-VDS-296	takes the second block for a descriptor and stops, or refuses the volume		
-VDS-297	takes the descriptor to end with its block: the third map is of partition 0, and subject shows other text	lvd-cut-at-block	
-VRS-005	takes the volume for ISO 9660		
-VRS-007	stops at a descriptor it does not expect: no volume		
-VRS-009	wants BEA01 first: no volume		
-VRS-010	wants TEA01 behind it: no volume		
-VRS-013	steps by the block of 4096 bytes: NSR03 is not found		
-VRS-015	stops after the first few blocks: no volume		
-VRS-016	wants structure version 1: no volume		
-VRS-017	looks behind byte 32768 of the disk, not of the session: no volume		
-VRS-022	looks at the first blocks only: no volume		
-VRS-322	wants the recognition sequence within 8 MiB: no volume		
-VRS-323	takes the partition's length in units of 512 bytes: an eighth of the volume		
+UDF-CHK-ICB-021	takes the reserved form 4 for short_ad descriptors and returns content for f where reading must fail	reserved-form-as-short	
+UDF-CHK-NAME-008	refuses the volume for a character set that it does not know	charset-strict	
+UDF-CHK-SPARING-020	Drops both tables without an error and shows the old place of a moved packet as the file's contents.	no-sparing	
+UDF-CHK-SYMLINK-011	fails on the unknown component, where the driver drops it	any-component-as-name	
+UDF-CHK-VDS-026	refuses a volume of another domain, or writes to it; it opens for reading only		
+UDF-CHK-VRS-013	wants structure version 1: no volume		
+UDF-DMG-ANCHOR-002	looks at 256 or the last block only: no volume	anchor-256,anchor-last	
+UDF-DMG-ANCHOR-006	takes a later anchor before the one at 256: the volume is named ALTVDS, another sequence	anchor-last	
+UDF-DMG-ANCHOR-009	looks for the table in the last block, where the second anchor is	empty-on-failure	
+UDF-DMG-ANCHOR-018	looks for the end anchor only at the disk's last block and 256 before it: no volume	anchors-usual-or-empty	
+UDF-DMG-DIR-015	lists the names of the first block without an error, reads on behind the extent, or never comes to an end	past-extent	
+UDF-DMG-DIR-016	reads on behind the name's one byte, or takes an entry with an empty name for the end of the folder	nameless-shown	
+UDF-DMG-EXTENT-008	stops with an error, or waits for more, at the block without an address: the file's last bytes are missing	aed-unchecked	
+UDF-DMG-EXTENT-016	follows the overflowed hole as a pointer to block 0, where no list is; one that corrects the bits reads zeros	broken-list-ends,folder-needs-every-entry	
+UDF-DMG-EXTENT-020	trusts the length of the descriptor list: reads past the block; one that stops at the block edge shows a file where the driver shows an error	folder-needs-every-entry	
+UDF-DMG-EXTENT-021	refuses the file for the wrong location in the tag of its last, empty list: every block's data is missing	aed-unchecked	
+UDF-DMG-FILE-005	refuses a file whose link count is below the number of its names: neither a nor b opens	link-count-strict	
+UDF-DMG-NAME-014	drops the whole name or reads past its end	nameless-shown,aed-unchecked	
+UDF-DMG-NAME-018	ends the folder at the entry without a name length, or never gets past it as Linux does	entries-until-broken,folder-for-ever	
+UDF-DMG-SPACE-004	stops at the partition's end: the end of the file is missing	files-inside-the-partition,zeros-past-the-partition	
+UDF-DMG-SPACE-049	refuses the volume over the lost bitmap	space-map-needed	
+UDF-DMG-VAT-017	takes the file entry in the last block for the table: no file opens	vat-any-entry	
+UDF-DMG-VDS-008	reads the reserve sequence first: the volume is named RESERVED	reserve-first	
+UDF-DMG-VDS-076	reads the main volume descriptor sequence only: no volume	main-only	
+UDF-DMG-VRS-005	wants TEA01 behind it: no volume	recognition-end-needed	
+UDF-GRD-NAME-005	hands out the name '..' or '.': a walk leaves the directory or never ends	dot-dot-as-it-is	
+UDF-GRD-NAME-007	takes the length byte 255 as given and reads past the 32-byte field: a label of other bytes, or a read past the descriptor	volume-name-past-field	
+UDF-GRD-SYMLINK-006	fails on a link without components, or reads bytes behind it	link-until-zero	
+UDF-VAL-ANCHOR-001	wants a second anchor: the volume is not found	anchor-last	
+UDF-VAL-ANCHOR-003	looks at 256 and the end only: no volume	anchors-usual-or-empty	
+UDF-VAL-ANCHOR-004	looks at 256 of the disk, not of the session: no volume	anchor-256	
+UDF-VAL-ANCHOR-007	wants the reserved bytes to be zero: every anchor is refused	anchor-reserved-zero	
+UDF-VAL-ANCHOR-008	expects the sequence at a fixed place in front of the anchor	sequence-in-front-of-anchor	
+UDF-VAL-ANCHOR-010	looks only at block 256, which is behind the end, and finds no volume	anchor-256	
+UDF-VAL-ANCHOR-011	takes the addresses in the later session's anchor from the session's start: no descriptors there	sequence-behind-session	
+UDF-VAL-ANCHOR-012	reads the first session: the volume SESSION1 with a file `other`	earlier-session	
+UDF-VAL-ANCHOR-013	takes the anchor at block 512: a volume named ALTVDS	anchor-512	
+UDF-VAL-BLOCK-001	A reader that assumes 2048-byte blocks looks for the anchor at byte 524288 and refuses the volume instead of finding it at block 256 of 512 bytes.	blocks-of-2048-only	
+UDF-VAL-BLOCK-002	A reader that finds the anchor by trying only real device sector sizes (512, 2048, 4096) never tries 1024, finds no anchor at block 256 and refuses a volume mkudffs wrote and Linux mounts.	blocks-of-sectors-only	
+UDF-VAL-BLOCK-003	takes the disk's sector for the block: the anchor is looked for at another byte	sector-tags,size-of-sector-512	
+UDF-VAL-BLOCK-004	Steps through the recognition sequence by 2048 bytes where the blocks have 4096, takes the gap for its end and refuses the volume.	recognition-by-2048	
+UDF-VAL-BLOCK-008	keeps the sector number or the byte offset of a block in 32 bits: it reads the tree at block 257, without an error, and shows other in place of subject	wraps	
+UDF-VAL-BLOCK-009	computes the last block from the size rounded up: the anchor search looks at the cut-off block 4096 and at 3840, finds none, and refuses	rounds-up	
+UDF-VAL-DIR-001	takes the parent entry for a name: an entry without a name shows in every directory	parent-shown	
+UDF-VAL-DIR-002	shows the directory as a file, or the file as a directory	directories-as-files	
+UDF-VAL-DIR-003	stops at the hidden name and shows nothing of what stands behind it	hidden-ends-list	
+UDF-VAL-DIR-004	leaves out the deleted bit: file1 is listed and its entry is gone	lists-deleted	
+UDF-VAL-DIR-005	reads the name behind the fixed fields: the use area's zeros instead of the name; of split/Y, whose name lies wholly in the next block, a reader that joins two blocks only for a split header or name shows other bytes or nothing	no-use-area,name-behind-block	
+UDF-VAL-DIR-006	pads by another rule: the names behind the first are lost	padding-forgotten	
+UDF-VAL-DIR-007	reads an entry from one block only: the name over the edge is broken	first-block	
+UDF-VAL-DIR-008	reads the names of a directory in one form only: the other directory is empty	wide-names	
+UDF-VAL-DIR-009	stops at the first block or extent: the last names are missing	first-block	
+UDF-VAL-DIR-010	makes two files of the two names	one-link	
+UDF-VAL-DIR-012	takes the type from the name's entry: a link or a device shows as a file	kind-by-name-only	
+UDF-VAL-DIR-013	lists the system streams among the root's names	volume-stream-parent-apart	
+UDF-VAL-DIR-014	wants a further entry in the same block: the names of the next block are missing	first-block	
+UDF-VAL-DIR-017	fails at the name that it cannot decode, though the entry is deleted, or lists it	deleted-names-decoded	
+UDF-VAL-DIR-018	checks the CRC length against the entry and loses the 50th name; Linux stays there without an end	crc-covers-name	
+UDF-VAL-DIR-019	looks names up without the deleted bit: aa is the deleted file, 300 bytes of old contents in place of 400	lists-deleted	
+UDF-VAL-DIR-020	takes only the byte 0x02 for a directory: the hidden folder is a file and what is in it is missing	directory-byte	
+UDF-VAL-DIR-021	leaves out the partition number of the entry's address: second shows the size and content of first	partition-zero	
+UDF-VAL-DIR-027	skips the first entry unseen: the file first is missing	first-is-parent	
+UDF-VAL-EA-001	expects an attribute header in every entry: the open fails	attributes-needed	
+UDF-VAL-EA-002	reads attributes behind the header: descriptors taken for attributes	no-attributes	
+UDF-VAL-EA-003	opens the entry that the file names for its attributes as if it were a file, and refuses the file with it	attribute-file-followed	
+UDF-VAL-EA-004	takes the absent area's 0xFFFFFFFF for an offset: the attributes, or the whole file, are refused	attribute-offsets-inside	
+UDF-VAL-EA-005	refuses the entry whose attributes fill the block	attributes-below-block	
+UDF-VAL-EA-006	stops at the first attribute: the device number is missing	first-attribute	
+UDF-VAL-EA-007	A reader that stops or refuses at an attribute type it does not know loses the device numbers of the node	known-attributes-only	
+UDF-VAL-EA-008	A reader that takes owner and permissions from the alternate permissions attribute instead of the FE shows the wrong owner or mode	owner-of-alternate	
+UDF-VAL-EA-010	wants an implementation identifier in the device attribute: a device without a number	device-use-needed	
+UDF-VAL-EA-011	steps over the attribute without its use area: the attributes behind it are misread	device-numbers-lost	
+UDF-VAL-EA-016	wants one version in the attribute header's tag, whatever the revision: the attributes are refused	attribute-header-version-two,attribute-header-version-three	
+UDF-VAL-EXTENT-001	takes the 8-byte addresses for 16-byte ones: the second extent is lost and the first's is wrong	short-as-long	
+UDF-VAL-EXTENT-002	takes the 16-byte addresses for 8-byte ones: the partition's number is read as an extent	long-as-short	
+UDF-VAL-EXTENT-004	reads embedded content as addresses: other bytes, or the open fails	inline-as-short	
+UDF-VAL-EXTENT-005	takes the largest in-ICB file for one in extents: its last bytes are missing or an address	inline-below-block	
+UDF-VAL-EXTENT-006	reads a hole's position 0 as a block: the partition's first block instead of zeros	unrecorded-as-data	
+UDF-VAL-EXTENT-007	takes the pointer extent for data, or stops there: the file ends early or holds a descriptor block	continuations	
+UDF-VAL-EXTENT-009	reads the last extent to the end of its block: more than the size	extent-blocks-as-size	
+UDF-VAL-EXTENT-010	reads eight bytes more behind the last address of the full block, or stops one address early	list-end-needed	
+UDF-VAL-EXTENT-011	masks the length wrongly or sums it in 32 bits: the data in the last block, behind two holes of 1 GiB less a block, comes from another offset	lengths-in-29-bits	
+UDF-VAL-EXTENT-012	takes the zero-length descriptor, or the one behind it, for a fault: behind does not open	zero-descriptor-refused	
+UDF-VAL-EXTENT-013	keeps the offset in 32 bits: the data at 4 GiB + 2 KiB is missing, or shows at 2 KiB	offset-32	
+UDF-VAL-EXTENT-014	leaves out the allocation table: both files' entries are at other blocks, so neither opens	no-vat	
+UDF-VAL-EXTENT-015	A reader that sorts extents by position or refuses overlap returns the file's halves swapped or refuses a file other readers show.	extents-sorted	
+UDF-VAL-EXTENT-017	goes by the extents: a shorter file, where the size says 10240 bytes	size-from-extents	
+UDF-VAL-EXTENT-018	reads to the end of the hole: more than the size	size-from-extents	
+UDF-VAL-EXTENT-019	reads the preallocated extent behind the end: more than the size, and there the bytes of another file	size-from-extents	another file's bytes
+UDF-VAL-EXTENT-022	takes the length below zero for a large one and reads past the block	next-list-length-inside	
+UDF-VAL-EXTENT-023	goes by the extent: 100 bytes instead of 150, or an error at the end	size-from-extents	
+UDF-VAL-EXTENT-024	takes the short_ad's block from the physical partition: the folder lists `wrong`, or is broken	short-ad-physical	
+UDF-VAL-EXTENT-026	takes position 0 for no place: the file reads as zeros	block-zero-is-no-place	
+UDF-VAL-EXTENT-027	follows no more than 50 lists, as NetBSD: the file's end is missing	fifty-continuations	
+UDF-VAL-EXTENT-028	reads a folder through the file entry's descriptors only: 76 names instead of 84	directory-entry-list-only	
+UDF-VAL-EXTENT-030	compares the location in an embedded name's tag with its own idea of a block: the names are missing	embedded-names-at-disk-block	
+UDF-VAL-EXTENT-040	reads the type-1 extent from its block: f shows the 2048 old bytes there instead of zeros	unrecorded-as-data	
+UDF-VAL-EXTENT-041	Reads on behind the first extent and never goes to the second: the end of the file is wrong.	contiguous	
+UDF-VAL-FILE-001	reads the fields of an extended entry at the short one's offsets: other lengths and no content	extended-as-plain	
+UDF-VAL-FILE-002	refuses or misreads an extended entry because every number of the volume says 1.50: the file does not open	extended-from-200	
+UDF-VAL-FILE-004	reads the first address of an empty file: a failure where there is none	inline-not-empty	
+UDF-VAL-FILE-006	shows the file without the bits, or refuses the one that nobody may read	permissions-by-three	
+UDF-VAL-FILE-007	shows the bits for deleting and changing attributes as a right to write	delete-is-write	
+UDF-VAL-FILE-008	shows the owner 4294967295 where none is recorded, or takes a number behind 2^31 for a negative one	signed-owner	
+UDF-VAL-FILE-021	keeps the link count in a signed 16-bit number: 65535 links show as -1	signed-link-count	
+UDF-VAL-FSD-001	takes the root's address from another field: no root	root-from-next	
+UDF-VAL-FSD-003	fails on a text whose length lies past the field	file-set-domain-needed	
+UDF-VAL-FSD-004	A reader that decodes the d-string length 1 holding only compression ID 8 strictly refuses it or shows a stray character instead of an empty identifier.	name-not-empty	
+UDF-VAL-FSD-005	shows the first file set, whose root is empty; UDF's default is the one with the highest number	first-file-set	
+UDF-VAL-ICB-001	has no word for type 0: the file is refused	file-type-needed	
+UDF-VAL-ICB-002	takes the type from the name's directory bit alone, or from no known number: a directory shows as a file	directories-as-files	
+UDF-VAL-ICB-003	shows the block device without its number, or as a file	device-numbers-lost,special-as-files	
+UDF-VAL-ICB-004	shows the character device without its number, or as a file	device-numbers-lost,special-as-files	
+UDF-VAL-ICB-005	shows the pipe as a file, or waits when it opens it	special-as-files	
+UDF-VAL-ICB-006	shows the link as a file whose content is its components	links-as-files	
+UDF-VAL-ICB-007	has no word for type 249: the file is refused	file-type-of-the-standard	
+UDF-VAL-ICB-008	reads the first entry: 3000 bytes instead of the 1000 of the one the indirect entry leads to; with three entries in the chain it shows 2000 bytes after one indirect entry, or the file entry's data under the last entry's size, as NetBSD	direct-entry,one-indirect-entry,file-entry-before-extended	
+UDF-VAL-ICB-009	takes the terminal entry for the file entry	no-terminal-entry	
+UDF-VAL-ICB-010	follows an indirect entry of length 0: 1000 bytes instead of 3000	indirect-always	
+UDF-VAL-ICB-011	wants the indirect entry behind the first one: the root does not open	zero-as-indirect	
+UDF-VAL-ICB-012	follows an indirect entry under strategy 4: 1000 bytes instead of 3000	indirect-always	
+UDF-VAL-ICB-013	leaves the three bits out of the mode	special-bits-lost	
+UDF-VAL-ICB-014	stops following below 1024 steps: the file does not open	thousand-steps	
+UDF-VAL-LVID-002	refuses an open volume, or repairs it before a read	closed-only	
+UDF-VAL-LVID-003	wants 46 bytes of implementation use exactly: the counts are missing or the descriptor is refused	integrity-use-46	
+UDF-VAL-LVID-004	trusts the counts of the descriptor with the wrong checksum	integrity-tag-sound	
+UDF-VAL-LVID-005	wants a terminating descriptor behind the integrity descriptor	integrity-end-needed	
+UDF-VAL-LVID-006	throws the last integrity descriptor away with the bad one, or refuses the volume	integrity-end-sound	
+UDF-VAL-LVID-008	takes the number 0 for the root's: two objects with one number	integrity-needed	
+UDF-VAL-METAPART-001	leaves out the metadata map: root and folder are read from the partition itself, where other bytes are	no-metadata-map	
+UDF-VAL-METAPART-002	looks for the metadata bitmap file at block 0xFFFFFFFF, or refuses a volume without one: it does not open	metadata-bitmap-expected	
+UDF-VAL-METAPART-004	leaves out the sparing table under the metadata file: its packet is blank at the old place, and the first packet there holds the old metadata file	no-sparing,metadata-entries-unspared	
+UDF-VAL-METAPART-005	reads only the addresses in the metadata file's entry: no block of it is found	metadata-own-addresses	
+UDF-VAL-METAPART-006	looks for the allocation extent in the physical partition: other bytes, or the file's data elsewhere	continuation-as-data	
+UDF-VAL-METAPART-007	leaves the hole out of the count: metadata block 64 is taken from behind the file's end or from other data	metadata-first-extent	
+UDF-VAL-METAPART-008	maps the folder's first block and reads on from there: the second half of the names is `wrong-NNN`, or lost	metadata-run-from-start	
+UDF-VAL-NAME-001	reads a surrogate pair as two characters: another name	surrogates-apart	
+UDF-VAL-NAME-002	hands out a name with '/': the path cannot be opened, or leads elsewhere; or ends a name at its first zero character	name-cut-at-zero	
+UDF-VAL-NAME-003	keeps the length in fewer bits or cuts early: a shorter name	short-names	
+UDF-VAL-NAME-004	cuts the name inside a character	names-cut-at-250	
+UDF-VAL-NAME-009	reads one-byte names as two-byte ones	wide-names	
+UDF-VAL-NAME-010	counts characters, not bytes: half the volume name	volume-name-half	
+UDF-VAL-NAME-011	fails on the half of a surrogate pair: the name, or the whole directory, is missing	surrogate-half-fails	
+UDF-VAL-NAME-012	takes the bytes for UTF-8, where they are Latin-1: the name fails or shows a replacement character	names-as-utf-8	
+UDF-VAL-NAME-013	compares names without their case: both names open one file	names-without-case	
+UDF-VAL-NAME-015	A reader that decodes a dstring up to the field end instead of the length byte shows trailing bytes in the identifier ('abc' plus the dropped character), or garbage for a length of 0, instead of 'abc' or an empty identifier.	volume-name-to-zero	
+UDF-VAL-NAME-019	keeps the zero character that the length byte counts at the end of the label	label-by-length-byte	
+UDF-VAL-NAME-020	brings the names to one Unicode form or compares them as a language does: one file shows, or both names open the first	names-normalised	
+UDF-VAL-NAME-021	cuts periods and spaces off the end of a name: three files called a, or one opened for another	names-trimmed	
+UDF-VAL-PMAP-001	takes the number 0xFFFF for none: the volume has no partition	partition-number-small	
+UDF-VAL-PMAP-002	refuses the volume for the map it does not know, or miscounts the length of the maps	known-maps-only	
+UDF-VAL-PMAP-003	refuses access type 0, or writes to it	access-zero-refused	
+UDF-VAL-PMAP-004	refuses the volume because the partition contents are unknown; only opening for writing may be refused	known-contents-only	
+UDF-VAL-PMAP-005	walks the map area to its end: a third map of zeros, or no end	map-count-strict,maps-to-table-end	
+UDF-VAL-PMAP-006	expects the plain map first: the table is loaded from a wrong partition	virtual-map-second	
+UDF-VAL-PMAP-007	binds the maps to the partition descriptors by their order: the root is looked for in the other partition	partition-by-order	
+UDF-VAL-REVISION-001	A reader that refuses a UDF 2.60 volume because minUDFWriteRev is above the revision it writes gives a needless refusal; the volume reads.	write-revision-too	
+UDF-VAL-REVISION-002	refuses 1.01	revision-from-102	
+UDF-VAL-REVISION-004	A reader that accepts sparable partition maps only from UDF 1.50 refuses the 1.02 volume instead of reading it.	sparable-from-150	
+UDF-VAL-REVISION-005	wants a metadata map at 2.50	metadata-map-expected	
+UDF-VAL-REVISION-006	takes 0x0250 for the largest minimum read revision and refuses the whole volume	min-read-up-to-250	
+UDF-VAL-SPACE-005	lists the hidden file, or fails at an entry without any extent	volume-needs-extents	
+UDF-VAL-SPACE-048	compares the revisions in the wrong order (takes the maximum write revision 0x0250 for the minimum read one): a 2.01 reader refuses a volume it can read	revision-order	
+UDF-VAL-SPARING-001	reads a table although no packet is replaced; the replaced packet is UDF-VAL-SPARING-004	plain-maps-only	
+UDF-VAL-SPARING-002	expects two sparing tables, as most writers make: a volume with another number does not open	sparing-exactly-two	
+UDF-VAL-SPARING-004	leaves out the table: the root and the file are in the replaced packet, and its old place is blank	no-sparing	
+UDF-VAL-SPARING-007	reads entries behind the count of 0: the first replaces the packet of the root and the file by a blank one, so nothing opens	sparing-all-entries	
+UDF-VAL-SPARING-009	rounds the sector of the disk to a packet, finds no entry and shows the old text of the file	sparing-rounds-sector	
+UDF-VAL-SPARING-011	reads an extent on from its first block, or looks up its first packet only: blocks of the file come from the wrong place	sparing-runs-on,sparing-first-packet	
+UDF-VAL-SPARING-012	takes a packet for 32 blocks: the second half of the file is the text of the old place	sparing-packet-of-32	
+UDF-VAL-STREAM-001	lists the stream directory among the folder's names, or counts the stream in the file's size	one-link	
+UDF-VAL-STREAM-002	lists the resource fork beside the file, or adds its bytes to the file's size: it takes the object size, which counts the streams too	object-size-as-size	
+UDF-VAL-SYMLINK-001	shows the component's header in the target	component-header-shown	
+UDF-VAL-SYMLINK-002	leaves the root marker out: a relative target	root-dropped	
+UDF-VAL-SYMLINK-003	drops the parent or current components: another target	dots-dropped	
+UDF-VAL-SYMLINK-004	reads the component as one-byte characters: another target	components-one-byte	
+UDF-VAL-SYMLINK-005	stops before the end of the block: a shorter target	link-short-of-block	
+UDF-VAL-SYMLINK-007	keeps the component's length in a signed byte: the target is cut or refused	component-length-signed	
+UDF-VAL-SYMLINK-008	joins the root marker to the name in front of it: a relative target instead of an absolute one	root-joined	
+UDF-VAL-SYMLINK-013	gives an empty target, or trims the only slash	final-slash-trimmed	
+UDF-VAL-SYMLINK-014	keeps a slash behind a last parent or current component: another target	trailing-slash-kept	
+UDF-VAL-TAG-001	compares the checksum of zero bytes with what it computes over the descriptor: the descriptor is refused; or takes a CRC length of 0 for a damaged file entry: subject does not open	bare-entry-refused	
+UDF-VAL-TAG-002	computes the checksum over the whole descriptor, not over the length recorded: it is refused	crc-covers-entry	
+UDF-VAL-TIME-001	A reader that ignores the type-1 time zone offset shows every time stamp shifted by the offset (here an hour).	zone-ignored	
+UDF-VAL-TIME-002	computes with the zone -2047, which says that there is none: a stamp more than a day off	no-zone-as-offset	
+UDF-VAL-TIME-004	throws on a month 13, an hour 24 or a 31 February: the folder cannot be listed	dates-by-library	
+UDF-VAL-TIME-005	A reader that scales centi-, hundreds-of-micro- and microseconds wrongly shows a wrong sub-second time at the 99/99/99 maximum.	centiseconds-only	
+UDF-VAL-TIME-006	shows one of the four times at another's place	attribute-time-as-modification	
+UDF-VAL-VAT-001	reads the entries at offset 0: the root is not found	vat-at	
+UDF-VAL-VAT-002	takes the header for 152 bytes: every entry is one too early and the root is not a directory	vat-at-152	
+UDF-VAL-VAT-003	looks for the table in the last recorded block only: the volume is not found	no-vat	
+UDF-VAL-VAT-004	goes back to the earlier table: its root is empty, /new is missing	previous-vat	
+UDF-VAL-VAT-005	leaves out the table: the entry of /file is at block 8, not at its own number 2	no-vat	
+UDF-VAL-VAT-006	counts the table's blocks from the disk's start and not from the session's	vat-from-disk	
+UDF-VAL-VAT-007	takes the name from the volume descriptor and the counts from the integrity descriptor, not those of the table's header	vat-header-ignored	
+UDF-VAL-VAT-009	A reader that expects the VAT data inside the ICB finds no entries and refuses a VAT held in an extent.	vat-in-entry	
+UDF-VAL-VAT-010	wants file type 248 or a link: no table	vat-linked	
+UDF-VAL-VAT-011	lists the deleted /gone, or drops unused entries of the table, so that /kept is looked up in the wrong place	lists-deleted	
+UDF-VAL-VAT-014	reads the counts and the name 4 bytes too early	vat-use-taken	
+UDF-VAL-VAT-016	reads the table on from its first block, or its first extent only: the root's entry is not found, nothing opens	vat-runs-on,vat-first-extent	
+UDF-VAL-VDS-002	expects a fixed order: no partition or no volume	sequence-in-order	
+UDF-VAL-VDS-003	goes on behind the terminator: the volume has another name	no-terminator	
+UDF-VAL-VDS-004	stops at the end of the first extent: no partition descriptor	no-pointers	
+UDF-VAL-VDS-005	takes the last descriptor, or the one with the lower number: the UUID is fedcba9876543210	last-descriptor	
+UDF-VAL-VDS-006	takes the later or the last of the two and shows fedcba9876543210	last-of-equal-numbers	
+UDF-VAL-VDS-010	waits for the other volumes of the set	one-volume-only	
+UDF-VAL-VDS-011	keeps the last partition descriptor for every number: every block is off by 1024	last-partition	
+UDF-VAL-VDS-014	reads past the text's field, or cuts the longest name	volume-name-short	
+UDF-VAL-VDS-015	computes the CRC over the descriptor it parsed, or refuses a length beyond it: the volume does not open	crc-inside-descriptor	
+UDF-VAL-VDS-017	stops before the 64th pointer: no partition descriptor	few-pointers	
+UDF-VAL-VDS-019	keeps the descriptor of the lower number: its start is 64 blocks off, so no file set is found	first-descriptor	
+UDF-VAL-VDS-021	A reader that expects BEA01 right at sector 16 or rejects ISO 9660 descriptors in the volume recognition sequence finds no UDF volume in the genisoimage bridge image and refuses it instead of reading the UDF 1.02 tree read-only.	recognition-starts-with-bea	
+UDF-VAL-VDS-022	takes the first 16 characters for hexadecimal digits: here the last eight are letters, so the volume fails to open	volume-set-hex-needed	
+UDF-VAL-VDS-074	takes the file set at the partition's first blocks instead of where the descriptor says: it finds none there and shows no tree	fsd-at-start	
+UDF-VAL-VDS-075	wants a terminating descriptor: no volume	terminator-needed	
+UDF-VAL-VRS-001	A reader that ties the NSR identifier to the UDF revision refuses a 1.50 volume whose recognition sequence says NSR03.	nsr-of-revision	
+UDF-VAL-VRS-002	takes the volume for ISO 9660	iso-first	
+UDF-VAL-VRS-003	stops at a descriptor it does not expect: no volume	unexpected-structure-ends	
+UDF-VAL-VRS-006	steps by the block of 4096 bytes: NSR03 is not found	recognition-by-block	
+UDF-VAL-VRS-007	stops after the first few blocks: no volume	anchor-256	
+UDF-VAL-VRS-009	A reader that sees the MBR in block 0 and treats the image as a partitioned disk refuses it or descends into the partition instead of finding the VRS at byte 32768 of the whole image.	boot-record-first	
+UDF-VAL-VRS-010	wants the recognition sequence within 8 MiB: no volume	recognition-within-8-mi-b	
+UDF-VAL-VRS-011	takes the partition's length in units of 512 bytes: an eighth of the volume	mbr-in-sectors-of-512	

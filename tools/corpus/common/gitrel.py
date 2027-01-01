@@ -3,7 +3,7 @@ batched pickaxe, anchor lists and pointers.
 
 Imported by the tools in this folder. Python 3.9 or later and git. Not run on its own.
 
-Batching (SI-057): git is never started once per record. Per checkout there is one long-running `git cat-file --batch` (file text,
+Batching: git is never started once per record. Per checkout there is one long-running `git cat-file --batch` (file text,
 sha resolution), one `git name-rev` per group of commits (first-release candidates), one `git rev-list <release> ^<previous release>`
 per release a candidate names, and one `git log -p` per pickaxe question set (the history of the union of the paths is read once
 and each needle is counted in the added and removed lines).
@@ -25,6 +25,7 @@ import types
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 COMMIT = re.compile(r"^(?:commit\s+)?([0-9a-f]{7,40})(?:\s|$)")
 
 
@@ -109,7 +110,7 @@ def list_files(folder):
 
 
 def run(repo, *args, data=None):
-    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, input=data)
+    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, input=data, creationflags=NO_WINDOW)
 
 
 def vkey(tag):
@@ -122,7 +123,7 @@ class Batch:
     def __init__(self, repo):
         self.repo = repo
         self.proc = subprocess.Popen(["git", "-C", str(repo), "cat-file", "--batch"], stdin=subprocess.PIPE,
-                                     stdout=subprocess.PIPE)
+                                     stdout=subprocess.PIPE, creationflags=NO_WINDOW)
 
     def get(self, spec):
         """(bytes, type, oid) or None."""
@@ -324,7 +325,7 @@ class Git:
         anyrx = re.compile("|".join(f"(?:{c.pattern})" for c in comp.values()))
         args = ["log", "--reverse", "--no-renames", "--no-color", "-p", "-U0", "--format=%x01%H"] + ([rng] if rng else []) + \
                ["--"] + list(paths)
-        proc = subprocess.Popen(["git", "-C", str(self.repo(tree)), *args], stdout=subprocess.PIPE)
+        proc = subprocess.Popen(["git", "-C", str(self.repo(tree)), *args], stdout=subprocess.PIPE, creationflags=NO_WINDOW)
         cur, counts, fname = None, {}, None
 
         def flush():

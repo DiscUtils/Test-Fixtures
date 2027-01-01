@@ -1,0 +1,78 @@
+{
+ "slug": "udf-grd-symlink-015",
+ "purpose": "The target of a symbolic link lies in an extent, and the length of its one component reaches one byte past the data: SYMLINK.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-GRD-SYMLINK-015": "shows the link's target with one byte from behind its data"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-GRD-SYMLINK-015"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-SYMLINK-001"
+   ]
+  },
+  {
+   "case": [
+    "UDF-GRD-SYMLINK-015"
+   ],
+   "argv": [
+    "mount",
+    "-o",
+    "remount,noadinicb",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "UDF-GRD-SYMLINK-015"
+   ],
+   "argv": [
+    "ln",
+    "-s",
+    "target",
+    "$MOUNT/cases/UDF-INV-SYMLINK-001/link"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-GRD-SYMLINK-015"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-GRD-SYMLINK-015"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "data",
+    "/cases/UDF-INV-SYMLINK-001/link",
+    "1",
+    "08"
+   ]
+  }
+ ]
+}

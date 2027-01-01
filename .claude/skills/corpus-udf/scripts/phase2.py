@@ -5,7 +5,6 @@ field editor as a host step, the dump, the second oracle over the tally's facts,
 import ctypes
 import datetime
 import errno
-import fcntl
 import json
 import os
 import re
@@ -169,6 +168,7 @@ def info_argv(el, disk, facts=None):
 
 class Udf(formats.Format):
     PACKAGES = ("udftools",)
+    READERS = {"7z": {"reader": "7zip"}}                        # 7-Zip, an outside reader; its package is not udftools
     CONTENT_STREAM = 2
     TOOL_ROWS = ("genisoimage",)                                # Ubuntu's package: the format command of a bridge volume, never on PATH
     START_SIZE = 2 << 20
@@ -210,6 +210,7 @@ class Udf(formats.Format):
         return ["ro"] + [o for o in mount if o.split("=", 1)[0] in READ_OPTIONS]
 
     def entry_values(self, vm, path, kind, fd, guard):
+        import fcntl
         out = {"udf:ea_size": None, "udf:ea_block": None, "udf:fibmap": None}
         if fd is None:
             return out
@@ -224,6 +225,7 @@ class Udf(formats.Format):
         return out
 
     def fibmap(self, vm, fd):
+        import fcntl
         bs = mounted_block_size(vm)
         total = (os.fstat(fd).st_size + bs - 1) // bs
         runs = []
@@ -244,6 +246,7 @@ class Udf(formats.Format):
 
     def volume_values(self, vm):
         """The volume identifier the driver keeps (the primary volume descriptor's; it has no label or uuid ioctl)."""
+        import fcntl
         fd = os.open(vm.MNT, os.O_RDONLY)
         try:
             raw = bytearray(32)

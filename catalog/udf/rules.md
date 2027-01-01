@@ -1,12 +1,13 @@
 # Rules for `udf` records
 
-**Version:** 1.2, frozen (2026-12-19). **Record format:** version 5. **Changes:**
+**Version:** 1.3, frozen (2026-12-19). **Record format:** version 6. **Changes:**
 - 1 (2026-12-19): pilot findings (partition, file) written into sections 4, 5 and 7; no user decision changed. Migration: fix units
   `migrate-v1-partition` and `migrate-v1-file` over the pilot's records.
 - 1.1 (2026-12-19): offsets are integers (record-format lint); variable parts get unsized locators. Migration: none (the lint
   already refused expression offsets).
 - 1.2 (2026-12-22): `requires` holds needs, not choices; the rule on untraced defaults, which put choices there, is withdrawn
   (the writers are traced and the build check ran them). Migration: fix units `audit-fix-cases/req-*`.
+- 1.3 (2026-12-30): follows record format 6; the cases were reduced and renamed by the rule book (SI-144, `names.tsv`). No ruling changed.
 
 The record, its vocabulary, placement and the general rulings are in `.claude/skills/_shared/record-format.md`, at the version
 above. This file holds only what is specific to `udf`. A rule marked (user, date) is a user decision and is not reopened by a
@@ -17,9 +18,11 @@ is listed for the user under "Open decisions" in the run's PROGRESS.md; the user
 
 - Sources: `linux` v7.3 (`fs/udf/`), `udftools` 2.3, `src` (NetBSD, netbsd-10 branch commit 867ccd5d), `cdrkit` 1.1.11,
   `ecma-167` (3rd edition 1997; 2nd edition 1994), `osta-udf` (1.02, 1.50, 2.00, 2.01, 2.50, 2.60), under
-  `${CORPUS_SRC:-$HOME/.cache/corpus-src}/<name>/<version>`. Authority: `linux`, class `reference-implementation`. Pointers into NetBSD use the source name `src`, not `netbsd` (the writer's name).
-- Format documents: ECMA-167 and the OSTA UDF specifications. Where they, or another system's reader or writer, differ from Linux,
-  `expected` follows Linux and the difference goes in `notes` (conventions section 7, item 9) (user, 2026-12-19).
+  `${CORPUS_SRC:-$HOME/.cache/corpus-src}/<name>/<version>`. Authority: the order of truth (next item): the build's commands, then ECMA-167 and the OSTA UDF specifications, then several programs that agree; `linux` (sources.json `authority`, class `reference-implementation`) is the reference reader, not the authority (NOTE-12 ruling 1). Pointers into NetBSD use the source name `src`, not `netbsd` (the writer's name).
+- Format documents: ECMA-167 and the OSTA UDF specifications. `expected` follows the order of truth (conventions, "The order of truth",
+  agreed with the user 2026-12-24): what the build wrote, then these documents, then several programs that agree. Where Linux or another
+  system answers otherwise, its word stays in readers.tsv and the difference goes in `notes`; where Linux reads on with exact values, that is
+  the record's lenient answer (NOTE-12 ruling 1, 2026-12-31; this replaces the wording of 2026-12-19, "`expected` follows Linux").
 - Cut-off: Linux v2.6.12 (fs/udf is present from the first tag of the git history); udftools 1.0.0b1. Revisions: UDF 1.02 (the
   first OSTA revision a reader meets) to 2.60 (user, 2026-12-19). UDF 1.00 and 1.01 are out (no writer in the sources writes them
   except `mkudffs --udfrev 1.01`, which is in as a value of that option).
@@ -181,7 +184,7 @@ Record-format section 11.
   breaks are invariants; a form valid by the specification but that Linux refuses is a case with `expected.reader` refused, and
   the specification's view in `notes`.
 - Block sizes 512, 1024, 2048 and 4096 are in; each changes the VRS step and the anchor scan, so each is a `UDF-BLOCK` case.
-  Sizes 8192 to 32768, which `mkudffs` writes and Linux refuses, are one case (UDF-BLOCK-321).
+  Sizes 8192 to 32768, which `mkudffs` writes and Linux refuses, are one case (UDF-VAL-BLOCK-007).
 - A form only part of which is buildable (one half of a stub) is split: the buildable half is the case, the rest a separate case
   with `confidence` as the evidence allows or, if no reader can meet it, dropped with a reason.
 - Where Linux refuses a read-write mount and the read-only mount warns and continues, `expected.reader` is the read-only result

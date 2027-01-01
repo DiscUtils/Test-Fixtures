@@ -1,0 +1,97 @@
+{
+ "slug": "udf-dmg-file-013",
+ "purpose": "A file had two names, and the entry of the second is marked deleted while the file still counts two: FILE.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--udfrev=0x0150",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-DMG-FILE-013": "refuses the file, as it counts more names than it finds, or lists the deleted name"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-DMG-FILE-013"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-FILE-002"
+   ]
+  },
+  {
+   "case": [
+    "UDF-DMG-FILE-013"
+   ],
+   "argv": [
+    "mount",
+    "-o",
+    "remount,adinicb,shortad",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "UDF-DMG-FILE-013"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-FILE-002/f1",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-FILE-002/f1",
+    "--size",
+    "2000"
+   ]
+  },
+  {
+   "case": [
+    "UDF-DMG-FILE-013"
+   ],
+   "argv": [
+    "ln",
+    "$MOUNT/cases/UDF-INV-FILE-002/f1",
+    "$MOUNT/cases/UDF-INV-FILE-002/f2"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-DMG-FILE-013"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-DMG-FILE-013"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-set",
+    "/cases/UDF-INV-FILE-002",
+    "2",
+    "characteristics=4"
+   ]
+  }
+ ],
+ "content": {
+  "/cases/UDF-INV-FILE-002/f2": null
+ }
+}

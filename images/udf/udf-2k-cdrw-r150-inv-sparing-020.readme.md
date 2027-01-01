@@ -1,5 +1,0 @@
-# udf-2k-cdrw-r150-inv-sparing-020
-
-**Facts** (generated from the build log and the tally): a 8 MiB image; UDF 1.50 (minimum read 1.50, minimum write 1.50, maximum write 2.01) with 2048-byte blocks; partition maps sparable; a free space bitmap.
-
-Break of UDF-INV-SPARING-020 (sizeSparingTable of the sparable map is at least 56 + 8 * reallocationTableLen of each sparing table): sizeSparingTable of the sparablePartitionMap 0, partition map 0 (type 2, *UDF Sparable Partition) of the logical volume descriptor of the main volume descriptor sequence = le32: 304 (56 + 8 * (reallocationTableLen - 1), one entry short; reallocationTableLen is 32 in the base); sizeSparingTable of the sparablePartitionMap 0, partition map 0 (type 2, *UDF Sparable Partition) of the logical volume descriptor of the reserve volume descriptor sequence = le32: 304 (56 + 8 * (reallocationTableLen - 1), one entry short; reallocationTableLen is 32 in the base). The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. Linux takes it. A reader that is too strict refuses the table, as the map says it is shorter.

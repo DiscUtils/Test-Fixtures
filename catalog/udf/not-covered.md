@@ -1,22 +1,5789 @@
-# UDF: cases and invariants no fixture holds
+# What the `udf` collection does not cover
 
-Every live case and invariant without an image of its own, with the reason. A person reviews this list (corpus-build, "Done means").
+Every form on disk that we know of and that has no image of its own, with the reason. Written by `candidates.py report` from `candidates.tsv`: change the table,
+not this text. What makes a form a case, and what valid, damage, guard and check mean, is in `.claude/skills/_shared/case-rules.md`.
 
-## Cases
+| Part | Forms |
+|---|---|
+| To become a case | 0 |
+| Cannot be built | 1 |
+| Not decided | 48 |
+| Left out | 1325 |
 
-Every live case has a fixture.
+## Cannot be built
 
+These would be cases, but we have no way to make the disk. The reason says what is missing.
 
-Held in part:
-- The routes of the NetBSD writers are not taken; where a record has another route, that one is.
+### Other
 
-## Invariants
+- **META-beyond-4-gib**: a metadata block whose byte offset reaches 2^32
+  - Reason: an entry's block number must lie inside the partition's length (Linux refuses it otherwise), so it needs a partition of more than 4 GiB, a large disk of its own for one 32-bit multiplication, which udf-2k-data-past-2t already shows on a plain partition
+  - Where it comes from: linux:fs/udf/partition.c
 
-Second breaks that fail as the first of the same rule does are listed in `break-plan.tsv` with their reasons.
+## Not decided
 
-## Closed gaps of the blind review
+Nobody has judged these yet, or no class of the rule book fits them. The reason says which, where there is one.
 
-- EA-os2-attribute-records: only OS/2 wrote these attributes, under UDF 1.02 to 1.50; none of the readers at hand (Linux, NetBSD, udftools) reads their bodies.
-- EA-mac-finder-byte-order: no program at hand reads the Macintosh Finder or volume information fields, so no file, name, time or label differs.
-- NAME-embedded-nul: UDF-NAME-005 already holds the name a, U+0000, c (on udf-2k-adshort-objects-edit), which a reader that ends names at a zero shows cut short.
-- META-beyond-4-gib: an entry's block number must lie inside the partition's length (Linux refuses it otherwise), so a metadata block whose byte offset reaches 2^32 needs a partition of more than 4 GiB, a large disk of its own for one 32-bit multiplication, which udf-2k-data-past-2t already shows on a plain partition
+### BLOCK: logical block size and how it is found
+
+- **case UDF-VAL-BLOCK-006 (note 14)** (valid): Past form: MBR volume of fewer than 770 blocks with UDF descriptor sequences or integrity descriptor inside the first 32 KiB, right after the MBR
+  - Reason: The mistake shows in no compared field: the label and the tree read right without the main sequence's integrity state (NOTE-13). Windows Server 2025 (read 2026-12-31) reads it as Linux does; the mistake still shows in nothing that is compared.
+  - Mistake of a careless reader: skips the first 32 KiB as boot data: misses the main sequence (blocks 1-6) and the integrity descriptor (block 17), reads the volume from the reserve sequence and shows it as if it had no integrity descriptor (open, read-only or no free-space count), though the label mbr-past-mkudffs-2-2 and /cases stay
+  - Old name: UDF-BLOCK-320
+  - Where it comes from: udftools:mkudffs/mkudffs.c:323@2.2 split_space
+- **case UDF-VAL-BLOCK-007 (note 14)** (valid): Volume with a block size above 4096 (here 8192)
+  - Reason: No outside system returned the expected data: Linux stops at blocks of 4096 bytes, 7-Zip refuses. Windows Server 2025 (read 2026-12-31) was not asked: no disk is left, only its manifests.
+  - Mistake of a careless reader: A reader that probes block sizes only up to 4096 (as Linux does) finds no anchor and refuses the volume instead of showing an empty root directory.
+  - Old name: UDF-BLOCK-321
+  - Where it comes from: udftools:mkudffs/options.c:165 --blocksize
+
+### DIR: directories and their file identifier descriptors
+
+- **case UDF-VAL-DIR-011 (note 14)** (valid): FID with lengthFileIdent 0 and no parent bit (empty name) in the middle of a directory: skipped by lookup and readdir, counted as empty by the rmdir test
+  - Reason: no writer makes an entry without a name that is no parent, ECMA-167 4/8.6 forbids it, and the readers disagree: Linux 7.3 passes over it, Windows Server 2025 and 7-Zip fail; no cause is known.
+  - Mistake of a careless reader: Drops the whole folder or the volume, or invents a name for the entry.
+  - Old name: UDF-FID-019
+  - Where it comes from: linux:fs/udf/namei.c:83-84 udf_fiiter_find_entry
+- **case UDF-VAL-DIR-023 (note 14)** (valid): The File Identifier Descriptor of a in directory /cases/UDF-INV-FID-002/d has lengthOfImpUse 2012 (was 0) and really holds these 2012 bytes. The entry is 38+2012+2=2052 bytes long, 4 more than the logical block of 2048. It runs from byte 40 of the directory into its second block. ab, abc and abcd follow at 2092, 2136 and 2180. The directory is 2224 bytes long. Tag checksum and CRC are right.
+  - Reason: ECMA-167 4/14.4 allows the length, but no writer makes it and no operating system reads it: Linux 7.3 never ends the listing, Windows Server 2025 gives error 1392; only 7-Zip lists the names.
+  - Mistake of a careless reader: Never ends the listing, or leaves out a or the names behind it without an error.
+  - Old name: UDF-INV-FID-002
+  - Where it comes from: linux:fs/udf/directory.c:43 udf_verify_fi
+- **folder-bit-missing-in-name** (valid): The entry of a folder lacks the Directory bit in its characteristics; the file entry says that it is a folder
+  - Reason: note 14 (2026-12-31): Linux takes the type from the file entry and reads it; 7-Zip 23.01 refuses the volume (tried on a copy). Windows Server 2025 (read 2026-12-31) lists dir1 and does not open it as a folder (267). The two disagree.
+  - Mistake of a careless reader: Shows the folder as a file
+  - Old name: UDF-INV-FID-026
+  - Where it comes from: linux:fs/udf/dir.c:101 udf_readdir
+- **one-name-twice** (valid): Two live entries of one folder have the same name and lead to different files
+  - Reason: note 14 (2026-12-31): The readers disagree: Linux lists the name twice and opens the first file for both, 7-Zip gives both contents. The form stands on udf-val-2k-adshort-objects-edit. Windows Server 2025 (read 2026-12-31) lists the name twice with both sizes, 300 and 400, and opens the first file for both; Linux gives the first file twice.
+  - Mistake of a careless reader: Fails on the double name, or loses a file
+  - Old name: UDF-FID-036
+- **sorted-flag-on-unsorted-folder** (valid): The Sorted flag of a folder is set and its names are not in order
+  - Reason: note 14 (2026-12-31): doubtful on the list: no reader is known that uses the flag. Windows Server 2025 (read 2026-12-31) lists all names, as Linux does; no reader is known that uses the flag.
+  - Mistake of a careless reader: Searches by halves and does not find a file
+  - Old name: UDF-INV-FID-027
+
+### EA: extended attribute space of a file entry
+
+- **case UDF-VAL-EA-009 (note 14)** (valid): file times extended attribute (type 5) with the creation-time existence bit only (D_L = 12); the btime form of an FE-based writer
+  - Reason: No outside system returned the expected data: Linux and 7-Zip give no creation time from the attribute; NetBSD (udf_vnops.c:903-911) was not run. Windows Server 2025 (read 2026-12-31) gives 1974-07-25 as the creation time, not the 2020-01-01 of the attribute; Linux gives none.
+  - Mistake of a careless reader: A reader that parses the 12-byte File Times attribute as the four-stamp form (or reads past D_L) shows wrong times for or refuses /cases/UDF-EA-021/subject
+  - Old name: UDF-EA-021,UDF-EA-022
+  - Where it comes from: linux:fs/udf/udf_sb.h:22 UDF_FLAG_USE_FILE_CTIME_EA
+- **case UDF-VAL-EA-012 (note 14)** (valid): EFE with an EA space holding one ECMA-167 attribute (file times, type 5 subtype 1, creation bit only) after the 24-byte header; impAttrLocation and appAttrLocation both equal L_EA (56)
+  - Reason: No outside system returned the expected data: the case is the creation time of the extended file entry, which Linux does not show and 7-Zip refuses the disk. Windows Server 2025 (read 2026-12-31) gives the creation time of the entry, as expected; Linux gives none, so one answer of two.
+  - Mistake of a careless reader: A reader that takes the creation time of an EFE file from a file times attribute instead of the EFE createTime reports a wrong creation time
+  - Old name: UDF-EA-048,UDF-EFE-016
+  - Where it comes from: linux:fs/udf/ecma_167.h:661 fileTimesExtAttr
+- **case UDF-VAL-EA-013 (note 14)** (valid): FE EA space with an ECMA-167 attribute, an implementation-use region and an application-use region, all populated, impAttrLocation 64 \< appAttrLocation 128, L_EA 176, with zero gaps between the regions (EA bytes 56-63 and 112-127)
+  - Reason: The lost attributes show in no compared field. Windows Server 2025 (read 2026-12-31) gives the creation time of the attribute; the attributes behind the gaps show in nothing that is compared.
+  - Mistake of a careless reader: A reader that only walks on from one attribute to the next loses the implementation and application attributes behind the gaps
+  - Old name: UDF-EA-049
+  - Where it comes from: linux:fs/udf/misc.c:149 udf_get_extendedattr region offsets
+- **case UDF-VAL-EA-015 (note 14)** (valid): lengthExtendedAttr not a multiple of 4 (specification requires multiples of 4)
+  - Reason: The format forbids the form (ECMA-167_3rd.txt:4655-4657, L_EA a multiple of 4), no writer makes it, and it fits no class. Windows Server 2025 (read 2026-12-31) does not open the file (1392); Linux reads it.
+  - Mistake of a careless reader: A reader that aligns the allocation descriptor offset to 4 reads wrong descriptors when L_EA is 26
+  - Old name: UDF-EA-064
+  - Where it comes from: linux:fs/udf/inode.c:1588-1592
+- **EA-mac-finder-byte-order: no program at hand reads the Macintosh Finder or volume**: EA-mac-finder-byte-order: no program at hand reads the Macintosh Finder or volume information fields, so no file, name, time or label differs.
+  - Reason: not-covered.md: Closed gaps of the blind review
+- **EA-os2-attribute-records: only OS/2 wrote these attributes under UDF 1.02 to 1.50; none**: EA-os2-attribute-records: only OS/2 wrote these attributes, under UDF 1.02 to 1.50; none of the readers at hand (Linux, NetBSD, udftools) reads their bodies.
+  - Reason: not-covered.md: Closed gaps of the blind review
+
+### EXTENT: allocation descriptors, their chains, and data in the ICB
+
+- **case UDF-VAL-EXTENT-003 (note 14)** (valid): The file /cases/UDF-AD-003/subject has ICB tag flags allocation type 2 (extended_ad, ECMA-167 4/14.6.8): its lengthAllocDescs 60 holds three 20-byte ext_ads of 2048, 2048 and 904 bytes at partition blocks 7, 8 and 9 (informationLength 5000)
+  - Reason: No outside system returned the expected data: UDF forbids extended descriptors (udf201.txt:643-644), Linux and 7-Zip refuse the file. Windows Server 2025 (read 2026-12-31) does not open the file either (1392).
+  - Mistake of a careless reader: A reader without an ext_ad path refuses a file whose allocation type is 2 although ECMA-167 4/14.14.3 defines it.
+  - Old name: UDF-AD-003
+  - Where it comes from: linux:fs/udf/inode.c:1443 udf_read_inode
+- **case UDF-VAL-EXTENT-036 (note 14)** (valid): lengthAllocDescs of the extendedFileEntry of path /cases/UDF-INV-AD-009/f (the file entry, EFE tag 266) = le32 12; descTag.descCRCLength of the extendedFileEntry of path /cases/UDF-INV-AD-009/f (the file entry, EFE tag 266) = le16 212.
+  - Reason: The format forbids a partial descriptor (ECMA-167_3rd.txt:4667), no writer makes it, and it fits no class. Windows Server 2025 (read 2026-12-31) does not open the file (1392); Linux lists it with 512 bytes.
+  - Mistake of a careless reader: refuses the whole volume or lists no /cases/UDF-INV-AD-009 because one file's lengthAllocDescs (12) is not a multiple of 8, where Linux lists f with its 512 bytes
+  - Old name: UDF-INV-AD-009
+  - Where it comes from: linux:fs/udf/directory.c:510 udf_get_fileshortad
+- **case UDF-VAL-EXTENT-037 (note 14)** (valid): extLength of the short_ad 0 of allocation descriptors of the file entry of path /cases/UDF-INV-AD-018/f = extLength + 1.
+  - Reason: No outside system returned the expected data: the format forbids the length (ECMA-167_3rd.txt:5376), Linux places the second extent at 4096 and 7-Zip gives nothing. Windows Server 2025 (read 2026-12-31) does not open the file (1392).
+  - Mistake of a careless reader: refuses the whole volume or lists no /cases/UDF-INV-AD-018 because the first extent of f (2049 bytes) is not a whole number of blocks, where Linux lists f with its 6144 bytes (data from offset 4096; a byte-exact reader puts it at 2049, also sound)
+  - Old name: UDF-INV-AD-018
+  - Where it comes from: ecma-167 14.14.1.1
+
+### FSD: file set descriptor and root address
+
+- **case UDF-VAL-FSD-006 (note 14)** (valid): Rewritten file set descriptor in the next block of the same extent: same file set number, higher file set descriptor number, nextExt zero in both, a terminating descriptor after them (variant: the higher number in the first block, the lower one after it)
+  - Reason: No outside system returned the expected data: Linux and 7-Zip show the superseded empty root. Windows Server 2025 (read 2026-12-31) shows an empty root, as Linux does.
+  - Mistake of a careless reader: A reader that reads only the first block of the FSD extent shows the superseded empty root.
+  - Old name: UDF-FSD-248
+  - Where it comes from: ecma-167:ECMA-167_3rd.txt:3366-3389
+
+### ICB: ICB tag: file types, strategies, indirect entries
+
+- **case UDF-VAL-ICB-016 (note 14)** (valid): path components of the allocation descriptors of the file entry of path /cases/UDF-INV-FTYPE-010/subject (the symlink of UDF-VAL-ICB-006) = 12 times the 259 bytes: 05 FF 00 00 08 then 254 times FF; informationLength of the extendedFileEntry of path /cases/UDF-INV-FTYPE-010/subject (EFE; the symlink of UDF-VAL-ICB-006) = le64 3108; objectSize of the extendedFileEntry of path /cases/UDF-INV-FTYPE-010/subject (EFE; the symlink of UDF-VAL-ICB-006) = le64 3108; lengthAllocDescs of the extendedFileEntry of path /cases/UDF-INV-FTYPE-010/subject (EFE; the symlink of UDF-VAL-ICB-006) = le32 3108; descCRCLength of the extendedFileEntry of path /cases/UDF-INV-FTYPE-010/subject (EFE; the symlink), tag = le16 3308.
+  - Reason: No outside system returned the expected data: Linux and 7-Zip do not return it. Windows Server 2025 (read 2026-12-31) lists the link with its 3108 bytes and gives no target.
+  - Mistake of a careless reader: A reader with a fixed one-page buffer overflows or truncates the target; Linux returns ENAMETOOLONG.
+  - Old name: UDF-INV-FTYPE-010
+  - Where it comes from: linux:fs/udf/symlink.c:88 udf_pc_to_char tolen
+
+### LVID: logical volume integrity descriptor: open state, counts, unique ids
+
+- **case UDF-VAL-LVID-013 (note 14)** (valid): impUse (moved up 8 bytes: bytes 88-133 of the base copied to 96-141) of genericDesc of the last LVID of the integrity sequence is the 46 bytes of the base at offsets 88 to 133; numOfPartitions of logicalVolIntegrityDesc of the last LVID of the integrity sequence is le32 2 (numPartitionMaps is 1); freeSpaceTable\[1\] of genericDesc of the last LVID of the integrity sequence is le32 of the base's freeSpaceTable\[0\] (offset 80); sizeTable\[0\] of genericDesc of the last LVID of the integrity sequence is le32 of the base's sizeTable\[0\] (offset 84); sizeTable\[1\] of genericDesc of the last LVID of the integrity sequence is le32 of the base's sizeTable\[0\] (offset 84); descCRCLength of logicalVolIntegrityDesc of the last LVID of the integrity sequence, tag is le16 descCRCLength + 8
+  - Reason: The mistake is in the counts of files and directories, which are not compared. Windows Server 2025 (read 2026-12-31) mounts it with an empty root, as Linux does; the counts are not compared.
+  - Mistake of a careless reader: sizes the free-space and size tables by the partition maps (1) instead of numOfPartitions (2), so it reads the implementation use 8 bytes early and shows 1284 files, 0 directories and UDF revision 0, where the descriptor holds 0 files and 1 directory
+  - Old name: UDF-INV-LVID-008
+  - Where it comes from: osta-udf 2.2.6
+
+### METAPART: metadata partition: main, mirror and bitmap file
+
+- **case UDF-VAL-METAPART-009 (note 14)** (valid): the metadata partition lies over the second of two partitions: its map names partition number 1, the first map and the first descriptor are of another part of the disk
+  - Reason: No outside system returned the expected data: Linux and 7-Zip refuse. Windows Server 2025 (read 2026-12-31) refuses the volume (1005).
+  - Mistake of a careless reader: looks for the metadata file in the first partition: no volume
+  - Old name: UDF-META-032
+  - Where it comes from: linux:fs/udf/super.c:1295 udf_load_partdesc
+- **case UDF-VAL-METAPART-010 (note 14)** (valid): the metadata file and the mirror are recorded in plain File Entries with an extended attribute header, not in Extended File Entries
+  - Reason: No outside system returned the expected data: Linux and 7-Zip refuse. Windows Server 2025 (read 2026-12-31) refuses the volume (1005).
+  - Mistake of a careless reader: reads the metadata file's entry as an Extended File Entry: no volume
+  - Old name: UDF-META-033
+  - Where it comes from: linux:fs/udf/super.c:950 udf_find_metadata_inode_efe
+
+### NAME: compressed names (d-characters, Unicode) and their translation
+
+- **case UDF-VAL-NAME-017 (note 14)** (valid): Name with an illegal character and a last "." followed by five characters, which Linux does not treat as an extension: 8-bit identifier 'a/b.abcde' read as 'a_b.abcde#E91F'
+  - Reason: No outside system returned the expected data: Linux puts the check value at the end (a_b.abcde#E91F) where udf201.txt:4341-4346 keeps the extension; 7-Zip refuses the disk. Windows Server 2025 (read 2026-12-31) puts the check value at the end too, but another one: a_b.abcde#DE05. Expected is a_b#DE05.abcde.
+  - Mistake of a careless reader: puts the check value before `.abcde`, or lets the slash through: another name
+  - Old name: UDF-NAME-223
+  - Where it comes from: linux:fs/udf/unicode.c:201 udf_name_from_CS0 ext_i_len \< EXT_SIZE
+- **NAME-embedded-nul: UDF-VAL-NAME-002 already holds the name a U+0000 c (on**: NAME-embedded-nul: UDF-VAL-NAME-002 already holds the name a, U+0000, c (on udf-val-2k-adshort-objects-edit), which a reader that ends names at a zero shows cut short.
+  - Reason: not-covered.md: Closed gaps of the blind review
+
+### PMAP: partition maps of the logical volume
+
+- **case UDF-VAL-PMAP-008 (note 14)** (valid): a partition map names volume 2 of a volume set and a partition number that the local volume has too
+  - Reason: No outside system returned the expected data: Linux reads this disk's own blocks, 7-Zip refuses the disk. Windows Server 2025 (read 2026-12-31) refuses the volume (1005), where Linux reads its own blocks.
+  - Mistake of a careless reader: A reader that looks a map up by its partition number alone returns block 1000 of the local partition.
+  - Old name: UDF-PMAP-039
+  - Where it comes from: ecma-167 10.7.2
+
+### REVISION: UDF revision numbers and what they allow
+
+- **case UDF-VAL-REVISION-003 (note 14)** (valid): Past form: UDF 1.02 volume on CD-R media with a virtual partition map and a VAT in the 1.50 format
+  - Reason: No outside system returned the expected data: every outside reader refuses the volume. Windows Server 2025 (read 2026-12-31) refuses the volume (1005).
+  - Mistake of a careless reader: A reader that requires the VAT file entry's tag location to equal its block refuses the CD-R volume (as Linux does) instead of loading the 1.50-format VAT from the last block as udfinfo does.
+  - Old name: UDF-REV-220
+  - Where it comes from: udftools:mkudffs/options.c:339@1.0.0b3 parse_args
+
+### SPARING: sparing tables and the sparable partition
+
+- **case UDF-CHK-SPARING-014 (note 14)** (check): Every copy of the sparing table is unusable (broken identifier) while a used entry names the packet of a file
+  - Reason: Linux reads the old places, 7-Zip refuses every sparable volume; UDF-CHK-SPARING-020 holds the unknown identifier. Windows Server 2025 (read 2026-12-31) gives the expected answer, it refuses the volume (1393) and mounts the same form with sound tables; Linux reads the old places. The two disagree. The standard does not settle it: UDF 1.50 2.2.11 (udf150.txt:1590) gives the identifier of the table and says nothing of a reader that finds no usable table.
+  - Mistake of a careless reader: A reader's likely mistake: it goes on without any table and shows what lies at the old place as the file's contents.
+  - Old name: UDF-SPARING-039
+  - Where it comes from: linux:fs/udf/super.c:1393 udf_load_sparable_map
+- **case UDF-DMG-SPARING-006 (note 14)** (damage): Two sparing tables that differ (table 1 newer by sequenceNum, a different mappedLocation for the same origLocation)
+  - Reason: No outside system returned the expected data: Linux, NetBSD and udfinfo take the first table; the standard says that the number grows, not which table to use. Windows Server 2025 (read 2026-12-31) takes the first table too.
+  - Mistake of a careless reader: A reader's likely mistake: it takes the first readable table and shows the older text, as Linux, NetBSD and udfinfo do.
+  - Old name: UDF-SPARING-009
+  - Where it comes from: linux:fs/udf/partition.c:121 udf_get_pblock_spar15 first non-NULL table
+- **case UDF-VAL-SPARING-005 (note 14)** (valid): Sparing table whose scan meets an origLocation >= 0xFFFFFFF0 (0xFFFFFFF0 defective spare packet, 0xFFFFFFFE or 0xFFFFFFFF unused) before a valid entry: the scan stops there
+  - Reason: No outside system returned the expected data: Linux stops at the marker and shows the old text, 7-Zip refuses sparable volumes. Windows Server 2025 (read 2026-12-31) refuses the volume (1393).
+  - Mistake of a careless reader: A reader that stops at the first 0xFFFFFFF0 marker reads packets named behind it from their own places and shows old text.
+  - Old name: UDF-SPARING-008
+  - Where it comes from: linux:fs/udf/partition.c:133 udf_get_pblock_spar15 origLoc >= 0xFFFFFFF0
+- **case UDF-VAL-SPARING-008 (note 14)** (valid): Sparable volume with packetLength 1 whose sparing tables span several blocks (1024 entries, sizeSparingTable 8248)
+  - Reason: No outside system returned the expected data: Linux and 7-Zip refuse. Windows Server 2025 (read 2026-12-31) refuses the volume (1393).
+  - Mistake of a careless reader: A reader that refuses a sizeSparingTable above the block size refuses a sparable volume a real writer made.
+  - Old name: UDF-SPARING-032,UDF-SPARING-031
+  - Where it comes from: linux:fs/udf/super.c:1418
+- **case UDF-VAL-SPARING-010 (round 12)** (valid): Sparing table whose used entries are not sorted by original location
+  - Reason: open (NOTE-12b 3, round 12): on its disk the spare and the original packet hold the same bytes, so no reader can fail there; a disk where they differ is read right by no outside system (Linux takes the original place, Windows and 7-Zip refuse)
+  - Mistake of a careless reader: A reader that stops scanning at the first entry above the packet (as Linux) reads that packet from its original place instead of the spare packet.
+  - Old name: UDF-SPARING-035
+  - Where it comes from: udftools:wrudf/wrudf-cdrw.c:332 newSparingTableEntry
+- **case UDF-VAL-SPARING-013 (note 14)** (valid): Sparing tables of revision 1.50 whose 16 descriptor tag bytes are all zero, sound from byte 16 on, with a used entry for a file's packet
+  - Reason: No outside system returned the expected data: Linux drops the tables and shows the old text, 7-Zip refuses sparable volumes. Windows Server 2025 (read 2026-12-31) refuses the volume (1393).
+  - Mistake of a careless reader: A reader's likely mistake: it checks the tag of a 1.50 table, drops all tables and shows the old text.
+  - Old name: UDF-SPARING-038
+  - Where it comes from: linux:fs/udf/super.c:1393 udf_load_sparable_map
+
+### SYMLINK: symlink path components
+
+- **case UDF-VAL-SYMLINK-009 (note 14)** (valid): Symlink root marker type 1 with nonzero lengthComponentIdent
+  - Reason: no writer makes a root marker with a length; ECMA-167 4/14.16.1 leaves its meaning to an agreement that a reader does not have, and the systems disagree: Linux 7.3 gives the target b, Windows Server 2025 fails.
+  - Mistake of a careless reader: Steps over the root marker without its length: the bytes behind it are read as components and the target is wrong.
+  - Old name: UDF-SYMLINK-026
+  - Where it comes from: linux:fs/udf/symlink.c:44 udf_pc_to_char
+- **case UDF-VAL-SYMLINK-010 (note 14)** (valid): Symbolic link whose type 5 path component holds a / inside the name (a/c)
+  - Reason: No outside system returned the expected data: Linux gives a_c#E646, 7-Zip refuses the disk; whether a slash in a component is translated is open. Windows Server 2025 (read 2026-12-31) gives no target of any link.
+  - Mistake of a careless reader: A reader that concatenates the raw bytes turns the component a/c into two components
+  - Old name: UDF-SYMLINK-028
+  - Where it comes from: linux:fs/udf/symlink.c:76-92 udf_pc_to_char
+- **case UDF-VAL-SYMLINK-012 (note 14)** (valid): Symbolic link whose path data is longer than one block
+  - Reason: No outside system returned the expected data: Linux and 7-Zip do not return the target. Windows Server 2025 (read 2026-12-31) lists the link with its 2072 bytes and gives no target.
+  - Mistake of a careless reader: A reader that caps symlink data at one block refuses a NetBSD-written long link.
+  - Old name: UDF-SYMLINK-030
+  - Where it comes from: src:sys/fs/udf/udf_vnops.c:1678 udf_do_symlink
+- **dotdot-with-a-length** (valid): The parent component (type 3) of a link target has a length and bytes
+  - Reason: note 14 (2026-12-31): Linux reads it; 7-Zip refuses every disk with a symbolic link, so no second reader. The form stands on udf-val-2k-adshort-objects-edit. Windows Server 2025 (read 2026-12-31) gives no target of any link.
+  - Mistake of a careless reader: Reads the bytes as a name and gives another target
+  - Old name: UDF-SYMLINK-027
+
+### TIME: timestamps and time zones
+
+- **case UDF-VAL-TIME-003 (note 14)** (valid): Timestamp of type 0 (UTC), 2 or 3 with a nonzero timezone field: Linux ignores the offset for every type except 1
+  - Reason: No outside system returned the expected data: Linux and 7-Zip both take the fields as UTC for the types 0, 2 and 3. Windows Server 2025 (read 2026-12-31) takes type 0 as UTC, as Linux does, and gives no time for the types 2 and 3; expected is the time less the offset.
+  - Mistake of a careless reader: A reader that applies the low 12 bits as an offset whatever the type shows type 0/2/3 times shifted by an hour.
+  - Old name: UDF-TIME-003
+  - Where it comes from: linux:fs/udf/udftime.c:34-44 udf_disk_stamp_to_time
+
+### VAT: virtual allocation table
+
+- **case UDF-VAL-VAT-008 (note 14)** (valid): VAT 1.50 held in the ICB after an EA space: the VAT file entry (last recorded block) carries the '\*UDF VAT LVExtension' implementation use attribute (L_EA 220), then n 32-bit entries and the 36-byte trailer ('\*UDF Virtual Alloc Tbl' regid + previousVATICBLoc); entries = (size - 36) / 4
+  - Reason: No outside system returned the expected data: Linux and 7-Zip refuse. Windows Server 2025 (read 2026-12-31) refuses the volume (1393).
+  - Mistake of a careless reader: A reader that reads in-ICB VAT 1.50 entries from the start of the data without skipping L_EA takes the EA header as virtual block 0 and finds no file set instead of reading the tree.
+  - Old name: UDF-VAT-030
+  - Where it comes from: udftools:mkudffs/mkudffs.c:1395 setup_vat
+- **case UDF-VAL-VAT-012 (note 14)** (valid): Past form: CD-R VAT disc whose VAT file entry sits in the last block outside the type 1 partition with tag location 0, and whose FSD and root are addressed through the physical partition
+  - Reason: No mistake: refusing and reading are both right, and no reader is named that shows something else. Windows Server 2025 (read 2026-12-31) refuses the volume (1393), as Linux does.
+  - Mistake of a careless reader: A reader that takes the last block as the VAT without checking the partition length and tag location reads outside the type 1 partition and shows a tree instead of refusing the volume as Linux does.
+  - Old name: UDF-VAT-245
+  - Where it comes from: udftools:mkudffs/mkudffs.c:982@1.3 setup_vat
+- **case UDF-VAL-VAT-015 (note 14)** (valid): VAT 1.50 "\*UDF VAT LVExtension" attribute (mkudffs layout) with counts and a volume name that differ from the LVID and the LVD
+  - Reason: no writer leaves it: udflabel 2.3 refuses a volume with a VAT ("Updating Virtual Allocation Table is not supported yet"), and NetBSD writes another layout; Linux shows the old label and Windows Server 2025 refuses the disk. Only udfinfo shows the new one.
+  - Mistake of a careless reader: A reader that ignores the VAT LVExtension shows the LVD's label instead of the renamed one.
+  - Old name: UDF-VAT-300
+  - Where it comes from: udftools:udfinfo/readdisc.c:1639 verificationID != unique_id
+- **file-type-of-the-block-table** (valid): The file entry of the virtual allocation table has file type 5
+  - Reason: note 14 (2026-12-31): doubtful on the list: a refusal only, and 7-Zip reads no disc with a virtual partition. Windows Server 2025 (read 2026-12-31) refuses the volume (1393), as it does with most virtual partitions.
+  - Mistake of a careless reader: Refuses the disc
+  - Old name: UDF-INV-VAT-014
+- **two-lengths-of-the-block-table** (valid): The virtual allocation table states its header length twice, and the two differ
+  - Reason: note 14 (2026-12-31): Linux reads it; 7-Zip refuses every disc with a virtual partition, so no second reader. Windows Server 2025 (read 2026-12-31) refuses the volume (1393).
+  - Mistake of a careless reader: Uses the wrong one and reads every block shifted
+  - Old name: UDF-INV-VAT-024
+
+### VDS: volume descriptor sequence and general descriptor rules
+
+- **block-size-in-volume-descriptor** (valid): The block size of the logical volume descriptor differs from that of the disk
+  - Reason: note 14 (2026-12-31): doubtful on the list, and the two readers probably disagree. Windows Server 2025 (read 2026-12-31) refuses the volume (1005).
+  - Mistake of a careless reader: Refuses the volume, or reads with the wrong size
+  - Old name: UDF-INV-VDS-003
+- **case UDF-VAL-VDS-018 (note 14)** (valid): two PVDs with equal volDescSeqNum: the later block wins (>=)
+  - Reason: The standard does not say which of two equal numbers prevails (ECMA-167_3rd.txt:2099-2110); Linux takes the later, udfinfo the first. Windows Server 2025 (read 2026-12-31) reads the tree; it does not show the volume set identifier.
+  - Mistake of a careless reader: keeps the first of two equal numbers: the volume is named volume-edit-19 instead of SECOND (volume set UUID fedcba9876543210 instead of 0123456789abcdef)
+  - Old name: UDF-VDS-046
+  - Where it comes from: linux:fs/udf/super.c:1829 udf_process_sequence
+- **case UDF-VAL-VDS-023 (note 14)** (valid): the Logical Volume Descriptor is longer than one block: three partition maps on 512-byte blocks, the third across the border of the first and second block
+  - Reason: No outside system returned the expected data: Linux and 7-Zip refuse. Windows Server 2025 (read 2026-12-31) refuses the volume (1005).
+  - Mistake of a careless reader: takes the descriptor to end with its block: the third map is of partition 0, and subject shows other text
+  - Old name: UDF-VDS-297,UDF-VDS-296
+  - Where it comes from: ecma-167 10.6
+- **VDS-volset-ident-short-or-non-hex: a PVD volume set identifier shorter than 16 characters or whose first 8 are not hex digits** (valid): PVD volume set identifier shorter than 16 characters, or whose first 8 characters are not hexadecimal digits (mkudffs --fullvsid=short)
+  - Reason: round 11 r10 finding: no image holds these forms (UDF-VAL-VDS-020 went into UDF-VAL-VDS-022); a build with --fullvsid=short would hold them
+  - Mistake of a careless reader: makes a serial number from 16 hexadecimal digits and fails the volume, or shows a serial number the identifier does not hold
+  - Where it comes from: linux:fs/udf/super.c:892 udf_load_pvoldesc
+
+### VRS: volume recognition sequence
+
+- **case UDF-VAL-VRS-004 (note 14)** (valid): NSR descriptor without BEA01 before it (Linux does not require BEA01)
+  - Reason: The format forbids the form (udf201.txt:1076-1079), and no writer or cause is named. Windows Server 2025 (read 2026-12-31) refuses the volume (1005); Linux reads it.
+  - Mistake of a careless reader: wants BEA01 first: no volume
+  - Old name: UDF-VRS-009
+  - Where it comes from: linux:fs/udf/super.c:718 identify_vsd
+
+### Other
+
+- **META-beyond-4-gib: an entry's block number must lie inside the partition's length (Linux**: META-beyond-4-gib: an entry's block number must lie inside the partition's length (Linux refuses it otherwise), so a metadata block whose byte offset reaches 2^32 needs a partition of more than 4 GiB, a large disk of its own for one 32-bit multiplication, which udf-val-block-008 already shows on a plain partition
+  - Reason: not-covered.md: Closed gaps of the blind review
+- **The routes of the NetBSD writers are not taken; where a record has another route that one**: The routes of the NetBSD writers are not taken; where a record has another route, that one is.
+  - Reason: not-covered.md: Cases
+
+## Left out
+
+These were cases once, or say the same as another one. They stay here so that nobody adds them again.
+
+### ANCHOR: anchor volume descriptor pointer
+
+- **anchor reserve and main extent locations differ and both extents are at least 32768 bytes**: anchor reserve and main extent locations differ and both extents are at least 32768 bytes
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-ANCHOR-019
+  - Where it comes from: linux:fs/udf/super.c:1868 udf_load_sequence
+- **anchor with reserveVolDescSeqExt length 0 (no reserve sequence)**: anchor with reserveVolDescSeqExt length 0 (no reserve sequence)
+  - Reason: rule 1: r5: Reserve VDS extent is read only when the main sequence fails (super.c:1900-1904); here the main reads, so the zero length is never looked at | Reserve sequence is a redundant copy a reader skips when the main is sound; no reader returns wrong data; no sentence exists.
+  - Mistake of a careless reader: takes the length 0 for an error, or reads a sequence at that address
+  - Old name: UDF-ANCHOR-012
+  - Where it comes from: linux:fs/udf/super.c:1877 udf_load_sequence
+- **Anchors at sector 256 and at last-block-minus-256 only the VAT at the last block and no** (valid): Anchors at sector 256 and at last-block-minus-256 only, the VAT at the last block and no anchor there (closed write-once VAT media)
+  - Reason: Own writer (mkudffs closed cdr). Same mistake as UDF-VAL-ANCHOR-001; torn on whether the anchor at 257 is a separate mistake.
+  - Mistake of a careless reader: A reader that requires anchors at N-256 and N refuses a closed VAT disc that Linux mounts.
+  - Same as: UDF-VAL-ANCHOR-001
+  - Old name: UDF-ANCHOR-003
+  - Where it comes from: udftools:mkudffs/mkudffs.c:359 split_space
+- **AVDP reserved bytes (offset 32 480) are 0; nonzero breaks it**: AVDP reserved bytes (offset 32, 480) are 0; nonzero breaks it
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-ANCHOR-008
+  - Where it comes from: ecma-167 10.2.4
+- **AVDPs lie at two or more of 256 N-256 N; a volume with a single AVDP (none at N-256 or N)**: AVDPs lie at two or more of 256, N-256, N; a volume with a single AVDP (none at N-256 or N) breaks the closed-media rule
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-ANCHOR-016
+  - Where it comes from: ecma-167 8.4.2.1
+- **Every anchor volume descriptor pointer of a volume names the same main volume descriptor**: Every anchor volume descriptor pointer of a volume names the same main volume descriptor sequence extent location as the anchor at sector 256
+  - Reason: no-effect; a second value of the same field: the anchor at 256 is used and the result is the sound one; UDF-DMG-ANCHOR-006/1
+  - Same as: UDF-DMG-ANCHOR-006
+- **Every anchor volume descriptor pointer of a volume names the same main volume descriptor (2)**: Every anchor volume descriptor pointer of a volume names the same main volume descriptor sequence extent location as the anchor at sector 256
+  - Reason: same-mistake; a reader must fall back to the reserve sequence when the main one is unusable, the same udf_load_sequence fallback as an empty main extent; kept: UDF-INV-VDS-008/0; UDF-DMG-ANCHOR-006/2
+- **main VDS extent unreadable or damaged while the reserve extent holds a valid sequence**: main VDS extent unreadable or damaged while the reserve extent holds a valid sequence
+  - Reason: rule B-none: r5: refused this copy: main VDS extent unusable, Linux reads the reserve sequence (super.c:1900-1904) | r4: All three anchors repointed with checksums fixed to an extent that overlaps the VRS; a lost-sector cause would zero the VDS, not move the pointer | r3: Lost-sequence damage would
+  - Mistake of a careless reader: A reader that reads only the main sequence refuses a volume whose reserve sequence is intact.
+  - Old name: UDF-ANCHOR-026
+  - Where it comes from: linux:fs/udf/super.c:1877 udf_load_sequence
+- **Past form: mkudffs --bridge volume with no volume recognition sequence at all anchors at** (valid): Past form: mkudffs --bridge volume with no volume recognition sequence at all, anchors at blocks 512, N-257 and N-1 and none at 256
+  - Reason: r7 step 7: blind check r7b: no mistake a reader can make that this case alone catches: The reference reader refuses for lack of a VRS and the volume holds no user files, so no careless-reader mistake shows anything different.
+  - Mistake of a careless reader: Past form: mkudffs --bridge volume with no volume recognition sequence at all, anchors at blocks 512, N-257 and N-1 and none at 256
+  - Old name: UDF-ANCHOR-245
+  - Where it comes from: udftools:mkudffs/mkudffs.c:208@1.3 split_space FLAG_BRIDGE
+- **removed case UDF-GRD-ANCHOR-015** (guard): mainVolDescSeqExt.extLocation of anchorVolDescPtr at the sector 256 of the volume is le32: 4096; reserveVolDescSeqExt.extLocation of anchorVolDescPtr at the sector 256 of the volume is le32: 4112; mainVolDescSeqExt.extLocation of anchorVolDescPtr at the sector 3839 of the volume is le32: 4096; reserveVolDescSeqExt.extLocation of anchorVolDescPtr at the sector 3839 of the volume is le32: 4112; mainVolDescSeqExt.extLocation of anchorVolDescPtr at the sector 4095 of the volume is le32: 4096; reserveVolDescSeqExt.extLocation of anchorVolDescPtr at the sector 4095 of the volume is le32: 4112
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: A reader that reads the sequence extents without a bounds check reads past the end of the device.
+  - Old name: UDF-INV-ANCHOR-006#0
+  - Where it comes from: linux:fs/udf/super.c:1908 udf_load_sequence
+- **removed case UDF-GRD-ANCHOR-016** (guard): mainVolDescSeqExt.extLength of the anchorVolDescPtr at the sector 256 of the volume = le32 0; mainVolDescSeqExt.extLength of the anchorVolDescPtr at the sector 3839 of the volume = le32 0; mainVolDescSeqExt.extLength of the anchorVolDescPtr at the sector 4095 of the volume = le32 0.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field; changed in all three copies
+  - Mistake of a careless reader: A reader that computes the end of a zero-length sequence extent as start + length - 1 in unsigned arithmetic scans almost without end.
+  - Old name: UDF-INV-ANCHOR-007#0
+  - Where it comes from: linux:fs/udf/super.c:1901 udf_load_sequence falls back to the reserve sequence
+- **removed case UDF-GRD-ANCHOR-017** (guard): mainVolDescSeqExt.extLength of the anchorVolDescPtr at the sector 256 of the volume = le32: 0x40000000 + 16 \* block size (0x40002000); mainVolDescSeqExt.extLength of the anchorVolDescPtr at the sector 3839 of the volume = le32: 0x40000000 + 16 \* block size (0x40002000); mainVolDescSeqExt.extLength of the anchorVolDescPtr at the sector 4095 of the volume = le32: 0x40000000 + 16 \* block size (0x40002000).
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field; changed in all three copies
+  - Mistake of a careless reader: A reader that sizes its buffer by the unmasked extLength allocates about 1 GiB.
+  - Old name: UDF-INV-ANCHOR-013#0
+  - Where it comes from: ecma-167 7.1
+- **removed case UDF-VAL-ANCHOR-005** (valid): anchor main extent length not a multiple of the block size (truncated by shift)
+  - Reason: round 11 judges: its record says no wrong result: no mistake (A2)
+  - Mistake of a careless reader: A reader that rounds the extent length differently still finds every descriptor; no wrong result.
+  - Old name: UDF-ANCHOR-023
+  - Where it comes from: linux:fs/udf/super.c:1887 udf_load_sequence
+- **The anchor volume descriptor pointers at last block minus 256 and at the last block name** (damage): The anchor volume descriptor pointers at last block minus 256 and at the last block name the same main volume descriptor sequence extent location as the anchor at sector 256
+  - Reason: d: anchor copy at N-257 names another sequence; same mistake as UDF-DMG-ANCHOR-006.
+  - Mistake of a careless reader: A reader that takes a later anchor before the one at 256 mounts another volume descriptor sequence.
+  - Same as: UDF-DMG-ANCHOR-006
+  - Old name: UDF-INV-ANCHOR-001
+  - Where it comes from: osta-udf:udf260.txt:7515@2.60
+- **The block count of the volume fits in 32 bits (at most 2^32 - 1 logical sectors)**: The block count of the volume fits in 32 bits (at most 2^32 - 1 logical sectors)
+  - Reason: rule B-none: r5: Image grown past 2^32 sectors behind the volume; no on-disk value changed that Linux gives a meaning; udf_get_last_block gives 0 and the anchor at 256 is used | r4: Image grown past 2^32 sectors behind a 4096-block volume: no writer or cause grows the image; Linux and udfinfo still
+  - Mistake of a careless reader: opens the volume but fails on the folder or the file, or gives other names, sizes or bytes, though all of them lie whole in the first 2 MiB; or walks the whole 2 TiB of zeros in search of anchors
+  - Old name: UDF-INV-ANCHOR-017
+  - Where it comes from: udftools:udfinfo/readdisc.c:508
+- **The descriptor at an anchor position that holds an anchor has tag identifier 2 (Anchor**: The descriptor at an anchor position that holds an anchor has tag identifier 2 (Anchor Volume Descriptor Pointer)
+  - Reason: same-mistake; a second wrong identifier value in the same anchor check; UDF-CHK-ANCHOR-014/1
+  - Same as: UDF-CHK-ANCHOR-014
+- **The largest logical sector number is above 256 so that the anchor at 256 exists; a volume**: The largest logical sector number is above 256 so that the anchor at 256 exists; a volume of 256 blocks or fewer breaks the rule
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-ANCHOR-015
+  - Where it comes from: ecma-167 8.1.2.1
+- **The main and the reserve volume descriptor sequence extents of an anchor volume**: The main and the reserve volume descriptor sequence extents of an anchor volume descriptor pointer share no logical sector
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-ANCHOR-011
+  - Where it comes from: ecma-167 8.4.2.2
+- **The main volume descriptor sequence extent of an anchor volume descriptor pointer is at**: The main volume descriptor sequence extent of an anchor volume descriptor pointer is at least 16 logical sectors long (extLength at least 16 times the logical block size)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-ANCHOR-009
+  - Where it comes from: osta-udf 2.2.3.1
+- **The main volume descriptor sequence extent of an anchor volume descriptor pointer is at (2)**: The main volume descriptor sequence extent of an anchor volume descriptor pointer is at least 16 logical sectors long (extLength at least 16 times the logical block size)
+  - Reason: no-effect; the terminating descriptor still lies inside the shortened extent, so a reader shows the same volume; kept: UDF-INV-VDS-011/0
+  - Old name: UDF-INV-ANCHOR-009
+- **The main volume descriptor sequence extent of every anchor volume descriptor pointer has**: The main volume descriptor sequence extent of every anchor volume descriptor pointer has a nonzero length (mainVolDescSeqExt.extLength, anchor bytes 16..19, is at least one block)
+  - Reason: same-mistake; the same empty main extent, only in the first anchor; UDF-GRD-ANCHOR-016/1
+- **The main volume descriptor sequence extent of every anchor volume descriptor pointer has (2)**: The main volume descriptor sequence extent of every anchor volume descriptor pointer has a nonzero length (mainVolDescSeqExt.extLength, anchor bytes 16..19, is at least one block)
+  - Reason: same-mistake; the same empty main extent in the first anchor on another base; UDF-GRD-ANCHOR-016/2
+- **The reserve volume descriptor sequence extent of an anchor volume descriptor pointer when**: The reserve volume descriptor sequence extent of an anchor volume descriptor pointer, when it is not empty, is at least 16 logical sectors long
+  - Reason: rule 1: r5: Reserve VDS read only when the main fails (super.c:1900-1904); main intact, so the 1-sector reserve length is never looked at | Reserve read only when main fails; no reader result changes, no sentence exists.
+  - Mistake of a careless reader: opens the volume but fails or changes the folder or the file, though only the reserve sequence extent is too short and the main sequence is intact
+  - Old name: UDF-INV-ANCHOR-010
+  - Where it comes from: osta-udf 2.2.3.2
+- **UDF-ANCHOR-005 a case of an earlier round**: UDF-ANCHOR-005, a case of an earlier round
+  - Reason: A reader that never tries the last block already finds nothing on the small volume of current mkudffs.
+  - Same as: UDF-VAL-ANCHOR-010
+  - Old name: UDF-ANCHOR-005
+- **UDF-ANCHOR-007 a case of an earlier round**: UDF-ANCHOR-007, a case of an earlier round
+  - Reason: The variants of the trailing-block case place the anchor at the same distances from the last block.; kept: UDF-BLOCK-018
+  - Old name: UDF-ANCHOR-007
+- **UDF-ANCHOR-011 a case of an earlier round**: UDF-ANCHOR-011, a case of an earlier round
+  - Reason: The small volume of current mkudffs has equal main and reserve extents, so a reader refusing that fails there.
+  - Same as: UDF-VAL-ANCHOR-010
+  - Old name: UDF-ANCHOR-011
+- **UDF-ANCHOR-014 a case of an earlier round**: UDF-ANCHOR-014, a case of an earlier round
+  - Reason: A reader using a fixed place instead of the anchor's address fails on the old layout with the sequence at 257.
+  - Same as: UDF-VAL-ANCHOR-008
+  - Old name: UDF-ANCHOR-014
+- **UDF-ANCHOR-017 a case of an earlier round**: UDF-ANCHOR-017, a case of an earlier round
+  - Reason: A reader that looks at 256 only already finds no volume on the last-block and last-minus-256 cases.
+  - Same as: UDF-VAL-ANCHOR-010
+  - Old name: UDF-ANCHOR-017
+- **UDF-ANCHOR-027 a case of an earlier round**: UDF-ANCHOR-027, a case of an earlier round
+  - Reason: The old mkudffs disk of the survivor does hold non-zero bytes there, as its manifest records, so a reader demanding zero fails on it.
+  - Same as: UDF-VAL-ANCHOR-007
+  - Old name: UDF-ANCHOR-027
+- **UDF-ANCHOR-028 a case of an earlier round**: UDF-ANCHOR-028, a case of an earlier round
+  - Reason: It opens only when the user names the block, udfinfo refuses it, and rule UDF-CHK-VRS-012 covers a volume without a standard anchor.; kept: -
+  - Old name: UDF-ANCHOR-028
+- **UDF-ANCHOR-295 a case of an earlier round**: UDF-ANCHOR-295, a case of an earlier round
+  - Reason: The volume opens through the same last-block anchor, and a separate reserve sequence is the ordinary form.
+  - Same as: UDF-VAL-ANCHOR-010
+  - Old name: UDF-ANCHOR-295
+- **UDF-BLOCK-009 a case of an earlier round**: UDF-BLOCK-009, a case of an earlier round
+  - Reason: A reader that fails by looking past the end or at a missing middle anchor also fails on the smaller 200-block volume.
+  - Same as: UDF-VAL-ANCHOR-010
+  - Old name: UDF-BLOCK-009
+- **UDF-BLOCK-019 a case of an earlier round**: UDF-BLOCK-019, a case of an earlier round
+  - Reason: The kept session case needs the same shift of recognition sequence and anchor, only with another start.
+  - Same as: UDF-VAL-ANCHOR-004
+  - Old name: UDF-BLOCK-019
+- **UDF-PMAP-013 a case of an earlier round**: UDF-PMAP-013, a case of an earlier round
+  - Reason: The kept VAT disc has the same two maps over one partition descriptor.
+  - Same as: UDF-VAL-ANCHOR-001
+  - Old name: UDF-PMAP-013
+- **VDS extent length is a whole multiple of the logical sector size; a length not a multiple**: VDS extent length is a whole multiple of the logical sector size; a length not a multiple breaks the rule
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-ANCHOR-014
+  - Where it comes from: ecma-167 7.1.1
+- **When one anchor volume descriptor pointer of a volume names a reserve volume descriptor**: When one anchor volume descriptor pointer of a volume names a reserve volume descriptor sequence (extLength nonzero), every anchor volume descriptor pointer of the volume does
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-ANCHOR-012
+  - Where it comes from: ecma-167 8.4.2.2
+- **When one anchor volume descriptor pointer of a volume names a reserve volume descriptor (2)**: When one anchor volume descriptor pointer of a volume names a reserve volume descriptor sequence (extLength nonzero), every anchor volume descriptor pointer of the volume does
+  - Reason: no-effect; a later anchor without a reserve extent is never consulted
+  - Same as: UDF-DMG-ANCHOR-006
+  - Old name: UDF-INV-ANCHOR-012
+
+### BLOCK: logical block size and how it is found
+
+- **No extent of an allocation descriptor is longer than 2^30-1 rounded down to a multiple of**: No extent of an allocation descriptor is longer than 2^30-1 rounded down to a multiple of the logical block size (0x3FFFFE00 at 512-byte blocks, 0x3FFFF800 at 2048-byte blocks)
+  - Reason: rule 1: r5: Unallocated space table extent: read only by statfs counting and the allocator; nothing on the read path of names and data depends on it | Free space table is read only by writers and checkers; Linux reads as base; no sentence exists.
+  - Mistake of a careless reader: Refuses the volume or fails an object because of the broken free space table, or adds the extent of nearly 2^30 bytes to the free space instead of using the count stored in the Logical Volume Integrity Descriptor (3572 blocks).
+  - Old name: UDF-INV-BLOCK-003
+  - Where it comes from: osta-udf 1.3.4
+- **Past stub: 4096-byte blocks on Linux 7.3 (same form as UDF-VAL-BLOCK-004)**: Past stub: 4096-byte blocks on Linux 7.3 (same form as UDF-VAL-BLOCK-004)
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: Past stub: 4096-byte blocks on Linux 7.3 (same form as UDF-VAL-BLOCK-004)
+  - Old name: UDF-BLOCK-007
+  - Where it comes from: linux:fs/udf/super.c:2218 udf_fill_super
+- **removed case UDF-VAL-BLOCK-005** (valid): Image file whose size is not a multiple of the block size: a partial block follows the last full block (2048-byte blocks)
+  - Reason: round 11 rebuild (r10 finding): the anchors at 256, 3839 and 4095 were all intact, so a reader that rounds the size up read the same; rebuilt with the anchor at 256 zeroed
+  - Mistake of a careless reader: computes the last block from the size rounded up: an anchor search in a block that is cut off
+  - Same as: UDF-VAL-BLOCK-009
+  - Old name: UDF-BLOCK-008
+  - Where it comes from: linux:fs/udf/lowlevel.c:44 udf_get_last_block
+- **The logicalBlockSize field of the logical volume descriptor is a multiple of 512 and**: The logicalBlockSize field of the logical volume descriptor is a multiple of 512 and equals the logical sector size of the volume, which is the one block size every partition uses
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-BLOCK-002
+  - Where it comes from: ecma-167 8.1.2
+- **The logicalBlockSize field of the logical volume descriptor is a multiple of 512 and (2)**: The logicalBlockSize field of the logical volume descriptor is a multiple of 512 and equals the logical sector size of the volume, which is the one block size every partition uses
+  - Reason: same-mistake; a reader trusting the logical block size of the descriptor is the same mistake as in the block size rule; kept: UDF-INV-VDS-003/0
+  - Old name: UDF-INV-BLOCK-002
+- **The logicalBlockSize of the logical volume descriptor is a power of two from 512 to 4096**: The logicalBlockSize of the logical volume descriptor is a power of two from 512 to 4096 and equals the logical block size of the volume
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-BLOCK-001
+  - Where it comes from: linux:fs/udf/super.c:2023 udf_load_vrs
+- **The logicalBlockSize of the logical volume descriptor is a power of two from 512 to 4096 (2)**: The logicalBlockSize of the logical volume descriptor is a power of two from 512 to 4096 and equals the logical block size of the volume
+  - Reason: same-mistake; a reader trusting the logical block size of the descriptor is the same mistake as in the block size rule; kept: UDF-INV-VDS-003/0
+  - Old name: UDF-INV-BLOCK-001
+- **UDF-ANCHOR-001 a case of an earlier round**: UDF-ANCHOR-001, a case of an earlier round
+  - Reason: It is the same image as the plain 512-byte volume, whose three anchors are the same.
+  - Same as: UDF-VAL-BLOCK-001
+  - Old name: UDF-ANCHOR-001
+- **UDF-ANCHOR-025 a case of an earlier round**: UDF-ANCHOR-025, a case of an earlier round
+  - Reason: The plain 512- and 4096-byte volumes have the anchor at the same byte offsets and with the same tag location.
+  - Same as: UDF-VAL-BLOCK-001
+  - Old name: UDF-ANCHOR-025
+- **UDF-BLOCK-011 a case of an earlier round**: UDF-BLOCK-011, a case of an earlier round
+  - Reason: The plain disk of BLOCK-018 also has blank blocks after its last anchor, without a sparable or virtual map.; kept: UDF-BLOCK-018
+  - Old name: UDF-BLOCK-011
+- **UDF-BLOCK-245 a case of an earlier round**: UDF-BLOCK-245, a case of an earlier round
+  - Reason: The anchor at 256 is good and the extra one is an identical copy, so any choice gives the same volume.
+  - Same as: UDF-VAL-BLOCK-001
+  - Old name: UDF-BLOCK-245
+- **UDF-PMAP-001 a case of an earlier round**: UDF-PMAP-001, a case of an earlier round
+  - Reason: The plain 512-byte volume is the same image.
+  - Same as: UDF-VAL-BLOCK-001
+  - Old name: UDF-PMAP-001
+- **UDF-PMAP-011 a case of an earlier round**: UDF-PMAP-011, a case of an earlier round
+  - Reason: Every plain volume has a non-zero partition start, so a reader leaving it out finds nothing there.
+  - Same as: UDF-VAL-BLOCK-001
+  - Old name: UDF-PMAP-011
+- **UDF-REV-003 a case of an earlier round**: UDF-REV-003, a case of an earlier round
+  - Reason: Everything a reader parses is as in the plain 2.01 volume; only the revision number differs.
+  - Same as: UDF-VAL-BLOCK-001
+  - Old name: UDF-REV-003
+- **UDF-REV-004 a case of an earlier round**: UDF-REV-004, a case of an earlier round
+  - Reason: It is the default mkudffs image, which the plain 512-byte case already is.
+  - Same as: UDF-VAL-BLOCK-001
+  - Old name: UDF-REV-004
+- **UDF-REV-011 a case of an earlier round**: UDF-REV-011, a case of an earlier round
+  - Reason: The bytes are informational, and the only built variant is what every mkudffs image holds.
+  - Same as: UDF-VAL-BLOCK-001
+  - Old name: UDF-REV-011
+- **UDF-VDS-030 a case of an earlier round**: UDF-VDS-030, a case of an earlier round
+  - Reason: The kept block size volumes are the same mkudffs images, one for each important size.
+  - Same as: UDF-VAL-BLOCK-001
+  - Old name: UDF-VDS-030
+- **UDF-VRS-001 a case of an earlier round**: UDF-VRS-001, a case of an earlier round
+  - Reason: The plain 2048-byte volume has exactly this sequence.
+  - Same as: UDF-VAL-BLOCK-003
+  - Old name: UDF-VRS-001
+- **UDF-VRS-012 a case of an earlier round**: UDF-VRS-012, a case of an earlier round
+  - Reason: The plain 4096-byte volume has the same sequence.
+  - Same as: UDF-VAL-BLOCK-004
+  - Old name: UDF-VRS-012
+- **UDF-VRS-014 a case of an earlier round**: UDF-VRS-014, a case of an earlier round
+  - Reason: The plain 512-byte volume has the same 2048-byte spacing, and the 1024-byte volume is rescued.
+  - Same as: UDF-VAL-BLOCK-001
+  - Old name: UDF-VRS-014
+- **Volume whose block 256 anchor is blank and whose only anchor is the final one at N-1 on a**: Volume whose block 256 anchor is blank and whose only anchor is the final one at N-1, on a device with trailing blocks (misreported size); found by mount lastblock= or by an L-k candidate
+  - Reason: rule B-none: r4: Two zeroed anchors plus appended blocks: the zeroing is b but the grown image has no cause and the combined refusal depends on a mount option; no single cause shape | r3: Zeroed anchors plus appended blocks have no single cause; Linux refuses without the option; no sentence. Torn be
+  - Mistake of a careless reader: opens the volume without the anchor at block 4095 being used, and shows an empty or different tree instead of either refusing or reading the listed objects
+  - Old name: UDF-BLOCK-018
+  - Where it comes from: linux:fs/udf/super.c:1974 udf_scan_anchors
+
+### DIR: directories and their file identifier descriptors
+
+- **A deleted FID whose space was deallocated has a zero ICB field.**: A deleted FID whose space was deallocated has a zero ICB field.
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-DIRECTORY-012
+  - Where it comes from: osta-udf 2.3.4.2.1
+- **A directory holds exactly one parent FID and it is the first FID of the directory**: A directory holds exactly one parent FID and it is the first FID of the directory
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FID-034
+  - Where it comes from: linux:fs/udf/dir.c:101 udf_readdir
+- **A directory's fileLinkCount equals the number of FIDs that name it (the entry in its**: A directory's fileLinkCount equals the number of FIDs that name it (the entry in its parent, its own parent-FID reference from each subdirectory)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FID-036
+  - Where it comes from: linux:fs/udf/namei.c:516 udf_rmdir (nlink != 2 warning)
+- **A FID with the Deleted bit (0x04) has its icb zeroed when the object's space was freed**: A FID with the Deleted bit (0x04) has its icb zeroed when the object's space was freed
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FID-040
+  - Where it comes from: osta-udf 2.3.4.2.1
+- **A FID without the deleted bit (and not a parent entry) names a file entry through its**: A FID without the deleted bit (and not a parent entry) names a file entry through its icb: the icb is not all zero (location and extent length are not both 0)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FID-024
+  - Where it comes from: src:sbin/fsck_udf/main.c:3360 udf_node_pass1_add_entry
+- **A FID's descriptor tag checksum (byte 4) and descCRC (offset 8) match its bytes**: A FID's descriptor tag checksum (byte 4) and descCRC (offset 8) match its bytes
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FID-014
+  - Where it comes from: linux:fs/udf/directory.c:19 udf_verify_fi
+- **A FID's descTag.tagLocation (offset 12) equals the logical block number the FID is**: A FID's descTag.tagLocation (offset 12) equals the logical block number the FID is recorded in
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FID-015
+  - Where it comes from: src:sbin/fsck_udf/main.c:562 udf_quick_check_fids_piece
+- **A FID's implementation use length L_IU is 0 or at least 32**: A FID's implementation use length L_IU is 0 or at least 32
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FID-022
+  - Where it comes from: linux:fs/udf/directory.c:31 udf_verify_fi
+- **A File Identifier Descriptor with the parent bit (0x08) set also has the directory bit**: A File Identifier Descriptor with the parent bit (0x08) set also has the directory bit (0x02) set
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-DIRECTORY-003
+  - Where it comes from: ecma-167 14.4.3
+- **A file identifier descriptor's icb names a file entry inside the volume: a block of an**: A file identifier descriptor's icb names a file entry inside the volume: a block of an existing partition
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FID-006
+  - Where it comes from: linux:fs/udf/inode.c:1369 udf_read_inode
+- **A file identifier descriptor's icb names a file entry inside the volume: a block of an (2)**: A file identifier descriptor's icb names a file entry inside the volume: a block of an existing partition
+  - Reason: same-mistake; the same partition bound on an ICB block number in the one ICB loader catches it
+  - Old name: UDF-INV-FID-006
+- **A non-parent non-deleted file identifier holds at least one character after its**: A non-parent, non-deleted file identifier holds at least one character after its compression ID byte (lengthFileIdent is at least 2); except the entries writers make: lengthFileIdent 0 as wrudf writes it, up to 1.3 for a name that could not be encoded and in 2.3 for a name of 255 ASCII characters (UDF-VAL-DIR-011); lengthFileIdent 1 with compression ID 8 as wrudf 2.3 writes it for a name that does not fit (UDF-DMG-DIR-016); and an identifier over 255 bytes whose lengthFileIdent holds the length modulo 256 (genisoimage, UDF-DMG-NAME-018; Linux up to v4.4)
+  - Reason: rule 3: r4: L_FI 1 with only a compression ID: same reader mistake as UDF-DMG-DIR-016 (wrudf writes L_FI 1), held there | r3: Forbidden, no cause; the same sentence is held by valid UDF-DMG-DIR-016 (wrudf writes L_FI 1).
+  - Mistake of a careless reader: A reader decoding a zero-character name fails the lookup scan; readdir omits the entry.
+  - Old name: UDF-INV-FID-021
+  - Where it comes from: linux:fs/udf/unicode.c:381 udf_get_filename
+- **A parent FID (characteristics bit 0x08) has lengthFileIdent 0 and no identifier bytes**: A parent FID (characteristics bit 0x08) has lengthFileIdent 0 and no identifier bytes
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FID-016
+  - Where it comes from: linux:fs/udf/dir.c:101 udf_readdir
+- **A parent FID has the Directory bit (0x02) set together with the Parent bit (0x08)**: A parent FID has the Directory bit (0x02) set together with the Parent bit (0x08)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FID-033
+  - Where it comes from: osta-udf 2.3.4.2.2
+- **Bit 0 (hidden) of a FID file characteristics byte is set exactly when the file is hidden.**: Bit 0 (hidden) of a FID file characteristics byte is set exactly when the file is hidden.
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-DIRECTORY-016
+  - Where it comes from: osta-udf 3.3.1.1.1
+- **Bits 5 to 7 of the fileCharacteristics of a File Identifier Descriptor are zero**: Bits 5 to 7 of the fileCharacteristics of a File Identifier Descriptor are zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-DIRECTORY-002
+  - Where it comes from: ecma-167 14.4.3
+- **Bits 6 and 7 (0x40 and 0x80) of a FID's fileCharacteristics are zero**: Bits 6 and 7 (0x40 and 0x80) of a FID's fileCharacteristics are zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FID-030
+  - Where it comes from: linux:fs/udf/ecma_167.h:470 fileIdentDesc
+- **Deleted FID (characteristics 0x04) whose ICB extent length and location are zeroed as a** (valid): Deleted FID (characteristics 0x04) whose ICB extent length and location are zeroed, as a Linux unlink on a default (strict) mount leaves it
+  - Reason: Same mistake as UDF-VAL-DIR-004 (deleted bit ignored), another icb value; merged. Torn because the outcome is an error, not old data.
+  - Mistake of a careless reader: A reader that does not skip deleted FIDs follows the icb to block 0 and fails on the space bitmap.
+  - Same as: UDF-VAL-DIR-004
+  - Old name: UDF-FID-029
+  - Where it comes from: linux:fs/udf/namei.c:321 udf_fiiter_delete_entry
+- **Directory whose stream does not start with a parent FID: no parent FID at all (first** (guard): Directory whose stream does not start with a parent FID: no parent FID at all (first entry is a named FID), or the parent FID placed after another entry
+  - Reason: Loop through the same structure as UDF-GRD-DIR-027; also lacks a parent FID. Torn between guard and out.
+  - Mistake of a careless reader: A reader that walks the tree follows x back to the root and recurses without end; Linux fails the lookup with ELOOP.
+  - Old name: UDF-FID-022
+  - Where it comes from: linux:fs/udf/dir.c:101 udf_readdir
+- **Every byte of a directory's informationLength lies in a recorded and allocated extent**: Every byte of a directory's informationLength lies in a recorded and allocated extent (extent type 0): no hole, unrecorded or unallocated extent inside it; except the two past Linux forms whose extent lengths cover less than informationLength: the shortfall inside the last block the extents reach (Linux v2.6.12 to v2.6.24, UDF-VAL-EXTENT-023) and a whole block no extent covers (Linux v2.6.25 to v2.6.37, UDF-DMG-DIR-015)
+  - Reason: rule B-none: r4: Directory whose first extent is type 1 inside informationLength: no listed cause leaves a preallocated extent inside a directory | r3: Forbidden, no cause named in the record; not one of the four guard kinds. Torn with damage a.
+  - Mistake of a careless reader: A reader that reads an unrecorded directory extent shows zeros or garbage as entries; Linux refuses the directory.
+  - Old name: UDF-INV-FID-013
+  - Where it comes from: linux:fs/udf/directory.c:186 udf_fiiter_advance_blk
+- **Every directory holds a parent FID**: Every directory holds a parent FID
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FID-017
+  - Where it comes from: linux:fs/udf/namei.c:79 udf_fiiter_find_entry
+- **FID whose descTag.tagLocation is not the FID's own block and whose tagSerialNum differs:**: FID whose descTag.tagLocation is not the FID's own block and whose tagSerialNum differs: Linux checks neither (FIDs are not read through udf_read_tagged)
+  - Reason: rule B-none: r5: FID tagLocation is never compared (udf_verify_fi checks tagIdent, lengths and CRC length only); field never looked at | r4: FID tagLocation wrong with checksum fixed: no cause on the list (the wrong-tagLocation bug is for AEDs, v4.5-v5.11), not a check kind | r3: Forbidden by ECMA,
+  - Mistake of a careless reader: A strict reader that verifies tagLocation drops the entry Linux lists and opens.
+  - Old name: UDF-FID-026
+  - Where it comes from: linux:fs/udf/directory.c:19 udf_verify_fi
+- **FID whose fileCharacteristics has the reserved bits 0x20 0x40 and 0x80 set: the reader**: FID whose fileCharacteristics has the reserved bits 0x20, 0x40 and 0x80 set: the reader ignores them
+  - Reason: rule E: r5: Reserved characteristic bits; readdir and lookup test only 0x01, 0x04, 0x08 | r4: Reserved characteristic bits: reserved bytes no reader reads | r3: Reserved bits: never a case (rule E); no reader reads them. No mistake sentence exists.
+  - Mistake of a careless reader: takes a reserved bit for deleted or hidden: the name is missing
+  - Old name: UDF-FID-008
+  - Where it comes from: linux:fs/udf/dir.c:91 udf_readdir
+- **FID with characteristics 0x07 (hidden directory and deleted bits together)** (valid): FID with characteristics 0x07 (hidden, directory and deleted bits together)
+  - Reason: A reader right on hidden and on deleted alone gets the pair right: rule 3, merged into the deleted-FID case made by a real writer.
+  - Mistake of a careless reader: A reader that tests only the hidden bit lists an entry that is deleted.
+  - Same as: UDF-VAL-DIR-004
+  - Old name: UDF-FID-031
+  - Where it comes from: linux:fs/udf/dir.c:91 FID_FILE_CHAR_DELETED
+- **FID with fileVersionNum other than 1 (0 2 or 0xFFFF) on file1: the reader does not check**: FID with fileVersionNum other than 1 (0, 2 or 0xFFFF) on file1: the reader does not check it
+  - Reason: rule B-none: r5: fileVersionNum is never read (udf_verify_fi does not look at it); field never looked at | r4: fileVersionNum 2: Linux ignores the field and no reader is shown to act on it | r3: UDF requires 1, ECMA allows 2; Linux ignores the field and no reader is shown to act on it; no mistake se
+  - Mistake of a careless reader: wants version 1: the name is missing
+  - Old name: UDF-FID-010
+  - Where it comes from: linux:fs/udf/ecma_167.h:469 fileIdentDesc.fileVersionNum
+- **FID with the metadata bit 0x10 set on file1; Linux does not interpret the bit**: FID with the metadata bit 0x10 set on file1; Linux does not interpret the bit
+  - Reason: rule E: r5: Metadata bit of fileCharacteristics is never read by readdir or lookup: flag no reader acts on | r4: Metadata bit on an ordinary file FID: no writer sets it there and no cause; Linux and udfinfo ignore it | r3: Flag no reader acts on: readdir and lookup ignore it; record has no mistake s
+  - Mistake of a careless reader: treats the metadata bit as hidden or deleted: file1 is missing
+  - Old name: UDF-FID-007
+  - Where it comes from: linux:fs/udf/ecma_167.h:484 FID_FILE_CHAR_METADATA
+- **File identifiers of non-deleted FIDs in one directory are unique**: File identifiers of non-deleted FIDs in one directory are unique
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FID-041
+  - Where it comes from: linux:fs/udf/namei.c:85 udf_fiiter_find_entry
+- **In a directory whose file entry has the multi-versions flag (ICB tag flags bit 12 0x1000)**: In a directory whose file entry has the multi-versions flag (ICB tag flags bit 12, 0x1000) clear, no two file identifier descriptors have the same File Identifier field
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FID-046
+  - Where it comes from: ecma-167 10
+- **In a volume whose file set descriptor declares interchange level 1 every character of a**: In a volume whose file set descriptor declares interchange level 1, every character of a directory's file identifier is a d-character other than SPACE, COMMA, FULL STOP and REVERSE SOLIDUS
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-DIRECTORY-007
+  - Where it comes from: ecma-167 15.1
+- **In a volume whose file set descriptor declares interchange level 1 every character of a (2)**: In a volume whose file set descriptor declares interchange level 1, every character of a directory's file identifier is a d-character other than SPACE, COMMA, FULL STOP and REVERSE SOLIDUS
+  - Reason: no-effect; a reader shows the stored name whatever the interchange level allows
+  - Old name: UDF-INV-DIRECTORY-007
+- **In a volume whose file set descriptor declares interchange level 1 the Length of File**: In a volume whose file set descriptor declares interchange level 1, the Length of File Identifier of every FID and the Length of Component Identifier of every path component do not exceed 12
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-DIRECTORY-006
+  - Where it comes from: ecma-167 15.1
+- **In a volume whose file set descriptor declares interchange level 1 the Length of File (2)**: In a volume whose file set descriptor declares interchange level 1, the Length of File Identifier of every FID and the Length of Component Identifier of every path component do not exceed 12
+  - Reason: no-effect; a reader does not look at the interchange level and shows the same names
+  - Old name: UDF-INV-DIRECTORY-006
+- **In a volume whose file set descriptor declares interchange level 2 the Length of File**: In a volume whose file set descriptor declares interchange level 2, the Length of File Identifier of every FID and the Length of Component Identifier of every path component do not exceed 14
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-DIRECTORY-008
+  - Where it comes from: ecma-167 15.2
+- **In a volume whose file set descriptor declares interchange level 2 the Length of File (2)**: In a volume whose file set descriptor declares interchange level 2, the Length of File Identifier of every FID and the Length of Component Identifier of every path component do not exceed 14
+  - Reason: no-effect; a reader does not look at the interchange level and shows the same names
+  - Old name: UDF-INV-DIRECTORY-008
+- **in-ICB directory that grows beyond the ICB: writer converts it to a one-block extent**: in-ICB directory that grows beyond the ICB: writer converts it to a one-block extent directory
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: in-ICB directory that grows beyond the ICB: writer converts it to a one-block extent directory
+  - Old name: UDF-FID-043
+  - Where it comes from: linux:fs/udf/namei.c:259 ICBTAG_FLAG_AD_IN_ICB
+- **lookup of '..' resolved through the parent FID's ICB not by name**: lookup of '..' resolved through the parent FID's ICB, not by name
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: lookup of '..' resolved through the parent FID's ICB, not by name
+  - Old name: UDF-FID-041
+  - Where it comes from: linux:fs/udf/namei.c:58 isdotdot
+- **Names differing only by letter case in one directory**: Names differing only by letter case in one directory
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: Names differing only by letter case in one directory
+  - Old name: UDF-FID-037
+  - Where it comes from: linux:fs/udf/namei.c:31 udf_match
+- **NetBSD directory read through the dirhash: entries keyed by name deleted FIDs skipped**: NetBSD directory read through the dirhash: entries keyed by name, deleted FIDs skipped
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: NetBSD directory read through the dirhash: entries keyed by name, deleted FIDs skipped
+  - Old name: UDF-FID-054
+  - Where it comes from: src:sys/fs/udf/udf_subr.c:4507 udf_dirhash_fill
+- **Non-deleted FIDs in one directory have unique identifiers byte-wise and as Unicode after**: Non-deleted FIDs in one directory have unique identifiers, byte-wise and as Unicode after decompression.
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-DIRECTORY-013
+  - Where it comes from: osta-udf 2.3.4.2.1
+- **On a volume at interchange level 1 (the file set descriptor's interchangeLvl) the File**: On a volume at interchange level 1 (the file set descriptor's interchangeLvl), the File Identifier of a non-directory file is 1 to 8 fileid-characters, or up to 8 fileid-characters, one FULL STOP and 0 to 3 more (at most one FULL STOP, and at least one fileid-character in all), the schema of ECMA-167 figure 4/50
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-DIRECTORY-017
+  - Where it comes from: ecma-167 15
+- **On a volume at interchange level 1 (the file set descriptor's interchangeLvl) the File (2)**: On a volume at interchange level 1 (the file set descriptor's interchangeLvl), the File Identifier of a non-directory file is 1 to 8 fileid-characters, or up to 8 fileid-characters, one FULL STOP and 0 to 3 more (at most one FULL STOP, and at least one fileid-character in all), the schema of ECMA-167 figure 4/50
+  - Reason: no-effect; a reader shows the stored name whatever the interchange level allows
+  - Old name: UDF-INV-DIRECTORY-017
+- **On a volume at interchange level 2 (the file set descriptor's interchangeLvl) the**: On a volume at interchange level 2 (the file set descriptor's interchangeLvl), the resolved pathname of every entry (ECMA-167 4/8.7.1) is at most 1023 bytes long
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-DIRECTORY-018
+  - Where it comes from: ecma-167 15
+- **On a volume at interchange level 2 (the file set descriptor's interchangeLvl) the (2)**: On a volume at interchange level 2 (the file set descriptor's interchangeLvl), the resolved pathname of every entry (ECMA-167 4/8.7.1) is at most 1023 bytes long
+  - Reason: no-effect; a reader does not limit the pathname by the interchange level and shows the same
+  - Old name: UDF-INV-DIRECTORY-018
+- **On write-once media a FID is not placed so that the next FID's 16-byte tag spans a block**: On write-once media a FID is not placed so that the next FID's 16-byte tag spans a block boundary
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FID-043
+  - Where it comes from: osta-udf 2.3.4.4
+- **Parent FID (PARENT bit set) with a file identifier: the root's parent FID with** (guard): Parent FID (PARENT bit set) with a file identifier: the root's parent FID with lengthFileIdent 2 (name 'A')
+  - Reason: Same loop of the directory hierarchy as UDF-GRD-DIR-027; one guard per structure per kind. Torn between guard and out B-none.
+  - Mistake of a careless reader: A reader that takes the parent FID's name as an ordinary entry recurses into the parent without end.
+  - Old name: UDF-FID-271
+  - Where it comes from: linux:fs/udf/namei.c:79-94 udf_fiiter_find_entry
+- **Parent FID with fileCharacteristics 0x08 only (no directory bit): Linux readdir emits**: Parent FID with fileCharacteristics 0x08 only (no directory bit): Linux readdir emits '..' on the parent bit alone
+  - Reason: rule E: r5: Linux never reads FID_FILE_CHAR_DIRECTORY (only set in namei.c:450/465 on create); readdir tests only the parent bit: flag no reader acts on | r4: Directory bit missing on the parent FID: a flag no reader acts on (Linux tests only the parent bit); no cause | r3: ECMA requires the bit; no
+  - Mistake of a careless reader: wants the directory bit beside the parent bit: '..' shows as a file without a name, or the directory is refused
+  - Old name: UDF-FID-003
+  - Where it comes from: linux:fs/udf/dir.c:101 udf_readdir
+- **removed case UDF-GRD-DIR-022** (guard): In the directory /cases/UDF-INV-FID-001, in the file identifier descriptor of the name ab (stream offset 80): length of implementation use = le16 2 (was 0; stream offset 116); implementation use = hex 0000 (stream 118-119; was the first two bytes of the name); file identifier and padding = hex 08616200 (compression id 8, 'ab', one pad byte; stream 120-123). L_FI stays 3, the entry stays 44 bytes long, no later entry moves. The descriptor CRC and the tag checksum are recomputed.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field; seen: Linux 7.3 hangs when it lists the folder
+  - Mistake of a careless reader: A careless reader steps through the directory by an impossible implementation-use length and never ends the listing (Linux hangs).
+  - Old name: UDF-INV-FID-001#0
+  - Where it comes from: linux:fs/udf/directory.c:31 udf_verify_fi
+- **removed case UDF-GRD-DIR-025** (guard): descTag.descCRCLength of the FID of name a in directory /cases/UDF-INV-FID-004 = le16 28 (was 24; stream offset 50; entry length 40).
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field; seen: Linux 7.3 hangs when it lists the folder
+  - Mistake of a careless reader: A reader that computes the CRC over descCRCLength reads past the FID (outside the block for a last entry); Linux refuses the directory and its listing hangs.
+  - Old name: UDF-INV-FID-004#0
+  - Where it comes from: linux:fs/udf/directory.c:54 udf_verify_fi
+- **removed case UDF-GRD-DIR-026** (guard): informationLength of the fileEntry of /cases/UDF-INV-FID-005/subject (FE) = le64 208 (was 212). The entry abcd (168-211) loses its last 4 bytes: 3 bytes of the name and the padding byte.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field; seen: Linux 7.3 hangs when it lists the folder
+  - Mistake of a careless reader: A reader that parses the FID past informationLength invents bytes beyond the directory end, or Linux refuses and its listing of the folder never ends.
+  - Old name: UDF-INV-FID-005#0,UDF-INV-STREAM-020
+  - Where it comes from: linux:fs/udf/directory.c:52 udf_verify_fi
+- **removed case UDF-GRD-DIR-027** (guard): The FID of name file1 in directory /cases/UDF-INV-FID-020 is changed: fileCharacteristics = 0x02 (directory), icb = length 2048, logical block 3, partition reference 0, which is the root directory's ICB. So file1 names the root folder, an ancestor of its own folder.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: a loop: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: A reader that walks the tree follows file1 back to the root and recurses without end; Linux fails the lookup with ELOOP.
+  - Old name: UDF-INV-FID-020#0,UDF-FID-022,UDF-FID-271
+  - Where it comes from: linux:fs/udf/namei.c:127 udf_lookup
+- **removed case UDF-GRD-DIR-028** (guard): icb.logicalBlockNum of the parent FID (characteristics 0x0A, empty name) in directory /cases/UDF-INV-FID-035/dir1 = le32 8, the logical block of dir1's own file entry (was 5, that of /cases/UDF-INV-FID-035).
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: a loop upwards: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: A reader that resolves '..' through the parent FID stays in dir1 and walking up never reaches the root.
+  - Old name: UDF-INV-FID-035#0
+  - Where it comes from: linux:fs/udf/namei.c:822 udf_rename
+- **The 6 implementation-use bytes of the FID icb long_ad: 2 flag bytes zero then the**: The 6 implementation-use bytes of the FID icb long_ad: 2 flag bytes zero, then the UniqueID whose low 32 bits equal the target File Entry's UniqueID
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FID-039
+  - Where it comes from: osta-udf 3.2.1.1
+- **The Directory bit (0x02) of the fileCharacteristics of a non-parent FID is set if and**: The Directory bit (0x02) of the fileCharacteristics of a non-parent FID is set if and only if the file entry its icb names is a directory
+  - Reason: rule E: r5: Linux never reads FID_FILE_CHAR_DIRECTORY on the read path (only set on create, namei.c:450/465); type comes from the file entry | r4: Directory bit cleared on a subdirectory FID: no cause; Linux takes the type from the file entry | r3: Forbidden (bit must match file type), no cause name
+  - Mistake of a careless reader: A reader that trusts the FID's directory bit shows dir1 as a file or refuses the entry.
+  - Old name: UDF-INV-FID-026
+  - Where it comes from: linux:fs/udf/dir.c:112 udf_readdir
+- **The FID stream of a directory ends on a FID boundary: the FID lengths (38 +**: The FID stream of a directory ends on a FID boundary: the FID lengths (38 + lengthOfImpUse + lengthFileIdent, padded to a multiple of 4) sum to the directory's informationLength; except that, for a 16-bit identifier over 255 bytes, Linux up to v4.4 wrote a FID that takes more bytes than its lengthFileIdent (the length modulo 256) gives (UDF-DMG-NAME-018)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FID-044
+  - Where it comes from: linux:fs/udf/directory.c:24 udf_verify_fi
+- **The FID stream of a directory ends on a FID boundary: the FID lengths (38 + (2)**: The FID stream of a directory ends on a FID boundary: the FID lengths (38 + lengthOfImpUse + lengthFileIdent, padded to a multiple of 4) sum to the directory's informationLength; except that, for a 16-bit identifier over 255 bytes, Linux up to v4.4 wrote a FID that takes more bytes than its lengthFileIdent (the length modulo 256) gives
+  - Reason: same-mistake; the same check that a whole header fits in the rest of the directory catches the trailing bytes
+  - Old name: UDF-INV-FID-044
+- **The file version number of a file identifier descriptor (offset 16 2 bytes) is in the**: The file version number of a file identifier descriptor (offset 16, 2 bytes) is in the range 1 to 32767
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FID-045
+  - Where it comes from: ecma-167 14.4.3
+- **The file version number of a File Identifier Descriptor lies in the range 1 to 32767**: The file version number of a File Identifier Descriptor lies in the range 1 to 32767 inclusive
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-DIRECTORY-004
+  - Where it comes from: ecma-167 14.4.2
+- **The file version number of every FID is 1.**: The file version number of every FID is 1.
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-DIRECTORY-011
+  - Where it comes from: osta-udf 2.3.4.1
+- **The first 32 bytes of a nonzero FID implementation use field hold an EntityID.**: The first 32 bytes of a nonzero FID implementation use field hold an EntityID.
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-DIRECTORY-015
+  - Where it comes from: osta-udf 2.3.4.4
+- **The first file identifier descriptor of every directory is the parent FID: parent bit**: The first file identifier descriptor of every directory is the parent FID: parent bit (0x08) set, lengthFileIdent 0
+  - Reason: rule B-none: r4: Parent FID with the parent bit cleared: no cause; Linux only omits .. | r3: One field edit, no cause; no hang or outside read: fits no class.
+  - Mistake of a careless reader: Linux lists the root without '..' and no error; a reader that requires the parent bit lists a nameless entry or fails.
+  - Old name: UDF-INV-DIRECTORY-010
+  - Where it comes from: osta-udf 2.3.4
+- **The icb long_ad of a FID has extent type recorded (extLength bits 30-31 zero) and a**: The icb long_ad of a FID has extent type recorded (extLength bits 30-31 zero) and a nonzero length
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FID-038
+  - Where it comes from: linux:fs/udf/ecma_167.h:472 fileIdentDesc.icb
+- **The icb of a non-deleted non-parent FID points at a File Entry Extended File Entry or**: The icb of a non-deleted, non-parent FID points at a File Entry, Extended File Entry or indirect entry (tag 261, 266 or 259) in an existing partition
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FID-025
+  - Where it comes from: linux:fs/udf/namei.c:127 udf_lookup
+- **The implementation use length of a file identifier descriptor is zero or at least 32**: The implementation use length of a file identifier descriptor is zero or at least 32
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-DIRECTORY-014
+  - Where it comes from: osta-udf 2.3.4.4
+- **The implementation use length of a file identifier descriptor is zero or at least 32 (2)**: The implementation use length of a file identifier descriptor is zero or at least 32
+  - Reason: no-effect; a reader that does not check the implementation use length finds the same name
+  - Old name: UDF-INV-DIRECTORY-014
+- **The padding bytes after the file identifier of a file identifier descriptor up to the**: The padding bytes after the file identifier of a file identifier descriptor, up to the next 4-byte boundary, are zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-DIRECTORY-001
+  - Where it comes from: linux:fs/udf/ecma_167.h:476 fileIdentDesc
+- **The padding bytes after the identifier of a FID (up to the next multiple of 4) are all**: The padding bytes after the identifier of a FID (up to the next multiple of 4) are all zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FID-023
+  - Where it comes from: linux:fs/udf/ecma_167.h:476 fileIdentDesc
+- **The padding bytes after the implementation use and file identifier of a File Identifier**: The padding bytes after the implementation use and file identifier of a File Identifier Descriptor are all zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-DIRECTORY-005
+  - Where it comes from: ecma-167 14.4.9
+- **The parent FID is the first FID of the directory**: The parent FID is the first FID of the directory
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FID-018
+  - Where it comes from: linux:fs/udf/namei.c:79 udf_fiiter_find_entry
+- **The parent FID of the root directory names the root directory itself**: The parent FID of the root directory names the root directory itself
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FID-019
+  - Where it comes from: linux:fs/udf/namei.c:915 udf_get_parent
+- **Two FIDs with the same name in one directory**: Two FIDs with the same name in one directory
+  - Reason: rule B-none: r4: Two live FIDs of the same name naming different files: no listed writer or interrupted operation leaves it (rename over a target rewrites the target FID) | r3: Format forbids duplicate names, no writer, no cause named, not a guard or check kind.
+  - Mistake of a careless reader: Lookup of aa opens the first FID's file; readdir lists aa twice.
+  - Old name: UDF-FID-036
+  - Where it comes from: linux:fs/udf/namei.c:41 udf_fiiter_find_entry
+- **Two file identifier descriptors in one directory whose Deleted bit is clear never have**: Two file identifier descriptors in one directory whose Deleted bit is clear never have the same file identifier, compared byte-wise and as the Unicode string after decompression
+  - Reason: rule B-none: r4: Duplicate name in one directory: no listed writer or interrupted operation leaves two live FIDs of one name naming different files | r3: Quiet wrong listing after one field edit with no named cause.
+  - Mistake of a careless reader: Lookup returns the first match and readdir lists both, so both names open the first entry's file and the second file cannot be reached.
+  - Old name: UDF-INV-DIRECTORY-009
+  - Where it comes from: osta-udf 2.3.4.2
+- **UDF-AD-041 a case of an earlier round**: UDF-AD-041, a case of an earlier round
+  - Reason: The survivor is a folder over two or more blocks on the same volume, read by the same loop over extents.
+  - Same as: UDF-VAL-DIR-009
+  - Old name: UDF-AD-041
+- **UDF-FID-001 a case of an earlier round**: UDF-FID-001, a case of an earlier round
+  - Reason: Stepping without the padding loses names on the survivor, which has all four padding sizes.
+  - Same as: UDF-VAL-DIR-006
+  - Old name: UDF-FID-001
+- **UDF-FID-009 a case of an earlier round**: UDF-FID-009, a case of an earlier round
+  - Reason: Comparing the whole byte with 4 instead of testing the bit is shown by the rescued deleted-folder case.
+  - Same as: UDF-VAL-DIR-004
+  - Old name: UDF-FID-009
+- **UDF-FID-012 a case of an earlier round**: UDF-FID-012, a case of an earlier round
+  - Reason: The name is found by the same length field, and the content of the area is not read.
+  - Same as: UDF-VAL-DIR-005
+  - Old name: UDF-FID-012
+- **UDF-FID-017 a case of an earlier round**: UDF-FID-017, a case of an earlier round
+  - Reason: A wrong offset opens wrong blocks on every disk, and the partition number is tested by the survivor.
+  - Same as: UDF-VAL-DIR-021
+  - Old name: UDF-FID-017
+- **UDF-FID-020 a case of an earlier round**: UDF-FID-020, a case of an earlier round
+  - Reason: Listing deleted names is the same missing test, and an empty folder is simply the end of the same loop.
+  - Same as: UDF-VAL-DIR-004
+  - Old name: UDF-FID-020
+- **UDF-FID-021 a case of an earlier round**: UDF-FID-021, a case of an earlier round
+  - Reason: The loop over blocks and extents is the same with more rounds.
+  - Same as: UDF-VAL-DIR-009
+  - Old name: UDF-FID-021
+- **UDF-FID-039 a case of an earlier round**: UDF-FID-039, a case of an earlier round
+  - Reason: It is the same plain parent entry as the survivor.
+  - Same as: UDF-VAL-DIR-001
+  - Old name: UDF-FID-039
+- **UDF-FID-044 a case of an earlier round**: UDF-FID-044, a case of an earlier round
+  - Reason: The survivor holds the extent form as one of its own values.
+  - Same as: UDF-VAL-DIR-008
+  - Old name: UDF-FID-044
+- **UDF-FID-049 a case of an earlier round**: UDF-FID-049, a case of an earlier round
+  - Reason: The result on disk is an ordinary live entry with nothing special to misread.
+  - Same as: UDF-VAL-DIR-004
+  - Old name: UDF-FID-049
+- **UDF-FID-050 a case of an earlier round**: UDF-FID-050, a case of an earlier round
+  - Reason: The survivor has the same split of an entry over two blocks.
+  - Same as: UDF-VAL-DIR-007
+  - Old name: UDF-FID-050
+- **UDF-FID-052 a case of an earlier round**: UDF-FID-052, a case of an earlier round
+  - Reason: A reader that lists hidden names is caught by the survivor, and opening VAT volumes is tested by the VAT cases.
+  - Same as: UDF-VAL-DIR-003
+  - Old name: UDF-FID-052
+- **UDF-FID-120 a case of an earlier round**: UDF-FID-120, a case of an earlier round
+  - Reason: A normal reader shows the bytes at the stated place, which is the expected answer; no plausible code looks for the intended name.
+  - Same as: UDF-VAL-DIR-005
+  - Old name: UDF-FID-120
+- **UDF-FID-270 a case of an earlier round**: UDF-FID-270, a case of an earlier round
+  - Reason: Needing a parent entry first is caught by the survivor, and an empty name by UDF-VAL-DIR-011.
+  - Old name: UDF-FID-270
+- **UDF-STREAM-004 a case of an earlier round**: UDF-STREAM-004, a case of an earlier round
+  - Reason: The kept stream directory case is the same default mkudffs volume with the same directory.
+  - Same as: UDF-VAL-DIR-013
+  - Old name: UDF-STREAM-004
+- **UDF-STREAM-011 a case of an earlier round**: UDF-STREAM-011, a case of an earlier round
+  - Reason: The kept case's second route is this same cdrw volume with this stream; the failure to open comes from the sparable map.
+  - Same as: UDF-VAL-DIR-013
+  - Old name: UDF-STREAM-011
+- **UDF-STREAM-012 a case of an earlier round**: UDF-STREAM-012, a case of an earlier round
+  - Reason: Every volume below revision 2.00 has this zero field, so following it fails on the plain 1.50 volume too.
+  - Same as: UDF-VAL-DIR-009
+  - Old name: UDF-STREAM-012
+- **UDF-STREAM-017 a case of an earlier round**: UDF-STREAM-017, a case of an earlier round
+  - Reason: A stream directory is read by the ordinary directory code, and stopping after the first block or at a split record shows on the kept long directory.
+  - Same as: UDF-VAL-DIR-009
+  - Old name: UDF-STREAM-017
+- **When bit 3 (sorted 0x0008) of a directory's ICB tag flags is set its FIDs are in**: When bit 3 (sorted, 0x0008) of a directory's ICB tag flags is set, its FIDs are in ascending byte order of their identifiers
+  - Reason: rule E: r5: ICB flag bit 3 (sorted) is never read; lookup is a linear scan: flag no reader acts on | r4: Sorted ICB flag on an unsorted directory: no writer or cause sets it; Linux ignores the flag | r3: Forbidden, no cause named, not a guard or check kind; Linux ignores the flag.
+  - Mistake of a careless reader: A reader that binary-searches a sorted directory misses names.
+  - Old name: UDF-INV-FID-027
+  - Where it comes from: ecma-167 8.6.1
+
+### EA: extended attribute space of a file entry
+
+- **A '\*UDF FreeEASpace' attribute carries a header checksum that matches the UDF EA checksum**: A '\*UDF FreeEASpace' attribute carries a header checksum that matches the UDF EA checksum
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-012
+  - Where it comes from: linux:fs/udf/osta_udf.h:61 UDF_ID_FREE_EA
+- **A '\*UDF FreeEASpace' implementation use attribute lies in the implementation use region**: A '\*UDF FreeEASpace' implementation use attribute lies in the implementation use region (from impAttrLocation) and a '\*UDF FreeAppEASpace' attribute in the application region (from appAttrLocation), and each one's impUseLength (appUseLength) is 2 plus the number of free bytes after the header checksum
+  - Reason: rule 1: r5: FreeEASpace impUseLength is never read; types 2048/65536 free-space attributes are never looked up | FreeEASpace impUseLength is writer bookkeeping; the header checksum is also left stale, so not guard. No mistake sentence.
+  - Mistake of a careless reader: refuses the whole volume for one bad free space attribute of one file, or takes the 20 bytes as given and reads past the end of the attribute and of the extended attribute area
+  - Old name: UDF-INV-EA-061
+  - Where it comes from: linux:fs/udf/osta_udf.h:233 freeEaSpace
+- **A '\*UDF' implementation-use extended attribute carries a matching header checksum**: A '\*UDF' implementation-use extended attribute carries a matching header checksum
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-020
+  - Where it comes from: src:sys/fs/udf/udf_subr.c:2335 udf_impl_extattr_check
+- **A \*UDF FreeEASpace attribute (and a \*UDF FreeAppEASpace attribute) ends exactly at the**: A \*UDF FreeEASpace attribute (and a \*UDF FreeAppEASpace attribute) ends exactly at the end of the extended attribute space
+  - Reason: rule 1: r5: FreeEASpace attribute is never looked up by Linux; field never looked at | \*UDF FreeEASpace end position is writer bookkeeping; the 4 trailing bytes are below the walk minimum. No mistake sentence.
+  - Mistake of a careless reader: refuses the file for a free space attribute that does not end the area
+  - Old name: UDF-INV-EA-040
+  - Where it comes from: osta-udf 3.3.4.5.1.1
+- **A device specification attribute's attrLength equals 24 plus its impUseLength so the**: A device specification attribute's attrLength equals 24 plus its impUseLength, so the implementation use bytes end where the attribute ends
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-057
+  - Where it comes from: linux:fs/udf/ecma_167.h:694 deviceSpec.impUseLength
+- **A device specification attribute's attrLength equals 24 plus its impUseLength so the (2)**: A device specification attribute's attrLength equals 24 plus its impUseLength, so the implementation use bytes end where the attribute ends
+  - Reason: no-effect; a reader shows the device numbers and does not read the implementation use
+  - Same as: removed case UDF-GRD-EA-024
+  - Old name: UDF-INV-EA-057
+- **A file entry that describes a directory carries no Character Set Information extended**: A file entry that describes a directory carries no Character Set Information extended attribute
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-072
+  - Where it comes from: ecma-167 8.6
+- **A file entry whose ICB tag file type is block device (6) or character device (7) holds a**: A file entry whose ICB tag file type is block device (6) or character device (7) holds a device specification extended attribute (type 12, subtype 1) in its extended attribute space
+  - Reason: rule B-none: r4: deviceSpec retyped to reserved 13 on a device node: no cause; the effect is a missing deviceSpec, not an unknown type a reader must skip | r3: Device node whose only attribute has reserved type 13: no cause, not guard or check (unknown types are legitimately skipped). Torn with chec
+  - Mistake of a careless reader: A reader that refuses a device node with no findable device specification hides a node a lenient reader lists; one that guesses shows invented numbers
+  - Old name: UDF-INV-EA-013
+  - Where it comes from: linux:fs/udf/inode.c:1656-1665 udf_read_inode
+- **A file entry's descCRCLength is 160 plus lengthExtendedAttr plus lengthAllocDescs (200**: A file entry's descCRCLength is 160 plus lengthExtendedAttr plus lengthAllocDescs (200 plus those for an extended file entry), so the descriptor CRC covers the extended attribute space
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-066
+  - Where it comes from: linux:fs/udf/inode.c:1950 crclen += i_lenEAttr + i_lenAlloc - sizeof(struct tag)
+- **A File Times extended attribute's dataLength is 12 times the number of existence bits set**: A File Times extended attribute's dataLength is 12 times the number of existence bits set, its attrLength is 20 plus dataLength, and its reserved existence bits are zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-036
+  - Where it comes from: ecma-167 14.10.5.6
+- **A File Times extended attribute's dataLength is 12 times the number of existence bits set (2)**: A File Times extended attribute's dataLength is 12 times the number of existence bits set, its attrLength is 20 plus dataLength, and its reserved existence bits are zero
+  - Reason: no-effect; a reader takes each time from its existence bit and shows the same times
+  - Old name: UDF-INV-EA-036
+- **A named stream and a stream directory have L_EA zero (no extended attributes)**: A named stream and a stream directory have L_EA zero (no extended attributes)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-045
+  - Where it comes from: osta-udf 3.3.5.1
+- **A named stream and a stream directory have L_EA zero (no extended attributes) (2)**: A named stream and a stream directory have L_EA zero (no extended attributes)
+  - Reason: no-effect; a reader that honours L_EA shows the same streams
+  - Old name: UDF-INV-EA-045
+- **A reserved field of an extended attribute (the three reserved bytes after the attribute**: A reserved field of an extended attribute (the three reserved bytes after the attribute subtype) is all zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-070
+  - Where it comes from: ecma-167 14.10.2.3
+- **An Application Use extended attribute's appUseLength plus 48 does not exceed its** (guard): An Application Use extended attribute's appUseLength plus 48 does not exceed its attrLength
+  - Reason: Same mistake as UDF-GRD-EA-023, another attribute type.
+  - Mistake of a careless reader: A reader that trusts the inner length field of an extended attribute reads past the end of the attribute
+  - Old name: UDF-INV-EA-032
+  - Where it comes from: linux:fs/udf/ecma_167.h:717 appUseExtAttr.appUseLength
+- **An extended attribute header descriptor's descCRCLength is 8 (its 24 bytes minus the**: An extended attribute header descriptor's descCRCLength is 8 (its 24 bytes minus the 16-byte tag) and its descCRC is the CRC of those 8 bytes
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-067
+  - Where it comes from: linux:fs/udf/misc.c:116 crclen = sizeof(eahd) - sizeof(tag)
+- **An extended attribute of type 65536 or more lies in the application region and one of**: An extended attribute of type 65536 or more lies in the application region and one of type 2048 to 65535 in the implementation region, and an attribute of type below 2048 lies in the ECMA region after the header
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-028
+  - Where it comes from: linux:fs/udf/misc.c:149 udf_get_extendedattr
+- **An extended attribute of type 65536 or more lies in the application region and one of (2)**: An extended attribute of type 65536 or more lies in the application region and one of type 2048 to 65535 in the implementation region, and an attribute of type below 2048 lies in the ECMA region after the header
+  - Reason: no-effect; a reader that finds attributes by type shows them whatever region they lie in
+  - Old name: UDF-INV-EA-028
+- **An extended attribute's attrSubtype is the subtype registered for its attrType (1 for the**: An extended attribute's attrSubtype is the subtype registered for its attrType (1 for the attributes of ECMA-167 14.10 and for the device specification attribute), so a lookup by type and subtype finds it
+  - Reason: rule 3: r4: deviceSpec subtype 2: same mistake as UDF-INV-EA-013 (device node with no findable deviceSpec, refused with EIO) | r3: Same state as UDF-INV-EA-013 (no findable device spec); no cause, not guard. Torn with check version (unknown subtype).
+  - Mistake of a careless reader: A reader that refuses a device node whose device specification has subtype 2 hides the node; a lenient one shows invented numbers
+  - Old name: UDF-INV-EA-065
+  - Where it comes from: linux:fs/udf/misc.c:167 gaf->attrSubtype == subtype
+- **An extended file entry records no file creation time in its File Times attribute**: An extended file entry records no file creation time in its File Times attribute
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-076
+  - Where it comes from: osta-udf 3.3.4.3
+- **An implementation use extended attribute has type 2048 and subtype 1 and an application**: An implementation use extended attribute has type 2048 and subtype 1, and an application use extended attribute has type 65536 and subtype 1
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-038
+  - Where it comes from: ecma-167 14.10.8.2
+- **An implementation use extended attribute that carries a UDF-defined identifier (\*UDF**: An implementation use extended attribute that carries a UDF-defined identifier (\*UDF FreeEASpace and the others) has the exact identifier text and identifier flags 0
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-039
+  - Where it comes from: linux:fs/udf/osta_udf.h:61 UDF_ID_FREE_EA
+- **An implementation use extended attribute that carries a UDF-defined identifier (\*UDF (2)**: An implementation use extended attribute that carries a UDF-defined identifier (\*UDF FreeEASpace and the others) has the exact identifier text and identifier flags 0
+  - Reason: no-effect; a reader skips an unknown identifier and free space holds nothing to show
+  - Same as: removed case UDF-GRD-EA-024
+  - Old name: UDF-INV-EA-039
+- **appAttrLocation less than impAttrLocation (regions out of order)**: appAttrLocation less than impAttrLocation (regions out of order)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-002
+  - Where it comes from: linux:fs/udf/misc.c:128 udf_get_extendedattr
+- **application use EA "\*UDF FreeAppEASpace" in the application region**: application use EA "\*UDF FreeAppEASpace" in the application region
+  - Reason: rule 1: r5: Linux defines \*UDF FreeAppEASpace (osta_udf.h:62) but never looks it up; field never looked at | \*UDF FreeAppEASpace is free-space bookkeeping only a writer opens. No mistake sentence exists.
+  - Mistake of a careless reader: application use EA "\*UDF FreeAppEASpace" in the application region
+  - Old name: UDF-EA-032
+  - Where it comes from: linux:fs/udf/osta_udf.h:62 UDF_ID_FREE_APP_EA
+- **ApplicationAttributesLocation of the extended attribute header is not less than**: ApplicationAttributesLocation of the extended attribute header is not less than ImplementationAttributesLocation
+  - Reason: rule B-none: r5: appAttrLocation is used as the start of an application-region lookup (misc.c:153-154), but Linux makes no such lookup; nothing a user sees depends on it | r4: appAttrLocation below impAttrLocation: the chain still reaches every attribute; no reader shows anything wrong | r3: Pointer
+  - Mistake of a careless reader: A reader that takes the application region from appAttrLocation lists file times and implementation attributes as application attributes
+  - Old name: UDF-INV-EA-025
+  - Where it comes from: linux:fs/udf/misc.c:154 udf_get_extendedattr appAttrLocation
+- **block device file (type 7) with device specification EA minor and major values**: block device file (type 7) with device specification EA, minor and major values
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: block device file (type 7) with device specification EA, minor and major values
+  - Old name: UDF-EA-053
+- **character device file (type 6) with a device specification EA (type 12 subtype 1 impUse**: character device file (type 6) with a device specification EA (type 12 subtype 1, impUse regid)
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: character device file (type 6) with a device specification EA (type 12 subtype 1, impUse regid)
+  - Old name: UDF-EA-052
+- **EA header descriptor tag: identifier 262 tag location equal to the block of the FE (the**: EA header descriptor tag: identifier 262, tag location equal to the block of the FE (the EA space lives inside the ICB); CRC covers bytes 16..23
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: EA header descriptor tag: identifier 262, tag location equal to the block of the FE (the EA space lives inside the ICB); CRC covers bytes 16..23
+  - Old name: UDF-EA-005
+  - Where it comes from: linux:fs/udf/misc.c:116 crclen of EA header
+- **EA header with impAttrLocation = L_EA and appAttrLocation = L_EA: implementation and**: EA header with impAttrLocation = L_EA and appAttrLocation = L_EA: implementation and application regions empty
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: EA header with impAttrLocation = L_EA and appAttrLocation = L_EA: implementation and application regions empty
+  - Old name: UDF-EA-008
+  - Where it comes from: linux:fs/udf/misc.c:128 udf_get_extendedattr
+- **EA-mac-finder-byte-order**: Macintosh Finder and volume information attribute fields
+  - Reason: no program at hand reads these fields, so no file, name, time or label differs
+- **EA-os2-attribute-records**: OS/2 extended attribute records (UDF 1.02 to 1.50)
+  - Reason: only OS/2 wrote these attributes; none of the readers at hand (Linux, NetBSD, udftools) reads their bodies, so no reader can show a mistake
+- **Each extended attribute's attrLength is at least 12 and inside the remaining L_EA**: Each extended attribute's attrLength is at least 12 and inside the remaining L_EA
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-026
+  - Where it comes from: linux:fs/udf/misc.c:163 udf_get_extendedattr
+- **Each extended attribute's three reserved bytes after attrSubtype (attribute offsets 5 to**: Each extended attribute's three reserved bytes after attrSubtype (attribute offsets 5 to 7) are zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-068
+  - Where it comes from: ecma-167 14.10.2
+- **EFE with L_EA = 24 holding only the extended attribute header descriptor** (valid): EFE with L_EA = 24 holding only the extended attribute header descriptor
+  - Reason: EAHD-only EA space in an EFE; same mistake as UDF-VAL-EA-002 (AD offset = fixed part + L_EA), only the EFE position differs.
+  - Mistake of a careless reader: A reader that ignores lengthExtendedAttr reads the allocation descriptors at 216 instead of 240 and returns wrong data for /f
+  - Same as: UDF-VAL-EA-002
+  - Old name: UDF-EA-004
+  - Where it comes from: linux:fs/udf/misc.c:128 udf_get_extendedattr
+- **Every extended attribute's attrLength is at least the 12-byte generic header**: Every extended attribute's attrLength is at least the 12-byte generic header
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-017
+  - Where it comes from: linux:fs/udf/misc.c:166-169
+- **Extended attribute types 1 3 5 6 and 12 occur at most once per file**: Extended attribute types 1, 3, 5, 6 and 12 occur at most once per file
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-073
+  - Where it comes from: ecma-167 9.1
+- **extended attributes in a separate block named by the FE extendedAttrICB (non-zero long_ad**: extended attributes in a separate block named by the FE extendedAttrICB (non-zero long_ad at FE offset 112; the target is a file entry of ICB file type 8)
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: extended attributes in a separate block named by the FE extendedAttrICB (non-zero long_ad at FE offset 112; the target is a file entry of ICB file type 8)
+  - Old name: UDF-EA-051
+  - Where it comes from: linux:fs/udf/inode.c:1550 udf_fill_inode
+- **Extended attributes of at least one logical block start and end on block boundaries;**: Extended attributes of at least one logical block start and end on block boundaries; smaller ones have a length that is a multiple of 4
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-074
+  - Where it comes from: osta-udf 3.3.4
+- **extended file entry (tag 266) with lengthExtendedAttr 0 (EFE allocation offset 216)**: extended file entry (tag 266) with lengthExtendedAttr 0 (EFE allocation offset 216)
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: extended file entry (tag 266) with lengthExtendedAttr 0 (EFE allocation offset 216)
+  - Old name: UDF-EA-047
+- **File entry with extended attribute space: lengthExtendedAttr > 0 allocation descriptors** (valid): File entry with extended attribute space: lengthExtendedAttr > 0, allocation descriptors follow the EAs
+  - Reason: Same mistake as UDF-VAL-EA-002.
+  - Mistake of a careless reader: A reader that ignores lengthExtendedAttr reads the allocation descriptors at the wrong offset
+  - Same as: UDF-VAL-EA-002
+  - Old name: UDF-FE-002
+  - Where it comes from: linux:fs/udf/inode.c:1550 udf_read_inode
+- **file times attribute with several existence bits (creation deletion effectivity backup)** (valid): file times attribute with several existence bits (creation, deletion, effectivity, backup) and D_L = 12 per set bit
+  - Reason: Several existence bits: another value of the UDF-VAL-EA-009 mistake.
+  - Mistake of a careless reader: A reader that ignores the file times attribute of an FE reports no creation time
+  - Old name: UDF-EA-022
+  - Where it comes from: linux:fs/udf/ecma_167.h:662 fileTimesExtAttr
+- **file times EA (type 5) with each FileTimeExistence bit set**: file times EA (type 5) with each FileTimeExistence bit set
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: file times EA (type 5) with each FileTimeExistence bit set
+  - Old name: UDF-EA-054
+- **File with in-ICB data (ICB flag 3) and non-zero L_EA: the data starts after the EA space** (valid): File with in-ICB data (ICB flag 3) and non-zero L_EA: the data starts after the EA space
+  - Reason: In-ICB data after an EAHD with 0xFFFFFFFF locations in an EFE; same mistake as UDF-VAL-EA-002 at the EFE position.
+  - Mistake of a careless reader: A reader that ignores lengthExtendedAttr reads in-ICB data from the start of the EA space and returns wrong file content
+  - Same as: UDF-VAL-EA-002
+  - Old name: UDF-EA-042
+  - Where it comes from: linux:fs/udf/inode.c:198 i_data + i_lenEAttr
+- **generic attribute with attrLength = 12 (header only no data); reserved bytes zero (EA** (guard): generic attribute with attrLength = 12 (header only, no data); reserved bytes zero (EA space = 24-byte EAHD + that 12-byte attribute, L_EA = 36)
+  - Reason: Notes call the form short for its type; attribute too small, same kind as UDF-GRD-EA-019. Torn with valid.
+  - Mistake of a careless reader: A reader that reads the implementation identifier of a 12-byte type-2048 attribute reads past the attribute into the allocation descriptors
+  - Old name: UDF-EA-011
+  - Where it comes from: linux:fs/udf/misc.c:128 udf_get_extendedattr
+- **impAttrLocation beyond L_EA with an implementation-use lookup: while-loop not entered**: impAttrLocation beyond L_EA with an implementation-use lookup: while-loop not entered, attribute not found
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-001
+  - Where it comes from: linux:fs/udf/misc.c:128 udf_get_extendedattr
+- **implementation use EA "\*UDF FreeEASpace" (header checksum and free space length recording**: implementation use EA "\*UDF FreeEASpace" (header checksum and free space length recording reusable space in the EA area)
+  - Reason: rule 1: r5: Linux defines \*UDF FreeEASpace but never looks it up (inode.c:1656 looks up deviceSpec only); field never looked at | \*UDF FreeEASpace is free-space bookkeeping only a writer opens; readers skip it by attrLength. No mistake sentence exists.
+  - Mistake of a careless reader: implementation use EA "\*UDF FreeEASpace" (header checksum and free space length recording reusable space in the EA area)
+  - Old name: UDF-EA-031
+  - Where it comes from: linux:fs/udf/osta_udf.h:61 UDF_ID_FREE_EA
+- **Implementation use EA "\*UDF UNIX ACL" carrying ACL data**: Implementation use EA "\*UDF UNIX ACL" carrying ACL data
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: Implementation use EA "\*UDF UNIX ACL" carrying ACL data
+  - Old name: UDF-EA-040
+  - Where it comes from: linux:fs/udf/osta_udf.h:271 UDF_ID_UNIX_ACL
+- **Implementation use EA inserted by mkudffs insert_ea into a file entry whose EA space is**: Implementation use EA inserted by mkudffs insert_ea into a file entry whose EA space is empty: the header is created with L_EA = 24 + attrLength and impAttrLocation 24
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: Implementation use EA inserted by mkudffs insert_ea into a file entry whose EA space is empty: the header is created with L_EA = 24 + attrLength and impAttrLocation 24
+  - Old name: UDF-EA-041
+  - Where it comes from: udftools:mkudffs/file.c:506 insert_ea
+- **ImplementationAttributesLocation of the extended attribute header is not inside the** (guard): ImplementationAttributesLocation of the extended attribute header is not inside the 24-byte header: it is 0xFFFFFFFF or at least 24
+  - Reason: Same mistake as UDF-GRD-EA-021 (location not in its region). Torn on rule 1: no reader we know walks the implementation region on read.
+  - Mistake of a careless reader: A reader that starts the implementation-attribute walk at an unchecked impAttrLocation reads attributes outside the implementation region
+  - Old name: UDF-INV-EA-024
+  - Where it comes from: linux:fs/udf/misc.c:149 udf_get_extendedattr
+- **In a file entry or extended file entry L_EA does not exceed the block size**: In a file entry or extended file entry, L_EA does not exceed the block size
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-004
+  - Where it comes from: linux:fs/udf/inode.c:1588 i_lenEAttr > bs check
+- **In a file entry or extended file entry L_EA does not exceed the block size (2)**: In a file entry or extended file entry, L_EA does not exceed the block size
+  - Reason: same-mistake; the same bound of the attribute length on the block in the one file entry reader catches it
+  - Old name: UDF-INV-EA-004
+- **In a file entry or extended file entry the fixed part (176 bytes for an FE 216 for an**: In a file entry or extended file entry, the fixed part (176 bytes for an FE, 216 for an EFE) plus L_EA plus L_AD does not exceed the block size
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-003
+  - Where it comes from: linux:fs/udf/inode.c:1591 udf_read_inode exact L_EA + L_AD check
+- **In a VAT file entry that has extended attributes L_EA is at least the 24-byte extended**: In a VAT file entry that has extended attributes, L_EA is at least the 24-byte extended attribute header descriptor, and the first attribute that impAttrLocation names starts inside the EA space
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-043
+  - Where it comes from: udftools:udfinfo/readdisc.c:1602 sizeof(ea_hdr) > ea_length
+- **In a VAT file entry that has extended attributes L_EA is at least the 24-byte extended (2)**: In a VAT file entry that has extended attributes, L_EA is at least the 24-byte extended attribute header descriptor, and the first attribute that impAttrLocation names starts inside the EA space
+  - Reason: same-mistake; the same check that the attribute space holds its 24-byte header catches it
+  - Old name: UDF-INV-EA-043
+- **In an Alternate Permissions extended attribute an owner identifier of 0 comes with a**: In an Alternate Permissions extended attribute an owner identifier of 0 comes with a group identifier of 0, and the reverse
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-035
+  - Where it comes from: ecma-167 14.10.4.5
+- **In an Alternate Permissions extended attribute an owner identifier of 0 comes with a (2)**: In an Alternate Permissions extended attribute an owner identifier of 0 comes with a group identifier of 0, and the reverse
+  - Reason: no-effect; a reader takes owner and permissions from the file entry
+  - Same as: removed case UDF-GRD-EA-024
+  - Old name: UDF-INV-EA-035
+- **In an OS/2 extended attribute pair the '\*UDF OS/2 EALength' attribute's length value**: In an OS/2 extended attribute pair, the '\*UDF OS/2 EALength' attribute's length value equals the byte length of the OS/2 EA data held in the '\*UDF OS/2 EA' attribute
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-063
+  - Where it comes from: osta-udf 3.3.4.5
+- **In an OS/2 extended attribute pair the '\*UDF OS/2 EALength' attribute's length value (2)**: In an OS/2 extended attribute pair, the '\*UDF OS/2 EALength' attribute's length value equals the byte length of the OS/2 EA data held in the '\*UDF OS/2 EA' attribute
+  - Reason: no-effect; a reader takes the size of the OS/2 attribute data from its stream or attribute and does not show this length
+  - Same as: removed case UDF-GRD-EA-024
+  - Old name: UDF-INV-EA-063
+- **In-ICB directory whose file entry has an extended attribute area (L_EA nonzero): the FID** (valid): In-ICB directory whose file entry has an extended attribute area (L_EA nonzero): the FID stream starts after the EAs
+  - Reason: Format allows EAs on any file entry; the defining source gives the layout. | set merge: Same mistake: lengthExtendedAttr ignored; in-ICB directory data read from the EA space.
+  - Mistake of a careless reader: A reader that ignores lengthOfExtendedAttr reads the EA header as FIDs and lists no entries.
+  - Same as: UDF-VAL-EA-002
+  - Old name: UDF-FID-024
+  - Where it comes from: linux:fs/udf/directory.c:81 udf_copy_fi
+- **In-ICB file entry with extended attributes (lengthExtendedAttr > 0): the data starts** (valid): In-ICB file entry with extended attributes (lengthExtendedAttr > 0): the data starts after the EA area
+  - Reason: Kept for the in-ICB data offset mistake. | set merge: Same mistake: lengthExtendedAttr ignored, so data after the EA space is read at the wrong offset.
+  - Mistake of a careless reader: A reader that ignores lengthExtendedAttr reads in-ICB data from the EA space and returns wrong content
+  - Same as: UDF-VAL-EA-002
+  - Old name: UDF-FE-015
+  - Where it comes from: linux:fs/udf/inode.c:1596 udf_file_entry_alloc_offset
+- **L_EA plus L_AD plus the fixed part of the file entry fits in the block**: L_EA plus L_AD plus the fixed part of the file entry fits in the block
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-023
+  - Where it comes from: linux:fs/udf/inode.c:1550 udf_fill_inode
+- **lengthExtendedAttr plus lengthAllocDescs plus the fixed part of the file entry fits in**: lengthExtendedAttr plus lengthAllocDescs plus the fixed part of the file entry fits in the block
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-019
+  - Where it comes from: linux:fs/udf/inode.c:1530-1560 udf_fill_inode
+- **No Alternate Permissions extended attribute (type 3) is recorded**: No Alternate Permissions extended attribute (type 3) is recorded
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-075
+  - Where it comes from: osta-udf 3.3.4.2
+- **removed case UDF-GRD-EA-017** (guard): lengthExtendedAttr of the fileEntry of path /cases/UDF-INV-EA-005/dev0 = le32 20.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: A reader that reads the 24-byte EA header from a 20-byte EA space goes on into the bytes behind it, where the device attribute still stands, and shows /cases/UDF-INV-EA-005/dev0 as character device 1:3 instead of failing it.
+  - Old name: UDF-INV-EA-005#0,UDF-INV-FE-017
+  - Where it comes from: linux:fs/udf/misc.c:156 udf_get_extendedattr loop bound
+- **removed case UDF-GRD-EA-019** (guard): attrLength of the genericFormat of the inserted attribute at EA offset 24 of path /cases/UDF-INV-EA-009/dev0 = le32 8.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: A reader that steps by an attrLength below 12 lands inside an attribute (or loops at 0) and misses the device specification
+  - Old name: UDF-INV-EA-009#0,UDF-EA-011,UDF-INV-EA-048
+  - Where it comes from: linux:fs/udf/misc.c:163 attrLength minimum test
+- **removed case UDF-GRD-EA-020** (guard): attrLength of the genericFormat of the deviceSpec attribute at EA offset 24 of path /cases/UDF-INV-EA-010/dev0 = le32 57.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: A reader that trusts attrLength reads the attribute past the end of the EA space
+  - Old name: UDF-INV-EA-010#0
+  - Where it comes from: linux:fs/udf/misc.c:163 udf_get_extendedattr attrLength guard
+- **removed case UDF-GRD-EA-021** (guard): impAttrLocation of the extended attribute header descriptor of /cases/UDF-INV-EA-018/f = le32 28 (was 24), 4 bytes past lengthExtendedAttr 24.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: A reader that follows impAttrLocation 28 past the 24-byte EA space reads the file's allocation descriptor as an implementation attribute, lists a bogus attribute or refuses /cases/UDF-INV-EA-018/f.
+  - Old name: UDF-INV-EA-018#0,UDF-INV-EA-024
+  - Where it comes from: linux:fs/udf/misc.c:152-157
+- **removed case UDF-GRD-EA-023** (guard): impUseLength of the impUseExtAttr of the '\*UDF VAT LVExtension' attribute in the extended attributes of the VAT file entry (EA offset 24) = le32 149; headerChecksum (first two bytes of the implementation use, attribute byte 48) of the LVExtensionEA (the implementation use of the attribute at EA offset 24 of the VAT file entry; EA offset 24 + 48) = le16 (old headerChecksum + 3; 0x084F (was 0x084C, raised by 3 with impUseLength) on the base).
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: A reader that trusts impUseLength 149 reads one byte past the attribute and past the VAT file entry's EA space, into its allocation descriptor; udfinfo warns that the VAT extended attributes are damaged.
+  - Old name: UDF-INV-EA-031#0,UDF-INV-EA-032
+  - Where it comes from: udftools:udfinfo/readdisc.c:1619 sizeof(ea_attr) + impUseLength > ea_attr_length
+- **removed case UDF-GRD-EA-024** (guard): impUseLength of the deviceSpec at EA offset 24 of /cases/UDF-INV-EA-033/node (character device 1:3) = le32 33 (attrLength 56 - 23; was 32).
+  - Reason: round 11 batch 5 judges: no visible result (no reader shows the implementation use of a device attribute, so the bound shows in no listing); a rebuild with a listed effect was not cheap
+  - Mistake of a careless reader: A reader that trusts impUseLength of a device specification attribute reads past the end of the attribute and shows what follows it as implementation use.
+  - Old name: UDF-INV-EA-033#0
+  - Where it comes from: linux:fs/udf/inode.c:1657 udf_fill_inode device spec lookup result
+- **removed case UDF-GRD-EA-025** (guard): escapeSeqLength of the charSetInfo of the inserted attribute at EA offset 24 of the base = le32 attrLength - 16.
+  - Reason: round 11 judges: no reader opens attributes of type 1; the walk steps by attrLength, which is unchanged (A1)
+  - Mistake of a careless reader: A reader that trusts escapeSeqLength of a character set information attribute reads past the end of the attribute and shows what follows it as escape sequences.
+  - Old name: UDF-INV-EA-034#0
+  - Where it comes from: ecma-167 14.10.3.5
+- **removed case UDF-GRD-EA-026** (guard): dataLength of the infoTimesExtAttr of path P (EA-space offset 24) = le32 dataLength + 12.
+  - Reason: round 11 judges: no reader opens attributes of type 6; the walk steps by attrLength, which is unchanged (A1)
+  - Mistake of a careless reader: A reader that reads the timestamps of a times attribute by its dataLength or bits reads past the attribute
+  - Old name: UDF-INV-EA-037#0
+  - Where it comes from: ecma-167 14.10.6.6
+- **removed case UDF-GRD-EA-028** (guard): impUseLength of the impUseExtAttr at EA offset 24 of the VAT file entry = le32 145 (was 146); headerChecksum (attribute byte 48, the byte sum of attribute bytes 0-47) = le16 0x084B (was 0x084C).
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: A reader that takes the 146-byte LVExtension body from an implementation use of 145 bytes, which still fits the attribute, reads one byte that is not the body's and takes the volume name and counts from it.
+  - Old name: UDF-INV-EA-042#0
+  - Where it comes from: src:sys/fs/udf/udf_subr.c:2628 udf_update_lvid_from_vat_extattr
+- **removed case UDF-GRD-EA-029** (guard): fileTimeExistence of the file times attribute (EA offset 24) of /cases/UDF-INV-EA-056/f = le32 0x00000005 (was 0x00000001); dataLength stays 12, one timestamp.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: A reader that reads one timestamp per existence bit reads past the file times attribute and shows bytes outside it as a time
+  - Old name: UDF-INV-EA-056#0
+  - Where it comes from: linux:fs/udf/ecma_167.h:667 fileTimesExtAttr.fileTimeExistence
+- **removed case UDF-GRD-EA-030** (guard): attrLength of the genericFormat of the deviceSpec attribute at EA offset 24 of path /cases/UDF-INV-EA-060/dev0 = le32 16.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: A reader that reads major and minor at offsets 16-23 of a 16-byte device specification reads outside the attribute and shows those bytes as device numbers
+  - Old name: UDF-INV-EA-060#0
+  - Where it comes from: linux:fs/udf/inode.c:1657 udf_fill_inode device nodes
+- **removed case UDF-VAL-EA-014** (valid): EAHD with impAttrLocation = L_EA (24, implementation region empty, the last valid value) and appAttrLocation = 0xFFFFFFFF (application region absent)
+  - Reason: the same mistake, 0xFFFFFFFF of an absent area taken for an offset
+  - Mistake of a careless reader: A reader that treats appAttrLocation 0xFFFFFFFF as an offset reads outside the EA space or refuses a readable file
+  - Same as: UDF-VAL-EA-004
+  - Old name: UDF-EA-050
+  - Where it comes from: linux:fs/udf/misc.c:152 udf_get_extendedattr
+- **Reserved bits and bytes of an extended attribute header of an attribute and of its fields**: Reserved bits and bytes of an extended attribute header, of an attribute and of its fields are zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-069
+  - Where it comes from: ecma-167 14.10.5.6
+- **retired invariant UDF-INV-EA-044**: UDF-INV-EA-044
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-044
+  - Where it comes from: src:sys/fs/udf/udf_subr.c:2395 udf_extattr_search_intern
+- **retired invariant UDF-INV-EA-046**: UDF-INV-EA-046
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-046
+  - Where it comes from: linux:fs/udf/misc.c:150 udf_get_extendedattr offset from impAttrLocation
+- **retired invariant UDF-INV-EA-050**: UDF-INV-EA-050
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-050
+  - Where it comes from: linux:fs/udf/udfdecl.h:52 udf_file_entry_alloc_offset
+- **retired invariant UDF-INV-EA-051**: UDF-INV-EA-051
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-051
+  - Where it comes from: linux:fs/udf/inode.c:1590 udf_file_entry_alloc_offset + i_lenAlloc > bs
+- **retired invariant UDF-INV-EA-052**: UDF-INV-EA-052
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-052
+  - Where it comes from: linux:fs/udf/misc.c:138 i_lenEAttr non-zero guard
+- **Symlink stored in the ICB with non-zero L_EA: the path components are read after the EA** (valid): Symlink stored in the ICB with non-zero L_EA: the path components are read after the EA space
+  - Reason: Same mistake as UDF-VAL-EA-002 (in-ICB data offset), a symlink body.
+  - Mistake of a careless reader: A reader that ignores lengthExtendedAttr reads the in-ICB symlink body from the EA space and returns a wrong target
+  - Same as: UDF-VAL-EA-002
+  - Old name: UDF-EA-043
+  - Where it comes from: linux:fs/udf/symlink.c:118 i_data + i_lenEAttr
+- **The attributes of an extended attribute space chain without gap or overlap: each starts** (guard): The attributes of an extended attribute space chain without gap or overlap: each starts where the previous one ends (24 + the sum of the attrLength values before it) and the chain reaches the start of each recorded region; the last attribute ends at or before L_EA, and any unused bytes from there to L_EA are zero
+  - Reason: Same mistake as UDF-GRD-EA-019 (attribute length too small); keep one per structure and kind.
+  - Mistake of a careless reader: A reader that steps by a too-small attrLength misses the next attribute
+  - Old name: UDF-INV-EA-048
+  - Where it comes from: linux:fs/udf/misc.c:156 udf_get_extendedattr while loop
+- **The extended attribute header descriptor has tag identifier 262**: The extended attribute header descriptor has tag identifier 262
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-015
+  - Where it comes from: linux:fs/udf/misc.c:143
+- **The extended attribute header descriptor has tag identifier 262 (2)**: The extended attribute header descriptor has tag identifier 262
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-021
+  - Where it comes from: linux:fs/udf/misc.c:141 udf_get_extendedattr
+- **The extended attribute header descriptor's tag checksum and descriptor CRC are correct**: The extended attribute header descriptor's tag checksum and descriptor CRC are correct
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-014
+  - Where it comes from: linux:fs/udf/misc.c:143 udf_get_extendedattr
+- **The extended attribute header descriptor's tagLocation equals the block of the file entry**: The extended attribute header descriptor's tagLocation equals the block of the file entry that holds it
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-022
+  - Where it comes from: linux:fs/udf/misc.c:143 udf_get_extendedattr
+- **The extended attribute header descriptor's tagLocation equals the logical block number of**: The extended attribute header descriptor's tagLocation equals the logical block number of the file entry that holds it
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-016
+  - Where it comes from: linux:fs/udf/misc.c:145
+- **The File Times extended attribute's Data Length agrees with the number of existence bits**: The File Times extended attribute's Data Length agrees with the number of existence bits set
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-011
+  - Where it comes from: linux:fs/udf/ecma_167.h:662 fileTimesExtAttr
+- **The power calibration table and its records are a multiple of four bytes long**: The power calibration table and its records are a multiple of four bytes long
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-077
+  - Where it comes from: osta-udf 3.3.7.3.1
+- **The reserved bytes of a character set information or application use extended attribute**: The reserved bytes of a character set information or application use extended attribute are zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-071
+  - Where it comes from: ecma-167 14.10.8.3
+- **The reserved bytes of an extended attribute header are zero**: The reserved bytes of an extended attribute header are zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-030
+  - Where it comes from: linux:fs/udf/ecma_167.h:664 fileTimesExtAttr
+- **the same EA space on an FE versus an EFE: attributes start at offset 176 versus 216**: the same EA space on an FE versus an EFE: attributes start at offset 176 versus 216
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: the same EA space on an FE versus an EFE: attributes start at offset 176 versus 216
+  - Old name: UDF-EA-045
+- **The tagLocation of the extended attribute header descriptor equals the logical block**: The tagLocation of the extended attribute header descriptor equals the logical block number of the ICB that holds the extended attribute space
+  - Reason: rule B-none: r5: Linux is strict here: udf_get_extendedattr returns NULL on a tagLocation mismatch (misc.c:145-147) and the device inode is refused; no leniency | r4: EAHD tagLocation off by one with checksums fixed: no cause names a wrong EA header location; not a check kind | r3: Wrong self-locati
+  - Mistake of a careless reader: A reader that refuses the EA space when the EAHD tagLocation differs from its block hides the device node
+  - Old name: UDF-INV-EA-007
+  - Where it comes from: linux:fs/udf/misc.c:145 tagLocation test
+- **UDF-EA-001 a case of an earlier round**: UDF-EA-001, a case of an earlier round
+  - Reason: The plain revision 1.50 volume has short entries with no attributes and descriptors at byte 176, read by the same code.; kept: UDF-FE-001
+  - Old name: UDF-EA-001
+- **UDF-EA-007 a case of an earlier round**: UDF-EA-007, a case of an earlier round
+  - Reason: The separate space here holds only an empty header, so nothing is shown, and failing on the pointer or on file type 8 already shows on the short entry; the differing result comes from the creation time that disk adds.
+  - Same as: UDF-VAL-EA-003
+  - Old name: UDF-EA-007
+- **UDF-EA-013 a case of an earlier round**: UDF-EA-013, a case of an earlier round
+  - Reason: The device node as Linux writes it has the same 56-byte attribute ending at the attribute length, so an off-by-one bound loses the number there too.
+  - Same as: UDF-VAL-EA-011
+  - Old name: UDF-EA-013
+- **UDF-EA-014 a case of an earlier round**: UDF-EA-014, a case of an earlier round
+  - Reason: No writer makes it, Linux refuses the node, and UDF-GRD-EA-030 and UDF-INV-EA-013 already cover a device attribute without its numbers.; kept: -
+  - Old name: UDF-EA-014
+- **UDF-EA-015 a case of an earlier round**: UDF-EA-015, a case of an earlier round
+  - Reason: No writer makes it, Linux refuses the node, and UDF-INV-EA-065 already covers a wrong subtype.; kept: -
+  - Old name: UDF-EA-015
+- **UDF-EA-016 a case of an earlier round**: UDF-EA-016, a case of an earlier round
+  - Reason: These are reserved bytes nobody looks at; only a reader taking the subtype as four bytes would notice, and that is not plausible enough.; kept: -
+  - Old name: UDF-EA-016
+- **UDF-EA-018 a case of an earlier round**: UDF-EA-018, a case of an earlier round
+  - Reason: No reader shows the attribute; the only mistake is failing on a type it does not know, which the rescued unknown type before the device number shows visibly.
+  - Same as: UDF-VAL-EA-007
+  - Old name: UDF-EA-018
+- **UDF-EA-019 a case of an earlier round**: UDF-EA-019, a case of an earlier round
+  - Reason: The escape bytes are never read for names; failing on an unknown type shows at the rescued unknown type case.
+  - Same as: UDF-VAL-EA-007
+  - Old name: UDF-EA-019
+- **UDF-EA-023 a case of an earlier round**: UDF-EA-023, a case of an earlier round
+  - Reason: No reader takes type 6 for file times; failing on or stopping at an unfamiliar type shows at the rescued unknown type case.
+  - Same as: UDF-VAL-EA-007
+  - Old name: UDF-EA-023
+- **UDF-EA-027 a case of an earlier round**: UDF-EA-027, a case of an earlier round
+  - Reason: No traced writer makes it, Linux refuses the node, and UDF-INV-EA-013 states exactly this damage.; kept: -
+  - Old name: UDF-EA-027
+- **UDF-EA-028 a case of an earlier round**: UDF-EA-028, a case of an earlier round
+  - Reason: Readers take the type from the entry's file type and look for device numbers only on devices; nothing visible changes.; kept: -
+  - Old name: UDF-EA-028
+- **UDF-EA-029 a case of an earlier round**: UDF-EA-029, a case of an earlier round
+  - Reason: The free-space attribute lies in the same region at the same place and is parsed and skipped by the same code.; kept: UDF-EA-031
+  - Old name: UDF-EA-029
+- **UDF-EA-030 a case of an earlier round**: UDF-EA-030, a case of an earlier round
+  - Reason: The free application space attribute lies in the same region at the same place and is parsed and skipped by the same code.; kept: UDF-EA-032
+  - Old name: UDF-EA-030
+- **UDF-EA-033 a case of an earlier round**: UDF-EA-033, a case of an earlier round
+  - Reason: No file reader shows copy control information; it is one more identified implementation attribute to skip by length.; kept: UDF-EA-031
+  - Old name: UDF-EA-033
+- **UDF-EA-034 a case of an earlier round**: UDF-EA-034, a case of an earlier round
+  - Reason: Only the identifier differs, the body is not OS/2 data, and the reader must skip the same 220 bytes before the VAT entries.
+  - Old name: UDF-EA-034
+- **UDF-EA-035 a case of an earlier round**: UDF-EA-035, a case of an earlier round
+  - Reason: Only the identifier differs, the body is not Macintosh data, and the same 220 bytes are skipped before the VAT entries.
+  - Old name: UDF-EA-035
+- **UDF-EA-036 a case of an earlier round**: UDF-EA-036, a case of an earlier round
+  - Reason: Only the identifier differs and there is no fork data to show; the same 220 bytes are skipped before the VAT entries.
+  - Old name: UDF-EA-036
+- **UDF-EA-037 a case of an earlier round**: UDF-EA-037, a case of an earlier round
+  - Reason: The attribute space keeps its length, so a reader fails here only by not skipping it, as in the ordinary VAT entry.
+  - Old name: UDF-EA-037
+- **UDF-EA-038 a case of an earlier round**: UDF-EA-038, a case of an earlier round
+  - Reason: It is the same image mkudffs writes for the kept VAT attribute case.
+  - Old name: UDF-EA-038
+- **UDF-EA-039 a case of an earlier round**: UDF-EA-039, a case of an earlier round
+  - Reason: The class byte decides nothing a reader shows; the same attribute space is skipped before the VAT entries.
+  - Old name: UDF-EA-039
+- **UDF-EA-044 a case of an earlier round**: UDF-EA-044, a case of an earlier round
+  - Reason: It is the same form as the kept directory case, by the same tally rule.
+  - Same as: UDF-VAL-EA-002
+  - Old name: UDF-EA-044
+- **UDF-EA-055 a case of an earlier round**: UDF-EA-055, a case of an earlier round
+  - Reason: Same command, same bytes: the 1.50 table behind the same attribute, and the same mistake of not skipping it.
+  - Old name: UDF-EA-055
+- **UDF-EA-056 a case of an earlier round**: UDF-EA-056, a case of an earlier round
+  - Reason: The stored length is zero and no reader shows it; it is skipped like the kept free-space attribute.; kept: UDF-EA-031
+  - Old name: UDF-EA-056
+- **UDF-EA-057 a case of an earlier round**: UDF-EA-057, a case of an earlier round
+  - Reason: The bodies are zeros, so nothing can be shown; skipping them is the kept free-space case, and for the root directory also UDF-VAL-EA-002.; kept: UDF-EA-031
+  - Old name: UDF-EA-057
+- **UDF-EA-058 a case of an earlier round**: UDF-EA-058, a case of an earlier round
+  - Reason: Its content is undefined and zero; it is skipped like the kept free-space attribute.; kept: UDF-EA-031
+  - Old name: UDF-EA-058
+- **UDF-EA-059 a case of an earlier round**: UDF-EA-059, a case of an earlier round
+  - Reason: A reader that demands a UDF name or a header checksum on every implementation attribute also fails on the '\*corpus imp' attribute of the kept case.
+  - Old name: UDF-EA-059
+- **UDF-EA-060 a case of an earlier round**: UDF-EA-060, a case of an earlier round
+  - Reason: The kept case has an application attribute with its own non-UDF name, parsed and skipped by the same code.
+  - Old name: UDF-EA-060
+- **UDF-EA-061 a case of an earlier round**: UDF-EA-061, a case of an earlier round
+  - Reason: It is the kept free application space attribute with fewer free bytes and another system class.; kept: UDF-EA-032
+  - Old name: UDF-EA-061
+- **UDF-EA-062 a case of an earlier round**: UDF-EA-062, a case of an earlier round
+  - Reason: Stopping or failing at an unknown type shows at the rescued unknown type case, and overrunning a 12-byte attribute at UDF-GRD-EA-019.
+  - Same as: UDF-VAL-EA-007
+  - Old name: UDF-EA-062
+- **UDF-EA-063 a case of an earlier round**: UDF-EA-063, a case of an earlier round
+  - Reason: Nothing looks these types up; what can fail is the 12-byte type 2048 attribute read as 48 bytes, which the rescued UDF-GRD-EA-019 shows alone.
+  - Old name: UDF-EA-063
+- **UDF-EA-067 a case of an earlier round**: UDF-EA-067, a case of an earlier round
+  - Reason: On disk it is the kept free-space attribute with fewer free bytes; keeping descriptors in place matters to a writer only.; kept: UDF-EA-031
+  - Old name: UDF-EA-067
+- **UDF-EFE-018 a case of an earlier round**: UDF-EFE-018, a case of an earlier round
+  - Reason: The survivor is an extended entry too, with attributes in front of its content, so a fixed offset shows there.
+  - Same as: UDF-VAL-EA-002
+  - Old name: UDF-EFE-018
+- **UDF-STREAM-001 a case of an earlier round**: UDF-STREAM-001, a case of an earlier round
+  - Reason: Every plain extended entry has this zero field, so following it fails there too.
+  - Same as: UDF-VAL-EA-001
+  - Old name: UDF-STREAM-001
+- **Unstructured power calibration fields are left-justified and padded on the right with #20**: Unstructured power calibration fields are left-justified and padded on the right with #20 bytes
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EA-078
+  - Where it comes from: osta-udf 3.3.7.3.1
+- **When a file entry's extendedAttrICB is non-zero it names a block that holds a file entry**: When a file entry's extendedAttrICB is non-zero, it names a block that holds a file entry of ICB file type 8 (an extended attribute file) with an extended attribute header descriptor
+  - Reason: rule B-none: r5: extendedAttrICB is never read (inode.c:1550 copies only lengthExtendedAttr); field never looked at | r4: extendedAttrICB to a free zero block beside the in-entry EA: no listed cause writes an EA ICB pointer (Linux never writes it); Linux never reads it | r3: Pointer to a free, zero
+  - Mistake of a careless reader: A reader that follows extendedAttrICB to a zeroed free block refuses the file or shows garbage attributes
+  - Old name: UDF-INV-EA-053
+  - Where it comes from: linux:fs/udf/inode.c:1550 udf_fill_inode (extendedAttrICB never read)
+
+### EXTENT: allocation descriptors, their chains, and data in the ICB
+
+- **a file whose extents extend beyond informationLength (as left by an interrupted truncate)** (valid): a file whose extents extend beyond informationLength (as left by an interrupted truncate)
+  - Reason: Extents may reach past informationLength; same mistake as UDF-VAL-EXTENT-019, which has a writer route (Linux v3.18). Torn on whether the form is valid.
+  - Mistake of a careless reader: A reader that sizes a file by the sum of its extents instead of informationLength shows extra bytes past the end of the file.
+  - Same as: UDF-VAL-EXTENT-019
+  - Old name: UDF-AD-039
+  - Where it comes from: linux:fs/udf/truncate.c:197 udf_truncate_extents
+- **An allocation descriptor whose extent length (bits 0-29 of extLength) is 0 has extent**: An allocation descriptor whose extent length (bits 0-29 of extLength) is 0 has extent type 0 and a zero extent location; except the type 1, length 0 word with a non-zero location left as the second extent when two over-long adjacent extents are merged, after a first extent of 0x40000000 - block size (Linux v2.6.12 to v6.2, UDF-VAL-EXTENT-018)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-AD-017
+  - Where it comes from: ecma-167 14.14.1
+- **An allocation descriptor whose extent length (bits 0-29 of extLength) is 0 has extent (2)**: An allocation descriptor whose extent length (bits 0-29 of extLength) is 0 has extent type 0 and a zero extent location; except the type 1, length 0 word with a non-zero location left as the second extent when two over-long adjacent extents are merged, after a first extent of 0x40000000 - block size (Linux v2.6.12 to v6.2)
+  - Reason: no-effect; the walk stops at the zero length and never uses the location; kept: UDF-INV-AD-024/0
+  - Old name: UDF-INV-AD-017
+- **An extent of type 2 (not recorded not allocated) has a zero extent location**: An extent of type 2 (not recorded, not allocated) has a zero extent location
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-AD-019
+  - Where it comes from: ecma-167 14.9.22
+- **An extent of type 3 (next extent of allocation descriptors) is the last allocation**: An extent of type 3 (next extent of allocation descriptors) is the last allocation descriptor of the file entry or of the allocation extent descriptor that holds it
+  - Reason: rule B-none: r5: The descriptor left after the type-3 link is never read: udf_next_aext follows the link at once; nothing looks at it | r4: A descriptor left after the type 3 link inside L_AD: no listed cause leaves it and Linux reads as on the base | r3: One edited list, no cause, no hang or outsid
+  - Mistake of a careless reader: A reader that keeps reading after a type-3 descriptor treats the stale slot as one more extent and returns wrong data.
+  - Old name: UDF-INV-AD-021
+  - Where it comes from: ecma-167 12
+- **Bit n of the space bitmap (1 = free 0 = allocated) agrees with the use of block n of the (2)**: Bit n of the space bitmap (1 = free, 0 = allocated) agrees with the use of block n of the partition: a block that holds any structure or file data has bit 0, and a block that is unused has bit 1; except an orphaned empty allocation extent descriptor left allocated by Linux v2.6.12 to v4.4 (UDF-DMG-EXTENT-020), an allocation extent descriptor block freed while still pointed to by Linux v2.6.12 to v6.1 (UDF-VAL-EXTENT-022), and the bits in the bitmap bytes that mkudffs 1.0.0b1 to 1.0.0b3 alter when adding the Non-Allocatable Space entry at revision 0x0102
+  - Reason: write-only; a free block marked used is only lost space; kept: UDF-INV-SPACE-036/0; UDF-INV-SPACE-036/1
+- **extent type 1 (allocated not recorded): reads as zeros | also: short_ad extent of type 1** (valid): extent type 1 (allocated, not recorded): reads as zeros | also: short_ad extent of type 1 (allocated, not recorded): reads as zeros
+  - Reason: ECMA-167 gives type 1 its meaning (reads as zeros); same mistake as the type-2 hole of UDF-VAL-EXTENT-006 (real writer). Torn between merge and separate case. | round 11: brought back as its own case (review DO: a type-1 extent over a block with other content; EXTENT-006's hole has position 0)
+  - Mistake of a careless reader: A reader that maps a type-1 (allocated, not recorded) extent to its block returns stale block content instead of zeros.
+  - Same as: UDF-VAL-EXTENT-040
+  - Old name: UDF-AD-007
+  - Where it comes from: linux:fs/udf/inode.c:371 udf_map_block
+- **In an ext_ad the recorded length does not exceed the extent length**: In an ext_ad the recorded length does not exceed the extent length
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-AD-026
+  - Where it comes from: ecma-167 14.14.3
+- **In an ext_ad the recorded length does not exceed the extent length (2)**: In an ext_ad the recorded length does not exceed the extent length
+  - Reason: no-effect; no reader gets anything wrong: the size of the file ends it before the byte too many, and the driver reads no such descriptor
+  - Old name: UDF-INV-AD-026
+- **long_ad extents of type 1 and 2 as in short_ad** (valid): long_ad extents of type 1 and 2 as in short_ad
+  - Reason: Long_ad variant of the non-recorded extent mistake; another value of the same mistake as UDF-VAL-EXTENT-006.
+  - Mistake of a careless reader: A reader that maps a type-1 or type-2 long_ad extent to its block returns block content instead of zeros.
+  - Same as: UDF-VAL-EXTENT-006
+  - Old name: UDF-AD-030
+  - Where it comes from: linux:fs/udf/inode.c:2303-2308 AD_LONG udf_current_aext
+- **long_ad whose extLocation is in a different partition than the FE | also: long_ad extent** (valid): long_ad whose extLocation is in a different partition than the FE | also: long_ad extent with partitionReferenceNum referring to a second partition
+  - Reason: Same mistake as UDF-VAL-EXTENT-014 (long_ad naming another partition than its entry); merged.
+  - Mistake of a careless reader: A reader that takes a long_ad's block from the inode's own partition reads the wrong data.
+  - Same as: UDF-VAL-EXTENT-014
+  - Old name: UDF-AD-014
+  - Where it comes from: linux:fs/udf/inode.c:2308 udf_current_aext
+- **No allocation descriptor follows the descriptor with extent length 0 that ends the**: No allocation descriptor follows the descriptor with extent length 0 that ends the sequence
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-AD-020
+  - Where it comes from: ecma-167 12
+- **Non-resident symlink with two allocation extents: a second extent follows the one that** (valid): Non-resident symlink with two allocation extents: a second extent follows the one that holds all of the data
+  - Reason: Extents past informationLength allowed; Linux reads only the first block. Torn valid vs out. | set merge: Same mistake: data sized by the sum of extents instead of informationLength; symlink body is file data.
+  - Mistake of a careless reader: A reader that concatenates all extents returns bytes past informationLength as part of the target.
+  - Same as: UDF-VAL-EXTENT-019
+  - Old name: UDF-SYMLINK-024
+  - Where it comes from: linux:fs/udf/symlink.c:120 udf_symlink_filler
+- **On a volume with a metadata partition map the extent a type-3 long_ad names is in the**: On a volume with a metadata partition map, the extent a type-3 long_ad names is in the same partition as the descriptor that holds the type-3 descriptor
+  - Reason: rule 5: Edit and record describe different breaks. The catalog break is also one field with no cause, quiet zeros. No sentence fits the image.
+  - Mistake of a careless reader: looks for the next list in the partition of the file's entry, not in the one that its address names
+  - Old name: UDF-INV-AD-023
+  - Where it comes from: osta-udf 2.3.10
+- **Past form: a data extent carrying the location and length of the first extent of the**: Past form: a data extent carrying the location and length of the first extent of the following allocation extent descriptor
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: Past form: a data extent carrying the location and length of the first extent of the following allocation extent descriptor
+  - Old name: UDF-AD-126
+  - Where it comes from: commit 31170b6ad4eb udf: support files larger than 1G
+- **Past form: directory outside the ICB whose extent lengths cover less than** (valid): Past form: directory outside the ICB whose extent lengths cover less than informationLength, the shortfall inside the last block the extents reach
+  - Reason: Same mistake as UDF-VAL-EXTENT-023 (goes by the extents where they cover less than informationLength inside the last block); a directory instead of a regular file is another position of the same extent walk
+  - Mistake of a careless reader: stops at the end of the extents: the last names are missing
+  - Same as: UDF-VAL-EXTENT-023
+  - Old name: UDF-FID-070
+  - Where it comes from: linux:fs/udf/inode.c:275@v2.6.12 udf_expand_dir_adinicb
+- **previousAllocExtLocation of an allocation extent descriptor is 0: UDF says it shall not**: previousAllocExtLocation of an allocation extent descriptor is 0: UDF says it shall not be used and shall be set to 0 (ECMA-167 4/14.5.2 leaves it as the address of the previous allocation extent, unspecified if none); except the block of the preceding allocation extent, written when mounted nostrict (Linux) or into a later allocation extent descriptor of an unallocated space table (Linux up to v4.4), and the bytes of a short_ad written over the descriptor header (Linux about v4.5 to v5.11, UDF-DMG-EXTENT-021)
+  - Reason: rule 1: r5: previousAllocExtLocation is never read by Linux (trace linux-file); field never looked at | Field no reader acts on; Linux itself writes nonzero values. No mistake sentence exists.
+  - Mistake of a careless reader: refuses the file as the list names a previous one
+  - Old name: UDF-INV-AD-024
+  - Where it comes from: ecma-167 14.5.2
+- **Reading one allocation descriptor passes through at most 16 consecutive type-3 (next**: Reading one allocation descriptor passes through at most 16 consecutive type-3 (next extent of allocation descriptors) jumps; an allocation extent descriptor chain is finite and ends in an ordinary extent; except, for the chain's end in an ordinary extent, an unallocated space table whose overflowed short_ad reads as type 3 and names a block with no allocation extent descriptor (mkudffs up to 1.0.0b2) and a file's hole of 1 GiB or more whose length overflowed into type 3 (Linux up to v2.6.17, UDF-DMG-EXTENT-016)
+  - Reason: no-effect; a finite chain of 17 continuations reads the same file in a reader without the limit; UDF-GRD-EXTENT-032/0
+- **removed case UDF-GRD-EXTENT-025** (guard): extPosition of short_ad 0 of /cases/UDF-GRD-EXTENT-025/subject = le32 0xFFFFFF27 (40 - 257 mod 2^32); its 2048 bytes are copied to sector 40, in front of the partition, and the old block is zeroed and freed.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field; the number is chosen so that it wraps to a planted block
+  - Mistake of a careless reader: A reader that adds partition start and block in 32 bits reads sector 40 and returns it as file data without a message.
+  - Old name: UDF-AD-134
+  - Where it comes from: linux:fs/udf/partition.c:25 udf_get_pblock
+- **removed case UDF-GRD-EXTENT-031** (guard): informationLength (offset 56) and objectSize (offset 64) of the extendedFileEntry of path /cases/UDF-INV-AD-001/f (EFE tag 266) = le64 lengthAllocDescs + 1 = 101; tag checksum and CRC recomputed.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: A reader that copies informationLength bytes of in-ICB data reads past the inline data into the rest of the entry.
+  - Old name: UDF-INV-AD-001#0
+  - Where it comes from: linux:fs/udf/inode.c:1599 udf_read_inode
+- **removed case UDF-GRD-EXTENT-032** (guard): lengthAllocDescs of the allocExtDesc 0 of path /cases/UDF-INV-AD-003/a = le32 8; extLength of the short_ad (the first allocation descriptor in allocExtDesc 0 of path /cases/UDF-INV-AD-003/a) = le32 0xC0000000 | block size; extPosition of the short_ad (the first allocation descriptor in allocExtDesc 0 of path /cases/UDF-INV-AD-003/a) = le32 block number of AED 1 itself.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: a loop: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: A reader that follows type-3 descriptors without a limit hangs on the looping allocation extent descriptor chain.
+  - Old name: UDF-INV-AD-003#0
+  - Where it comes from: linux:fs/udf/inode.c:2237 udf_next_aext
+- **removed case UDF-GRD-EXTENT-033** (guard): lengthAllocDescs of the allocExtDesc 0 of path /cases/UDF-INV-AD-005/a = le32 block size - 24 + 1.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: A reader that trusts lengthAllocDescs of an AED reads past the end of its block buffer.
+  - Old name: UDF-INV-AD-005#0
+  - Where it comes from: linux:fs/udf/inode.c:2288 udf_current_aext
+- **removed case UDF-GRD-EXTENT-034** (guard): extLocation.partitionReferenceNum of the long_ad (the first allocation descriptor of path /cases/UDF-INV-AD-007/f) = le16 number of partition maps of the logical volume.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: A reader that indexes the partition map table by partitionReferenceNum reads outside the table and crashes or maps a wrong partition.
+  - Old name: UDF-INV-AD-007#0
+  - Where it comes from: linux:fs/udf/inode.c:2316 udf_current_aext
+- **removed case UDF-GRD-EXTENT-035** (guard): extPosition of the short_ad (the first allocation descriptor of path /cases/UDF-INV-AD-008/f) = le32 0x00FFFFFF.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: A reader that does not check extent positions reads past the end of the device or partition.
+  - Old name: UDF-INV-AD-008#0,UDF-INV-VAT-022
+  - Where it comes from: linux:fs/udf/inode.c:2298 udf_current_aext
+- **removed case UDF-GRD-EXTENT-038** (guard): extLength of the short_ad 36 of allocation descriptors of the file entry of path /cases/UDF-INV-AD-022/a = le32 0xC0000000 | (2 \* blockSize) (0xC0000400).
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: refuses the whole volume for one file's type-3 descriptor length of two blocks, or returns /cases/UDF-INV-AD-022/a without an error but with wrong or missing bytes from offset 18432 (the AED's two extents).
+  - Old name: UDF-INV-AD-022#0
+  - Where it comes from: osta-udf 2.3.11
+- **removed case UDF-VAL-EXTENT-029** (valid): A file whose first block was rewritten after a wrudf verify error: its long_ad list split so that long_ad 0 is the rewritten block at a new, later location (length 2048) and long_ad 1 is the rest at L+1
+  - Reason: round 11 rebuild (r10 finding): the old block L held the same bytes as the rewritten block R, so a reader that reads L read the same; rebuilt with L zeroed
+  - Mistake of a careless reader: reads the first extent as if it were contiguous with the second: the file shows the old block L in place of the rewritten block R
+  - Same as: UDF-VAL-EXTENT-041
+  - Old name: UDF-MISC-001
+  - Where it comes from: udftools:wrudf/wrudf-cdr.c:137 flagError
+- **retired invariant UDF-INV-AD-004**: UDF-INV-AD-004
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-AD-004
+  - Where it comes from: linux:fs/udf/inode.c:2237 udf_next_aext
+- **retired invariant UDF-INV-AD-006**: UDF-INV-AD-006
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-AD-006
+  - Where it comes from: linux:fs/udf/inode.c:2247 udf_next_aext
+- **retired invariant UDF-INV-AD-010**: UDF-INV-AD-010
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-AD-010
+  - Where it comes from: linux:fs/udf/inode.c:1588 udf_read_inode
+- **retired invariant UDF-INV-AD-012**: UDF-INV-AD-012
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-AD-012
+  - Where it comes from: linux:fs/udf/inode.c:2282 alen > b_size
+- **retired invariant UDF-INV-AD-015**: UDF-INV-AD-015
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-AD-015
+  - Where it comes from: linux:fs/udf/inode.c:2316 eloc
+- **retired invariant UDF-INV-AD-027**: UDF-INV-AD-027
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-AD-027
+  - Where it comes from: osta-udf 2.3.7
+- **The bytes after the last allocation descriptor to the end of the block of a file entry**: The bytes after the last allocation descriptor to the end of the block of a file entry, extended file entry or allocation extent descriptor are zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-AD-025
+  - Where it comes from: ecma-167 13
+- **The bytes after the last allocation descriptor to the end of the block of a file entry (2)**: The bytes after the last allocation descriptor to the end of the block of a file entry, extended file entry or allocation extent descriptor are zero
+  - Reason: no-effect; a reader does not read the padding after the last descriptor
+  - Old name: UDF-INV-AD-025
+- **UDF-AD-006 a case of an earlier round**: UDF-AD-006, a case of an earlier round
+  - Reason: It is the plain short descriptor file again; type bits are zero, and unmasked types fail UDF-VAL-EXTENT-006 and UDF-VAL-EXTENT-006.
+  - Same as: UDF-VAL-EXTENT-001
+  - Old name: UDF-AD-006
+- **UDF-AD-010 a case of an earlier round**: UDF-AD-010, a case of an earlier round
+  - Reason: A reader that follows only one continuation also loses data on the chain of sixty.
+  - Same as: UDF-VAL-EXTENT-027
+  - Old name: UDF-AD-010
+- **UDF-AD-012 a case of an earlier round**: UDF-AD-012, a case of an earlier round
+  - Reason: No writer makes it, reading fails with EIO, and rules UDF-GRD-EXTENT-035 and UDF-VAL-EXTENT-037 cover it.; kept: -
+  - Old name: UDF-AD-012
+- **UDF-AD-015 a case of an earlier round**: UDF-AD-015, a case of an earlier round
+  - Reason: The flag changes nothing a reader returns and no reader has a reason to look at it.
+  - Same as: UDF-VAL-EXTENT-006
+  - Old name: UDF-AD-015
+- **UDF-AD-016 a case of an earlier round**: UDF-AD-016, a case of an earlier round
+  - Reason: Dropping or misreading holes shows with the middle hole, and files of holes only are in UDF-VAL-EXTENT-013.
+  - Same as: UDF-VAL-EXTENT-006
+  - Old name: UDF-AD-016
+- **UDF-AD-019 a case of an earlier round**: UDF-AD-019, a case of an earlier round
+  - Reason: Type handling is the survivor's; only a reader merging adjoining extents without comparing types needs the middle position, so keep it as a variant.
+  - Same as: UDF-VAL-EXTENT-006
+  - Old name: UDF-AD-019
+- **UDF-AD-027 a case of an earlier round**: UDF-AD-027, a case of an earlier round
+  - Reason: The plain long descriptor case has the same partition reference 0 and the same reading.
+  - Same as: UDF-VAL-EXTENT-002
+  - Old name: UDF-AD-027
+- **UDF-AD-029 a case of an earlier round**: UDF-AD-029, a case of an earlier round
+  - Reason: Readers have no reason to compare these six bytes, and the content does not depend on them.
+  - Same as: UDF-VAL-EXTENT-002
+  - Old name: UDF-AD-029
+- **UDF-AD-033 a case of an earlier round**: UDF-AD-033, a case of an earlier round
+  - Reason: Readers go forward only; the back pointer is not needed and nobody checks it.
+  - Same as: UDF-VAL-EXTENT-007
+  - Old name: UDF-AD-033
+- **UDF-AD-034 a case of an earlier round**: UDF-AD-034, a case of an earlier round
+  - Reason: Tag versions are checked in shared tag code, which every volume below revision 2.00 already exercises with version 2.
+  - Same as: UDF-VAL-EXTENT-007
+  - Old name: UDF-AD-034
+- **UDF-AD-038 a case of an earlier round**: UDF-AD-038, a case of an earlier round
+  - Reason: A reader that reads a type 2 extent's address also returns block zero's bytes in UDF-VAL-EXTENT-006; keying on address zero fails UDF-VAL-EXTENT-026.
+  - Same as: UDF-VAL-EXTENT-006
+  - Old name: UDF-AD-038
+- **UDF-AD-044 a case of an earlier round**: UDF-AD-044, a case of an earlier round
+  - Reason: The content of a shorter recorded length is undefined and no writer makes it; reading 20-byte descriptors as such is tested by the survivor.
+  - Old name: UDF-AD-044
+- **UDF-AD-046 a case of an earlier round**: UDF-AD-046, a case of an earlier round
+  - Reason: No reader walks the chain backwards; forward reading is the survivor's.
+  - Same as: UDF-VAL-EXTENT-027
+  - Old name: UDF-AD-046
+- **UDF-AD-047 a case of an earlier round**: UDF-AD-047, a case of an earlier round
+  - Reason: The list start comes from the attribute length and its end from the stored length; a reader right on each alone is right here.
+  - Same as: UDF-VAL-EXTENT-007
+  - Old name: UDF-AD-047
+- **UDF-AD-072 a case of an earlier round**: UDF-AD-072, a case of an earlier round
+  - Reason: Only free-space code reads this block; listing and reading files never touch it.; kept: UDF-SPACE-002
+  - Old name: UDF-AD-072
+- **UDF-AD-120 a case of an earlier round**: UDF-AD-120, a case of an earlier round
+  - Reason: One extent running past the size is exactly the survivor's form with another length.
+  - Same as: UDF-VAL-EXTENT-019
+  - Old name: UDF-AD-120
+- **UDF-AD-121 a case of an earlier round**: UDF-AD-121, a case of an earlier round
+  - Reason: Clipping only the last extent, or reading extents behind the end, already fails on UDF-VAL-EXTENT-019; its hole is in UDF-VAL-EXTENT-006.
+  - Same as: UDF-VAL-EXTENT-019
+  - Old name: UDF-AD-121
+- **UDF-AD-124 a case of an earlier round**: UDF-AD-124, a case of an earlier round
+  - Reason: The extent behind the end is the survivor's mistake and the hole is that of UDF-VAL-EXTENT-006.
+  - Same as: UDF-VAL-EXTENT-019
+  - Old name: UDF-AD-124
+- **UDF-AD-125 a case of an earlier round**: UDF-AD-125, a case of an earlier round
+  - Reason: The only visible trap is a last hole reaching past the size, as in the survivor; only the numbers differ.
+  - Same as: UDF-VAL-EXTENT-018
+  - Old name: UDF-AD-125
+- **UDF-AD-131 a case of an earlier round**: UDF-AD-131, a case of an earlier round
+  - Reason: Partial last-extent length is the same arithmetic as the survivor's; hole reading and clipping are in UDF-VAL-EXTENT-006 and UDF-VAL-EXTENT-018.
+  - Same as: UDF-VAL-EXTENT-009
+  - Old name: UDF-AD-131
+- **UDF-FE-005 a case of an earlier round**: UDF-FE-005, a case of an earlier round
+  - Reason: A size cut to 32 bits shows on the 5 GiB file, size zero is in kept FE-016, and the 2^63 file is not on any disk.
+  - Same as: UDF-VAL-EXTENT-013
+  - Old name: UDF-FE-005
+- **UDF-FE-006 a case of an earlier round**: UDF-FE-006, a case of an earlier round
+  - Reason: A reader taking or limiting the size by this count shows an empty file on UDF-VAL-EXTENT-013, where the count is 0 and the size 5 GiB.
+  - Same as: UDF-VAL-EXTENT-013
+  - Old name: UDF-FE-006
+- **UDF-FE-070 a case of an earlier round**: UDF-FE-070, a case of an earlier round
+  - Reason: A reader taking or limiting the size by the recorded count, or refusing count 0 with a size, already fails on UDF-VAL-EXTENT-013.
+  - Same as: UDF-VAL-EXTENT-013
+  - Old name: UDF-FE-070
+- **UDF-FE-071 a case of an earlier round**: UDF-FE-071, a case of an earlier round
+  - Reason: A reader that tells embedded data by a zero block count already misreads UDF-VAL-EXTENT-013, which has extents and count 0; no writer of this form is confirmed.
+  - Same as: UDF-VAL-EXTENT-013
+  - Old name: UDF-FE-071
+- **UDF-MISC-195 a case of an earlier round**: UDF-MISC-195, a case of an earlier round
+  - Reason: No disk of it exists, since the old tool needs a real drive; the partition longer than the disk is on the survivor.
+  - Old name: UDF-MISC-195
+
+### FILE: file entry and extended file entry: lengths, link count, permissions, owner
+
+- **A FID without the deleted bit (and not a parent entry) names a file entry through its (2)**: A FID without the deleted bit (and not a parent entry) names a file entry through its icb: the icb is not all zero (location and extent length are not both 0)
+  - Reason: same-mistake; the same check of the tag identifier in the one file entry loader catches it
+  - Same as: UDF-CHK-FILE-009
+  - Old name: UDF-INV-FID-024
+- **A file entry's access time modification time and attribute time are not earlier than the**: A file entry's access time, modification time and attribute time are not earlier than the File Creation Date and Time of its File Times extended attribute, when that attribute records one
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FE-021
+  - Where it comes from: ecma-167 14.9.12
+- **A file entry's access time modification time and attribute time are not earlier than the (2)**: A file entry's access time, modification time and attribute time are not earlier than the File Creation Date and Time of its File Times extended attribute, when that attribute records one
+  - Reason: no-effect; a reader shows the stored access time and does not order it against the creation time; kept: UDF-INV-FE-015/0
+  - Old name: UDF-INV-FE-021
+- **A file whose ICB tag contiguous flag (0x0200) is set has each extent begin at the first**: A file whose ICB tag contiguous flag (0x0200) is set has each extent begin at the first logical block after the last block of the preceding extent
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FILE-005
+  - Where it comes from: ecma-167 8
+- **A non-null streamDirectoryICB of an extended file entry or of the file set descriptor (3)**: A non-null streamDirectoryICB of an extended file entry or of the file set descriptor names a block inside a partition of the volume, and that block holds a file entry or extended file entry (tag identifier 261 or 266)
+  - Reason: same-mistake; the same check of the tag identifier in the one file entry loader catches it; UDF-GRD-ICB-020/1
+  - Same as: UDF-CHK-FILE-009
+- **A non-zero streamDirectoryICB of an extended file entry points at an entry whose ICB tag**: A non-zero streamDirectoryICB of an extended file entry points at an entry whose ICB tag fileType is 13 (stream directory)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EFE-005
+  - Where it comes from: linux:fs/udf/inode.c:1573 udf_read_inode i_streamdir
+- **A non-zero streamDirectoryICB of an extended file entry points at an entry whose ICB tag (2)**: A non-zero streamDirectoryICB of an extended file entry points at an entry whose ICB tag fileType is 13 (stream directory)
+  - Reason: same-mistake; the same check that the target of a stream directory pointer is a stream directory catches it
+  - Old name: UDF-INV-EFE-005
+- **A volume that holds extended file entries (tag 266) has revision 2.00 or above (NSR03)**: A volume that holds extended file entries (tag 266) has revision 2.00 or above (NSR03)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EFE-006
+  - Where it comes from: osta-udf 2.3.6
+- **An extended file entry's objectSize is at least its informationLength (the size of the**: An extended file entry's objectSize is at least its informationLength (the size of the streams plus the data)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EFE-001
+  - Where it comes from: linux:fs/udf/inode.c:1576 udf_read_inode
+- **Bit 4 (non-relocatable) of the ICB tag flags is set for a non-relocatable file**: Bit 4 (non-relocatable) of the ICB tag flags is set for a non-relocatable file
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FILE-014
+  - Where it comes from: osta-udf 2.3.5.4
+- **Bits 15-31 of the permissions field of a file entry or extended file entry are reserved;**: Bits 15-31 of the permissions field of a file entry or extended file entry are reserved; Linux keeps them in i_extraPerms and does not map them
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-PERM-001
+  - Where it comes from: linux:fs/udf/inode.c:1521 udf_read_inode
+- **EFE as metadata main mirror and bitmap file entries (file types 250 251 252; UDF 2.50**: EFE as metadata main, mirror and bitmap file entries (file types 250, 251, 252; UDF 2.50 metadata partition requires EFE)
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: EFE as metadata main, mirror and bitmap file entries (file types 250, 251, 252; UDF 2.50 metadata partition requires EFE)
+  - Old name: UDF-EFE-007
+  - Where it comes from: src:sbin/newfs_udf/udf_core.c:2678 udf_create_meta_files
+- **EFE with createTime distinct from the access modification and attribute times (birth** (valid): EFE with createTime distinct from the access, modification and attribute times (birth time), UDF 2.00 or newer image
+  - Reason: Any timestamp value is allowed. | set merge: Same mistake on the same image: EFE createTime not used; UDF-VAL-EA-012 also catches preferring the attribute.
+  - Mistake of a careless reader: A reader that ignores the EFE createTime reports no or a wrong creation time
+  - Old name: UDF-EFE-016
+  - Where it comes from: linux:fs/udf/inode.c:1565 i_crtime
+- **EFE with objectSize smaller than informationLength: Linux sets i_lenStreams to 0**: EFE with objectSize smaller than informationLength: Linux sets i_lenStreams to 0
+  - Reason: rule B-none: r5: objectSize only feeds i_lenStreams (inode.c:1576-1580), which is used only when writing the entry back (inode.c:1872); nothing on the read path depends on it | r4: objectSize below informationLength: no writer or cause; Linux clamps the stream length to 0 and no reader was seen to o
+  - Mistake of a careless reader: A reader that takes objectSize as the file size shows an empty file
+  - Old name: UDF-EFE-003
+  - Where it comes from: linux:fs/udf/inode.c:1577 i_lenStreams >= i_size
+- **EFE with streamDirectoryICB nonzero (extLength != 0) and objectSize larger than**: EFE with streamDirectoryICB nonzero (extLength != 0) and objectSize larger than informationLength: Linux sets i_lenStreams = objectSize - informationLength; extLength zero means no stream directory
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: EFE with streamDirectoryICB nonzero (extLength != 0) and objectSize larger than informationLength: Linux sets i_lenStreams = objectSize - informationLength; extLength zero means no stream directory
+  - Old name: UDF-EFE-002
+  - Where it comes from: linux:fs/udf/inode.c:1573 i_streamdir
+- **Every FID of a stream directory names a block that holds a file entry (an EFE or FE of (2)**: Every FID of a stream directory names a block that holds a file entry (an EFE or FE of the named stream) of the same partition
+  - Reason: same-mistake; the same check of the tag identifier in the one file entry loader catches it
+  - Same as: UDF-CHK-FILE-009
+  - Old name: UDF-INV-STREAM-002
+- **extended attribute header (tag 262) whose tag location is not the entry's block or whose**: extended attribute header (tag 262) whose tag location is not the entry's block or whose tag identifier is wrong: attributes read as absent
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FE-030
+  - Where it comes from: linux:fs/udf/misc.c:143 udf_get_extendedattr
+- **extended attribute whose attrLength is below its 12-byte header or runs past**: extended attribute whose attrLength is below its 12-byte header or runs past lengthExtendedAttr: the search stops
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FE-032
+  - Where it comes from: linux:fs/udf/misc.c:163 udf_get_extendedattr
+- **extended attributes not in ascending attrType order**: extended attributes not in ascending attrType order
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FE-033
+  - Where it comes from: ecma-167 14.10.1
+- **extendedAttrICB non-zero but not pointing to an entry of fileType 8 (extended attribute**: extendedAttrICB non-zero but not pointing to an entry of fileType 8 (extended attribute space)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FE-029
+  - Where it comes from: ecma-167 14.9.13
+- **extents summing to less than informationLength by at least one block (implicit hole at** (damage): extents summing to less than informationLength by at least one block (implicit hole at EOF)
+  - Reason: r4 back in: Exactly the listed state of an interrupted extend; the tail reads as zeros and Linux warns at evict | r3 out : No writer known, extents not covering informationLength breaks UDF-DMG-FILE-012; no cause named. Torn between valid and out. | r4 limits: Same sentence: informationLength ahead of
+  - Mistake of a careless reader: A reader that sizes the file by its extents returns 6144 bytes instead of 8192.
+  - Same as: UDF-DMG-FILE-012
+  - Old name: UDF-AD-035
+  - Where it comes from: linux:fs/udf/inode.c:2477-2482 inode_bmap
+- **FE descriptor CRC length exactly 176 + L_EA + L_AD - 16 versus a whole-block CRC length |**: FE descriptor CRC length exactly 176 + L_EA + L_AD - 16 versus a whole-block CRC length | also: file entry descriptor CRC length covering the descriptor to the end of the allocation descriptors (vs the whole block)
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: FE descriptor CRC length exactly 176 + L_EA + L_AD - 16 versus a whole-block CRC length | also: file entry descriptor CRC length covering the descriptor to the end of the allocation descriptors (vs the whole block)
+  - Old name: UDF-FE-012
+  - Where it comes from: linux:fs/udf/misc.c:195 udf_read_tagged
+- **File entry (tag 261) 176-byte fixed part no EAs one short_ad: the normal regular file** (valid): File entry (tag 261), 176-byte fixed part, no EAs, one short_ad: the normal regular file
+  - Reason: r7 step 7: blind check r7b: no mistake a reader can make that this case alone catches: The normal file entry with one short_ad is what every UDF disk shows.
+  - Mistake of a careless reader: File entry (tag 261), 176-byte fixed part, no EAs, one short_ad: the normal regular file
+  - Old name: UDF-FE-001
+  - Where it comes from: linux:fs/udf/inode.c:1466 udf_read_inode FE branch
+- **file entry descTag.descCRCLength not equal to 176 - 16 + lengthExtendedAttr +**: file entry descTag.descCRCLength not equal to 176 - 16 + lengthExtendedAttr + lengthAllocDescs (216 - 16 + ... for an extended file entry): the CRC then covers the wrong span
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FE-027
+  - Where it comes from: ecma-167 7.2
+- **ICB strategy type 4096 occurs only in a write-once partition on non-sequential media**: ICB strategy type 4096 occurs only in a write-once partition on non-sequential media
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FILE-012
+  - Where it comes from: osta-udf 2.3.5.1
+- **ICB tag flag bits 11 (transformed) and 12 (multi-versions) are zero**: ICB tag flag bits 11 (transformed) and 12 (multi-versions) are zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FILE-015
+  - Where it comes from: osta-udf 2.3.5.4
+- **impAttrLocation or appAttrLocation of the extended attribute header beyond**: impAttrLocation or appAttrLocation of the extended attribute header beyond lengthExtendedAttr (with no such attributes it equals lengthExtendedAttr), or appAttrLocation before impAttrLocation
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FE-031
+  - Where it comes from: linux:fs/udf/misc.c:149 udf_get_extendedattr
+- **informationLength at 2^63 and above is the third class of UDF-VAL-EXTENT-013 (reader-only**: informationLength at 2^63 and above is the third class of UDF-VAL-EXTENT-013 (reader-only, extents not matching); Linux stores it unchecked in i_size (inode.c:1535). No second record of this state. Lead: reader behaviour at a negative loff_t is unobserved there.
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FE-013
+  - Where it comes from: linux:fs/udf/inode.c:1535 udf_read_inode inode->i_size
+- **lengthExtendedAttr of a file entry or extended file entry is a multiple of 4** (guard): lengthExtendedAttr of a file entry or extended file entry is a multiple of 4
+  - Reason: r7 step 7: L_EA below the 24-byte header: the same check for 1 and 20
+  - Mistake of a careless reader: A reader that adds an unaligned lengthExtendedAttr reads the allocation descriptors one byte late and shows other content
+  - Old name: UDF-INV-FE-017
+  - Where it comes from: ecma-167 14.9.19
+- **Linux copies checkpoint into i_checkpoint and never validates it (inode.c:1552 1570); the**: Linux copies checkpoint into i_checkpoint and never validates it (inode.c:1552, 1570); the form is a reader-only case and UDF-FE-001 already names value 0. ECMA-167 14.9.15 says 1 or more. Lead: UDF-FE-001 has no build yet.
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FE-018
+  - Where it comes from: ecma-167 14.9.15
+- **Linux reads fileLinkCount without comparing it to the number of FIDs (inode.c:1525-1533**: Linux reads fileLinkCount without comparing it to the number of FIDs (inode.c:1525-1533, only 0 is refused); no writer leaves a mismatch but the reference reader accepts it, so it is a reader-only form: the field-edit routes of UDF-VAL-FILE-003 (values 2 and 65535 on a file with one FID) leave exactly this state. Lead: UDF-VAL-FILE-003 should say that values 2 and 65535 are count mismatches. The cross-volume count (a file with two FIDs and a count of 1) is the same rule.
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FE-011
+  - Where it comes from: ecma-167 14.9.6
+- **logicalBlocksRecorded of a file entry or extended file entry whose data (or directory**: logicalBlocksRecorded of a file entry or extended file entry whose data (or directory stream) is embedded in the ICB (allocation type 3) is zero; except a non-zero count copied from the in-memory inode (Linux up to v3.3)
+  - Reason: rule E: r5: logicalBlocksRecorded only becomes st_blocks (inode.c:1539-1540): a statistic | r4: logicalBlocksRecorded on an in-ICB entry changes only st_blocks: a statistic | r3: Only st_blocks changes: a statistic. Torn with damage e (rule text names Linux up to v3.3, notes say no writer known).
+  - Mistake of a careless reader: A reader that trusts logicalBlocksRecorded of an in-ICB file reports a wrong block count
+  - Old name: UDF-INV-FE-015
+  - Where it comes from: osta-udf 2.3.6.5
+- **logicalBlocksRecorded only feeds i_blocks (inode.c:1539 1556) and is never compared with**: logicalBlocksRecorded only feeds i_blocks (inode.c:1539, 1556) and is never compared with the extents; UDF-VAL-EXTENT-013 already builds smaller, equal and larger. No second record of this state.
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FE-014
+  - Where it comes from: ecma-167 14.9.11
+- **No allocation descriptor follows the descriptor with extent length 0 that ends the (2)**: No allocation descriptor follows the descriptor with extent length 0 that ends the sequence
+  - Reason: no-effect; a reader stops at the terminator and never sees the descriptor after it
+  - Same as: UDF-DMG-FILE-012
+  - Old name: UDF-INV-AD-020
+- **No block of the volume is allocated to two file extents: the extents of two files or two**: No block of the volume is allocated to two file extents: the extents of two files, or two extents of one file, do not overlap
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FILE-001
+  - Where it comes from: src:sbin/fsck_udf/main.c:3952 udf_check_directory_tree
+- **On a UDF 1.50 volume with a sparable partition the Non-Allocatable Space List is a file (2)**: On a UDF 1.50 volume with a sparable partition the Non-Allocatable Space List is a file Non-Allocatable Space in the root directory, hidden (FID characteristics bit 0, ICB flags bit 10 system), with informationLength zero and allocation descriptors of type 1 (allocated, not recorded) only.
+  - Reason: write-only; the length of the non-allocatable space file only matters to a writer; UDF-INV-SPACE-043/1
+  - Same as: UDF-DMG-FILE-012
+- **On a volume whose file set descriptor declares interchange level 2 the fileLinkCount of**: On a volume whose file set descriptor declares interchange level 2, the fileLinkCount of every file entry and extended file entry is at most 8
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FE-036
+  - Where it comes from: ecma-167 15
+- **On a volume whose file set descriptor declares interchange level 2 the fileLinkCount of (2)**: On a volume whose file set descriptor declares interchange level 2, the fileLinkCount of every file entry and extended file entry is at most 8
+  - Reason: no-effect; the interchange level limit on link counts is not looked at by a reader; kept: UDF-INV-FE-015/0
+  - Old name: UDF-INV-FE-036
+- **On a volume without a virtual partition map the uniqueID of every file entry and extended**: On a volume without a virtual partition map, the uniqueID of every file entry and extended file entry is below the uniqueID of the logical volume header descriptor (the next unique ID) in the logical volume integrity descriptor; on a volume with a VAT it is below the uniqueID of the file entry of the current VAT, that file entry itself excepted
+  - Reason: rule 1: r5: uniqueID is copied to i_unique unchecked (inode.c:1549); only a writer compares it with the LVID counter | uniqueID against the LVID counter matters only to a writer; read is unchanged. No reader sentence.
+  - Mistake of a careless reader: refuses the whole volume, or leaves f1 out without an error, as its number is not below the next one
+  - Old name: UDF-INV-FE-020
+  - Where it comes from: ecma-167 14.15.1
+- **Past form: (Extended) File Entry checkpoint 0 as written by the formatting tool**: Past form: (Extended) File Entry checkpoint 0 as written by the formatting tool
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: Past form: (Extended) File Entry checkpoint 0 as written by the formatting tool
+  - Old name: UDF-FE-220
+  - Where it comes from: udftools:mkudffs/defaults.c:423@1.0.0b3 default_fe
+- **Permission bits 6 and 7 are zero where the security conditions of 3.3.2.1 apply**: Permission bits 6 and 7 are zero where the security conditions of 3.3.2.1 apply
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FILE-019
+  - Where it comes from: osta-udf 3.3.2.1.1
+- **recordFormat recordDisplayAttr and recordLength are never read by Linux (UDF-FE-001**: recordFormat, recordDisplayAttr and recordLength are never read by Linux (UDF-FE-001 builds them non-zero together); UDF requires zero (osta-udf 2.3.6.1 to 2.3.6.3), ecma-167 14.9.7 to 14.9.9 define the record structure. No second record of this state.
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FE-016
+  - Where it comes from: osta-udf 2.3.6.1
+- **removed case UDF-DMG-FILE-010** (damage): fileLinkCount 0 on a file entry that keeps its size and extents
+  - Reason: the shape was off for the cause (an unlink leaves size 0, no extents); rebuilt as a new case on a new disk
+  - Same as: UDF-DMG-FILE-015
+  - Old name: UDF-INV-FE-005
+- **removed case UDF-GRD-FILE-011** (guard): lengthAllocDescs of /f1 past the block, on an image that also holds the L_EA break
+  - Reason: its disk held two breaks; rebuilt with this break alone on a new disk as a new case
+  - Old name: UDF-INV-FE-007#0
+- **removed case UDF-GRD-FILE-014** (guard): lengthExtendedAttr of the fileEntry of path /cases/UDF-INV-FE-007/f2 (FE, tag 261) = le32 0xFFFFFFF0.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: A reader that adds 176, lengthExtendedAttr and lengthAllocDescs in 32 bits lets the sum wrap and takes a file entry whose attributes are far longer than its block for a valid one
+  - Old name: UDF-INV-FE-007#1
+  - Where it comes from: linux:fs/udf/inode.c:1588 i_lenEAttr > bs
+- **removed case UDF-GRD-FILE-016** (guard): lengthAllocDescs of the fileEntry of path /cases/UDF-INV-FE-007/f1 (FE, tag 261) = le32 block size - 176 - lengthExtendedAttr + 16.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: A reader that trusts lengthAllocDescs or lengthExtendedAttr reads past the file entry's block
+  - Old name: UDF-INV-FE-007#0,UDF-INV-FE-004
+  - Where it comes from: linux:fs/udf/inode.c:1591 alloc_offset + i_lenAlloc > bs
+- **removed case UDF-VAL-FILE-003** (valid): fileLinkCount 1, 2 and 65535
+  - Reason: round 11 rebuild (r10 finding): its image udf-val-2k-adshort holds fileLinkCount 2 only, so the signed-count mistake did not show; rebuilt with 65535
+  - Mistake of a careless reader: keeps the link count in a signed 16-bit number: 65535 links show as -1
+  - Same as: UDF-VAL-FILE-021
+  - Old name: UDF-FE-004
+  - Where it comes from: linux:fs/udf/inode.c:1525 fileLinkCount
+- **Structure-of-information fields that are not specified (2.3.6.1 to 2.3.6.3) hold zero**: Structure-of-information fields that are not specified (2.3.6.1 to 2.3.6.3) hold zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FILE-016
+  - Where it comes from: osta-udf 2.3.6.1
+- **The 4 reserved bytes of an extended file entry at offset 132 are zero**: The 4 reserved bytes of an extended file entry at offset 132 are zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-EFE-002
+  - Where it comes from: linux:fs/udf/ecma_167.h:788 extendedFileEntry.descTag
+- **The data of a file entry with allocation type 3 (in-ICB) fits in the block after the** (guard): The data of a file entry with allocation type 3 (in-ICB) fits in the block after the fixed part and the extended attributes: informationLength is at most the block size - 176 - lengthExtendedAttr (216 for an EFE)
+  - Reason: Same structure and kind as UDF-GRD-FILE-011 (lengths past the block).
+  - Mistake of a careless reader: A reader that trusts lengthAllocDescs reads past the file entry's block
+  - Old name: UDF-INV-FE-004
+  - Where it comes from: linux:fs/udf/inode.c:1602 i_size > bs - alloc_offset
+- **The extents of the metadata file lie inside the type 1 partition it maps onto and their (2)**: The extents of the metadata file lie inside the type 1 partition it maps onto, and their total length agrees with the file's information length
+  - Reason: no-effect; a reader maps by the extents and shows the same tree; UDF-INV-META-030/1
+  - Same as: UDF-DMG-FILE-012
+- **The file entry of the '\*UDF Non-Allocatable Space' stream has informationLength zero and (2)**: The file entry of the '\*UDF Non-Allocatable Space' stream has informationLength zero and all its allocation descriptors are of extent type 1 (allocated, not recorded).
+  - Reason: write-only; the stream form of the non-allocatable space list is used only by a writer
+  - Same as: UDF-DMG-FILE-012
+  - Old name: UDF-INV-SPACE-047
+- **The icb of a non-deleted non-parent FID points at a File Entry Extended File Entry or (2)**: The icb of a non-deleted, non-parent FID points at a File Entry, Extended File Entry or indirect entry (tag 261, 266 or 259) in an existing partition
+  - Reason: same-mistake; the same check of the tag identifier in the one file entry loader catches it
+  - Same as: UDF-CHK-FILE-009
+  - Old name: UDF-INV-FID-025
+- **The ICB tag file type of an indirect entry (tag 259) is 3 of a terminal entry (tag 260)**: The ICB tag file type of an indirect entry (tag 259) is 3, of a terminal entry (tag 260) is 11 and of an unallocated space entry (tag 263) is 1
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FILE-009
+  - Where it comes from: ecma-167 14.7.2
+- **The ICB tag file type of an indirect entry (tag 259) is 3 of a terminal entry (tag 260) (2)**: The ICB tag file type of an indirect entry (tag 259) is 3, of a terminal entry (tag 260) is 11 and of an unallocated space entry (tag 263) is 1
+  - Reason: no-effect; a reader does not look at the file type of an indirect entry
+  - Same as: UDF-CHK-FILE-009
+  - Old name: UDF-INV-FILE-009
+- **The lengthAllocDescs of an unallocated space entry (tag 263) is at most the block size -**: The lengthAllocDescs of an unallocated space entry (tag 263) is at most the block size - 40
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FE-009
+  - Where it comes from: linux:fs/udf/inode.c:1481 i_lenAlloc > bs - sizeof(struct unallocSpaceEntry)
+- **The lengthAllocDescs of an unallocated space entry (tag 263) is at most the block size - (2)**: The lengthAllocDescs of an unallocated space entry (tag 263) is at most the block size - 40
+  - Reason: same-mistake; the same bound of the space entry's lengthAllocDescs against the block catches it; kept: UDF-INV-SPACE-007/0
+  - Old name: UDF-INV-FE-009
+- **The maximum number of entries field of an ICB tag is greater than 0**: The maximum number of entries field of an ICB tag is greater than 0
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FILE-006
+  - Where it comes from: ecma-167 14.6.4
+- **The metadata mirror and bitmap file entries have a file link count of 0 and no structure (2)**: The metadata, mirror and bitmap file entries have a file link count of 0 and no structure other than the metadata partition map references them
+  - Reason: no-effect; the link count of a metadata file is not shown
+  - Same as: UDF-DMG-FILE-015
+  - Old name: UDF-INV-META-017
+- **The objectSize of an extended file entry equals its informationLength when the file has**: The objectSize of an extended file entry equals its informationLength when the file has no streams
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FILE-011
+  - Where it comes from: ecma-167 14.17.11
+- **The partitionReferenceNum of an entry's ICB location is less than the number of** (guard): The partitionReferenceNum of an entry's ICB location is less than the number of partitions of the logical volume
+  - Reason: Partition index one past the map table, checksums right; Linux EIO. | set merge: Same mistake: partitionReferenceNum indexes the partition map table unchecked; another position (FID ICB).
+  - Mistake of a careless reader: A reader that indexes the partition map with an unchecked partitionReferenceNum reads outside the table
+  - Old name: UDF-INV-FE-010
+  - Where it comes from: linux:fs/udf/inode.c:1364 partition reference
+- **The Record Format field of a file entry is 0 when the ICB file type is 1 2 3 4 8 11 or 12**: The Record Format field of a file entry is 0 when the ICB file type is 1, 2, 3, 4, 8, 11 or 12
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FE-035
+  - Where it comes from: ecma-167 14.9
+- **The reserved byte 10 of an ICB tag is zero**: The reserved byte 10 of an ICB tag is zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FILE-004
+  - Where it comes from: linux:fs/udf/ecma_167.h:499 icbtag
+- **The reserved byte 10 of an ICB tag is zero (2)**: The reserved byte 10 of an ICB tag is zero
+  - Reason: no-effect; a reserved byte of the ICB tag is not looked at; kept: UDF-INV-FE-015/0
+  - Old name: UDF-INV-FILE-004
+- **The reserved byte of an ICB tag is zero**: The reserved byte of an ICB tag is zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FILE-007
+  - Where it comes from: ecma-167 14.6.5
+- **The reserved bytes 132 to 135 of an extended file entry are zero**: The reserved bytes 132 to 135 of an extended file entry are zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FILE-003
+  - Where it comes from: linux:fs/udf/ecma_167.h:805 extendedFileEntry
+- **The rootDirectoryICB of the file set descriptor names a file entry (tag 261 or 266) whose (2)**: The rootDirectoryICB of the file set descriptor names a file entry (tag 261 or 266) whose ICB file type is directory (4)
+  - Reason: same-mistake; the root ICB goes through the same entry read that rejects a tag other than FE, EFE or USE; UDF-INV-FSD-004/0
+  - Same as: UDF-CHK-FILE-009
+- **The sorted bit (0x0008) of an ICB tag flags is zero for a file that is not a directory**: The sorted bit (0x0008) of an ICB tag flags is zero for a file that is not a directory
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FILE-008
+  - Where it comes from: ecma-167 14.6.8
+- **The strategy parameter field of an ICB tag with strategy type 4 is zero**: The strategy parameter field of an ICB tag with strategy type 4 is zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FILE-013
+  - Where it comes from: osta-udf 2.3.5.3
+- **The streamDirectoryICB of an extended file entry that is itself a named stream or a**: The streamDirectoryICB of an extended file entry that is itself a named stream or a stream directory has extLength 0
+  - Reason: rule 1: r5: streamDirectoryICB of a stream file only sets i_streamdir (inode.c:1573); Linux exposes no streams, nothing a user sees depends on it | r4: Stream directory ICB on a system stream file: no reader reads it (Linux only sets a flag); no cause | r3: Nested stream directory pointer to block 0
+  - Mistake of a careless reader: A reader that follows the streamDirectoryICB of a stream reads block 0 as a stream directory and lists garbage streams
+  - Old name: UDF-INV-EFE-003
+  - Where it comes from: osta-udf 3.3.5.1
+- **The two most significant bits of the recorded length of an ext_ad are zero**: The two most significant bits of the recorded length of an ext_ad are zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FILE-010
+  - Where it comes from: ecma-167 14.14.3.2
+- **The two most significant bits of the recorded length of an ext_ad are zero (2)**: The two most significant bits of the recorded length of an ext_ad are zero
+  - Reason: no-effect; reserved bits of the ext_ad recorded length change nothing a reader shows; kept: UDF-INV-AD-026/0
+  - Old name: UDF-INV-FILE-010
+- **The uid and gid of a file entry hold 0xFFFFFFFF when the owner is not specified (ECMA-167**: The uid and gid of a file entry hold 0xFFFFFFFF when the owner is not specified (ECMA-167 4/14.9.4)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FE-034
+  - Where it comes from: linux:fs/udf/inode.c:1499 udf_fill_inode
+- **The uniqueID of a file set root directory's file entry is zero**: The uniqueID of a file set root directory's file entry is zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FILE-017
+  - Where it comes from: osta-udf 2.3.6.7
+- **Timestamp subfields that the writing OS does not support (centiseconds hundreds of**: Timestamp subfields that the writing OS does not support (centiseconds, hundreds of microseconds, microseconds) are zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FILE-018
+  - Where it comes from: osta-udf 3.1.1.1
+- **UDF-EFE-004 a case of an earlier round**: UDF-EFE-004, a case of an earlier round
+  - Reason: All forms start at the one offset 216 plus attributes that EFE-001 tests, and the descriptor parsing is shared with the short entry.
+  - Same as: UDF-VAL-FILE-001
+  - Old name: UDF-EFE-004
+- **UDF-EFE-005 a case of an earlier round**: UDF-EFE-005, a case of an earlier round
+  - Reason: A reader that knows only tag 261 already fails to open anything on EFE-001.
+  - Same as: UDF-VAL-FILE-001
+  - Old name: UDF-EFE-005
+- **UDF-EFE-008 a case of an earlier round**: UDF-EFE-008, a case of an earlier round
+  - Reason: These four reserved bytes are looked at by no plausible reader.
+  - Same as: UDF-VAL-FILE-001
+  - Old name: UDF-EFE-008
+- **UDF-FE-003 a case of an earlier round**: UDF-FE-003, a case of an earlier round
+  - Reason: Listing and content need nothing from this pointer, and the disk's layout behind it is itself the damage that UDF-INV-EA-053 describes.; kept: UDF-FE-001
+  - Old name: UDF-FE-003
+- **UDF-FE-007 a case of an earlier round**: UDF-FE-007, a case of an earlier round
+  - Reason: No plausible reader applies record structure to a UDF file or checks these fields.; kept: UDF-FE-001
+  - Old name: UDF-FE-007
+- **UDF-FE-008 a case of an earlier round**: UDF-FE-008, a case of an earlier round
+  - Reason: The identifier only names the writing program and affects nothing a reader returns.; kept: UDF-FE-001
+  - Old name: UDF-FE-008
+- **UDF-FE-009 a case of an earlier round**: UDF-FE-009, a case of an earlier round
+  - Reason: The checkpoint is a version counter of the entry that no plausible reader checks or shows.; kept: UDF-FE-001
+  - Old name: UDF-FE-009
+- **UDF-FE-010 a case of an earlier round**: UDF-FE-010, a case of an earlier round
+  - Reason: Only free-space handling opens it; the volume form stays in SPACE-002, and the edited named entry has no defined result to compare.; kept: UDF-SPACE-002
+  - Old name: UDF-FE-010
+- **UDF-FE-072 a case of an earlier round**: UDF-FE-072, a case of an earlier round
+  - Reason: The checkpoint is a version counter that no plausible reader checks or shows.; kept: UDF-FE-001
+  - Old name: UDF-FE-072
+- **UDF-FE-120 a case of an earlier round**: UDF-FE-120, a case of an earlier round
+  - Reason: The stored count is passed on by the same code as in FE-004, and a read-only reader has no cause to compare it with the subfolders.
+  - Same as: removed case UDF-VAL-FILE-003
+  - Old name: UDF-FE-120
+- **UDF-FE-121 a case of an earlier round**: UDF-FE-121, a case of an earlier round
+  - Reason: The name is marked deleted; listing it is a mistake about the name's deleted bit, not about this entry, and the count is then never read.; kept: -
+  - Old name: UDF-FE-121
+- **UDF-FE-221 a case of an earlier round**: UDF-FE-221, a case of an earlier round
+  - Reason: The identifier only names the writing program and affects nothing a reader returns.; kept: UDF-FE-001
+  - Old name: UDF-FE-221
+- **UDF-PERM-003 a case of an earlier round**: UDF-PERM-003, a case of an earlier round
+  - Reason: A reader that shifts out the owner bits without masking already shows wrong modes on PERM-001's all-set value.
+  - Same as: UDF-VAL-FILE-006
+  - Old name: UDF-PERM-003
+- **UDF-PERM-006 a case of an earlier round**: UDF-PERM-006, a case of an earlier round
+  - Reason: The ID is not needed to list or read and is not compared; only writers must respect the ranges.
+  - Old name: UDF-PERM-006
+- **UDF-PERM-095 a case of an earlier round**: UDF-PERM-095, a case of an earlier round
+  - Reason: The mapping code is PERM-001's; the value is worth keeping there because all-clear and all-set cannot show swapped owner and other classes.
+  - Same as: UDF-VAL-FILE-006
+  - Old name: UDF-PERM-095
+- **UDF-PERM-270 a case of an earlier round**: UDF-PERM-270, a case of an earlier round
+  - Reason: The delete and chattr bits are set in PERM-001's all-set value and pass through the same mapping.
+  - Same as: UDF-VAL-FILE-006
+  - Old name: UDF-PERM-270
+- **UID and GID hold 2^32 - 1 (invalid) when the writing OS has no concept of them**: UID and GID hold 2^32 - 1 (invalid) when the writing OS has no concept of them
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FILE-020
+  - Where it comes from: osta-udf 3.3.3.1
+- **uniqueID of an entry not below the LVID nextUniqueID or two entries with the same**: uniqueID of an entry not below the LVID nextUniqueID, or two entries with the same uniqueID; the root directory and metadata files hold their reserved values
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FE-024
+  - Where it comes from: osta-udf 3.2.1.1
+- **uniqueID of the root directory file entry is zero**: uniqueID of the root directory file entry is zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FE-019
+  - Where it comes from: osta-udf 2.3.6.7
+- **uniqueID of the root directory file entry is zero (2)**: uniqueID of the root directory file entry is zero
+  - Reason: write-only; a reader never uses the unique ID of the root, only a writer does; kept: UDF-INV-FE-020/0
+  - Old name: UDF-INV-FE-019
+- **volume revision below 2.00 (minUDFReadRev \< 0x0200) with an EFE stream directory** (valid): volume revision below 2.00 (minUDFReadRev \< 0x0200) with an EFE stream directory
+  - Reason: r5 valid: A reader that ties EFE to revision 2.00 or above refuses or skips the files of a 1.50 volume that Linux lists and reads | EFE on a revision 1.50 volume: Linux tests the tag only, never the revision, and reads the files; the stream directory part is never read | r4 out: r4: EFE and streams
+  - Mistake of a careless reader: refuses streams, or misreads the extended entry, because every number of the volume says 1.50: the stream or the file is missing
+  - Same as: UDF-VAL-FILE-002
+  - Old name: UDF-STREAM-005
+  - Where it comes from: linux:fs/udf/super.c:2282 UDF_VERS_USE_STREAMS
+
+### FSD: file set descriptor and root address
+
+- **A non-zero streamDirectoryICB of the file set descriptor (offset 464) names a file entry**: A non-zero streamDirectoryICB of the file set descriptor (offset 464) names a file entry of file type 13 (stream directory)
+  - Reason: rule 1: r5: FSD streamDirectoryICB is never read by Linux or udfinfo; field never looked at | r4: FSD streamDirectoryICB naming the root: no reader reads it (Linux, udfinfo ignore it) | r3: Forbidden, no cause; no reader reads FSD streams (Linux, udfinfo ignore); no mistake sentence.
+  - Mistake of a careless reader: opens a file entry as the volume's stream directory
+  - Old name: UDF-INV-FSD-014
+  - Where it comes from: ecma-167 14.1.18
+- **Each File Set Descriptor carries a file set descriptor number; FSDs with equal descriptor**: Each File Set Descriptor carries a file set descriptor number; FSDs with equal descriptor numbers have identical contents; the prevailing FSD of a file set number is the one with the highest descriptor number; one FSD has file set number 0; every file set has a file set number.
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FSD-020
+  - Where it comes from: ecma-167 8.3.1
+- **Each File Set Descriptor carries a file set identification; a rewritable logical volume**: Each File Set Descriptor carries a file set identification; a rewritable logical volume holds exactly one File Set Descriptor per logical volume.
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FSD-021
+  - Where it comes from: ecma-167 8.3.1
+- **Every bit set in the file set descriptor's charSetList (offset 32) is also set in its**: Every bit set in the file set descriptor's charSetList (offset 32) is also set in its maxCharSetList (offset 36)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FSD-012
+  - Where it comes from: ecma-167 14.1.5
+- **Every bit set in the file set descriptor's charSetList (offset 32) is also set in its (2)**: Every bit set in the file set descriptor's charSetList (offset 32) is also set in its maxCharSetList (offset 36)
+  - Reason: no-effect; the character set lists are not looked at by a reader
+  - Old name: UDF-INV-FSD-012
+- **FSD (LVD logicalVolContentsUse long_ad) naming partition reference 1 where map 1 is a**: FSD (LVD logicalVolContentsUse long_ad) naming partition reference 1 where map 1 is a virtual map: the FSD is read through a VAT entry, so the FSD's virtual block maps via VAT to a base-partition block
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: FSD (LVD logicalVolContentsUse long_ad) naming partition reference 1 where map 1 is a virtual map: the FSD is read through a VAT entry, so the FSD's virtual block maps via VAT to a base-partition block
+  - Old name: UDF-FSD-022
+  - Where it comes from: linux:fs/udf/partition.c:42 udf_get_pblock_virt15
+- **FSD recordingDateAndTime (offset 16 12-byte timestamp) valid versus all-zero**: FSD recordingDateAndTime (offset 16, 12-byte timestamp) valid versus all-zero
+  - Reason: rule 1: r5: FSD recording timestamp is never read by udf_load_fileset; field never looked at | No reader shows the FSD timestamp; Linux and udfinfo ignore it. Torn between rule 1 and B-none. No mistake sentence exists.
+  - Mistake of a careless reader: makes a date of the recording time at once: one of zeros is month 0, and the volume does not open
+  - Old name: UDF-FSD-013
+  - Where it comes from: linux:fs/udf/super.c:840-855 udf_load_fileset
+- **On WORM media each File Set Descriptor after the first in the sequence is flagged**: On WORM media each File Set Descriptor after the first in the sequence is flagged HardWriteProtect, and the flag marks a complete file set.
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FSD-022
+  - Where it comes from: osta-udf 2.3.2
+- **removed case UDF-GRD-FSD-007** (guard): rootDirectoryICB.extLength of the fileSetDesc (the file set descriptor) = le32 0.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: takes the root ICB extLength 0 for an empty root and shows an empty volume, without /cases/UDF-INV-FSD-001, and no error.
+  - Old name: UDF-INV-FSD-001#0
+  - Where it comes from: linux:fs/udf/super.c:849 udf_load_fileset
+- **removed case UDF-GRD-FSD-008** (guard): logicalVolContentsUse.extLocation.logicalBlockNum of the logicalVolDesc (the descriptor with tag identifier 6 of the main volume descriptor sequence) = le32 0x7FFFFFF0; logicalVolContentsUse.extLocation.logicalBlockNum of the logicalVolDesc (the descriptor with tag identifier 6 of the reserve volume descriptor sequence) = le32 0x7FFFFFF0; a valid file set descriptor with its own root sits at sector 241, where (partition start + 0x7FFFFFF0) \* 2048 lands when computed in 32 bits.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field; planted second file set
+  - Mistake of a careless reader: computes the file set descriptor's byte position in 32 bits, wraps to sector 241 and opens the decoy file set instead of refusing the volume.
+  - Old name: UDF-INV-FSD-006#0
+  - Where it comes from: linux:fs/udf/super.c:1586 udf_load_logicalvol
+- **removed case UDF-GRD-FSD-009** (guard): partitionLength of the partitionDesc of the main volume descriptor sequence (tag identifier 5) = le32 0; partitionLength of the partitionDesc of the reserve volume descriptor sequence (tag identifier 5) = le32 0; sizeTable\[0\] of the logicalVolIntegrityDesc = le32 0.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: mounts the partition of length 0 and shows an empty or partial tree of /cases/UDF-INV-FSD-006, or wrong contents, without an error.
+  - Old name: UDF-INV-FSD-006#1
+  - Where it comes from: linux:fs/udf/super.c:1586 udf_load_logicalvol
+- **removed case UDF-GRD-FSD-010** (guard): nextExt.extLength of the fileSetDesc (the file set descriptor) = logical block size; nextExt.extLocation.logicalBlockNum of the fileSetDesc (the file set descriptor) = tagLocation (offset 12, 4 bytes); nextExt.extLocation.partitionReferenceNum of the fileSetDesc (the file set descriptor) = 0.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: a loop: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: A reader that follows nextExt (UDF-VAL-FSD-005) reads the same FSD without end.
+  - Old name: UDF-INV-FSD-018#0
+  - Where it comes from: ecma-167 14.1.17
+- **removed case UDF-VAL-FSD-002** (valid): FSD domainIdent flags set: dirty flag (regid flags bit 0), hard write protect (domainFlags bit 0) or soft write protect (domainFlags bit 1); Linux forces read-only (a read-only mount logs a warning only for the dirty flag)
+  - Reason: round 11 judges: only a read-write mount is refused; the read view is the same (super.c:808-837): no reader mistake (A1)
+  - Mistake of a careless reader: writes to a volume whose file set is protected
+  - Old name: UDF-FSD-011
+  - Where it comes from: linux:fs/udf/super.c:808-837 udf_verify_domain_identifier
+- **The 32 reserved bytes of the file set descriptor (offset 480 to 511) are zero**: The 32 reserved bytes of the file set descriptor (offset 480 to 511) are zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FSD-007
+  - Where it comes from: ecma-167 14.1.19
+- **The 32 reserved bytes of the file set descriptor (offset 480 to 511) are zero (2)**: The 32 reserved bytes of the file set descriptor (offset 480 to 511) are zero
+  - Reason: no-effect; reserved bytes are not looked at
+  - Old name: UDF-INV-FSD-007
+- **The charSetList and maxCharSetList of the file set descriptor are 1 (CS0 only)**: The charSetList and maxCharSetList of the file set descriptor are 1 (CS0 only)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FSD-016
+  - Where it comes from: osta-udf 2.3.2
+- **The descriptor at the file set location carries tag identifier 256 (TAG_IDENT_FSD)**: The descriptor at the file set location carries tag identifier 256 (TAG_IDENT_FSD)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FSD-002
+  - Where it comes from: linux:fs/udf/super.c:872 udf_find_fileset
+- **The descriptor at the file set location carries tag identifier 256 (TAG_IDENT_FSD) (2)**: The descriptor at the file set location carries tag identifier 256 (TAG_IDENT_FSD)
+  - Reason: same-mistake; the same check of the file set descriptor's tag identifier catches it; kept: UDF-INV-TAG-006/0
+  - Old name: UDF-INV-FSD-002
+- **The domainIdent of the file set descriptor (offset 416) is the OSTA UDF Compliant**: The domainIdent of the file set descriptor (offset 416) is the OSTA UDF Compliant identifier with a known UDFRevision suffix
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FSD-013
+  - Where it comes from: osta-udf 2.3.2.4
+- **The file set descriptor sequence holds one FSD on non-write-once media and the FSD used**: The file set descriptor sequence holds one FSD on non-write-once media, and the FSD used has the highest fileSetNum
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FSD-008
+  - Where it comes from: osta-udf 2.3.2
+- **The file set descriptor's tag checksum (byte 4) is the sum of tag bytes 0-3 and 5-15**: The file set descriptor's tag checksum (byte 4) is the sum of tag bytes 0-3 and 5-15 modulo 256, and its descCRC (bytes 8-9) is the CRC-ITU-T of the descCRCLength bytes after the tag
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FSD-005
+  - Where it comes from: linux:fs/udf/misc.c:218 udf_read_tagged
+- **The interchangeLvl and maxInterchangeLvl of the file set descriptor are 3 (UDF)**: The interchangeLvl and maxInterchangeLvl of the file set descriptor are 3 (UDF)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FSD-015
+  - Where it comes from: osta-udf 2.3.2
+- **The interchangeLvl of the file set descriptor (offset 28) is at most its**: The interchangeLvl of the file set descriptor (offset 28) is at most its maxInterchangeLvl (offset 30), and both are in the range 1 to 3
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FSD-011
+  - Where it comes from: ecma-167 14.1.3
+- **The interchangeLvl of the file set descriptor (offset 28) is at most its (2)**: The interchangeLvl of the file set descriptor (offset 28) is at most its maxInterchangeLvl (offset 30), and both are in the range 1 to 3
+  - Reason: no-effect; the interchange levels are not looked at by a reader
+  - Old name: UDF-INV-FSD-011
+- **The logicalVolIdent of the file set descriptor (offset 112 128 bytes) equals the**: The logicalVolIdent of the file set descriptor (offset 112, 128 bytes) equals the logicalVolIdent of the logical volume descriptor
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FSD-009
+  - Where it comes from: ecma-167 14.1.10
+- **The logicalVolIdentCharSet of the file set descriptor (offset 48) equals the character**: The logicalVolIdentCharSet of the file set descriptor (offset 48) equals the character set of the logical volume descriptor
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FSD-010
+  - Where it comes from: ecma-167 14.1.9
+- **The rootDirectoryICB of the file set descriptor (offset 400) has an extent length of one**: The rootDirectoryICB of the file set descriptor (offset 400) has an extent length of one logical block
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FSD-019
+  - Where it comes from: ecma-167 14.1.15
+- **The rootDirectoryICB of the file set descriptor (offset 400) has an extent length of one (2)**: The rootDirectoryICB of the file set descriptor (offset 400) has an extent length of one logical block
+  - Reason: no-effect; a reader uses only the root ICB location, not its length
+  - Old name: UDF-INV-FSD-019
+- **The rootDirectoryICB of the file set descriptor names a file entry (tag 261 or 266) whose**: The rootDirectoryICB of the file set descriptor names a file entry (tag 261 or 266) whose ICB file type is directory (4)
+  - Reason: rule B-none: r4: Root file entry typed as a regular file: no cause; a known type in the wrong place is no check | r3: Known type in the wrong place: no version/type check; no cause named, no guard kind.
+  - Mistake of a careless reader: The volume mount fails with ENOTDIR although the root's FIDs can be read.
+  - Old name: UDF-INV-FSD-004
+  - Where it comes from: linux:fs/udf/inode.c:1394 udf_read_inode
+- **UDF-FSD-002 a case of an earlier round**: UDF-FSD-002, a case of an earlier round
+  - Reason: No writer makes it, Linux refuses to mount, and rules UDF-GRD-FSD-008, UDF-GRD-FSD-009 and UDF-GRD-PMAP-015 cover the address.; kept: -
+  - Old name: UDF-FSD-002
+- **UDF-FSD-004 a case of an earlier round**: UDF-FSD-004, a case of an earlier round
+  - Reason: Following the link and showing another root is what the survivor shows, with a real second set.
+  - Old name: UDF-FSD-004
+- **UDF-FSD-005 a case of an earlier round**: UDF-FSD-005, a case of an earlier round
+  - Reason: The default mkudffs volume at revision 2.01 already has this address set.
+  - Same as: UDF-VAL-FSD-001
+  - Old name: UDF-FSD-005
+- **UDF-FSD-006 a case of an earlier round**: UDF-FSD-006, a case of an earlier round
+  - Reason: The level affects no output and a reader has no reason to test it.
+  - Same as: UDF-VAL-FSD-001
+  - Old name: UDF-FSD-006
+- **UDF-FSD-007 a case of an earlier round**: UDF-FSD-007, a case of an earlier round
+  - Reason: Names carry their own encoding byte, so no reader consults this list.
+  - Same as: UDF-VAL-FSD-001
+  - Old name: UDF-FSD-007
+- **UDF-FSD-008 a case of an earlier round**: UDF-FSD-008, a case of an earlier round
+  - Reason: With one descriptor there is nothing to choose; choice by number is tested in UDF-VAL-FSD-005 and UDF-VAL-FSD-006.
+  - Same as: UDF-VAL-FSD-001
+  - Old name: UDF-FSD-008
+- **UDF-FSD-009 a case of an earlier round**: UDF-FSD-009, a case of an earlier round
+  - Reason: A text decoder failing on all-zero text also fails on the survivor's zero copyright and abstract texts.
+  - Same as: UDF-VAL-FSD-003
+  - Old name: UDF-FSD-009
+- **UDF-FSD-010 a case of an earlier round**: UDF-FSD-010, a case of an earlier round
+  - Reason: Readers take the revision from the volume or integrity descriptor; a check of this copy alone is not plausible.
+  - Same as: UDF-VAL-FSD-001
+  - Old name: UDF-FSD-010
+- **UDF-FSD-012 a case of an earlier round**: UDF-FSD-012, a case of an earlier round
+  - Reason: A reader requiring the UDF domain refuses the survivor too, whose name is overwritten by a real old writer.
+  - Same as: UDF-VAL-FSD-003
+  - Old name: UDF-FSD-012
+- **UDF-FSD-017 a case of an earlier round**: UDF-FSD-017, a case of an earlier round
+  - Reason: The survivor's extent also ends in a terminator, so taking it for a file set fails there as well.
+  - Old name: UDF-FSD-017
+- **UDF-FSD-021 a case of an earlier round**: UDF-FSD-021, a case of an earlier round
+  - Reason: The default mkudffs volume at revision 2.01 already has this directory and address.
+  - Same as: UDF-VAL-FSD-001
+  - Old name: UDF-FSD-021
+- **UDF-FSD-220 a case of an earlier round**: UDF-FSD-220, a case of an earlier round
+  - Reason: Neither field changes any output and no reader compares them.
+  - Same as: UDF-VAL-FSD-001
+  - Old name: UDF-FSD-220
+- **UDF-FSD-247 a case of an earlier round**: UDF-FSD-247, a case of an earlier round
+  - Reason: Following the link is in UDF-VAL-FSD-005 and choosing the higher descriptor number is in UDF-VAL-FSD-006; no writer makes the pair.
+  - Old name: UDF-FSD-247
+- **UDF-FTYPE-014 a case of an earlier round**: UDF-FTYPE-014, a case of an earlier round
+  - Reason: The default mkudffs volume of FSD-001 has the same stream directory, so a reader that refuses it fails there.
+  - Same as: UDF-VAL-FSD-001
+  - Old name: UDF-FTYPE-014
+
+### ICB: ICB tag: file types, strategies, indirect entries
+
+- **A file entry of file type 6 (block device) or 7 (character device) carries a device**: A file entry of file type 6 (block device) or 7 (character device) carries a device specification extended attribute (type 12, subtype 1)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FTYPE-004
+  - Where it comes from: linux:fs/udf/inode.c:1654 udf_read_inode
+- **A file entry reached from a file identifier descriptor (an ordinary name in a directory)**: A file entry reached from a file identifier descriptor (an ordinary name in a directory) has a file type Linux reads: 0, 4, 5, 6, 7, 9, 10, 12, 0xF8, 0xF9, 0xFA, 0xFB or 0xFC, not 13 (stream directory)
+  - Reason: rule 3: r4: File type 13 on a regular file is refused like an unknown type: the check slot is held by UDF-CHK-ICB-015 | r3: 13 is a defined type in the wrong place, not unknown; check slot held by UDF-CHK-ICB-015; no cause. Torn with check version.
+  - Mistake of a careless reader: Lookup of /subject fails with EIO.
+  - Old name: UDF-INV-FTYPE-005
+  - Where it comes from: linux:fs/udf/inode.c:1649 udf_read_inode default
+- **A file entry whose allocation type is 3 (data in the ICB) has lengthAllocDescs equal to**: A file entry whose allocation type is 3 (data in the ICB) has lengthAllocDescs equal to informationLength
+  - Reason: same-mistake; informationLength is again one above lengthAllocDescs, so the one comparison of the two in-ICB lengths catches it; UDF-GRD-EXTENT-031/1
+- **A real-time file (ICB file type 249) is identified by file type 249 in the file type**: A real-time file (ICB file type 249) is identified by file type 249 in the file type field of its ICB tag
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FTYPE-016
+  - Where it comes from: osta-udf 6.11.1
+- **A symlink informationLength equals the summed sizes of its path components (4 bytes each (2)**: A symlink informationLength equals the summed sizes of its path components (4 bytes each plus identifier bytes) and, for data stored in the ICB, equals lengthAllocDescs
+  - Reason: same-mistake; the same bound of the component on the link data catches the cut last component; kept: UDF-INV-SYMLINK-012/0; UDF-INV-SYMLINK-012/1
+- **A symlink path component has componentType 1 to 5**: A symlink path component has componentType 1 to 5
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FTYPE-009
+  - Where it comes from: ecma-167 14.16.1.1
+- **A symlink path component has componentType 1 to 5 and lengthComponentIdent 0 for types 2**: A symlink path component has componentType 1 to 5, and lengthComponentIdent 0 for types 2 to 4
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FTYPE-014
+  - Where it comes from: ecma-167 14.16.1
+- **A symlink path component of type 2 3 or 4 has lengthComponentIdent 0**: A symlink path component of type 2, 3 or 4 has lengthComponentIdent 0
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FTYPE-008
+  - Where it comes from: ecma-167 14.16.1.2
+- **A symlink path component of type 5 (a name) has lengthComponentIdent of at least 1**: A symlink path component of type 5 (a name) has lengthComponentIdent of at least 1
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FTYPE-007
+  - Where it comes from: linux:fs/udf/symlink.c:77 udf_pc_to_char
+- **A symlink path component of type 5 has an identifier that lies inside the symlink data:**: A symlink path component of type 5 has an identifier that lies inside the symlink data: the 4 byte header plus lengthComponentIdent bytes do not run past the end of the path data
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FTYPE-006
+  - Where it comes from: linux:fs/udf/symlink.c:79 udf_pc_to_char
+- **A symlink's path data is a whole number of components: each header of 4 bytes**: A symlink's path data is a whole number of components: each header of 4 bytes (pathComponent) lies inside the data, and the data length does not leave 1 to 3 trailing bytes
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FTYPE-012
+  - Where it comes from: linux:fs/udf/symlink.c:39 udf_pc_to_char
+- **An ICB hierarchy of strategy type 4096 reaches its live file entry through at most 1024**: An ICB hierarchy of strategy type 4096 reaches its live file entry through at most 1024 indirect entries (indirectICB with non-zero extLength); a chain of 1025 or more hops does not exist on a valid image
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-ICB-001
+  - Where it comes from: linux:fs/udf/inode.c:1344 UDF_MAX_ICB_NESTING
+- **An ICB hierarchy of strategy type 4096 reaches its live file entry through at most 1024 (2)**: An ICB hierarchy of strategy type 4096 reaches its live file entry through at most 1024 indirect entries (indirectICB with non-zero extLength); a chain of 1025 or more hops does not exist on a valid image
+  - Reason: no-effect; a reader without the hop limit follows the finite chain and shows the same file
+  - Old name: UDF-INV-ICB-001
+- **file type 10 socket | also: file type 10 (socket)** (valid): file type 10 socket | also: file type 10 (socket)
+  - Reason: Another value of the same special-type mistake as FTYPE-010: rule 3 merge; torn since a reader may know one and not the other.
+  - Mistake of a careless reader: A reader that maps unknown special types to regular files shows the socket as a file or refuses it.
+  - Same as: UDF-VAL-ICB-005
+  - Old name: UDF-FTYPE-011
+  - Where it comes from: linux:fs/udf/inode.c:1606 udf_read_inode
+- **indirect entry chain of one hop (rewritten file: old FE IE live FE) file type 3 on the IE**: indirect entry chain of one hop (rewritten file: old FE, IE, live FE), file type 3 on the IE
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: indirect entry chain of one hop (rewritten file: old FE, IE, live FE), file type 3 on the IE
+  - Old name: UDF-ICB-006
+  - Where it comes from: linux:fs/udf/inode.c:1413 udf_read_inode
+- **On a UDF 1.50 volume with a sparable partition the Non-Allocatable Space List is a file (3)**: On a UDF 1.50 volume with a sparable partition the Non-Allocatable Space List is a file Non-Allocatable Space in the root directory, hidden (FID characteristics bit 0, ICB flags bit 10 system), with informationLength zero and allocation descriptors of type 1 (allocated, not recorded) only.
+  - Reason: write-only; the system flag of the non-allocatable space file only matters to a writer; kept: UDF-INV-SPACE-043/0; UDF-INV-SPACE-043/2
+- **removed case UDF-GRD-ICB-017** (guard): extLength of the allocation descriptors of the file entry of path /cases/UDF-INV-FTYPE-015/subject (the symlink of UDF-VAL-ICB-006, extent form) = le32 0.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: A reader that reads the symlink target by a zero-length extent returns garbage or crashes; Linux fails lstat and readlink with EUCLEAN.
+  - Old name: UDF-INV-FTYPE-015#0
+  - Where it comes from: linux:fs/udf/symlink.c:121 udf_symlink_filler
+- **removed case UDF-GRD-ICB-018** (guard): extLength of the allocation descriptors of the file entry of path /cases/UDF-INV-FTYPE-015/subject (the symlink of UDF-VAL-ICB-006, extent form) = extLength | 0x80000000.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field; seen: Linux 7.3 oops in lstat
+  - Mistake of a careless reader: A reader that maps the first block of a symlink target through an extent of type 2 (bits 30-31 of extLength) takes the missing block for data; Linux returns a bad pointer from the symlink read and lstat of the link ends in a general protection fault in strlen.
+  - Old name: UDF-INV-FTYPE-015#1
+  - Where it comes from: linux:fs/udf/symlink.c:121 udf_symlink_filler
+- **removed case UDF-GRD-ICB-019** (guard): indirectICB.extLocation.logicalBlockNum of the indirectEntry (the indirect entry in the block after the file entry of path /) = le32 R (the partition block of the file entry of path / itself, the block before this indirect entry); indirectICB.extLocation.partitionReferenceNum of the indirectEntry (the indirect entry in the block after the file entry of path /) = le16 0.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: a loop: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: A reader that follows indirect entries without a cap rereads the root without end; Linux stops after 1024 hops and refuses the mount.
+  - Old name: UDF-INV-ICB-002#0
+  - Where it comes from: linux:fs/udf/inode.c:1419 udf_read_inode
+- **removed case UDF-GRD-ICB-020** (guard): icb.extLocation.logicalBlockNum of the fileIdentDesc of name f1 in directory /cases/UDF-INV-ICB-013 = 3576, the partitionLength of partition 0 (partition descriptor offset 192): the lowest block number that is too high; any greater number is the same break. A valid file entry of another file is placed behind the partition, at sector 3833 (257 + 3576).
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: A reader that does not bound the icb by the partition length reads the file entry of another file behind the partition; Linux fails the lookup with EIO.
+  - Old name: UDF-INV-ICB-013#0,UDF-INV-STREAM-023
+  - Where it comes from: linux:fs/udf/inode.c:1369 udf_read_inode
+- **retired invariant UDF-INV-FTYPE-003**: UDF-INV-FTYPE-003
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FTYPE-003
+  - Where it comes from: linux:fs/udf/inode.c:1650 unknown file type
+- **retired invariant UDF-INV-ICB-004**: UDF-INV-ICB-004
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-ICB-004
+  - Where it comes from: linux:fs/udf/inode.c:1407 udf_read_inode
+- **retired invariant UDF-INV-ICB-005**: UDF-INV-ICB-005
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-ICB-005
+  - Where it comes from: linux:fs/udf/inode.c:1415 udf_read_inode
+- **retired invariant UDF-INV-ICB-006**: UDF-INV-ICB-006
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-ICB-006
+  - Where it comes from: ecma-167 14.6.4
+- **retired invariant UDF-INV-ICB-007**: UDF-INV-ICB-007
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-ICB-007
+  - Where it comes from: linux:fs/udf/ecma_167.h:500 icbtag.reserved
+- **retired invariant UDF-INV-ICB-008**: UDF-INV-ICB-008
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-ICB-008
+  - Where it comes from: osta-udf 2.3.5.3
+- **retired invariant UDF-INV-ICB-009**: UDF-INV-ICB-009
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-ICB-009
+  - Where it comes from: ecma-167 14.6.7
+- **retired invariant UDF-INV-ICB-010**: UDF-INV-ICB-010
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-ICB-010
+  - Where it comes from: osta-udf 2.3.5.1
+- **retired invariant UDF-INV-ICB-011**: UDF-INV-ICB-011
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-ICB-011
+  - Where it comes from: ecma-167 14.6.8
+- **retired invariant UDF-INV-ICB-012**: UDF-INV-ICB-012
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-ICB-012
+  - Where it comes from: osta-udf 2.3.5.4
+- **retired invariant UDF-INV-ICB-014**: UDF-INV-ICB-014
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-ICB-014
+  - Where it comes from: osta-udf 2.3.5
+- **retired invariant UDF-INV-ICB-016**: UDF-INV-ICB-016
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-ICB-016
+  - Where it comes from: linux:fs/udf/inode.c:1407 udf_read_inode
+- **retired invariant UDF-INV-ICB-017**: UDF-INV-ICB-017
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-ICB-017
+  - Where it comes from: ecma-167 14.6.7
+- **retired invariant UDF-INV-ICB-018**: UDF-INV-ICB-018
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-ICB-018
+  - Where it comes from: ecma-167 14.6.8
+- **retired invariant UDF-INV-ICB-019**: UDF-INV-ICB-019
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-ICB-019
+  - Where it comes from: ecma-167 14.6.8
+- **symlink of file type 12 with its path data in-ICB versus in extents (path component forms**: symlink of file type 12 with its path data in-ICB versus in extents (path component forms are the directory area's)
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: symlink of file type 12 with its path data in-ICB versus in extents (path component forms are the directory area's)
+  - Old name: UDF-FTYPE-019
+  - Where it comes from: linux:fs/udf/inode.c:1634 udf_read_inode
+- **terminal entry (tag 260 file type 11) in the block after a strategy 4096 file entry**: terminal entry (tag 260, file type 11) in the block after a strategy 4096 file entry, ending the ICB hierarchy
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: terminal entry (tag 260, file type 11) in the block after a strategy 4096 file entry, ending the ICB hierarchy
+  - Old name: UDF-ICB-011
+  - Where it comes from: udftools:mkudffs/mkudffs.c:1042-1063 setup_root
+- **The allocation type in an ICB tag (flags bits 0-2) is 0 (short_ad) 1 (long_ad) 2 (ext_ad)** (check): The allocation type in an ICB tag (flags bits 0-2) is 0 (short_ad), 1 (long_ad), 2 (ext_ad) or 3 (data in the ICB); the values 4 to 7 are reserved
+  - Reason: Reserved allocation type of the file entry's ICB tag; one check for this structure's type. | set merge: Second unknown-type check on the ICB tag (allocation type); one version check per structure. | round 11 (NOTE-11e 1): brought back as UDF-CHK-ICB-021: the allocation type is another field than ICB-015's file type, so a check of its own
+  - Mistake of a careless reader: Linux refuses the file with -EIO; a careless reader treats reserved allocation type 4 as some known type and reads garbage extents.
+  - Same as: UDF-CHK-ICB-021
+  - Old name: UDF-INV-AD-002
+  - Where it comes from: linux:fs/udf/inode.c:1443 udf_read_inode
+- **The allocation type in bits 0-2 of the ICB tag flags of a file entry or extended file** (check): The allocation type in bits 0-2 of the ICB tag flags of a file entry or extended file entry is 0 (short_ad), 1 (long_ad) or 3 (in-ICB); 2 (ext_ad) and 4-7 are not used by UDF
+  - Reason: Same check as UDF-CHK-ICB-015 (allocation type of the ICB tag); one check per structure type. | round 11: into UDF-CHK-ICB-021, the allocation-type check | round 11 third pass: stays merged by the Check rule (case-rules.md:25): never a second value of the same field (allocation type, UDF-CHK-ICB-021)
+  - Mistake of a careless reader: Linux refuses the file with -EIO; a careless reader reads the short_ads as ext_ads and returns garbage.
+  - Same as: UDF-CHK-ICB-021
+  - Old name: UDF-INV-AD-016
+  - Where it comes from: linux:fs/udf/inode.c:1443 udf_read_inode
+- **The allocation type in bits 0-2 of the ICB tag flags of a file entry or extended file (2)**: The allocation type in bits 0-2 of the ICB tag flags of a file entry or extended file entry is 0 (short_ad), 1 (long_ad) or 3 (in-ICB); 2 (ext_ad) and 4-7 are not used by UDF
+  - Reason: same-mistake; the same check of the allocation type bits in the one file entry reader catches it on the root entry; UDF-CHK-ICB-015/1
+  - Same as: UDF-CHK-ICB-015
+- **The ICB tag file type of the VAT file entry is 248 for the 2.00 form and 0 for the 1.50** (check): The ICB tag file type of the VAT file entry is 248 for the 2.00 form and 0 for the 1.50 form
+  - Reason: rule 2: r4: VAT FE of file type 5: Linux reads 5 like 248 (inode.c:1613-1616) and mounts as the base; no cause line. | r3: A known type in the wrong place fits no class and no writer makes it.
+  - Mistake of a careless reader: A careless reader takes a file entry of undefined type in the last block as the VAT and reads garbage entries; a strict one refuses.
+  - Same as: UDF-CHK-ICB-015
+  - Old name: UDF-INV-VAT-014
+  - Where it comes from: linux:fs/udf/super.c:1212 udf_find_vat_block
+- **The icbTag fileType of a file entry or extended file entry that a directory entry reaches**: The icbTag fileType of a file entry or extended file entry that a directory entry reaches is 0, 4, 5, 6, 7, 9, 10, 12, 13 or 248 to 252; the values 1, 2, 3, 8 and 11 (entry kinds of other descriptors), 14 to 247 and 253 to 255 do not occur
+  - Reason: same-mistake; another reserved value of the same field falls into the same unknown-type branch; UDF-CHK-ICB-015/1
+  - Same as: UDF-CHK-ICB-015
+- **The icbTag fileType of a file entry or extended file entry that a directory entry reaches (2)**: The icbTag fileType of a file entry or extended file entry that a directory entry reaches is 0, 4, 5, 6, 7, 9, 10, 12, 13 or 248 to 252; the values 1, 2, 3, 8 and 11 (entry kinds of other descriptors), 14 to 247 and 253 to 255 do not occur
+  - Reason: same-mistake; another reserved value of the same field falls into the same unknown-type branch; UDF-CHK-ICB-015/2
+  - Same as: UDF-CHK-ICB-015
+- **The icbTag fileType of a file entry or extended file entry that a directory entry reaches (3)**: The icbTag fileType of a file entry or extended file entry that a directory entry reaches is 0, 4, 5, 6, 7, 9, 10, 12, 13 or 248 to 252; the values 1, 2, 3, 8 and 11 (entry kinds of other descriptors), 14 to 247 and 253 to 255 do not occur
+  - Reason: same-mistake; another reserved value of the same field falls into the same unknown-type branch; UDF-CHK-ICB-015/3
+  - Same as: UDF-CHK-ICB-015
+- **The informationLength of a symbolic link file entry (file type 12) is at most the logical**: The informationLength of a symbolic link file entry (file type 12) is at most the logical block size
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-FTYPE-002
+  - Where it comes from: linux:fs/udf/symlink.c:112 i_size > s_blocksize
+- **The metadata file entry and the metadata mirror file entry use short allocation (2)**: The metadata file entry and the metadata mirror file entry use short allocation descriptors (ICB tag flags bits 0-2 equal 0)
+  - Reason: same-mistake; a second wrong allocation type, caught by the same short descriptor check; UDF-INV-META-001/1
+- **The strategyType of an ICB tag is 4 or 4096; 0 1 2 3 and every other value do not occur** (check): The strategyType of an ICB tag is 4 or 4096; 0, 1, 2, 3 and every other value do not occur on a valid image (UDF restricts ECMA-167's strategy types to these two)
+  - Reason: Same check as the dedicated r150 image; merged. | round 11 third pass: stays out by the Check rule (case-rules.md:25): one unknown type per structure, and the ICB tag has its unknown-type checks (UDF-CHK-ICB-015, into which this row points, and UDF-CHK-ICB-021); strategyType 0 is besides a value ECMA-167 defines (ECMA-167_3rd.txt:4221-4230), which only UDF forbids (udf201.txt:638)
+  - Mistake of a careless reader: A strict reader fails the file with EIO; a lenient one reads the file entry.
+  - Same as: UDF-CHK-ICB-015
+  - Old name: UDF-INV-ICB-003
+  - Where it comes from: linux:fs/udf/inode.c:1431 udf_read_inode
+- **UDF-EA-025 a case of an earlier round**: UDF-EA-025, a case of an earlier round
+  - Reason: The kept block device case is the same form by the same tally rule and shows a wrong type or number.
+  - Same as: UDF-VAL-ICB-003
+  - Old name: UDF-EA-025
+- **UDF-FTYPE-002 a case of an earlier round**: UDF-FTYPE-002, a case of an earlier round
+  - Reason: No writer makes it, the driver refuses it, and UDF-CHK-ICB-015 already forbids value 1.; kept: -
+  - Old name: UDF-FTYPE-002
+- **UDF-FTYPE-003 a case of an earlier round**: UDF-FTYPE-003, a case of an earlier round
+  - Reason: No writer makes it, the driver refuses it, and UDF-CHK-ICB-015 already forbids value 2.; kept: -
+  - Old name: UDF-FTYPE-003
+- **UDF-FTYPE-004 a case of an earlier round**: UDF-FTYPE-004, a case of an earlier round
+  - Reason: ICB-002's indirect entry already carries type 3, so the edit changes nothing.
+  - Same as: UDF-VAL-ICB-008
+  - Old name: UDF-FTYPE-004
+- **UDF-FTYPE-006 a case of an earlier round**: UDF-FTYPE-006, a case of an earlier round
+  - Reason: FE-001 is an ordinary file of type 5, so a reader without that type fails there; the build steps of other type cases name this one as base.; kept: UDF-FE-001
+  - Old name: UDF-FTYPE-006
+- **UDF-FTYPE-009 a case of an earlier round**: UDF-FTYPE-009, a case of an earlier round
+  - Reason: No writer names such a file, the driver refuses it, and UDF-CHK-ICB-015 already forbids value 8.; kept: -
+  - Old name: UDF-FTYPE-009
+- **UDF-FTYPE-012 a case of an earlier round**: UDF-FTYPE-012, a case of an earlier round
+  - Reason: It is the very terminal entry behind the root that ICB-003 holds.
+  - Same as: UDF-VAL-ICB-009
+  - Old name: UDF-FTYPE-012
+- **UDF-FTYPE-018 a case of an earlier round**: UDF-FTYPE-018, a case of an earlier round
+  - Reason: The default mkudffs root of FTYPE-005 already keeps its names inside the entry, so misreading them empties that root.
+  - Same as: UDF-VAL-ICB-002
+  - Old name: UDF-FTYPE-018
+- **UDF-ICB-001 a case of an earlier round**: UDF-ICB-001, a case of an earlier round
+  - Reason: Every ordinary file entry, FE-001 included, has this form.; kept: UDF-FE-001
+  - Old name: UDF-ICB-001
+- **UDF-ICB-008 a case of an earlier round**: UDF-ICB-008, a case of an earlier round
+  - Reason: The count is history that no reader needs to find or read the entry.; kept: UDF-FE-001
+  - Old name: UDF-ICB-008
+- **UDF-ICB-009 a case of an earlier round**: UDF-ICB-009, a case of an earlier round
+  - Reason: A reader relying on this pointer fails on ordinary volumes, where it is zero; when set it changes nothing.; kept: UDF-FE-001
+  - Old name: UDF-ICB-009
+- **UDF-ICB-010 a case of an earlier round**: UDF-ICB-010, a case of an earlier round
+  - Reason: ICB-003's entries already carry parameter 1, so a reader wanting 0 refuses that root.
+  - Same as: UDF-VAL-ICB-009
+  - Old name: UDF-ICB-010
+- **UDF-ICB-012 a case of an earlier round**: UDF-ICB-012, a case of an earlier round
+  - Reason: A reader comparing the whole flags word instead of its low three bits already fails on ICB-014's setuid, setgid and sticky files; the remaining bits change no output.
+  - Same as: UDF-VAL-ICB-013
+  - Old name: UDF-ICB-012
+- **UDF-ICB-015 a case of an earlier round**: UDF-ICB-015, a case of an earlier round
+  - Reason: A missing mask on the flags word shows on ICB-014, and nobody checks the two reserved bits themselves.
+  - Same as: UDF-VAL-ICB-013
+  - Old name: UDF-ICB-015
+- **UDF-ICB-021 a case of an earlier round**: UDF-ICB-021, a case of an earlier round
+  - Reason: No writer is confirmed, the driver refuses it, and UDF-CHK-FILE-009 already covers a wrong tag at the entry's place.; kept: -
+  - Old name: UDF-ICB-021
+- **UDF-ICB-022 a case of an earlier round**: UDF-ICB-022, a case of an earlier round
+  - Reason: A reader that insists on one entry already refuses ICB-003, which says 2; no writer makes the other values.
+  - Same as: UDF-VAL-ICB-009
+  - Old name: UDF-ICB-022
+- **UDF-ICB-023 a case of an earlier round**: UDF-ICB-023, a case of an earlier round
+  - Reason: No writer makes them, the driver refuses them, and UDF-CHK-ICB-015 already covers them.; kept: -
+  - Old name: UDF-ICB-023
+- **UDF-ICB-195 a case of an earlier round**: UDF-ICB-195, a case of an earlier round
+  - Reason: The parent pointer is not needed to list or read, and set or zero gives the same tree.; kept: UDF-FE-001
+  - Old name: UDF-ICB-195
+- **UDF-SPACE-034 a case of an earlier round**: UDF-SPACE-034, a case of an earlier round
+  - Reason: The write-once disk of ICB-005 is plain and has the same access type with a space bitmap.
+  - Same as: UDF-VAL-ICB-011
+  - Old name: UDF-SPACE-034
+
+### LVID: logical volume integrity descriptor: open state, counts, unique ids
+
+- **A logical volume integrity descriptor with lengthOfImpUse above 0 holds in its first 32**: A logical volume integrity descriptor with lengthOfImpUse above 0 holds in its first 32 bytes a regid that identifies the implementation; its scope covers the LVID and its LVD
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-LVID-021
+  - Where it comes from: ecma-167 10.10.10
+- **A nextIntegrityExt of an LVID points to a block higher than the LVID's own block**: A nextIntegrityExt of an LVID points to a block higher than the LVID's own block
+  - Reason: rule 2: r5: Linux follows the next extent, finds no LVID and keeps the first; nothing a user sees depends on the value | r4: Next integrity extent to a lower block holding no LVID: Linux keeps the first LVID; no reader shows anything wrong | r3: Ordering rule only: Linux follows it, finds no LVID an
+  - Mistake of a careless reader: refuses the volume, as there is no descriptor where the integrity descriptor names a next one
+  - Old name: UDF-INV-LVID-014
+  - Where it comes from: udftools:udfinfo/readdisc.c:987
+- **A nextIntegrityExt of an LVID points to a block higher than the LVID's own block (2)**: A nextIntegrityExt of an LVID points to a block higher than the LVID's own block
+  - Reason: same-mistake; the same limit on the integrity chain walk catches the identical self-loop; UDF-INV-LVID-014/1
+- **A partition that is not virtual pseudo-overwritable or read-only has a real count in its**: A partition that is not virtual, pseudo-overwritable or read-only has a real count in its freeSpaceTable entry, not the 'unknown' value 0xFFFFFFFF
+  - Reason: rule E: r5: freeSpaceTable 0xFFFFFFFF: Linux reads it as unknown and counts the bitmap (super.c:2550-2563); only statfs depends on it, a statistic | r4: freeSpaceTable 0xFFFFFFFF on a rewritable partition: a statistic on the read path | r3: Free space count is a statistic (rule E); listing and data
+  - Mistake of a careless reader: shows 4294967295 free blocks
+  - Old name: UDF-INV-LVID-010
+  - Where it comes from: osta-udf 2.2.6.2
+- **A volume holds exactly one Logical Volume Integrity Descriptor for its logical volume and**: A volume holds exactly one Logical Volume Integrity Descriptor for its logical volume, and the LVID is the one the LVD integritySeqExt names.
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-LVID-023
+  - Where it comes from: osta-udf 1.3.3
+- **In a volume of UDF revision 2.01 the uniqueID of the file entry of a named stream or**: In a volume of UDF revision 2.01, the uniqueID of the file entry of a named stream or stream directory of a file equals the uniqueID of that file's main file entry
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-UNIQUE-007
+  - Where it comes from: osta-udf 3.3.5.1
+- **In a volume of UDF revision 2.01 the uniqueID of the file entry of a named stream or (2)**: In a volume of UDF revision 2.01, the uniqueID of the file entry of a named stream or stream directory of a file equals the uniqueID of that file's main file entry
+  - Reason: write-only; a reader does not use the unique ID of a stream directory; kept: UDF-INV-UNIQUE-011/0
+  - Old name: UDF-INV-UNIQUE-007
+- **LVID integrity type open (0) after an unclean unmount against closed (1)** (valid): LVID integrity type open (0) after an unclean unmount, against closed (1)
+  - Reason: Open LVID is the format's own unclean marker. | set merge: Same sentence: refusing a volume whose integrity descriptor is open.
+  - Mistake of a careless reader: A reader that refuses a volume whose integrity descriptor is open (not closed) gives a needless refusal; a read-only mount reads it.
+  - Same as: UDF-VAL-LVID-002
+  - Old name: UDF-SPACE-051
+  - Where it comes from: linux:fs/udf/super.c:2098 udf_open_lvid
+- **LVID tables and implementation use lie inside the LVID extent**: LVID tables and implementation use lie inside the LVID extent
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-LVID-009
+  - Where it comes from: udftools:udfinfo/readdisc.c:953
+- **No LVID: the LVD's integritySeqExt has length 0 so the volume has no integrity**: No LVID: the LVD's integritySeqExt has length 0, so the volume has no integrity descriptor; read-only mount
+  - Reason: rule B-none: r5: no LVID: Linux says Damaged or missing LVID and forces read-only (super.c:1597-1606); damage handling, not a form the program reads as another way to write a value; no writer, no cause | r4: No LVID by an empty integritySeqExt: no writer leaves it (newfs_udf writes one), and cause b
+  - Mistake of a careless reader: The volume mounts read-only and statfs shows 0 free blocks.
+  - Old name: UDF-LVID-003
+  - Where it comes from: linux:fs/udf/super.c:1598 udf_load_logicalvol
+- **No two file entries or extended file entries of a volume have the same uniqueID leaving**: No two file entries or extended file entries of a volume have the same uniqueID, leaving out stream directory and named stream entries, which carry 0 or their file's uniqueID, and extended attribute space entries (ICB file type 8, named by extendedAttrICB), which carry their file's uniqueID (UDF-VAL-EA-003), and the metadata, mirror and bitmap file entries (ICB file types 250, 251, 252), which carry 0 (UDF-INV-META-012); the writer-made exception is linux v2.6.12 to v5.0, which gives a file created on a volume without a logical volume integrity descriptor uniqueID 0, the value the root directory also holds (UDF-VAL-LVID-008)
+  - Reason: rule B-none: r5: Linux only copies uniqueID into i_unique (inode.c) and never compares IDs across files; nothing a user sees depends on a duplicate | r4: A copied uniqueID: Linux never compares IDs and reads as the base; the real duplicate source (uniqueID 0, UDF-VAL-LVID-008) is another image. | r3:
+  - Mistake of a careless reader: gives the first file's data for the second, as their numbers are equal
+  - Old name: UDF-INV-UNIQUE-011
+  - Where it comes from: ecma-167 14.9
+- **numOfPartitions 0: LVID with no free space or size table entries and impUse at offset 80**: numOfPartitions 0: LVID with no free space or size table entries and impUse at offset 80
+  - Reason: rule B-none: r5: numOfPartitions 0 is followed literally (impl use at 80 + 8N); only statfs free counts change, which are statistics | r4: numOfPartitions 0: no writer, no cause line writes N 0 (the v7.3 line is what a small N leads to), effect is statfs only. | r3: No writer, forbidden, no cause; o
+  - Mistake of a careless reader: reads the use area behind numbers that are not there
+  - Old name: UDF-LVID-016
+  - Where it comes from: linux:fs/udf/super.c:109 udf_sb_lvidiu
+- **On rewritable or overwritable media the LVD's integritySeqExt is at least 8192 bytes long**: On rewritable or overwritable media the LVD's integritySeqExt is at least 8192 bytes long
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-LVID-013
+  - Where it comes from: osta-udf 2.2.4.2
+- **On rewritable or overwritable media the LVD's integritySeqExt is at least 8192 bytes long (2)**: On rewritable or overwritable media the LVD's integritySeqExt is at least 8192 bytes long
+  - Reason: no-effect; the shorter extent still holds the integrity descriptor, so a reader shows the same
+  - Same as: UDF-CHK-LVID-009
+  - Old name: UDF-INV-LVID-013
+- **removed case UDF-GRD-LVID-010** (guard): nextIntegrityExt.extLength of the logicalVolIntegrityDesc of the last LVID of the integrity sequence = le32 block size of the base; nextIntegrityExt.extLocation of the logicalVolIntegrityDesc of the last LVID of the integrity sequence = le32 tagLocation of this LVID (its own logical block number).
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: a loop: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: A reader that follows nextIntegrityExt without a cap loops; Linux stops after 1000 rounds, drops the LVID and mounts read-only.
+  - Old name: UDF-INV-LVID-004#0
+  - Where it comes from: linux:fs/udf/super.c:1638 udf_load_logicalvolint
+- **removed case UDF-GRD-LVID-011** (guard): lengthOfImpUse of the logicalVolIntegrityDesc of the last LVID of the integrity sequence = le32 0xFFFFFFFF.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: A reader that sizes the implementation use by lengthOfImpUse reads far past the LVID; Linux drops the LVID and mounts read-only.
+  - Old name: UDF-INV-LVID-005#0
+  - Where it comes from: linux:fs/udf/super.c:1620 udf_lvid_valid
+- **removed case UDF-GRD-LVID-012** (guard): lengthOfImpUse of the logicalVolIntegrityDesc of the last LVID of the integrity sequence = le32 0; numFiles (behind the implementation use area, which is now empty) of the genericDesc (the logical volume integrity descriptor, last of the integrity sequence) = le32 0x11111111; numDirs (behind the area) of the genericDesc (the logical volume integrity descriptor, last of the integrity sequence) = le32 0x22222222.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: reads the implementation use without its length and shows 286331153 files and 572662306 folders, counts that lie behind the end of the descriptor's own use.
+  - Old name: UDF-INV-LVID-007#0
+  - Where it comes from: linux:fs/udf/super.c:2259 udf_fill_super
+- **removed case UDF-VAL-LVID-001** (valid): LVID integrityType close (1) with counts consistent with the volume (numDirs 1, numFiles 0 on a fresh image), the integrity sequence ending in a terminating descriptor and nextIntegrityExt of length 0
+  - Reason: round 11 judges: its record says nothing can differ: no mistake (A2)
+  - Mistake of a careless reader: nothing can differ: the usual closed volume
+  - Old name: UDF-LVID-001
+  - Where it comes from: linux:fs/udf/super.c:1630 udf_load_logicalvolint
+- **removed case UDF-VAL-LVID-007** (valid): LVHD uniqueID typical value (low 32 bits non-zero) with file uniqueIDs below it
+  - Reason: Rule A1: a reader has no reason to look at the next unique ID, and no reader is named that does.
+  - Mistake of a careless reader: fails on a volume whose next unique ID is not the usual 16
+  - Old name: UDF-UNIQUE-001
+  - Where it comes from: linux:fs/udf/super.c:2162 lvid_get_unique_id
+- **retired invariant UDF-INV-MISC-003**: UDF-INV-MISC-003
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-MISC-003
+  - Where it comes from: osta-udf 1.3.3
+- **retired invariant UDF-INV-UNIQUE-008**: UDF-INV-UNIQUE-008
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-UNIQUE-008
+  - Where it comes from: osta-udf 3.3.7.1
+- **retired invariant UDF-INV-UNIQUE-009**: UDF-INV-UNIQUE-009
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-UNIQUE-009
+  - Where it comes from: linux:fs/udf/ecma_167.h:773 logicalVolHeaderDesc
+- **retired invariant UDF-INV-UNIQUE-012**: UDF-INV-UNIQUE-012
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-UNIQUE-012
+  - Where it comes from: osta-udf 3.2.1.1
+- **retired invariant UDF-INV-UNIQUE-013**: UDF-INV-UNIQUE-013
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-UNIQUE-013
+  - Where it comes from: linux:fs/udf/super.c:2163 lvid_get_unique_id
+- **retired invariant UDF-INV-UNIQUE-016**: UDF-INV-UNIQUE-016
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-UNIQUE-016
+  - Where it comes from: osta-udf 2.3.4.2
+- **rw mount of a closed LVID: opens it rewrites recording time impl id OS class/id CRC and**: rw mount of a closed LVID: opens it, rewrites recording time, impl id OS class/id, CRC and checksum; unmount closes and updates revisions (an operation)
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: rw mount of a closed LVID: opens it, rewrites recording time, impl id OS class/id, CRC and checksum; unmount closes and updates revisions (an operation)
+  - Old name: UDF-LVID-013
+  - Where it comes from: linux:fs/udf/super.c:2081 udf_open_lvid
+- **The descCRCLength of a sparing table's descriptor tag equals 56 + 8 \***: The descCRCLength of a sparing table's descriptor tag equals 56 + 8 \* reallocationTableLen - 16, so the CRC covers the header after the tag and every entry
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-MISC-001
+  - Where it comes from: linux:fs/udf/misc.c:233 udf_read_tagged CRC length check
+- **The descCRCLength of a sparing table's descriptor tag equals 56 + 8 \* (2)**: The descCRCLength of a sparing table's descriptor tag equals 56 + 8 \* reallocationTableLen - 16, so the CRC covers the header after the tag and every entry
+  - Reason: no-effect; the CRC still matches the shorter length, so a reader shows the same; kept for the sparing table (one rule per structure: SPARING-018 is kept)
+  - Old name: UDF-INV-MISC-001
+- **The directory and file counts of the hierarchy sum to fewer than 2^32 and the LVID file**: The directory and file counts of the hierarchy sum to fewer than 2^32, and the LVID file and directory counts (BCD) include the root directory.
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-LVID-022
+  - Where it comes from: ecma-167 8.6.2
+- **The freeSpaceTable entry of a virtual partition or of a partition with access type**: The freeSpaceTable entry of a virtual partition or of a partition with access type pseudo-overwritable is 0xFFFFFFFF, and that of a partition with access type read-only is 0
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-LVID-011
+  - Where it comes from: osta-udf 2.2.6.2
+- **The freeSpaceTable entry of a virtual partition or of a partition with access type (2)**: The freeSpaceTable entry of a virtual partition or of a partition with access type pseudo-overwritable is 0xFFFFFFFF, and that of a partition with access type read-only is 0
+  - Reason: write-only; only free-space accounting reads the free table of a virtual partition; kept: UDF-INV-LVID-010/0
+  - Old name: UDF-INV-LVID-011
+- **The last LVID of the integrity extent prevails**: The last LVID of the integrity extent prevails
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-LVID-017
+  - Where it comes from: linux:fs/udf/super.c:1639 udf_load_logicalvolint inner while
+- **The LVHD uniqueID does not have all low 32 bits zero**: The LVHD uniqueID does not have all low 32 bits zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-UNIQUE-002
+  - Where it comes from: linux:fs/udf/super.c:2163 lvid_get_unique_id
+- **The LVHD uniqueID in the LVID is greater than the uniqueID of every file entry on the**: The LVHD uniqueID in the LVID is greater than the uniqueID of every file entry on the volume
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-UNIQUE-001
+  - Where it comes from: linux:fs/udf/super.c:2145 lvid_get_unique_id
+- **The LVID freeSpaceTable entry of a partition equals the number of free blocks of that**: The LVID freeSpaceTable entry of a partition equals the number of free blocks of that partition's space bitmap or table
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-LVID-003
+  - Where it comes from: linux:fs/udf/super.c:2531 udf_count_free
+- **The LVID implementation use numFiles and numDirs equal the numbers of files and**: The LVID implementation use numFiles and numDirs equal the numbers of files and directories of the tree
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-LVID-002
+  - Where it comes from: linux:fs/udf/super.c:2070 udf_finalize_lvid
+- **The LVID implementation use numFiles and numDirs follow the tree and the freeSpaceTable**: The LVID implementation use numFiles and numDirs follow the tree, and the freeSpaceTable entry of the partition follows the space bitmap (the bookkeeping wrudf maintains)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-MISC-002
+  - Where it comes from: udftools:wrudf/wrudf-cmnd.c:252 lvidiu->numFiles++
+- **The LVID implementation use numFiles and numDirs follow the tree and the freeSpaceTable (2)**: The LVID implementation use numFiles and numDirs follow the tree, and the freeSpaceTable entry of the partition follows the space bitmap (the bookkeeping wrudf maintains)
+  - Reason: write-only; the file count of the integrity descriptor is bookkeeping; kept for its counts (one rule per structure: FE-020 is kept); kept: UDF-INV-FE-020/0
+  - Old name: UDF-INV-MISC-002
+- **The LVID's recordingDateAndTime is a valid timestamp (month 1 to 12 day 1 to 31 hour 0 to**: The LVID's recordingDateAndTime is a valid timestamp (month 1 to 12, day 1 to 31, hour 0 to 23, minute and second 0 to 59), and no earlier than that of the previous LVID of the sequence
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-LVID-018
+  - Where it comes from: linux:fs/udf/super.c:1630 udf_load_logicalvolint
+- **The LVID's recordingDateAndTime is a valid timestamp (month 1 to 12 day 1 to 31 hour 0 to (2)**: The LVID's recordingDateAndTime is a valid timestamp (month 1 to 12, day 1 to 31, hour 0 to 23, minute and second 0 to 59), and no earlier than that of the previous LVID of the sequence
+  - Reason: no-effect; a reader does not compare the recording times of the integrity sequence; kept: UDF-INV-VDS-071/0
+  - Old name: UDF-INV-LVID-018
+- **The LVID's tag is valid: tagChecksum is the byte sum of tag bytes 0-3 and 5-15 modulo 256**: The LVID's tag is valid: tagChecksum is the byte sum of tag bytes 0-3 and 5-15 modulo 256, descCRC is the CRC-ITU-T of the descCRCLength bytes after the tag (descCRCLength + 16 at most the block size), and tagLocation is the descriptor's own logical block number; except that the descCRC of an LVID left open by Linux v2.6.30 to v5.0 may not match its body (UDF-VAL-LVID-004)
+  - Reason: rule B-none: r5: Linux is strict here: udf_read_tagged refuses the LVID on the tagLocation mismatch and the mount goes read-only; no leniency | r4: LVID tagLocation off by one with checksum fixed: no cause names it; not a check kind | r3: One chosen field with checksum fixed, no cause; not magic/ver
+  - Mistake of a careless reader: A reader that checks tagLocation drops the LVID and mounts read-only.
+  - Old name: UDF-INV-LVID-006
+  - Where it comes from: linux:fs/udf/misc.c:233 udf_read_tagged
+- **The numDirectories field of the LVID implementation use equals the number of directory**: The numDirectories field of the LVID implementation use equals the number of directory file entries recorded in the volume.
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-LVID-020
+  - Where it comes from: src:sbin/fsck_udf/main.c:3006 udf_close_volume
+- **The numFiles field of the LVID implementation use equals the number of non-directory file**: The numFiles field of the LVID implementation use equals the number of non-directory file entries recorded in the volume.
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-LVID-019
+  - Where it comes from: src:sbin/fsck_udf/main.c:3000 udf_close_volume
+- **The sizeTable entry of a non-virtual partition is a real partition size not 0xFFFFFFFF**: The sizeTable entry of a non-virtual partition is a real partition size, not 0xFFFFFFFF, and that of a virtual partition is 0xFFFFFFFF
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-LVID-012
+  - Where it comes from: osta-udf 2.2.6.3
+- **The sizeTable entry of a non-virtual partition is a real partition size not 0xFFFFFFFF (2)**: The sizeTable entry of a non-virtual partition is a real partition size, not 0xFFFFFFFF, and that of a virtual partition is 0xFFFFFFFF
+  - Reason: write-only; a reader does not use the size table; kept: UDF-INV-LVID-010/0
+  - Old name: UDF-INV-LVID-012
+- **The uniqueID low 32 bits in the long_ad implementation use of a FID agree with the**: The uniqueID low 32 bits in the long_ad implementation use of a FID agree with the uniqueID of the file entry it points to; the writer-made exceptions are both Linux: a hard link, whose new FID takes the uniqueID of the volume counter (namei.c:744-745), and a directory moved to another parent, whose parent FID keeps the uniqueID of the old parent (namei.c:890-893)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-UNIQUE-006
+  - Where it comes from: osta-udf 2.3.4.3
+- **The uniqueID low 32 bits in the long_ad implementation use of a FID agree with the (2)**: The uniqueID low 32 bits in the long_ad implementation use of a FID agree with the uniqueID of the file entry it points to; the writer-made exceptions are both Linux: a hard link, whose new FID takes the uniqueID of the volume counter (namei.c:744-745), and a directory moved to another parent, whose parent FID keeps the uniqueID of the old parent (namei.c:890-893)
+  - Reason: write-only; a reader follows the ICB location and not the unique ID in the identifier; kept: UDF-INV-UNIQUE-011/0
+  - Old name: UDF-INV-UNIQUE-006
+- **The uniqueID of a file entry other than the root directory's is not in 1 to 15 (those**: The uniqueID of a file entry other than the root directory's is not in 1 to 15 (those values are reserved for Macintosh implementations)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-UNIQUE-003
+  - Where it comes from: osta-udf 2.3.6.5
+- **The uniqueID of a file entry other than the root directory's is not in 1 to 15 (those (2)**: The uniqueID of a file entry other than the root directory's is not in 1 to 15 (those values are reserved for Macintosh implementations)
+  - Reason: write-only; a reader does not care that a unique ID lies in the reserved range, only a writer does; kept: UDF-INV-UNIQUE-011/0
+  - Old name: UDF-INV-UNIQUE-003
+- **The uniqueID of the file entry of the system stream directory of the file entries of the**: The uniqueID of the file entry of the system stream directory, of the file entries of the streams in it, and of the FIDs that name them is zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-UNIQUE-005
+  - Where it comes from: osta-udf 3.2.1.1
+- **The uniqueID of the file entry of the system stream directory of the file entries of the (2)**: The uniqueID of the file entry of the system stream directory, of the file entries of the streams in it, and of the FIDs that name them is zero
+  - Reason: write-only; a reader does not use the unique ID of the system stream directory; kept: UDF-INV-UNIQUE-011/0
+  - Old name: UDF-INV-UNIQUE-005
+- **The uniqueID of the metadata metadata mirror and bitmap file entries is zero**: The uniqueID of the metadata, metadata mirror and bitmap file entries is zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-UNIQUE-004
+  - Where it comes from: udftools:udfinfo/readdisc.c:1750
+- **UDF 1.02 LVID implementation use layout (Number of Files and following fields differing**: UDF 1.02 LVID implementation use layout (Number of Files and following fields, differing from 1.50 and later) and the Mac UniqueIDTable entity identifier; revision variant
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: UDF 1.02 LVID implementation use layout (Number of Files and following fields, differing from 1.50 and later) and the Mac UniqueIDTable entity identifier; revision variant
+  - Old name: UDF-UNIQUE-007
+  - Where it comes from: linux:fs/udf/osta_udf.h:69 UDF_ID_MAC_UNIQUE
+- **UDF-LVID-004 a case of an earlier round**: UDF-LVID-004, a case of an earlier round
+  - Reason: Taking the older descriptor changes only counts and free space, and the tree opens the same either way.
+  - Same as: removed case UDF-VAL-LVID-001
+  - Old name: UDF-LVID-004
+- **UDF-LVID-005 a case of an earlier round**: UDF-LVID-005, a case of an earlier round
+  - Reason: LVID-016 has partition count 0 on a plain disk, so its implementation use starts at 80 and not 88, and a fixed offset fails there.; kept: UDF-LVID-016
+  - Old name: UDF-LVID-005
+- **UDF-LVID-006 a case of an earlier round**: UDF-LVID-006, a case of an earlier round
+  - Reason: Only a program creating files uses the counter.
+  - Same as: removed case UDF-VAL-LVID-001
+  - Old name: UDF-LVID-006
+- **UDF-LVID-007 a case of an earlier round**: UDF-LVID-007, a case of an earlier round
+  - Reason: It is the same mkudffs descriptor as the survivor, and the revision fields are tested by the kept revision cases.
+  - Same as: removed case UDF-VAL-LVID-001
+  - Old name: UDF-LVID-007
+- **UDF-LVID-015 a case of an earlier round**: UDF-LVID-015, a case of an earlier round
+  - Reason: Only creating a file reaches the wrap.
+  - Same as: removed case UDF-VAL-LVID-001
+  - Old name: UDF-LVID-015
+- **UDF-LVID-017 a case of an earlier round**: UDF-LVID-017, a case of an earlier round
+  - Reason: The counts are bookkeeping that a reader does not use to list the tree.
+  - Same as: removed case UDF-VAL-LVID-001
+  - Old name: UDF-LVID-017
+- **UDF-LVID-018 a case of an earlier round**: UDF-LVID-018, a case of an earlier round
+  - Reason: The survivor already has a multi-block extent with descriptor, terminator and blank blocks, only shorter.
+  - Same as: removed case UDF-VAL-LVID-001
+  - Old name: UDF-LVID-018
+- **UDF-LVID-019 a case of an earlier round**: UDF-LVID-019, a case of an earlier round
+  - Reason: A reader lists the folders themselves, so wrong stored counts change nothing it shows.
+  - Same as: removed case UDF-VAL-LVID-001
+  - Old name: UDF-LVID-019
+- **UDF-LVID-020 a case of an earlier round**: UDF-LVID-020, a case of an earlier round
+  - Reason: The effect appears only when a writing mount closes the volume; revision limits on reading have kept cases.
+  - Same as: removed case UDF-VAL-LVID-001
+  - Old name: UDF-LVID-020
+- **UDF-LVID-120 a case of an earlier round**: UDF-LVID-120, a case of an earlier round
+  - Reason: Only the stored count differs, and hard links themselves are kept elsewhere.
+  - Same as: removed case UDF-VAL-LVID-001
+  - Old name: UDF-LVID-120
+- **UDF-LVID-121 a case of an earlier round**: UDF-LVID-121, a case of an earlier round
+  - Reason: Taking the first gives older counts, and the names and contents stay the same.
+  - Same as: removed case UDF-VAL-LVID-001
+  - Old name: UDF-LVID-121
+- **UDF-LVID-123 a case of an earlier round**: UDF-LVID-123, a case of an earlier round
+  - Reason: Reading on past the terminator changes only counts.
+  - Same as: removed case UDF-VAL-LVID-001
+  - Old name: UDF-LVID-123
+- **UDF-LVID-126 a case of an earlier round**: UDF-LVID-126, a case of an earlier round
+  - Reason: The two ways to walk the sequence differ only in the counts they yield.
+  - Same as: removed case UDF-VAL-LVID-001
+  - Old name: UDF-LVID-126
+- **UDF-UNIQUE-002 a case of an earlier round**: UDF-UNIQUE-002, a case of an earlier round
+  - Reason: Only creating a file uses the counter.
+  - Old name: UDF-UNIQUE-002
+- **UDF-UNIQUE-003 a case of an earlier round**: UDF-UNIQUE-003, a case of an earlier round
+  - Reason: Only creating a file uses the counter; a reader shows nothing from it.
+  - Old name: UDF-UNIQUE-003
+- **UDF-UNIQUE-004 a case of an earlier round**: UDF-UNIQUE-004, a case of an earlier round
+  - Reason: All numbers on the disk stay distinct, so even a reader that keys files by them shows the right tree.
+  - Old name: UDF-UNIQUE-004
+- **UDF-UNIQUE-005 a case of an earlier round**: UDF-UNIQUE-005, a case of an earlier round
+  - Reason: Existing files keep distinct IDs; only a later file creation would go wrong.
+  - Old name: UDF-UNIQUE-005
+- **UDF-UNIQUE-006 a case of an earlier round**: UDF-UNIQUE-006, a case of an earlier round
+  - Reason: Nobody looks at these reserved bytes; the program under test fails on this disk because of another case on it (UDF-VAL-VDS-004).; kept: -
+  - Old name: UDF-UNIQUE-006
+- **UDF-UNIQUE-008 a case of an earlier round**: UDF-UNIQUE-008, a case of an earlier round
+  - Reason: It is the same counter with its first value, and a reader shows nothing from it.
+  - Old name: UDF-UNIQUE-008
+- **UDF-UNIQUE-011 a case of an earlier round**: UDF-UNIQUE-011, a case of an earlier round
+  - Reason: Files are found by block address; the odd number is still unique, no writer makes the mismatch, and IDs are not compared output.; kept: -
+  - Old name: UDF-UNIQUE-011
+- **volume with no LVID at all: unique ID 0 for new files statfs without file counts**: volume with no LVID at all: unique ID 0 for new files, statfs without file counts
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: volume with no LVID at all: unique ID 0 for new files, statfs without file counts
+  - Old name: UDF-UNIQUE-012
+  - Where it comes from: linux:fs/udf/super.c:2155 lvid_get_unique_id
+
+### METAPART: metadata partition: main, mirror and bitmap file
+
+- **A metadata file extent that is not recorded-and-allocated translates to no block**: A metadata file extent that is not recorded-and-allocated translates to no block (0xFFFFFFFF) and the read falls back to the mirror
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-META-004
+  - Where it comes from: linux:fs/udf/partition.c:289 udf_try_read_meta etype
+- **At least one of the metadata file entry and the metadata mirror file entry at the**: At least one of the metadata file entry and the metadata mirror file entry, at the locations in the metadata partition map, is a readable file entry
+  - Reason: rule B-none: r4: Both metadata locations repointed to a non-entry block in both LVDs: no cause leaves both pointers moved | r3: A pointer to the wrong structure inside the partition: neither loop, outside, size nor length; no cause can be named.
+  - Mistake of a careless reader: finds no metadata file, takes its blocks for those of the partition below and shows another volume
+  - Old name: UDF-INV-META-002
+  - Where it comes from: linux:fs/udf/super.c:1003 udf_load_metadata_files both missing
+- **Bit 0 of the metadata map's flags (duplicate metadata) is set only when**: Bit 0 of the metadata map's flags (duplicate metadata) is set only when metadataMirrorFileLoc names a mirror file entry (not 0xFFFFFFFF), and bits 1 to 7 are zero
+  - Reason: rule B-none: r5: Duplicate flag is copied and never tested; mirror location is not used while the main file reads (super.c:992-1000) | r4: Duplicate flag with mirror location 0xFFFFFFFF while the main file reads: no reader was seen to read the mirror; no cause | r3: Linux never tests the flag and th
+  - Mistake of a careless reader: refuses the volume for a mirror that is announced and not there
+  - Old name: UDF-INV-META-024
+  - Where it comes from: linux:fs/udf/super.c:994 udf_load_metadata_files
+- **Bytes 59 to 63 of the metadata map (reserved2) are zero**: Bytes 59 to 63 of the metadata map (reserved2) are zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-META-027
+  - Where it comes from: linux:fs/udf/osta_udf.h:178 metadataPartitionMap
+- **Extents of the metadata and mirror files of type recorded-and-allocated start at a**: Extents of the metadata and mirror files of type recorded-and-allocated start at a logical block that is a multiple of the map's alignUnitSize and have lengths that are multiples of allocUnitSize times the block size
+  - Reason: rule 5: Rule says alignment; result describes moved content; notes say a pure misalignment might not refuse.
+  - Mistake of a careless reader: drops the metadata file, takes its blocks for those of the partition below and shows another volume
+  - Old name: UDF-INV-META-015
+  - Where it comes from: osta-udf 2.2.13.1
+- **metadata file extent that is not recorded-allocated (unrecorded or unallocated): the**: metadata file extent that is not recorded-allocated (unrecorded or unallocated): the mapping fails and is retried through the mirror at read time
+  - Reason: rule B-none: r4: Main metadata file extent type changed: no causes line or named program leaves it; cause d has the mirror older, not this. | r3: Torn with damage a; no writer or interruption shown; result word refuses vs expected uses-redundant-copy.
+  - Mistake of a careless reader: reads the unrecorded extent of the main file: zeros where the root and /file are; both come from the mirror only
+  - Old name: UDF-META-022
+  - Where it comes from: linux:fs/udf/partition.c:275 udf_try_read_meta
+- **metadata file ICB missing or unreadable mirror file valid: Linux uses the mirror**: metadata file ICB missing or unreadable, mirror file valid: Linux uses the mirror
+  - Reason: rule B-none: r5: refused this copy: the main metadata file entry is rejected (ident 264) and the mirror is read; kept r4 verdict | r4: metadataFileLoc moved to the bitmap block: cause b loses the metadata file or its block, not a moved pointer with checksums right. | r3: Good sentence but needs a ca
+  - Mistake of a careless reader: stops when the main file's entry is not readable: no root
+  - Old name: UDF-META-004
+  - Where it comes from: linux:fs/udf/super.c:992 udf_load_metadata_files fallback
+- **metadata file valid but one metadata block unreadable: runtime fallback to the mirror**: metadata file valid but one metadata block unreadable: runtime fallback to the mirror
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: metadata file valid but one metadata block unreadable: runtime fallback to the mirror
+  - Old name: UDF-META-005
+  - Where it comes from: linux:fs/udf/partition.c:322 udf_get_pblock_meta25 mirror retry
+- **metadata mirror and bitmap file ICBs: file types 250 251 252 and their placement by**: metadata, mirror and bitmap file ICBs: file types 250, 251, 252 and their placement by NetBSD and Windows (the ICB contents are the file area's)
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: metadata, mirror and bitmap file ICBs: file types 250, 251, 252 and their placement by NetBSD and Windows (the ICB contents are the file area's)
+  - Old name: UDF-META-016
+  - Where it comes from: osta-udf:udf250.txt:1840@2.50 Metadata File Location
+- **metadata partition map recorded together with a virtual partition map over one write-once**: metadata partition map recorded together with a virtual partition map over one write-once partition (a form UDF 2.60 2.2.10 forbids)
+  - Reason: rule B-none: r5: Linux binds the first virtual or metadata map of partition 0 (super.c:1345-1353) and never loads the metadata map; nothing references it, so a reader loading both reads the same tree | r4: Metadata map on a VAT volume: forbidden (UDF 2.60 2.2.10), no writer, no cause line. | r3: For
+  - Mistake of a careless reader: reads through the metadata map although the table's map is the one in use: other bytes
+  - Old name: UDF-META-025
+  - Where it comes from: src:sys/fs/udf/udf_subr.c:3196 udf_read_metadata_nodes
+- **metadataBitmapFileLoc is 0xFFFFFFFF or names the file entry of a bitmap file (file type**: metadataBitmapFileLoc is 0xFFFFFFFF or names the file entry of a bitmap file (file type 252) whose data is a valid space bitmap descriptor
+  - Reason: rule 1: r5: Space bitmap content of the metadata bitmap file is never read on mount or read path | Reader never needs the bitmap content; same needless refusal as INV-META-003. (group of UDF-INV-META-003)
+  - Mistake of a careless reader: refuses the volume for a bitmap that reading does not need
+  - Old name: UDF-INV-META-031
+  - Where it comes from: linux:fs/udf/super.c:1024 udf_load_metadata_files
+- **metadataFileLoc and metadataMirrorFileLoc name different blocks so the main and the**: metadataFileLoc and metadataMirrorFileLoc name different blocks, so the main and the mirror file entries are two separate descriptors
+  - Reason: rule B-none: r5: Mirror location is read only when the main fails (super.c:992-1000); main reads, so the value is never used | r4: Mirror location equal to the main location: nothing reads wrong while the main reads; no cause (newfs_udf writes separate entries) | r3: Nothing reads wrong; the only mi
+  - Mistake of a careless reader: refuses the volume with its file, as the metadata file is its own mirror
+  - Old name: UDF-INV-META-029
+  - Where it comes from: linux:fs/udf/super.c:994 udf_load_metadata_files
+- **On a volume with no virtual partition map (a metadata map beside one is case**: On a volume with no virtual partition map (a metadata map beside one is case UDF-META-025), a metadata partition map is recorded only for a single partition of access type 0, 1 or 4, or for the overwritable one of two non-overlapping partitions, one read-only and one overwritable, and no metadata bitmap file is recorded for a read-only or pseudo-overwritable partition
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-META-020
+  - Where it comes from: osta-udf 2.2.10
+- **removed case UDF-DMG-METAPART-015** (damage): extPosition of the short_ad of the allocation descriptors of the extendedFileEntry of the metadata mirror file entry = le32 a free block of the physical partition chosen by the builder (content not copied).
+  - Reason: note 14 (2026-12-31, the owner's list): the pointer to the mirror was moved under a right checksum while the original is sound: no named program leaves it
+  - Mistake of a careless reader: goes by the mirror, whose blocks do not hold the metadata, and refuses the volume
+  - Old name: UDF-INV-META-023#0
+  - Where it comes from: osta-udf:udf260.txt:2213@2.60
+- **removed case UDF-GRD-METAPART-003** (guard): alignUnitSize of the metadataPartitionMap (partition map 1) of the logical volume descriptor, main and reserve = le16 0; allocUnitSize stays 32.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: divides by the alignment unit, which is 0: the volume does not open
+  - Old name: UDF-META-009
+  - Where it comes from: linux:fs/udf/super.c:1552 udf_load_logicalvol alloc/align unit
+- **removed case UDF-GRD-METAPART-011** (guard): metadataFileLoc of metadataPartitionMap of partition map 1 of the logical volume descriptor (tag identifier 6) of the main volume descriptor sequence is le32 partitionLength of the partition descriptor of the base (the first block past the partition; a choice: any block number at or past the partition length); metadataFileLoc of metadataPartitionMap of partition map 1 of the logical volume descriptor (tag identifier 6) of the reserve volume descriptor sequence is le32 partitionLength of the partition descriptor of the base (the first block past the partition; a choice: any block number at or past the partition length)
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field; a lost original beside a sound copy is a Damage case, not this
+  - Mistake of a careless reader: refuses the volume although the mirror is there
+  - Old name: UDF-INV-META-009#0,UDF-INV-META-005
+  - Where it comes from: linux:fs/udf/inode.c:1369 udf_read_inode
+- **removed case UDF-GRD-METAPART-013** (guard): lengthAllocDescs of the metadata file (EFE) named by metadataFileLoc of the metadata partition map of the base = le32 block size + 8.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: reads the descriptors past the block and shows the file `other`, or fails without trying the mirror
+  - Old name: UDF-INV-META-014#1
+  - Where it comes from: udftools:udfinfo/readdisc.c:1770
+- **removed case UDF-GRD-METAPART-014** (guard): logicalVolContentsUse.extLocation.logicalBlockNum of the logicalVolDesc (the descriptor with tag identifier 6) of the main volume descriptor sequence = le32 0x00FFFFF0; logicalVolContentsUse.extLocation.logicalBlockNum of the logicalVolDesc (the descriptor with tag identifier 6) of the reserve volume descriptor sequence = le32 0x00FFFFF0.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: counts on from the metadata file's first extent with 32 bits and mounts another file set
+  - Old name: UDF-INV-META-022#0
+  - Where it comes from: src:sys/fs/udf/udf_allocation.c:599 udf_translate_vtop
+- **The descriptor tag identifier of a metadata mirror or bitmap file entry is 261 (file**: The descriptor tag identifier of a metadata, mirror or bitmap file entry is 261 (file entry) or 266 (extended file entry)
+  - Reason: r7 step 3: Group out under rule B (Damage): one field of the main metadata entry changed with checksums right and no named cause; Linux just takes the mirror (super.c:966-970, misc.c:210-212, inode.c:1394-1398), so no guard or reader-only case remains; the target UDF-META-004 is already gone.
+  - Mistake of a careless reader: reads descriptors from a block that is no entry, or fails without trying the mirror
+  - Old name: UDF-INV-META-013
+  - Where it comes from: udftools:udfinfo/readdisc.c:1764
+- **The descriptor tag location of a metadata mirror or bitmap file entry equals the logical**: The descriptor tag location of a metadata, mirror or bitmap file entry equals the logical block number it is read from (metadataFileLoc, metadataMirrorFileLoc, metadataBitmapFileLoc)
+  - Reason: r7 step 3: Group out under rule B (Damage): one field of the main metadata entry changed with checksums right and no named cause; Linux just takes the mirror (super.c:966-970, misc.c:210-212, inode.c:1394-1398), so no guard or reader-only case remains; the target UDF-META-004 is already gone.
+  - Mistake of a careless reader: takes the metadata file although its tag names another block, and shows the file `other`; or fails without trying the mirror
+  - Old name: UDF-INV-META-011
+  - Where it comes from: udftools:udfinfo/readdisc.c:1739
+- **The extended attribute ICB and stream directory ICB of the metadata mirror and bitmap**: The extended attribute ICB and stream directory ICB of the metadata, mirror and bitmap file entries are null
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-META-018
+  - Where it comes from: osta-udf 2.2.13.1
+- **The extended attribute ICB and stream directory ICB of the metadata mirror and bitmap (2)**: The extended attribute ICB and stream directory ICB of the metadata, mirror and bitmap file entries are null
+  - Reason: no-effect; ICB pointers of the hidden metadata file are not followed; kept: UDF-INV-EA-053/0
+  - Old name: UDF-INV-META-018
+- **The extents of the metadata file lie inside the type 1 partition it maps onto and their**: The extents of the metadata file lie inside the type 1 partition it maps onto, and their total length agrees with the file's information length
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-META-030
+  - Where it comes from: linux:fs/udf/partition.c:289 udf_try_read_meta
+- **The extents of the metadata file lie inside the type 1 partition it maps onto and their (3)**: The extents of the metadata file lie inside the type 1 partition it maps onto, and their total length agrees with the file's information length
+  - Reason: same-mistake; an extent outside its partition is the rule of UDF-GRD-EXTENT-035; here Linux, which has no bounds check, refuses the mount because the block lies behind the disk, and does not turn to the mirror, which is whole
+  - Old name: UDF-INV-META-030
+- **The logical volume integrity descriptor's numOfPartitions equals the number of partition**: The logical volume integrity descriptor's numOfPartitions equals the number of partition maps of the logical volume descriptor, the metadata partition map included, so its free space table and size table hold one entry for the metadata partition
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-META-021
+  - Where it comes from: osta-udf 2.2.10
+- **The metadata bitmap file has no allocation descriptor of type not allocated holds one bit**: The metadata bitmap file has no allocation descriptor of type not allocated, holds one bit per block of the metadata partition, and its space bitmap descriptor has tag location equal to its first block and a CRC length of 0 or 8
+  - Reason: rule 1: r5: Bitmap file is needed only for writing; its content is not read and a ro mount goes on (super.c:1023-1030) | Bitmap content is writer-only; needless refusal, same mistake as INV-META-003. (group of UDF-INV-META-003)
+  - Mistake of a careless reader: refuses the volume for a bitmap whose tag names another block
+  - Old name: UDF-INV-META-019
+  - Where it comes from: linux:fs/udf/super.c:1026 udf_load_metadata_files
+- **The metadata file entry and the metadata mirror file entry use short allocation**: The metadata file entry and the metadata mirror file entry use short allocation descriptors (ICB tag flags bits 0-2 equal 0)
+  - Reason: r7 step 3: Group out under rule B (Damage): one field of the main metadata entry changed with checksums right and no named cause; Linux just takes the mirror (super.c:966-970, misc.c:210-212, inode.c:1394-1398), so no guard or reader-only case remains; the target UDF-META-004 is already gone.
+  - Mistake of a careless reader: reads the metadata file although its descriptors are of the wrong form, and shows the file `other`; or fails without trying the mirror
+  - Old name: UDF-INV-META-001
+  - Where it comes from: linux:fs/udf/super.c:966 udf_find_metadata_inode_efe
+- **The metadata map's alignUnitSize is at most allocUnitSize and the extents of the metadata**: The metadata map's alignUnitSize is at most allocUnitSize and the extents of the metadata file start at multiples of it
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-META-026
+  - Where it comes from: linux:fs/udf/osta_udf.h:176 metadataPartitionMap
+- **The metadata map's allocUnitSize is nonzero**: The metadata map's allocUnitSize is nonzero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-META-025
+  - Where it comes from: linux:fs/udf/partition.c:315 udf_get_pblock_meta25
+- **The metadata map's allocUnitSize is nonzero (2)**: The metadata map's allocUnitSize is nonzero
+  - Reason: no-effect; the allocation unit size is not used to read
+  - Old name: UDF-INV-META-025
+- **The metadata mirror and bitmap file entries have a file link count of 0 and no structure**: The metadata, mirror and bitmap file entries have a file link count of 0 and no structure other than the metadata partition map references them
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-META-017
+  - Where it comes from: osta-udf 2.2.13
+- **The metadata partition map is 64 bytes (partitionMapLength 64) and its reserved fields**: The metadata partition map is 64 bytes (partitionMapLength 64) and its reserved fields reserved1 (bytes 2-3) and reserved2 (bytes 59-63) are zero
+  - Reason: rule B-none: r5: partitionMapLength of the last map is used only as the step to a next map (super.c:1492-1494), which does not exist; never used here | r4: Length of the last partition map is never stepped over; no reader shows anything wrong (a zero-length map guard is UDF-GRD-PMAP-011) | r3: Torn
+  - Mistake of a careless reader: refuses the volume for the map's length
+  - Old name: UDF-INV-META-006
+  - Where it comes from: linux:fs/udf/super.c:1537 udf_load_logicalvol metadata struct
+- **The partitionNum of the metadata partition map equals the partitionNum of a type 1 or** (guard): The partitionNum of the metadata partition map equals the partitionNum of a type 1 or sparable partition map (and of a partition descriptor)
+  - Reason: Guard vs out; second pointer-outside of the metadata partition map in this batch, kept 009.
+  - Mistake of a careless reader: finds no partition for the metadata, takes its blocks for those of the only partition and shows another volume
+  - Old name: UDF-INV-META-005
+  - Where it comes from: linux:fs/udf/super.c:1318 udf_load_partdesc first scan
+- **The type 1 partition descriptor under a metadata map unless its access type is read-only**: The type 1 partition descriptor under a metadata map, unless its access type is read-only (1), carries allocation information: at least one of its unallocated space table, unallocated space bitmap, freed space table or freed space bitmap is recorded
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-META-032
+  - Where it comes from: linux:fs/udf/super.c:1086 check_partition_desc no allocation information
+- **The type 1 partition descriptor under a metadata map unless its access type is read-only (2)**: The type 1 partition descriptor under a metadata map, unless its access type is read-only (1), carries allocation information: at least one of its unallocated space table, unallocated space bitmap, freed space table or freed space bitmap is recorded
+  - Reason: write-only; missing allocation information only affects writing; kept: UDF-INV-PMAP-041/0
+  - Old name: UDF-INV-META-032
+- **The uniqueID of the metadata mirror and bitmap file entries is zero**: The uniqueID of the metadata, mirror and bitmap file entries is zero
+  - Reason: rule B-none: r5: uniqueID of the metadata entry is copied to i_unique unchecked (inode.c:1567); nothing a user sees depends on it | r4: uniqueID of the metadata entry: a field no reader needs; Linux copies it unchecked | r3: Linux copies uniqueID unchecked; only a too-strict refusal; a field no read
+  - Mistake of a careless reader: refuses the metadata file for its number
+  - Old name: UDF-INV-META-012
+  - Where it comes from: udftools:udfinfo/readdisc.c:1750
+- **UDF-FID-055 a case of an earlier round**: UDF-FID-055, a case of an earlier round
+  - Reason: The disk built for it is the plain metadata volume itself, with addresses naming the metadata partition; the edited form was never built.
+  - Same as: UDF-VAL-METAPART-001
+  - Old name: UDF-FID-055
+- **UDF-FTYPE-017 a case of an earlier round**: UDF-FTYPE-017, a case of an earlier round
+  - Reason: The edits write the values META-001 already holds, so the disks are the same.
+  - Same as: UDF-VAL-METAPART-001
+  - Old name: UDF-FTYPE-017
+- **UDF-META-003 a case of an earlier round**: UDF-META-003, a case of an earlier round
+  - Reason: The image is byte for byte the plain metadata volume.
+  - Same as: UDF-VAL-METAPART-001
+  - Old name: UDF-META-003
+- **UDF-META-006 a case of an earlier round**: UDF-META-006, a case of an earlier round
+  - Reason: The mirror is not needed when the main file is good; use of its address is tested by UDF-META-004.
+  - Same as: UDF-VAL-METAPART-001
+  - Old name: UDF-META-006
+- **UDF-META-008 a case of an earlier round**: UDF-META-008, a case of an earlier round
+  - Reason: The main file is sound and the mirror holds the same content, so either choice shows the same tree.
+  - Same as: UDF-VAL-METAPART-001
+  - Old name: UDF-META-008
+- **UDF-META-010 a case of an earlier round**: UDF-META-010, a case of an earlier round
+  - Reason: The kept case has the same two extents and its root in the second, so a reader using only the first fails there.
+  - Old name: UDF-META-010
+- **UDF-META-012 a case of an earlier round**: UDF-META-012, a case of an earlier round
+  - Reason: The image is byte for byte the plain metadata volume.
+  - Same as: UDF-VAL-METAPART-001
+  - Old name: UDF-META-012
+- **UDF-META-013 a case of an earlier round**: UDF-META-013, a case of an earlier round
+  - Reason: The image is the plain metadata volume; only the refused write access is new.
+  - Same as: UDF-VAL-METAPART-001
+  - Old name: UDF-META-013
+- **UDF-META-014 a case of an earlier round**: UDF-META-014, a case of an earlier round
+  - Reason: The plain metadata volume addresses both this way.
+  - Same as: UDF-VAL-METAPART-001
+  - Old name: UDF-META-014
+- **UDF-META-026 a case of an earlier round**: UDF-META-026, a case of an earlier round
+  - Reason: Only a writer needs the bitmaps, and the image is the plain metadata volume.
+  - Same as: UDF-VAL-METAPART-001
+  - Old name: UDF-META-026
+- **UDF-META-034 a case of an earlier round**: UDF-META-034, a case of an earlier round
+  - Reason: A reader choosing main or mirror once fails on the kept per-block case; here losing the folder is also an accepted answer.; kept: UDF-META-022
+  - Old name: UDF-META-034
+- **UDF-META-035 a case of an earlier round**: UDF-META-035, a case of an earlier round
+  - Reason: No writer makes it, Linux gives an error, and rule UDF-GRD-METAPART-014 covers exactly this.; kept: -
+  - Old name: UDF-META-035
+- **When metadataBitmapFileLoc is not 0xFFFFFFFF it names a readable file entry in the**: When metadataBitmapFileLoc is not 0xFFFFFFFF it names a readable file entry in the physical partition
+  - Reason: rule 1: r5: Bitmap file entry is needed only for writing; ro mount warns and goes on (super.c:1023-1030); nothing on the read path depends on it | Reading never needs the bitmap; the only mistake is a needless refusal for a writer-only structure.
+  - Mistake of a careless reader: refuses the volume for a bitmap that reading does not need
+  - Old name: UDF-INV-META-003
+  - Where it comes from: linux:fs/udf/super.c:1024 udf_load_metadata_files
+- **When the duplicate metadata flag (map flags bit 0) is clear the mirror file entry's**: When the duplicate metadata flag (map flags bit 0) is clear the mirror file entry's allocation descriptors reference the same extents as the metadata file; when it is set they reference different extents
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-META-016
+  - Where it comes from: linux:fs/udf/partition.c:323 udf_get_pblock_meta25
+- **When the duplicate metadata flag (map flags bit 0) is clear the mirror file entry's (2)**: When the duplicate metadata flag (map flags bit 0) is clear the mirror file entry's allocation descriptors reference the same extents as the metadata file; when it is set they reference different extents
+  - Reason: no-effect; the duplicate flag and the mirror extents do not matter while the main file reads; kept: UDF-INV-META-012/0
+  - Old name: UDF-INV-META-016
+
+### NAME: compressed names (d-characters, Unicode) and their translation
+
+- **A dstring field of a volume descriptor starts with a compression id of 8 or 16 (or is all** (guard): A dstring field of a volume descriptor starts with a compression id of 8 or 16 (or is all zero, empty) and its last byte holds a length that is less than the field size
+  - Reason: rule E: r5: udf_name_from_CS0 refuses compression id 9 (unicode.c:183-187) and Linux substitutes InvalidName: grammar the program refuses (the length-byte truncation leniency is held by UDF-GRD-NAME-007) | r4: Compression ID 9 in the PVD volIdent: text metadata grammar; Linux names the volume InvalidNam
+  - Mistake of a careless reader: reads 255 characters from a field of 32 bytes
+  - Same as: UDF-GRD-NAME-007
+  - Old name: UDF-INV-VDS-017
+  - Where it comes from: linux:fs/udf/super.c:925 udf_load_pvoldesc volIdent
+- **A file identifier holds at least one character after its compression ID so**: A file identifier holds at least one character after its compression ID, so lengthFileIdent is at least 2
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-NAME-007
+  - Where it comes from: linux:fs/udf/unicode.c:389 udf_get_filename
+- **A file identifier with compression ID 16 holds big-endian UTF-16 whose surrogates are**: A file identifier with compression ID 16 holds big-endian UTF-16 whose surrogates are paired: a high surrogate is followed by a low surrogate
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-NAME-009
+  - Where it comes from: linux:fs/udf/unicode.c:68 get_utf16_char
+- **A name stored with compression ID 16 is big-endian UTF-16 whose surrogates are paired: a**: A name stored with compression ID 16 is big-endian UTF-16 whose surrogates are paired: a high surrogate is followed by a low one, and no low surrogate comes first
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-NAME-008
+  - Where it comes from: linux:fs/udf/unicode.c:43 get_utf16_char
+- **A non-parent non-deleted file identifier has lengthFileIdent of at least 2 (compression**: A non-parent, non-deleted file identifier has lengthFileIdent of at least 2 (compression ID plus one character)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-NAME-006
+  - Where it comes from: linux:fs/udf/namei.c:83 udf_fiiter_find_entry
+- **Compression ID 16 volIdent with an odd number of body bytes (even length byte) as mkudffs** (valid): Compression ID 16 volIdent with an odd number of body bytes (even length byte), as mkudffs --u16 writes it
+  - Reason: Compression ID 16 with an odd body: same form and decoder as UDF-DMG-NAME-014 (odd byte count after ID 16), volume identifier instead of a file name; no sentence of its own
+  - Mistake of a careless reader: refuses the volume or its files because of the label, pads the stray last byte into a made-up character (U+6300 or U+0063), or reads the 16-bit text as the 8-bit text abc
+  - Same as: UDF-DMG-NAME-014
+  - Old name: UDF-NAME-222
+  - Where it comes from: linux:fs/udf/unicode.c:193-196 udf_name_from_CS0
+- **D-string identifier of the PVD (volIdent) with non-ASCII Latin-1 characters stored as** (valid): D-string identifier of the PVD (volIdent) with non-ASCII Latin-1 characters stored as compressed Unicode ID 8 (one byte per character)
+  - Reason: Same mistake as UDF-VAL-NAME-012 (reads compression ID 8 bytes as UTF-8 where they are Latin-1); volume identifier instead of a file name is another position of the same decoder
+  - Mistake of a careless reader: reads the bytes as UTF-8: a broken name
+  - Same as: UDF-VAL-NAME-012
+  - Old name: UDF-NAME-030
+  - Where it comes from: udftools:libudffs/unicode.c:102 encode_utf8
+- **FID name with compression ID 8 or 16 read by NetBSD readdir into dirent names**: FID name with compression ID 8 or 16 read by NetBSD readdir into dirent names
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: FID name with compression ID 8 or 16 read by NetBSD readdir into dirent names
+  - Old name: UDF-NAME-032
+  - Where it comes from: src:sys/fs/udf/udf_vnops.c:524 udf_readdir
+- **File identifier holding a 0x00 character inside the name (ID 8: 08 61 00 62)**: File identifier holding a 0x00 character inside the name (ID 8: 08 61 00 62)
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: File identifier holding a 0x00 character inside the name (ID 8: 08 61 00 62)
+  - Old name: UDF-NAME-035
+  - Where it comes from: linux:fs/udf/unicode.c:108 udf_name_conv_char
+- **File identifier written by genisoimage (set_ostaunicode) or NetBSD (udf_CompressUnicode):**: File identifier written by genisoimage (set_ostaunicode) or NetBSD (udf_CompressUnicode): compression ID 8 or 16 chosen per name
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: File identifier written by genisoimage (set_ostaunicode) or NetBSD (udf_CompressUnicode): compression ID 8 or 16 chosen per name
+  - Old name: UDF-NAME-015
+  - Where it comes from: cdrkit:genisoimage/udf.c:339 set_ostaunicode
+- **File name holding '/' that splits into a subfolder path on extraction** (guard): File name holding '/' that splits into a subfolder path on extraction
+  - Reason: round 11 (WORKER-2 every-set 2): one guard per format for names that lead out of the folder, held by UDF-GRD-NAME-005; a '/' in a name is a valid form whose translation is UDF-VAL-NAME-002
+  - Mistake of a careless reader: A careless extractor writes the file under another folder.
+  - Same as: UDF-GRD-NAME-005
+  - Where it comes from: linux:fs/udf/unicode.c:148 udf_name_from_CS0
+- **In a d-string field a length byte of 0 means every byte of the field is 0 and bytes** (valid): In a d-string field, a length byte of 0 means every byte of the field is 0, and bytes between the last character and the length byte are 0; except that mkudffs 1.0.0b1 to 1.0.0b3 record length byte 0 over a non-zero field (compression ID 8 and the ASCII prefix) for a label or identifier given with non-ASCII UTF-8 text (UDF-VAL-NAME-015), and newfs_udf records as the length byte of a label or identifier the UTF-8 byte count of the given text plus 1, which for non-ASCII text can differ from the stored length (a variant of UDF-VAL-NAME-015)
+  - Reason: r5 valid: A reader that reads the d-string up to the first zero or the field end shows the stale label text although the length says there is none | Same leniency as UDF-VAL-NAME-015 (length byte shorter than the encoded text, 0 from mkudffs 1.0.0b3); old bytes behind a stored length are valid | r4 out:
+  - Mistake of a careless reader: shows a volume name although its length says there is none
+  - Same as: UDF-VAL-NAME-015
+  - Old name: UDF-INV-NAME-005
+  - Where it comes from: linux:fs/udf/unicode.c:363 udf_dstrCS0toChar
+- **In a d-string field a length byte of 0 means every byte of the field is 0 and bytes (2)**: In a d-string field, a length byte of 0 means every byte of the field is 0, and bytes between the last character and the length byte are 0; except that mkudffs 1.0.0b1 to 1.0.0b3 record length byte 0 over a non-zero field (compression ID 8 and the ASCII prefix) for a label or identifier given with non-ASCII UTF-8 text (UDF-VAL-NAME-015)
+  - Reason: no-effect; bytes past the recorded length are never read; UDF-VAL-NAME-015/1
+  - Same as: UDF-VAL-NAME-015
+- **Lookup of a name longer than 254 bytes returns ENAMETOOLONG (an operation not an on-disk**: Lookup of a name longer than 254 bytes returns ENAMETOOLONG (an operation, not an on-disk form)
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: Lookup of a name longer than 254 bytes returns ENAMETOOLONG (an operation, not an on-disk form)
+  - Old name: UDF-NAME-008
+  - Where it comes from: linux:fs/udf/namei.c:114 udf_lookup
+- **NAME-embedded-nul**: name a, U+0000, c
+  - Reason: already held: UDF-VAL-NAME-002 holds the name a, U+0000, c on udf-val-2k-adshort-objects-edit; a reader that ends names at a zero shows it cut short
+  - Same as: UDF-VAL-NAME-002
+  - Old name: UDF-NAME-005
+- **Names in one directory are unique after decompression not only bytewise**: Names in one directory are unique after decompression, not only bytewise
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-NAME-003
+  - Where it comes from: linux:fs/udf/namei.c:93 udf_fiiter_find_entry
+- **NetBSD reader name conversion udf_to_unix_name (a reader's behaviour not an on-disk form)**: NetBSD reader name conversion udf_to_unix_name (a reader's behaviour, not an on-disk form)
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: NetBSD reader name conversion udf_to_unix_name (a reader's behaviour, not an on-disk form)
+  - Old name: UDF-NAME-031
+  - Where it comes from: src:sys/fs/udf/udf_subr.c:4195 udf_to_unix_name
+- **removed case UDF-GRD-NAME-023** (guard): lengthFileIdent of the FID of the name U+0394 U+0061 in /cases/UDF-INV-NAME-002 = 4 (was 5; an odd count of bytes after compression ID 16).
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: reads the missing half of the second character from behind the 4-byte name and lists the file as Δa in /cases/UDF-INV-NAME-002 without an error.
+  - Old name: UDF-INV-NAME-002#0
+  - Where it comes from: linux:fs/udf/unicode.c:193 udf_name_from_CS0
+- **removed case UDF-VAL-NAME-006** (valid): Name that must be shortened and has an extension: 16-bit identifier 'U+0100 x 118 + .tar.gz' (125 characters) whose first 12 characters are U+0800, decoding to 255 bytes; the cut keeps the extension '.gz' after the CRC
+  - Reason: note 14: the same mistake as UDF-VAL-NAME-004; its name stays as a second object of that case.
+  - Mistake of a careless reader: cuts without the checksum or the extension: another name
+  - Same as: UDF-VAL-NAME-004
+  - Old name: UDF-NAME-010
+  - Where it comes from: linux:fs/udf/unicode.c:207 udf_name_from_CS0
+- **removed case UDF-VAL-NAME-016** (valid): Name with a run of illegal characters: 8-bit identifier 'a//c' read as 'a_c#CF8C' (one '\_' for the whole run)
+  - Reason: with the translated name not compared it is the same mistake
+  - Mistake of a careless reader: hands out a name with '//', or makes two characters of it where the driver makes one
+  - Same as: UDF-VAL-NAME-002
+  - Old name: UDF-NAME-221
+  - Where it comes from: linux:fs/udf/unicode.c:99-123 udf_name_conv_char
+- **removed case UDF-VAL-NAME-024** (valid): A 16-bit file name (compression ID 16) whose first character is the byte order mark U+FEFF, followed by a: the file /cases/UDF-INV-NAME-004/\<U+FEFF>a
+  - Reason: round 11 batch 5 judges: U+FEFF in a 16-bit name is forbidden (osta-udf/2.01/udf201.txt:712-717 'shall not be used') and no writer makes it: no class
+  - Mistake of a careless reader: drops the byte order mark from the name
+  - Old name: UDF-INV-NAME-004
+  - Where it comes from: linux:fs/udf/unicode.c:182 udf_name_from_CS0
+- **Symlink whose path components climb out of the folder (component type 2 root; type 3 parent; or a type 5 component '..')** (guard): Symlink whose path components climb out of the folder (component type 2 root, type 3 parent, or a type 5 component '..')
+  - Reason: round 11 (WORKER-2 every-set 2): one guard per format for names that lead out of the folder, held by UDF-GRD-NAME-005 (an ordinary FID named '..' or '.'); a link's target is data the format allows, and the translation of a '..' component is UDF-VAL-SYMLINK-010
+  - Mistake of a careless reader: A careless extractor follows the link and writes outside the target folder.
+  - Same as: UDF-GRD-NAME-005
+  - Where it comes from: linux:fs/udf/symlink.c:61 udf_pc_to_char
+- **The logicalVolIdent of the file set descriptor (offset 112 128 bytes) equals the (2)**: The logicalVolIdent of the file set descriptor (offset 112, 128 bytes) equals the logicalVolIdent of the logical volume descriptor
+  - Reason: no-effect; a reader takes the label from the logical volume descriptor
+  - Same as: UDF-GRD-NAME-007
+  - Old name: UDF-INV-FSD-009
+- **UDF-FID-051 a case of an earlier round**: UDF-FID-051, a case of an earlier round
+  - Reason: The survivor holds 8-bit names, and the entry layout is that of every plain folder.
+  - Same as: UDF-VAL-NAME-009
+  - Old name: UDF-FID-051
+- **UDF-NAME-001 a case of an earlier round**: UDF-NAME-001, a case of an earlier round
+  - Reason: The survivor holds plain 8-bit names read by the same code.
+  - Same as: UDF-VAL-NAME-009
+  - Old name: UDF-NAME-001
+- **UDF-NAME-002 a case of an earlier round**: UDF-NAME-002, a case of an earlier round
+  - Reason: The survivor holds a 16-bit name where a wrong byte order or width shows at once.
+  - Same as: UDF-VAL-NAME-009
+  - Old name: UDF-NAME-002
+- **UDF-NAME-003 a case of an earlier round**: UDF-NAME-003, a case of an earlier round
+  - Reason: The survivor's 16-bit name already contains an ASCII letter with a zero high byte.
+  - Same as: UDF-VAL-NAME-009
+  - Old name: UDF-NAME-003
+- **UDF-NAME-013 a case of an earlier round**: UDF-NAME-013, a case of an earlier round
+  - Reason: Every image carries it, and the survivor tests the only deviation a reader could react to.
+  - Same as: UDF-CHK-NAME-008
+  - Old name: UDF-NAME-013
+- **UDF-NAME-016 a case of an earlier round**: UDF-NAME-016, a case of an earlier round
+  - Reason: Name decoding does not depend on the revision, and 1.02 volumes are kept as such.
+  - Same as: UDF-VAL-NAME-009
+  - Old name: UDF-NAME-016
+- **UDF-NAME-020 a case of an earlier round**: UDF-NAME-020, a case of an earlier round
+  - Reason: It takes the same path that cuts, adds the checksum and keeps the extension; cutting inside a character is UDF-VAL-NAME-004.
+  - Old name: UDF-NAME-020
+- **UDF-NAME-025 a case of an earlier round**: UDF-NAME-025, a case of an earlier round
+  - Reason: It is the same form with the letter before the emoji instead of after it.
+  - Same as: UDF-VAL-NAME-001
+  - Old name: UDF-NAME-025
+- **UDF-NAME-096 a case of an earlier round**: UDF-NAME-096, a case of an earlier round
+  - Reason: The same disagreement between length byte and CRC length is on the survivor, from a writer still in use.
+  - Same as: UDF-DMG-NAME-018
+  - Old name: UDF-NAME-096
+- **UDF-VDS-014 a case of an earlier round**: UDF-VDS-014, a case of an earlier round
+  - Reason: A reader that refuses unknown character sets is caught by the same check on the logical volume and file set.
+  - Same as: UDF-CHK-NAME-008
+  - Old name: UDF-VDS-014
+- **Unpaired UTF-16 surrogate in a compression ID 16 file identifier: a lone low surrogate** (valid): Unpaired UTF-16 surrogate in a compression ID 16 file identifier: a lone low surrogate DC00 followed by 'a' (identifier 10 DC 00 00 61, length 5)
+  - Reason: Another position of the lone-surrogate mistake of UDF-VAL-NAME-011; torn on merge.
+  - Mistake of a careless reader: fails at the half character, or eats the letter behind it
+  - Same as: UDF-VAL-NAME-011
+  - Old name: UDF-NAME-224
+  - Where it comes from: linux:fs/udf/unicode.c:63 get_utf16_char lone low surrogate
+- **Within one stream directory the stream names are unique and each name is a valid OSTA CS0 (2)**: Within one stream directory the stream names are unique, and each name is a valid OSTA CS0 string whose compression ID is 8 or 16
+  - Reason: same-mistake; the same check of the compression ID in the one name decoder catches it
+  - Same as: UDF-CHK-NAME-022
+  - Old name: UDF-INV-STREAM-026
+
+### PMAP: partition maps of the logical volume
+
+- **A logical volume descriptor records at most one virtual partition map at most one**: A logical volume descriptor records at most one virtual partition map, at most one sparable partition map and at most one metadata partition map
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-PMAP-032
+  - Where it comes from: src:sys/fs/udf/udf_subr.c:2032 udf_process_vds
+- **A logical volume descriptor records at most one virtual partition map at most one (2)**: A logical volume descriptor records at most one virtual partition map, at most one sparable partition map and at most one metadata partition map
+  - Reason: no-effect; an extra unreferenced virtual map changes nothing; kept: UDF-INV-SPARING-032/0
+  - Old name: UDF-INV-PMAP-032
+- **A logical volume descriptor that records a virtual partition map holds at least two**: A logical volume descriptor that records a virtual partition map holds at least two partition maps, one of type 1 and one of type 2 (the virtual map)
+  - Reason: rule B-none: r4: Virtual map with no type 1 map: forbidden by OSTA 2.2.8, no writer or cause; readers refuse, no wrong data | r3: Forbidden by UDF 2.2.8 but no cause is named and no guard/check kind fits; record gives no mistake sentence.
+  - Mistake of a careless reader: takes the partition that a virtual map names although no plain map leads to it
+  - Old name: UDF-INV-PMAP-031
+  - Where it comes from: osta-udf 2.2.8
+- **A partition header descriptor does not hold both an unallocated space table and an**: A partition header descriptor does not hold both an unallocated space table and an unallocated space bitmap (UDF 2.3.3: no mixing of tables and bitmaps)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-PMAP-018
+  - Where it comes from: linux:fs/udf/super.c:1093 utable \&\& umap
+- **A partition header descriptor does not hold both an unallocated space table and an (2)**: A partition header descriptor does not hold both an unallocated space table and an unallocated space bitmap (UDF 2.3.3: no mixing of tables and bitmaps)
+  - Reason: write-only; table and bitmap together is allocation state a writer uses (one rule per structure: UDF-CHK-PMAP-016 is kept); kept: UDF-INV-SPACE-004/0
+  - Old name: UDF-INV-PMAP-018
+- **A partition of access type pseudo-overwritable or one in a file system using a VAT has no (2)**: A partition of access type pseudo-overwritable, or one in a file system using a VAT, has no unallocated space table and no unallocated space bitmap: the extents of both in the partition header have extLength 0.
+  - Reason: write-only; a bitmap on a pseudo-overwritable partition matters only to an allocator
+  - Same as: UDF-CHK-PMAP-016
+  - Old name: UDF-INV-SPACE-045
+- **A type 1 partition map records partitionMapLength 6 and a type 2 partition map records**: A type 1 partition map records partitionMapLength 6 and a type 2 partition map records partitionMapLength 64
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-PMAP-027
+  - Where it comes from: linux:fs/udf/super.c:1494 udf_load_logicalvol map loop
+- **A type 1 partition map records partitionMapLength 6 and a type 2 partition map records (2)**: A type 1 partition map records partitionMapLength 6 and a type 2 partition map records partitionMapLength 64
+  - Reason: no-effect; a wrong length on the last map changes nothing
+  - Old name: UDF-INV-PMAP-027
+- **A type 2 partition map identifies itself with one of the identifiers \*UDF Virtual** (check): A type 2 partition map identifies itself with one of the identifiers \*UDF Virtual Partition, \*UDF Sparable Partition or \*UDF Metadata Partition
+  - Reason: Unknown map type again; one partition-map type check per structure, merged into the type 3 map.
+  - Mistake of a careless reader: A reader that ignores an unknown partition map identifier reads the file set descriptor through it from the wrong blocks instead of refusing.
+  - Same as: UDF-CHK-PMAP-010
+  - Old name: UDF-INV-PMAP-028
+  - Where it comes from: linux:fs/udf/super.c:1509 udf_load_logicalvol
+- **A volume has no more partition descriptors than a reader's implementation limit (NetBSD**: A volume has no more partition descriptors than a reader's implementation limit (NetBSD UDF_PARTITIONS)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-PMAP-033
+  - Where it comes from: src:sys/fs/udf/udf_subr.c:1052 udf_process_vds_descriptor
+- **A volume holds one PD or two PDs whose extents (partitionStartingLocation (2)**: A volume holds one PD, or two PDs whose extents (partitionStartingLocation, partitionLength) do not overlap
+  - Reason: no-effect; the second partition has no map, so a reader never uses it
+  - Same as: UDF-VAL-PMAP-005
+  - Old name: UDF-INV-VDS-025
+- **A volume with unknown partition contents is not opened for writing** (valid): A volume with unknown partition contents is not opened for writing
+  - Reason: +CD001 is a contents identifier ECMA-167 defines; same sentence as UDF-VAL-PMAP-004 (other identifier).
+  - Mistake of a careless reader: Right is to open the volume for reading: refusing it because the partition contents are unknown is the mistake.
+  - Same as: UDF-VAL-PMAP-004
+  - Old name: UDF-INV-PMAP-020
+  - Where it comes from: linux:fs/udf/super.c:1075 check_partition_desc
+- **A volume with unknown partition contents is not opened for writing (2)** (check): A volume with unknown partition contents is not opened for writing
+  - Reason: Unknown partition contents type; strict refuses, lenient reads read-only. Torn with out 1, as the sentence is a write mistake. | set merge: Second version check on the partition descriptor (partitionContents); accessType check kept.
+  - Mistake of a careless reader: opens the volume for writing
+  - Same as: UDF-CHK-PMAP-016
+  - Old name: UDF-INV-VDS-002
+  - Where it comes from: linux:fs/udf/super.c:1075 check_partition_desc
+- **Bits 1 to 15 of partitionFlags in a partition descriptor are zero; bit 0 is the**: Bits 1 to 15 of partitionFlags in a partition descriptor are zero; bit 0 is the allocation flag
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-PMAP-023
+  - Where it comes from: ecma-167 10.5.3
+- **Each partition map of the LVD has type 1 with partitionMapLength 6 or type 2 with** (check): Each partition map of the LVD has type 1 with partitionMapLength 6, or type 2 with partitionMapLength 64
+  - Reason: Unknown partition map type, both copies, checksums right. | set merge: Same image form and sentence: unknown partition map type 3; one version check per structure.
+  - Mistake of a careless reader: refuses the volume for the map's length
+  - Same as: UDF-CHK-PMAP-010
+  - Old name: UDF-INV-VDS-051
+  - Where it comes from: linux:fs/udf/super.c:1496 udf_load_logicalvol type
+- **logical block to sector on a plain partition whose partitionStartingLocation is 0 (the**: logical block to sector on a plain partition whose partitionStartingLocation is 0 (the partition overlaps the reserved area, VRS and VDS)
+  - Reason: rule B-none: r5: Linux never checks a partition start against the reserved area; a literal reader maps blocks the same way | r4: Partition start 0 over the reserved area: no writer, no cause, Linux reads normally. | r3: No writer, forbidden for accessType 4, no guard kind. Torn between valid and out
+  - Mistake of a careless reader: takes the start 0 for a missing value
+  - Old name: UDF-PMAP-036
+  - Where it comes from: linux:fs/udf/partition.c:39 udf_get_pblock plain
+- **mapTableLength of the logical volume descriptor is at most the logical block size minus** (guard): mapTableLength of the logical volume descriptor is at most the logical block size minus 440
+  - Reason: Notes say a two-block LVD is valid by ECMA, but here the second block holds the PD. Torn between valid and guard. | set merge: Same guard: LVD mapTableLength past the descriptor block; another length.
+  - Mistake of a careless reader: A reader that trusts mapTableLength reads the map table past the logical volume descriptor's block into the next descriptor.
+  - Old name: UDF-INV-PMAP-005
+  - Where it comes from: linux:fs/udf/super.c:1466 udf_load_logicalvol table_len
+- **NetBSD newfs_udf / makefs partition maps: type 1 for plain sparable for -t cdrw/dvdrw**: NetBSD newfs_udf / makefs partition maps: type 1 for plain, sparable for -t cdrw/dvdrw, virtual for write-once, metadata for 2.50
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: NetBSD newfs_udf / makefs partition maps: type 1 for plain, sparable for -t cdrw/dvdrw, virtual for write-once, metadata for 2.50
+  - Old name: UDF-PMAP-015
+  - Where it comes from: src:sbin/newfs_udf/udf_core.c:1346 udf_create_sparing_tabled
+- **No address refers to a partition map whose type identifier is unknown to the standard in** (check): No address refers to a partition map whose type identifier is unknown to the standard in use
+  - Reason: Same as UDF-CHK-PMAP-010. Torn between check and guard pointer-outside.
+  - Mistake of a careless reader: A reader that ignores an unknown partition map reads the root directory through it from the wrong blocks instead of refusing.
+  - Same as: UDF-CHK-PMAP-010
+  - Old name: UDF-INV-PMAP-055
+  - Where it comes from: linux:fs/udf/partition.c:26 udf_get_pblock
+- **numPartitionMaps of the logical volume descriptor equals the number of maps the map table** (valid): numPartitionMaps of the logical volume descriptor equals the number of maps the map table holds
+  - Reason: r5 valid: A reader that walks mapTableLength instead of numPartitionMaps loads the second map, which Linux ignores, and refuses or binds partitions differently | Same reader mistake as UDF-VAL-PMAP-005 (bytes in the map table after the counted maps), there zero padding, here a whole map | r4 out: r4: nu
+  - Mistake of a careless reader: opens the volume, but the root folder fails, is missing, or has other values than listed
+  - Same as: UDF-VAL-PMAP-005
+  - Old name: UDF-INV-PMAP-015
+  - Where it comes from: linux:fs/udf/super.c:1492 udf_load_logicalvol
+- **On a volume with no virtual partition map (a metadata map beside one is case (2)**: On a volume with no virtual partition map (a metadata map beside one is case UDF-META-025), a metadata partition map is recorded only for a single partition of access type 0, 1 or 4, or for the overwritable one of two non-overlapping partitions, one read-only and one overwritable, and no metadata bitmap file is recorded for a read-only or pseudo-overwritable partition
+  - Reason: write-only; a reader shows the same tree, the access type only limits writers
+  - Same as: UDF-CHK-PMAP-016
+  - Old name: UDF-INV-META-020
+- **partition flags allocated bit (0x0001) set versus clear**: partition flags allocated bit (0x0001) set versus clear
+  - Reason: rule E: r5: partitionFlags is never acted on (check_partition_desc, udf_fill_partdesc_info); a flag no reader acts on | r4: partitionFlags bit 0 clear: a flag no reader acts on, no writer. | r3: Flag no reader acts on (Linux, udfinfo ignore it); no writer.
+  - Mistake of a careless reader: refuses the partition as not allocated
+  - Old name: UDF-PMAP-031
+  - Where it comes from: linux:fs/udf/super.c:1109 udf_fill_partdesc_info
+- **partition header descriptor bytes 40-127 are zero**: partition header descriptor bytes 40-127 are zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-PMAP-039
+  - Where it comes from: linux:fs/udf/super.c:1060 check_partition_desc
+- **partition header that forces the partition read-only: unallocated space table and bitmap**: partition header that forces the partition read-only: unallocated space table and bitmap both; a freed space table or bitmap; none of the four
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: partition header that forces the partition read-only: unallocated space table and bitmap both; a freed space table or bitmap; none of the four
+  - Old name: UDF-PMAP-010
+  - Where it comes from: linux:fs/udf/super.c:1079 check_partition_desc phd
+- **partition header with no allocation info (all four extents zero; the VAT and metadata**: partition header with no allocation info (all four extents zero; the VAT and metadata form): forced read-only
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: partition header with no allocation info (all four extents zero; the VAT and metadata form): forced read-only
+  - Old name: UDF-PMAP-035
+  - Where it comes from: linux:fs/udf/super.c:1060 check_partition_desc
+- **partition length 0**: partition length 0
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: partition length 0
+  - Old name: UDF-PMAP-024
+  - Where it comes from: linux:fs/udf/super.c:1109 udf_fill_partdesc_info
+- **partition-longer-than-the-disk** (damage): The partition descriptor states more blocks than the disk has, as in a cut image
+  - Reason: note 14 (2026-12-31): judged again, as UDF-GRD-PMAP-014, into which it was merged, left the set; no disk and no outside reading yet. UDF-DMG-PMAP-017 is such a disk: cut inside the partition, and Linux and Windows both read the files that lie before the cut.
+  - Mistake of a careless reader: Refuses the volume, though every file lies before the end
+  - Same as: UDF-DMG-PMAP-017
+  - Old name: UDF-VDS-028
+- **partitionDesc reserved bytes 356-511 are zero**: partitionDesc reserved bytes 356-511 are zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-PMAP-037
+  - Where it comes from: linux:fs/udf/super.c:1109 udf_fill_partdesc_info
+- **PD accessType 0 (unspecified) 1 read-only 2 write-once 3 rewritable 4 overwritable and a** (valid): PD accessType 0 (unspecified), 1 read-only, 2 write-once, 3 rewritable, 4 overwritable, and a vendor value 5; Linux forces read-only for 0, 1 and 2
+  - Reason: accessType 0 (not specified) is defined by ECMA-167 3/10.5.7; sentence from UDF-VAL-PMAP-003 on the same image. | set merge: Same image and mistake: partition access type 0 refused.
+  - Mistake of a careless reader: refuses access type 0, or writes to it
+  - Same as: UDF-VAL-PMAP-003
+  - Old name: UDF-VDS-025
+  - Where it comes from: linux:fs/udf/super.c:1060 check_partition_desc
+- **removed case UDF-GRD-PMAP-009** (guard): partitionNum of the genericPartitionMap1 (partition map 0 of logicalVolDesc (the descriptor with tag identifier 6 of the main volume descriptor sequence)) = le16: partitionNumber of the base partition descriptor + 1; partitionNum of the genericPartitionMap1 (partition map 0 of logicalVolDesc (the descriptor with tag identifier 6 of the reserve volume descriptor sequence)) = le16: partitionNumber of the base partition descriptor + 1.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: A reader that looks the partition up by the map's number without checking finds none and dereferences an absent partition (crash) instead of refusing the volume with a message.
+  - Old name: UDF-INV-PMAP-001#0,UDF-INV-PMAP-034,UDF-INV-VAT-012
+  - Where it comes from: linux:fs/udf/super.c:1328 udf_load_partdesc partition not found
+- **removed case UDF-GRD-PMAP-011** (guard): partitionMapLength of the genericPartitionMap (partition map 0 of logicalVolDesc (the descriptor with tag identifier 6 of the main volume descriptor sequence)) = 0; partitionMapLength of the genericPartitionMap (partition map 0 of logicalVolDesc (the descriptor with tag identifier 6 of the reserve volume descriptor sequence)) = 0.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: A reader that advances by partitionMapLength while offset \< mapTableLength re-reads map 0 forever and hangs (Linux stops at the map count and copies map 0).
+  - Old name: UDF-INV-PMAP-003#0
+  - Where it comes from: linux:fs/udf/super.c:1492 udf_load_logicalvol loop increment
+- **removed case UDF-GRD-PMAP-012** (guard): numPartitionMaps of the logicalVolDesc (the descriptor with tag identifier 6 of the main volume descriptor sequence) = 0; numPartitionMaps of the logicalVolDesc (the descriptor with tag identifier 6 of the reserve volume descriptor sequence) = 0.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: takes map 0 although numPartitionMaps is 0 and opens the volume with the whole tree instead of refusing.
+  - Old name: UDF-INV-PMAP-006#0
+  - Where it comes from: linux:fs/udf/super.c:1488 udf_sb_alloc_partition_maps
+- **removed case UDF-GRD-PMAP-013** (guard): partitionStartingLocation of the partitionDesc (the descriptor with tag identifier 5 at position 2 of the main volume descriptor sequence) = le32: 0xFFFFFFFF; partitionStartingLocation of the partitionDesc (the descriptor with tag identifier 5 at position 2 of the reserve volume descriptor sequence) = le32: 0xFFFFFFFF.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: A reader that adds partition start and block without an overflow check wraps around and reads blocks from the wrong place, or outside the image.
+  - Old name: UDF-INV-PMAP-007#0
+  - Where it comes from: linux:fs/udf/super.c:1122 udf_fill_partdesc_info overflow
+- **removed case UDF-GRD-PMAP-014** (guard): partitionLength of the partitionDesc of the main volume descriptor sequence (tag identifier 5) = le32 0x10000000 (268435456 blocks; start + length stays below 2^32); partitionLength of the partitionDesc of the reserve volume descriptor sequence (tag identifier 5) = le32 0x10000000; sizeTable\[0\] of the logicalVolIntegrityDesc = le32 0x10000000. The space bitmap keeps the old length.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: trusts partitionLength 268435456 as the partition's size and reads past the end of the 8 MiB image or allocates for a 512 GiB partition.
+  - Old name: UDF-INV-PMAP-008#0,UDF-VDS-028
+  - Where it comes from: linux:fs/udf/super.c:1120 udf_fill_partdesc_info partitionLength
+- **removed case UDF-GRD-PMAP-015** (guard): rootDirectoryICB.extLocation.partitionReferenceNum of the fileSetDesc (the file set descriptor) = le16 1 (the volume has one map, numbered 0).
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: A reader that indexes the partition map table with the reference number without checking it reads past the table (crash) instead of refusing the root.
+  - Old name: UDF-INV-PMAP-009#0,UDF-INV-FE-010,UDF-INV-VDS-042
+  - Where it comes from: linux:fs/udf/partition.c:30 udf_get_pblock invalid partition
+- **retired invariant UDF-INV-PMAP-021**: UDF-INV-PMAP-021
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-PMAP-021
+  - Where it comes from: linux:fs/udf/super.c:1086 check_partition_desc 'No allocation info?'
+- **retired invariant UDF-INV-PMAP-025**: UDF-INV-PMAP-025
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-PMAP-025
+  - Where it comes from: linux:fs/udf/super.c:1304 udf_load_partdesc
+- **retired invariant UDF-INV-PMAP-043**: UDF-INV-PMAP-043
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-PMAP-043
+  - Where it comes from: linux:fs/udf/super.c:1498 udf_load_logicalvol type 1
+- **retired invariant UDF-INV-PMAP-044**: UDF-INV-PMAP-044
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-PMAP-044
+  - Where it comes from: linux:fs/udf/super.c:1503 udf_load_logicalvol
+- **retired invariant UDF-INV-PMAP-045**: UDF-INV-PMAP-045
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-PMAP-045
+  - Where it comes from: linux:fs/udf/super.c:1509 udf_load_logicalvol type 2
+- **retired invariant UDF-INV-PMAP-047**: UDF-INV-PMAP-047
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-PMAP-047
+  - Where it comes from: linux:fs/udf/super.c:1509 udf_load_logicalvol
+- **retired invariant UDF-INV-PMAP-048**: UDF-INV-PMAP-048
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-PMAP-048
+  - Where it comes from: linux:fs/udf/osta_udf.h:132 udfPartitionMap2
+- **retired invariant UDF-INV-PMAP-049**: UDF-INV-PMAP-049
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-PMAP-049
+  - Where it comes from: linux:fs/udf/osta_udf.h:146 virtualPartitionMap
+- **retired invariant UDF-INV-PMAP-050**: UDF-INV-PMAP-050
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-PMAP-050
+  - Where it comes from: linux:fs/udf/super.c:1318 udf_load_partdesc
+- **retired invariant UDF-INV-PMAP-052**: UDF-INV-PMAP-052
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-PMAP-052
+  - Where it comes from: linux:fs/udf/super.c:1480 udf_load_logicalvol
+- **The blocks of a partition (partitionStartingLocation for partitionLength blocks) overlap**: The blocks of a partition (partitionStartingLocation for partitionLength blocks) overlap no other partition; those of a rewritable or overwritable partition (accessType 3 or 4), and of any partition on an NSR02 volume, also overlap no volume descriptor sequence extent and no anchor
+  - Reason: rule B-none: r5: partitionLength reaching over the reserve VDS changes only statfs blocks; Linux checks only the 32-bit overflow (super.c:1122); nothing read differs | r4: Partition reaching over the reserve VDS: only statfs changes; no cause | r3: Overlap with descriptors changes nothing a reader r
+  - Mistake of a careless reader: opens the volume but fails single files or folders, or returns wrong sizes or bytes, although the overlap touches no file
+  - Old name: UDF-INV-PMAP-026
+  - Where it comes from: udftools:udfinfo/readdisc.c:1866 overlap check
+- **The freed space table and freed space bitmap extents of the partition header are zero**: The freed space table and freed space bitmap extents of the partition header are zero (extLength 0), except on media of access type 3 (rewritable) that need erasing before overwrite
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-PMAP-022
+  - Where it comes from: linux:fs/udf/super.c:1090 check_partition_desc freed table/map
+- **The freed space table and freed space bitmap extents of the partition header are zero (2)**: The freed space table and freed space bitmap extents of the partition header are zero (extLength 0), except on media of access type 3 (rewritable) that need erasing before overwrite
+  - Reason: write-only; a reader never uses the freed space bitmap to show files; kept: UDF-INV-SPACE-001/0
+  - Old name: UDF-INV-PMAP-022
+- **the freed space table freed space bitmap and partition integrity table of the partition**: the freed space table, freed space bitmap and partition integrity table of the partition header are all zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-PMAP-040
+  - Where it comes from: linux:fs/udf/super.c:1109 udf_fill_partdesc_info
+- **The identifier of a type 2 partition map is '\*UDF Virtual Partition' '\*UDF Sparable** (check): The identifier of a type 2 partition map is '\*UDF Virtual Partition', '\*UDF Sparable Partition' or '\*UDF Metadata Partition'
+  - Reason: Unknown partition map kind; same mistake as unknown map type 3 (UDF-CHK-PMAP-010 image b0), kept there.
+  - Mistake of a careless reader: takes a map of an unknown kind for a plain one
+  - Same as: UDF-CHK-PMAP-010
+  - Old name: UDF-INV-VDS-052
+  - Where it comes from: linux:fs/udf/super.c:1509 udf_load_logicalvol partIdent
+- **The number of partition maps in the logical volume descriptor is at most mapTableLength /** (guard): The number of partition maps in the logical volume descriptor is at most mapTableLength / 6
+  - Reason: Count past its container; Linux refuses 'Too many partition maps'. | set merge: Second length-past on the LVD map table (numPartitionMaps past mapTableLength), as UDF-GRD-VDS-025 already merged.
+  - Mistake of a careless reader: A reader that walks numPartitionMaps maps without bounding them by mapTableLength reads past the map table into the rest of the descriptor.
+  - Old name: UDF-INV-PMAP-004
+  - Where it comes from: linux:fs/udf/super.c:1480 udf_load_logicalvol part_map_count
+- **The numOfPartitions field of the logical volume integrity descriptor equals the number of**: The numOfPartitions field of the logical volume integrity descriptor equals the number of partition maps of the logical volume descriptor, is at most 32, and the free space table and size table each hold that many 4-byte entries before the implementation use
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-PMAP-030
+  - Where it comes from: linux:fs/udf/super.c:1620 udf_lvid_valid
+- **The numOfPartitions field of the logical volume integrity descriptor equals the number of (2)**: The numOfPartitions field of the logical volume integrity descriptor equals the number of partition maps of the logical volume descriptor, is at most 32, and the free space table and size table each hold that many 4-byte entries before the implementation use
+  - Reason: same-mistake; the same comparison of numOfPartitions with the number of partition maps catches the shifted implementation use
+  - Old name: UDF-INV-PMAP-030
+- **The partition integrity table extent of a partition header descriptor is zero (extLength**: The partition integrity table extent of a partition header descriptor is zero (extLength 0): UDF does not use the Partition Integrity Table
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-PMAP-053
+  - Where it comes from: ecma-167 14.3.3
+- **The partition integrity table extent of a partition header descriptor is zero (extLength (2)**: The partition integrity table extent of a partition header descriptor is zero (extLength 0): UDF does not use the Partition Integrity Table
+  - Reason: no-effect; UDF does not use the partition integrity table; kept: UDF-INV-PMAP-019/0
+  - Old name: UDF-INV-PMAP-053
+- **The reserved bytes of a partition descriptor (bytes 356 to 511) and of its partition**: The reserved bytes of a partition descriptor (bytes 356 to 511) and of its partition header descriptor (bytes 40 to 127 of the header, PD bytes 96 to 183) are zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-PMAP-024
+  - Where it comes from: linux:fs/udf/ecma_167.h:274 partitionDesc.reserved
+- **The reserved bytes of a type 2 partition map are zero: reserved1 (map bytes 2-3) of every**: The reserved bytes of a type 2 partition map are zero: reserved1 (map bytes 2-3) of every type 2 map, reserved2 of a sparable map (byte 43) and reserved2 of a virtual map (bytes 40-63)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-PMAP-029
+  - Where it comes from: linux:fs/udf/osta_udf.h:132 udfPartitionMap2.reserved1
+- **The reserved bytes of a type 2 partition map are zero: reserved1 (map bytes 2-3) of every (2)**: The reserved bytes of a type 2 partition map are zero: reserved1 (map bytes 2-3) of every type 2 map, reserved2 of a sparable map (byte 43) and reserved2 of a virtual map (bytes 40-63)
+  - Reason: no-effect; reserved map bytes change nothing; kept: UDF-INV-META-006/0
+  - Old name: UDF-INV-PMAP-029
+- **The space bitmap descriptor named by the unallocated space bitmap extent has tag**: The space bitmap descriptor named by the unallocated space bitmap extent has tag identifier 264, a valid tag checksum and descriptor CRC, and a tag location equal to the block it sits in
+  - Reason: rule 1: r5: Linux refuses the bitmap (tag 263) and statfs reports 0 free: strict, and a statistic only | Only the free count (statistics) changes; free map is writer-only.
+  - Mistake of a careless reader: refuses the volume or fails the root folder, because the unallocated space bitmap has a wrong tag identifier
+  - Old name: UDF-INV-PMAP-042
+  - Where it comes from: linux:fs/udf/balloc.c:45 read_block_bitmap
+- **The unallocated space bitmap extent of the partition header is at least 24 + numOfBytes**: The unallocated space bitmap extent of the partition header is at least 24 + numOfBytes bytes long and its extPosition places it inside the partition; except that mkudffs 1.0.0b1 to 1.3 record, for some partition sizes, a bitmap extent one block shorter than the bitmap needs
+  - Reason: rule 1: r5: unallocSpaceBitmap extLength is only tested for non-zero (super.c:1175-1182); bitmap read only by statfs and the allocator | Free-space bitmap is only read by writers and statfs; no reader of names or data acts on it.
+  - Mistake of a careless reader: refuses the volume, as the bitmap is longer than its extent
+  - Old name: UDF-INV-PMAP-041
+  - Where it comes from: linux:fs/udf/super.c:1175 udf_fill_partdesc_info
+- **The volume descriptor sequence holds at least one partition descriptor so that partition** (guard): The volume descriptor sequence holds at least one partition descriptor, so that partition map 0 names a partition
+  - Reason: Same mistake as UDF-GRD-PMAP-009, seen from the PD side.
+  - Mistake of a careless reader: A reader that looks the partition up by the map's number without checking finds none and dereferences an absent partition (crash) instead of refusing.
+  - Old name: UDF-INV-PMAP-034
+  - Where it comes from: udftools:udfinfo/readdisc.c:2366
+- **two type 1 partition maps (partition numbers 0 and 1) with two partition descriptors the**: two type 1 partition maps (partition numbers 0 and 1) with two partition descriptors, the file set in the second (partition reference number 1)
+  - Reason: rule B-none: r5: two type 1 maps are bound as written; Linux checks nothing here that a literal reader would read differently | r4: Two type 1 maps: no writer writes them and no cause line; not a guard kind. | r3: Image breaks LVID table count too; mistake overlaps UDF-VAL-PMAP-007. Torn between valid a
+  - Mistake of a careless reader: leaves out the partition number of the file set's address: the block there is blank
+  - Old name: UDF-PMAP-018
+  - Where it comes from: linux:fs/udf/super.c:1448 udf_load_logicalvol
+- **type 1 map plus a type 2 sparable map in one LVD (two partitions different partitionNum)**: type 1 map plus a type 2 sparable map in one LVD (two partitions, different partitionNum)
+  - Reason: rule B-none: r5: Linux binds both maps and never checks the overlap of the two PDs; a literal reader binds them the same way; no leniency | r4: Sparable plus type 1 map with overlapping PDs: no writer shown and no cause; whether a NetBSD route writes it is unobserved. | r3: Sparable plus type 1 orde
+  - Mistake of a careless reader: binds both maps to the last partition descriptor: every block is off by 1024
+  - Old name: UDF-PMAP-006
+  - Where it comes from: linux:fs/udf/super.c:1492 udf_load_logicalvol
+- **UDF-AD-048 a case of an earlier round**: UDF-AD-048, a case of an earlier round
+  - Reason: On the plain disk of UDF-VAL-PMAP-007 a long descriptor names the second partition, so ignoring the number reads the wrong place.
+  - Same as: UDF-VAL-PMAP-007
+  - Old name: UDF-AD-048
+- **UDF-META-002 a case of an earlier round**: UDF-META-002, a case of an earlier round
+  - Reason: The rescued pseudo-overwritable disk has a 2.60 metadata map, so a reader accepting only 2.50 there fails on it.
+  - Same as: UDF-VAL-PMAP-003
+  - Old name: UDF-META-002
+- **UDF-PMAP-002 a case of an earlier round**: UDF-PMAP-002, a case of an earlier round
+  - Reason: A reader that binds both maps to one descriptor reads wrong blocks on the kept two-partition disk.
+  - Same as: UDF-VAL-PMAP-007
+  - Old name: UDF-PMAP-002
+- **UDF-PMAP-037 a case of an earlier round**: UDF-PMAP-037, a case of an earlier round
+  - Reason: Linux refuses it and no writer makes it, but no rule forbids addresses into an unknown map, where readers may miscount maps.
+  - Same as: UDF-CHK-PMAP-010
+  - Old name: UDF-PMAP-037
+- **UDF-SPACE-035 a case of an earlier round**: UDF-SPACE-035, a case of an earlier round
+  - Reason: The same form on the same disk as UDF-VAL-PMAP-004: a partition whose contents are not named NSR; a reader that skips it finds no files.
+  - Same as: UDF-VAL-PMAP-004
+  - Old name: UDF-SPACE-035
+- **UDF-VDS-036 a case of an earlier round**: UDF-VDS-036, a case of an earlier round
+  - Reason: The plain disk of UDF-VAL-PMAP-007 has two 6-byte maps, so a wrong step through the map table fails there without a metadata partition.
+  - Same as: UDF-VAL-PMAP-007
+  - Old name: UDF-VDS-036
+- **UDF-VDS-056 a case of an earlier round**: UDF-VDS-056, a case of an earlier round
+  - Reason: Access type is the rescued case, NSR02 is on the genisoimage volume, and the clear allocated flag is UDF-PMAP-031.
+  - Same as: UDF-VAL-PMAP-003
+  - Old name: UDF-VDS-056
+- **When the partition header names an unallocated space table its extent addresses a**: When the partition header names an unallocated space table, its extent addresses a readable unallocated space entry; when it names a space bitmap, partitionLength + 192 (the 24-byte spaceBitmapDesc header in bits) does not overflow 32 bits
+  - Reason: rule 1: r5: Linux refuses the mount on the unreadable space table: strict, no leniency; the table is a free map a reader of names and data need not load | Space table is a free map; a reader that reads names and data need not load it.
+  - Mistake of a careless reader: opens the volume but loses or changes a file or folder, or fails on one, although only the table of free space cannot be read
+  - Old name: UDF-INV-PMAP-019
+  - Where it comes from: linux:fs/udf/super.c:1164 IS_ERR(inode)
+
+### REVISION: UDF revision numbers and what they allow
+
+- **A virtual or sparable partition map occurs only where the LVD domain identifier suffix**: A virtual or sparable partition map occurs only where the LVD domain identifier suffix UDFRevision is at least 0x0150, and a metadata partition map only where it is at least 0x0250; except the virtual map (UDF-VAL-REVISION-003) and the sparable map (UDF-VAL-REVISION-004) that mkudffs 1.0.0b1 to 1.0.0b3 write at UDFRevision 0x0102
+  - Reason: rule B-none: r5: LVD domainIdent suffix revision is not consulted (map types chosen from their own identifiers, super.c:1511-1522); field never looked at | r4: LVD domain suffix revision: no reader acts on it | r3: Not an unknown version; no reader acts on the LVD suffix; no cause.
+  - Mistake of a careless reader: opens the volume but ignores the metadata partition map because of the revision 1.02, and so shows an empty or wrong listing without an error
+  - Old name: UDF-INV-REV-006
+  - Where it comes from: osta-udf 2.2.8
+- **In a VAT 2.00 header minUDFReadRev is not above minUDFWriteRev and minUDFWriteRev is not (2)**: In a VAT 2.00 header minUDFReadRev is not above minUDFWriteRev, and minUDFWriteRev is not above maxUDFWriteRev
+  - Reason: no-effect; the order of the revision fields changes nothing a reader shows
+  - Same as: UDF-VAL-REVISION-006
+  - Old name: UDF-INV-VAT-027
+- **In the LVID's implementation use minUDFReadRev is at most minUDFWriteRev which is at most**: In the LVID's implementation use, minUDFReadRev is at most minUDFWriteRev, which is at most maxUDFWriteRev
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-REV-002
+  - Where it comes from: linux:fs/udf/super.c:2264 udf_fill_super
+- **In the LVID's implementation use minUDFReadRev is at most minUDFWriteRev which is at most (2)**: In the LVID's implementation use, minUDFReadRev is at most minUDFWriteRev, which is at most maxUDFWriteRev
+  - Reason: write-only; only a writer uses the maximum write revision
+  - Same as: UDF-VAL-REVISION-006
+  - Old name: UDF-INV-REV-002
+- **minUDFReadRev >= 0x0200 sets USE_EXTENDED_FE and USE_STREAMS; below 0x0200 it does not**: minUDFReadRev >= 0x0200 sets USE_EXTENDED_FE and USE_STREAMS; below 0x0200 it does not
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: minUDFReadRev >= 0x0200 sets USE_EXTENDED_FE and USE_STREAMS; below 0x0200 it does not
+  - Old name: UDF-REV-009
+  - Where it comes from: linux:fs/udf/super.c:2278-2283 udf_fill_super
+- **removed case UDF-CHK-REVISION-007** (check): minUDFReadRev of the logicalVolIntegrityDescImpUse of the logical volume integrity descriptor = 0x0261 (le16).
+  - Reason: one case: a minimum read revision above the one that the reader knows
+  - Mistake of a careless reader: A reader that ignores minUDFReadRev opens a volume of a newer revision as if it knew it and may list a wrong or incomplete tree or wrong contents without an error.
+  - Same as: UDF-VAL-REVISION-006
+  - Old name: UDF-INV-REV-001#0
+  - Where it comes from: linux:fs/udf/super.c:2264 udf_fill_super
+- **retired invariant UDF-INV-REV-004**: UDF-INV-REV-004
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-REV-004
+  - Where it comes from: linux:fs/udf/super.c:2270 udf_fill_super minUDFWriteRev
+- **retired invariant UDF-INV-REV-005**: UDF-INV-REV-005
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-REV-005
+  - Where it comes from: linux:fs/udf/super.c:808 udf_verify_domain_identifier
+- **revision 1.02 in the domainIdent suffix IUVD and sparing identifier suffix and LVID** (valid): revision 1.02 in the domainIdent suffix, IUVD and sparing identifier suffix, and LVID minUDFReadRev, minUDFWriteRev, maxUDFWriteRev (mkudffs --udfrev=0x0102)
+  - Reason: Revision 1.02 against UDF-VAL-REVISION-002's 1.01: the mistake (refuses an older revision) with another value; no sentence of its own
+  - Mistake of a careless reader: revision 1.02 in the domainIdent suffix, IUVD and sparing identifier suffix, and LVID minUDFReadRev, minUDFWriteRev, maxUDFWriteRev (mkudffs --udfrev=0x0102)
+  - Same as: UDF-VAL-REVISION-002
+  - Old name: UDF-REV-001
+  - Where it comes from: udftools:mkudffs/mkudffs.c:215-306 udf_set_version (suffixes, LVID impl use, NSR02/NSR03)
+- **The LVID implementation use fields minUDFReadRev minUDFWriteRev and maxUDFWriteRev each**: The LVID implementation use fields minUDFReadRev, minUDFWriteRev and maxUDFWriteRev each hold a defined UDF revision (0x0102, 0x0150, 0x0200, 0x0201, 0x0250 or 0x0260)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-REV-003
+  - Where it comes from: osta-udf 2.2.6.3
+- **The LVID implementation use fields minUDFReadRev minUDFWriteRev and maxUDFWriteRev each (2)**: The LVID implementation use fields minUDFReadRev, minUDFWriteRev and maxUDFWriteRev each hold a defined UDF revision (0x0102, 0x0150, 0x0200, 0x0201, 0x0250 or 0x0260)
+  - Reason: write-only; only a writer uses the minimum write revision
+  - Old name: UDF-INV-REV-003
+- **UDF-REV-002 a case of an earlier round**: UDF-REV-002, a case of an earlier round
+  - Reason: The short file entry case stands on a plain 1.50 volume, so a reader refusing 1.50 fails there.; kept: UDF-FE-001
+  - Old name: UDF-REV-002
+- **UDF-REV-005 a case of an earlier round**: UDF-REV-005, a case of an earlier round
+  - Reason: The kept 2.60 VAT volume has the same layout, and 2.50 without metadata is kept as well.
+  - Same as: UDF-VAL-REVISION-001
+  - Old name: UDF-REV-005
+- **UDF-REV-008 a case of an earlier round**: UDF-REV-008, a case of an earlier round
+  - Reason: The field only forbids writing; a reader has no reason to look at it.
+  - Same as: UDF-VAL-REVISION-005
+  - Old name: UDF-REV-008
+- **UDF-REV-010 a case of an earlier round**: UDF-REV-010, a case of an earlier round
+  - Reason: A reader that demands equal revisions also refuses the 1.01 volume whose integrity revisions are zero.
+  - Same as: UDF-VAL-REVISION-002
+  - Old name: UDF-REV-010
+- **UDF-VRS-002 a case of an earlier round**: UDF-VRS-002, a case of an earlier round
+  - Reason: The UDF 1.02 volume has NSR02 in the same place.
+  - Same as: UDF-VAL-REVISION-002
+  - Old name: UDF-VRS-002
+
+### SPACE: space bitmap and space table of a partition
+
+- **A partition of access type pseudo-overwritable or one in a file system using a VAT has no**: A partition of access type pseudo-overwritable, or one in a file system using a VAT, has no unallocated space table and no unallocated space bitmap: the extents of both in the partition header have extLength 0.
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPACE-045
+  - Where it comes from: osta-udf 2.3.3
+- **A space table ICB hierarchy holds only indirect entries and unallocated space entries**: A space table ICB hierarchy holds only indirect entries and unallocated space entries
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPACE-024
+  - Where it comes from: ecma-167 10.1
+- **All partitions of one logical volume that hold allocation information use the same kind**: All partitions of one logical volume that hold allocation information use the same kind of it: every one an unallocated space bitmap, or every one an unallocated space table.
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPACE-044
+  - Where it comes from: osta-udf 2.3.3
+- **All partitions of one logical volume that hold allocation information use the same kind (2)**: All partitions of one logical volume that hold allocation information use the same kind of it: every one an unallocated space bitmap, or every one an unallocated space table.
+  - Reason: write-only; mixed kinds of allocation information matter only to an allocator; kept: UDF-INV-PMAP-041/0
+  - Old name: UDF-INV-SPACE-044
+- **An LVID free space table entry for a partition with access type read-only is zero**: An LVID free space table entry for a partition with access type read-only is zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPACE-030
+  - Where it comes from: osta-udf 2.2.6.2
+- **An LVID free space table entry for a virtual partition is 0xFFFFFFFF**: An LVID free space table entry for a virtual partition is 0xFFFFFFFF
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPACE-029
+  - Where it comes from: osta-udf 2.2.6.2
+- **An unallocated space entry's lengthAllocDescs is a multiple of the allocation descriptor**: An unallocated space entry's lengthAllocDescs is a multiple of the allocation descriptor size (8, short_ad: UDF allows short_ad only) and 40 + lengthAllocDescs is not greater than the logical block size
+  - Reason: rule 1: r5: Linux checks the block bound and refuses (inode.c:1476-1481): strict, no leniency; free-space table a reader need not load | Free-space table only a writer opens.
+  - Mistake of a careless reader: opens the volume but loses or changes a file or folder, or reads allocation descriptors past the end of the block and reports a free space from them
+  - Old name: UDF-INV-SPACE-007
+  - Where it comes from: ecma-167 14.11
+- **Bit n of the space bitmap (1 = free 0 = allocated) agrees with the use of block n of the**: Bit n of the space bitmap (1 = free, 0 = allocated) agrees with the use of block n of the partition: a block that holds any structure or file data has bit 0, and a block that is unused has bit 1; except an orphaned empty allocation extent descriptor left allocated by Linux v2.6.12 to v4.4 (UDF-DMG-EXTENT-020), an allocation extent descriptor block freed while still pointed to by Linux v2.6.12 to v6.1 (UDF-VAL-EXTENT-022), and the bits in the bitmap bytes that mkudffs 1.0.0b1 to 1.0.0b3 alter when adding the Non-Allocatable Space entry at revision 0x0102
+  - Reason: rule 1: r5: Free-space bitmap/table field read only by statfs counting or the allocator; the read path of names and data never depends on it | Only the write path meets it.
+  - Mistake of a careless reader: counts blocks of a file as free, and gives them to a new one
+  - Old name: UDF-INV-SPACE-036
+  - Where it comes from: ecma-167 14.12
+- **Every block that the UDF Non-Allocatable Space Stream lists as defective is marked**: Every block that the UDF Non-Allocatable Space Stream lists as defective is marked allocated (bit 0) in the partition's free space map, bitmap or table, so the allocator never hands it out
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPACE-033
+  - Where it comes from: osta-udf 3.3.7.2
+- **Every extent of the unallocated space table lies inside the partition: its extPosition**: Every extent of the unallocated space table lies inside the partition: its extPosition plus its length in blocks is at most the partitionLength of the partition descriptor
+  - Reason: rule 1: r5: Free-space bitmap/table field read only by statfs counting or the allocator; the read path of names and data never depends on it | Only allocation uses it.
+  - Mistake of a careless reader: refuses the volume, as its table of free space names blocks behind the partition
+  - Old name: UDF-INV-SPACE-039
+  - Where it comes from: linux:fs/udf/balloc.c:672 udf_free_blocks check_add_overflow
+- **Freed space table present in the partition header (phd.freedSpaceTable non-zero an** (valid): Freed space table present in the partition header (phd.freedSpaceTable non-zero, an unallocSpaceEntry ICB)
+  - Reason: rule 1: Freed space table: a free-space map the driver never reads; files read normally whether a reader ignores it or not; no sentence
+  - Mistake of a careless reader: Freed space table present in the partition header (phd.freedSpaceTable non-zero, an unallocSpaceEntry ICB)
+  - Old name: UDF-SPACE-007
+  - Where it comes from: linux:fs/udf/super.c:1151 udf_fill_partdesc_info RW_INCOMPAT skips loading
+- **In each valid UDF Unique ID mapping entry the Object Logical Block Number and Object**: In each valid UDF Unique ID mapping entry the Object Logical Block Number and Object Partition Reference Number equal the logical block number and partition reference number of the long_ad ICB of the FID, in the parent directory, whose UDF Unique ID equals the entry's.
+  - Reason: rule 1: r5: Linux never opens a stream directory or the unique ID mapping stream; field never looked at | No reader opens the mapping stream.
+  - Mistake of a careless reader: a reader that looks files up by number opens the block that the mapping stream names, one behind the file's entry
+  - Old name: UDF-INV-SPACE-046
+  - Where it comes from: osta-udf 3.3.7.1.2
+- **LVID implementation use numFiles 0 and numDirs 1 on a fresh mkudffs volume (the root** (valid): LVID implementation use numFiles 0 and numDirs 1 on a fresh mkudffs volume (the root directory counted)
+  - Reason: rule 1: LVID numFiles and numDirs are statistics for statfs; no listing, metadata or data read depends on them; no sentence
+  - Mistake of a careless reader: LVID implementation use numFiles 0 and numDirs 1 on a fresh mkudffs volume (the root directory counted)
+  - Old name: UDF-SPACE-049
+  - Where it comes from: udftools:mkudffs/mkudffs.c:1304 setup_lvid
+- **No bit of the space bitmap at or beyond the partition length is set to free (1) and the**: No bit of the space bitmap at or beyond the partition length is set to free (1), and the whole bitmap bytes past the one holding the last block of the partition are all 0; except that newfs_udf leaves set the padding bits of that byte, those at or beyond the partition length
+  - Reason: rule 1: r5: Free-space bitmap/table field read only by statfs counting or the allocator; the read path of names and data never depends on it | Only the allocator meets it.
+  - Mistake of a careless reader: counts the set bit behind the partition as a free block (1 instead of 0), or refuses the volume or the root folder because of it
+  - Old name: UDF-INV-SPACE-014
+  - Where it comes from: linux:fs/udf/balloc.c:337 udf_bitmap_new_block
+- **numOfBytes of a space bitmap descriptor is at least ceil(numOfBits / 8)**: numOfBytes of a space bitmap descriptor is at least ceil(numOfBits / 8)
+  - Reason: rule 1: r5: Free-space bitmap/table field read only by statfs counting or the allocator; the read path of names and data never depends on it | Free map and statistics.
+  - Mistake of a careless reader: refuses the volume or fails a file because the space bitmap is declared one byte too short, or reports a free count that is neither 3558, 3566 nor unavailable
+  - Old name: UDF-INV-SPACE-003
+  - Where it comes from: udftools:udfinfo/readdisc.c:2083 count_bitmap_blocks
+- **On a UDF 1.50 volume with a sparable partition the Non-Allocatable Space List is a file**: On a UDF 1.50 volume with a sparable partition the Non-Allocatable Space List is a file Non-Allocatable Space in the root directory, hidden (FID characteristics bit 0, ICB flags bit 10 system), with informationLength zero and allocation descriptors of type 1 (allocated, not recorded) only.
+  - Reason: rule 1: r5: Hidden bit cleared: Linux lists the file, the plain meaning of the bit; the Non-Allocatable Space file is a writer structure, no leniency | Space list is writer structure; listing what the FID says is no mistake.
+  - Mistake of a careless reader: hides the list of blocks by its name, although its entry does not say so
+  - Old name: UDF-INV-SPACE-043
+  - Where it comes from: udftools:mkudffs/mkudffs.c:1094 udf_create Non-Allocatable Space
+- **Partition header descriptor in the PD contents use with all five short_ads zero**: Partition header descriptor in the PD contents use with all five short_ads zero
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: Partition header descriptor in the PD contents use with all five short_ads zero
+  - Old name: UDF-SPACE-005
+  - Where it comes from: linux:fs/udf/super.c:1150 udf_load_pspace_maps
+- **Partition whose partition header holds an unallocated space table (phd.unallocSpaceTable:** (valid): Partition whose partition header holds an unallocated space table (phd.unallocSpaceTable: an unallocSpaceEntry ICB with short_ads) and no bitmap
+  - Reason: rule 1: Unallocated space table is a free-space map; a reader that never opens it lists and reads every file right; no sentence in the record
+  - Mistake of a careless reader: Partition whose partition header holds an unallocated space table (phd.unallocSpaceTable: an unallocSpaceEntry ICB with short_ads) and no bitmap
+  - Old name: UDF-SPACE-002
+  - Where it comes from: linux:fs/udf/super.c:1170 UDF_PART_FLAG_UNALLOC_TABLE
+- **partitionLength + 192 (sizeof spaceBitmapDesc \* 8) does not overflow 32 bits for a**: partitionLength + 192 (sizeof spaceBitmapDesc \* 8) does not overflow 32 bits for a partition that has an unallocated space bitmap, that is partitionLength \<= 0xFFFFFF3F
+  - Reason: rule 1: As reader state it duplicates UDF-GRD-PMAP-014 and also overlaps the VDS. Torn between out 1 and guard length-past.
+  - Mistake of a careless reader: mounts, as the size of the bitmap overflows without a word
+  - Old name: UDF-INV-SPACE-002
+  - Where it comes from: linux:fs/udf/super.c:1184 udf_fill_partdesc_info check_add_overflow
+- **Past form: freed space bitmap allocated from and freed into by the driver** (valid): Past form: freed space bitmap allocated from and freed into by the driver
+  - Reason: rule 1: Freed space bitmap: a free-space map, never read by the driver; ignoring it returns nothing wrong; no sentence
+  - Mistake of a careless reader: Past form: freed space bitmap allocated from and freed into by the driver
+  - Old name: UDF-SPACE-072
+  - Where it comes from: linux:fs/udf/balloc.c:860@v2.6.12 udf_free_blocks
+- **Past form: unallocated space entry with tag version 0 and a zeroed ICB tag (tag 263)** (valid): Past form: unallocated space entry with tag version 0 and a zeroed ICB tag (tag 263)
+  - Reason: rule 1: Tag version 0 on the unallocated space entry, a free-space map; a reader that never opens the table reads every file right; the sentence is only that such a reader opens a volume the driver refuses
+  - Mistake of a careless reader: loads the unallocated space table only to read files, and refuses the whole volume because that table's tag has version 0
+  - Old name: UDF-SPACE-071
+  - Where it comes from: linux:fs/udf/inode.c:1499@v3.1 udf_update_inode
+- **removed case UDF-VAL-SPACE-001** (valid): Partition whose partition header holds an unallocated space bitmap (phd.unallocSpaceBitmap extLength non-zero) and no unallocated space table; the mkudffs default on a non-VAT volume
+  - Reason: round 11 judges: a free-space count only; a statistic (E)
+  - Mistake of a careless reader: reads the bitmap's address for the table's: no free space is known
+  - Old name: UDF-SPACE-001
+  - Where it comes from: linux:fs/udf/super.c:1182 udf_fill_partdesc_info UNALLOC_BITMAP
+- **removed case UDF-VAL-SPACE-002** (valid): LVID freeSpaceTable\[p\] a real count equal to the bitmap's free count (consistent, the usual state)
+  - Reason: round 11 judges: a free-space count only; a statistic (E)
+  - Mistake of a careless reader: adds the counts of the table and of the bitmap: twice the free space
+  - Old name: UDF-SPACE-020
+  - Where it comes from: linux:fs/udf/super.c:2531 udf_count_free
+- **removed case UDF-VAL-SPACE-003** (valid): LVID implementation use minimum read, minimum write and maximum write UDF revisions of a UDF 2.x volume
+  - Reason: round 11 rebuild (r10 finding): its image udf-val-2k-default holds three equal revisions 0x0201, so an order or decimal mistake did not show; rebuilt with the revisions apart
+  - Mistake of a careless reader: compares the revisions as decimal numbers, or in the wrong order: the volume is refused
+  - Same as: UDF-VAL-SPACE-048
+  - Old name: UDF-SPACE-050
+  - Where it comes from: linux:fs/udf/super.c:2111 udf_close_lvid
+- **Retired as a duplicate; see moved_to and notes**: Retired as a duplicate; see moved_to and notes
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPACE-031
+  - Where it comes from: osta-udf 2.2.6.2
+- **Retired as a duplicate; see moved_to and notes (2)**: Retired as a duplicate; see moved_to and notes
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPACE-032
+  - Where it comes from: osta-udf 2.2.10
+- **Retired as a duplicate; see moved_to and notes (3)**: Retired as a duplicate; see moved_to and notes
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPACE-037
+  - Where it comes from: ecma-167 14.11
+- **Retired as a duplicate; see moved_to and notes (4)**: Retired as a duplicate; see moved_to and notes
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPACE-040
+  - Where it comes from: ecma-167 10.10
+- **Retired as a duplicate; see moved_to and notes (5)**: Retired as a duplicate; see moved_to and notes
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPACE-042
+  - Where it comes from: linux:fs/udf/super.c:2445 udf_statfs f_files
+- **retired invariant UDF-INV-SPACE-006**: UDF-INV-SPACE-006
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPACE-006
+  - Where it comes from: linux:fs/udf/super.c:2467 udf_count_free_bitmap
+- **retired invariant UDF-INV-SPACE-009**: UDF-INV-SPACE-009
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPACE-009
+  - Where it comes from: ecma-167 14.11
+- **retired invariant UDF-INV-SPACE-010**: UDF-INV-SPACE-010
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPACE-010
+  - Where it comes from: linux:fs/udf/super.c:2556 udf_count_free
+- **retired invariant UDF-INV-SPACE-011**: UDF-INV-SPACE-011
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPACE-011
+  - Where it comes from: linux:fs/udf/super.c:2556 udf_count_free
+- **retired invariant UDF-INV-SPACE-012**: UDF-INV-SPACE-012
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPACE-012
+  - Where it comes from: linux:fs/udf/super.c:1613 udf_lvid_valid
+- **retired invariant UDF-INV-SPACE-018**: UDF-INV-SPACE-018
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPACE-018
+  - Where it comes from: linux:fs/udf/super.c:1093 udf_fill_partdesc_info
+- **retired invariant UDF-INV-SPACE-019**: UDF-INV-SPACE-019
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPACE-019
+  - Where it comes from: linux:fs/udf/super.c:1086 udf_fill_partdesc_info
+- **retired invariant UDF-INV-SPACE-020**: UDF-INV-SPACE-020
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPACE-020
+  - Where it comes from: linux:fs/udf/super.c:1090 udf_fill_partdesc_info
+- **The allocation type in bits 0-2 of the ICB tag flags of an unallocated space entry is 0**: The allocation type in bits 0-2 of the ICB tag flags of an unallocated space entry is 0 (short_ad) or 1 (long_ad)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPACE-023
+  - Where it comes from: udftools:udfinfo/readdisc.c:2229
+- **The allocation type in bits 0-2 of the ICB tag flags of an unallocated space entry is 0 (2)**: The allocation type in bits 0-2 of the ICB tag flags of an unallocated space entry is 0 (short_ad) or 1 (long_ad)
+  - Reason: write-only; the allocation type of the space entry matters only to free space handling; kept: UDF-INV-SPACE-004/0
+  - Old name: UDF-INV-SPACE-023
+- **The bitmap bytes of the space bitmap descriptor fit in the extent that holds it:**: The bitmap bytes of the space bitmap descriptor fit in the extent that holds it: numOfBytes is at most the extent length minus the 24-byte header; except that mkudffs 1.0.0b1 to 1.3 record, for some partition sizes, an unallocated or freed space bitmap extent one block shorter than the bitmap needs
+  - Reason: rule 1: r5: Free-space bitmap/table field read only by statfs counting or the allocator; the read path of names and data never depends on it | Free map and statistics.
+  - Old name: UDF-INV-SPACE-016
+  - Where it comes from: udftools:udfinfo/readdisc.c:2085
+- **The extent of the unallocated space bitmap in the partition header is at least 24 bytes**: The extent of the unallocated space bitmap in the partition header is at least 24 bytes long (the size of the space bitmap descriptor header)
+  - Reason: rule 1: r5: Free-space bitmap/table field read only by statfs counting or the allocator; the read path of names and data never depends on it | Linux tests only nonzero; reader unaffected.
+  - Mistake of a careless reader: refuses the volume, as the extent is too short for the bitmap
+  - Old name: UDF-INV-SPACE-015
+  - Where it comes from: udftools:udfinfo/readdisc.c:2063
+- **The extents of an unallocated space table do not overlap each other or any allocated**: The extents of an unallocated space table do not overlap each other or any allocated block, and each extent length is a multiple of the logical block size
+  - Reason: rule 1: r5: Free-space bitmap/table field read only by statfs counting or the allocator; the read path of names and data never depends on it | Only allocation meets it.
+  - Mistake of a careless reader: refuses the volume or fails the root folder because of the overlap, or gives a free block count other than 48 (LVID) or 32 (distinct blocks of the table)
+  - Old name: UDF-INV-SPACE-008
+  - Where it comes from: ecma-167 14.11
+- **The file entry of the '\*UDF Non-Allocatable Space' stream has informationLength zero and**: The file entry of the '\*UDF Non-Allocatable Space' stream has informationLength zero and all its allocation descriptors are of extent type 1 (allocated, not recorded).
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPACE-047
+  - Where it comes from: osta-udf 3.3.7.2
+- **The first min(8\*blocksize - 192 N) bits of the space bitmap (bitmap bits 0 to N-1 the**: The first min(8\*blocksize - 192, N) bits of the space bitmap (bitmap bits 0 to N-1, the partition's first blocks, which hold the bitmap itself), N = ceil((partitionLength + 192) / (8\*blocksize)) the number of bitmap blocks, are 0 (allocated)
+  - Reason: rule 1: r5: Free-space bitmap/table field read only by statfs counting or the allocator; the read path of names and data never depends on it | Only the allocator checks it; read path unaffected.
+  - Mistake of a careless reader: refuses the volume or the file because of a wrong bit in the free-space map, which no file read needs; or, when it writes, gives the bitmap's own block to a new file
+  - Old name: UDF-INV-SPACE-001
+  - Where it comes from: linux:fs/udf/balloc.c:68 read_block_bitmap udf_test_bit -> EFSCORRUPTED
+- **The ICB tag of an unallocated space entry carries file type 1 (unallocated space entry)**: The ICB tag of an unallocated space entry carries file type 1 (unallocated space entry)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPACE-022
+  - Where it comes from: ecma-167 14.11
+- **The integrity type of a partition integrity entry is 0 (open) 1 (close) or 2 (stable)**: The integrity type of a partition integrity entry is 0 (open), 1 (close) or 2 (stable)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPACE-026
+  - Where it comes from: ecma-167 14.13.4
+- **The LVID size table entry sizeTable\[p\] equals the partitionLength of the partition**: The LVID size table entry sizeTable\[p\] equals the partitionLength of the partition descriptor of partition p (0xFFFFFFFF, unknown, only on a virtual partition)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPACE-041
+  - Where it comes from: ecma-167 10.10
+- **The LVID size table entry sizeTable\[p\] equals the partitionLength of the partition (2)**: The LVID size table entry sizeTable\[p\] equals the partitionLength of the partition descriptor of partition p (0xFFFFFFFF, unknown, only on a virtual partition)
+  - Reason: write-only; a reader takes the partition length from the partition descriptor, not the size table
+  - Old name: UDF-INV-SPACE-041
+- **The partition integrity entry has tag identifier 265 and ICB tag file type 2**: The partition integrity entry has tag identifier 265 and ICB tag file type 2
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPACE-025
+  - Where it comes from: ecma-167 14.13.1
+- **The reserved bytes (49 to 223) of the partition integrity entry are zero**: The reserved bytes (49 to 223) of the partition integrity entry are zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPACE-027
+  - Where it comes from: ecma-167 14.13.5
+- **The reserved bytes (header offset 40 88 bytes) of the partition header descriptor are zero**: The reserved bytes (header offset 40, 88 bytes) of the partition header descriptor are zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPACE-028
+  - Where it comes from: linux:fs/udf/ecma_167.h:463 partitionHeaderDesc reserved
+- **The space bitmap descriptor at the unallocSpaceBitmap extent has tag identifier 264**: The space bitmap descriptor at the unallocSpaceBitmap extent has tag identifier 264 (0x0108), and a valid tag checksum, CRC and tag location equal to its block
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPACE-005
+  - Where it comes from: linux:fs/udf/balloc.c:33 read_block_bitmap
+- **The space bitmap's numOfBits is at least the partition length so the bitmap covers every**: The space bitmap's numOfBits is at least the partition length, so the bitmap covers every block of the partition
+  - Reason: rule 1: r5: Free-space bitmap/table field read only by statfs counting or the allocator; the read path of names and data never depends on it | Nobody reading names or data looks at numOfBits.
+  - Mistake of a careless reader: opens the volume but fails the folder or the file, although neither depends on the space bitmap; or takes the last 8 blocks of the partition as free from bits past numOfBits
+  - Old name: UDF-INV-SPACE-013
+  - Where it comes from: linux:fs/udf/balloc.c:87 load_block_bitmap
+- **The tag identifier of an unallocated space entry is 263; except that Linux up to v2.6.33**: The tag identifier of an unallocated space entry is 263; except that Linux up to v2.6.33 rewrote the entry of a space table in File Entry form, tag identifier 261 (UDF-SPACE-071)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPACE-021
+  - Where it comes from: ecma-167 14.11
+- **The tag identifier of an unallocated space entry is 263; except that Linux up to v2.6.33 (2)**: The tag identifier of an unallocated space entry is 263; except that Linux up to v2.6.33 rewrote the entry of a space table in File Entry form, tag identifier 261
+  - Reason: same-mistake; the same check of the space entry's tag identifier catches it; kept: UDF-INV-SPACE-004/0
+  - Old name: UDF-INV-SPACE-021
+- **The unallocated space bitmap extent of the partition header lies inside the partition and**: The unallocated space bitmap extent of the partition header lies inside the partition and begins at a block that holds a space bitmap descriptor
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPACE-017
+  - Where it comes from: ecma-167 14.3.2
+- **The unallocated space bitmap extent of the partition header lies inside the partition and (2)**: The unallocated space bitmap extent of the partition header lies inside the partition and begins at a block that holds a space bitmap descriptor
+  - Reason: same-mistake; the same bound of the bitmap extent position on the partition catches it; kept: UDF-INV-PMAP-041/1
+  - Old name: UDF-INV-SPACE-017
+- **UDF-SPACE-003 a case of an earlier round**: UDF-SPACE-003, a case of an earlier round
+  - Reason: A read-only reader needs neither structure, and files read the same; only the write gate and free count change.
+  - Same as: removed case UDF-VAL-SPACE-001
+  - Old name: UDF-SPACE-003
+- **UDF-SPACE-006 a case of an earlier round**: UDF-SPACE-006, a case of an earlier round
+  - Reason: Only the sum of free blocks differs; a reader refusing a freed bitmap already fails on the kept freed bitmap case.; kept: UDF-SPACE-072
+  - Old name: UDF-SPACE-006
+- **UDF-SPACE-008 a case of an earlier round**: UDF-SPACE-008, a case of an earlier round
+  - Reason: No writer sets the field and nothing in reading files leads to it, so no output changes.; kept: -
+  - Old name: UDF-SPACE-008
+- **UDF-SPACE-009 a case of an earlier round**: UDF-SPACE-009, a case of an earlier round
+  - Reason: Nobody looks at these reserved bytes, so no output changes.; kept: -
+  - Old name: UDF-SPACE-009
+- **UDF-SPACE-010 a case of an earlier round**: UDF-SPACE-010, a case of an earlier round
+  - Reason: This is the plain bitmap at one block size; its contents affect the free count only.
+  - Same as: removed case UDF-VAL-SPACE-001
+  - Old name: UDF-SPACE-010
+- **UDF-SPACE-011 a case of an earlier round**: UDF-SPACE-011, a case of an earlier round
+  - Reason: Reading the bitmap to its end changes the free count only; tree and files never depend on it.
+  - Same as: removed case UDF-VAL-SPACE-001
+  - Old name: UDF-SPACE-011
+- **UDF-SPACE-012 a case of an earlier round**: UDF-SPACE-012, a case of an earlier round
+  - Reason: Only free counting reads that last byte; the program under test fails on this disk because of another case on it (UDF-VAL-VDS-004).
+  - Same as: removed case UDF-VAL-SPACE-001
+  - Old name: UDF-SPACE-012
+- **UDF-SPACE-013 a case of an earlier round**: UDF-SPACE-013, a case of an earlier round
+  - Reason: Padding bits touch only free counting and allocation.
+  - Same as: removed case UDF-VAL-SPACE-001
+  - Old name: UDF-SPACE-013
+- **UDF-SPACE-014 a case of an earlier round**: UDF-SPACE-014, a case of an earlier round
+  - Reason: A free count of zero changes no file, and a read-only reader does not allocate.
+  - Same as: removed case UDF-VAL-SPACE-001
+  - Old name: UDF-SPACE-014
+- **UDF-SPACE-015 a case of an earlier round**: UDF-SPACE-015, a case of an earlier round
+  - Reason: Only code that loads the bitmap looks at this pointer, and no writer sets that type.
+  - Same as: removed case UDF-VAL-SPACE-001
+  - Old name: UDF-SPACE-015
+- **UDF-SPACE-016 a case of an earlier round**: UDF-SPACE-016, a case of an earlier round
+  - Reason: The list of free extents serves allocation and free counting only.; kept: UDF-SPACE-002
+  - Old name: UDF-SPACE-016
+- **UDF-SPACE-017 a case of an earlier round**: UDF-SPACE-017, a case of an earlier round
+  - Reason: The descriptor form of the free list matters only to free counting, and no writer uses it.; kept: UDF-SPACE-002
+  - Old name: UDF-SPACE-017
+- **UDF-SPACE-018 a case of an earlier round**: UDF-SPACE-018, a case of an earlier round
+  - Reason: An empty free list means zero free blocks and leaves the tree unchanged.; kept: UDF-SPACE-002
+  - Old name: UDF-SPACE-018
+- **UDF-SPACE-019 a case of an earlier round**: UDF-SPACE-019, a case of an earlier round
+  - Reason: Following the continuation changes the free count only; files read the same.; kept: UDF-SPACE-002
+  - Old name: UDF-SPACE-019
+- **UDF-SPACE-021 a case of an earlier round**: UDF-SPACE-021, a case of an earlier round
+  - Reason: Only the free-space figure differs, which is not compared; the unknown marker is worth keeping as a value of the plain count case.
+  - Same as: removed case UDF-VAL-SPACE-002
+  - Old name: UDF-SPACE-021
+- **UDF-SPACE-022 a case of an earlier round**: UDF-SPACE-022, a case of an earlier round
+  - Reason: Only the free-space figure differs; names, content and label stay the same.
+  - Same as: removed case UDF-VAL-SPACE-002
+  - Old name: UDF-SPACE-022
+- **UDF-SPACE-023 a case of an earlier round**: UDF-SPACE-023, a case of an earlier round
+  - Reason: Only the free-space figure differs, and either source gives the same tree.
+  - Same as: removed case UDF-VAL-SPACE-002
+  - Old name: UDF-SPACE-023
+- **UDF-SPACE-024 a case of an earlier round**: UDF-SPACE-024, a case of an earlier round
+  - Reason: Readers take the partition length from the partition descriptor; the size table is a checker's figure.
+  - Same as: removed case UDF-VAL-SPACE-002
+  - Old name: UDF-SPACE-024
+- **UDF-SPACE-025 a case of an earlier round**: UDF-SPACE-025, a case of an earlier round
+  - Reason: No writer makes it and rule UDF-VAL-LVID-013 already demands equal partition counts.; kept: -
+  - Old name: UDF-SPACE-025
+- **UDF-SPACE-026 a case of an earlier round**: UDF-SPACE-026, a case of an earlier round
+  - Reason: The case is about which bitmap is counted; no file lies in the second partition, so only the free count differs.
+  - Same as: removed case UDF-VAL-SPACE-001
+  - Old name: UDF-SPACE-026
+- **UDF-SPACE-027 a case of an earlier round**: UDF-SPACE-027, a case of an earlier round
+  - Reason: The bitmap matters only for free space; the open failure comes from the sparable map, which is not this case's subject.
+  - Same as: removed case UDF-VAL-SPACE-001
+  - Old name: UDF-SPACE-027
+- **UDF-SPACE-028 a case of an earlier round**: UDF-SPACE-028, a case of an earlier round
+  - Reason: Only the free-space query is at stake; reading through the metadata partition is not this case's subject.
+  - Same as: removed case UDF-VAL-SPACE-002
+  - Old name: UDF-SPACE-028
+- **UDF-SPACE-056 a case of an earlier round**: UDF-SPACE-056, a case of an earlier round
+  - Reason: The same bytes as the unknown free count of UDF-SPACE-021, which is folded into UDF-VAL-SPACE-002; only free space differs.
+  - Same as: removed case UDF-VAL-SPACE-002
+  - Old name: UDF-SPACE-056
+- **UDF-SPACE-057 a case of an earlier round**: UDF-SPACE-057, a case of an earlier round
+  - Reason: The order of free extents changes no file and not even the correct sum.; kept: UDF-SPACE-002
+  - Old name: UDF-SPACE-057
+- **UDF-SPACE-058 a case of an earlier round**: UDF-SPACE-058, a case of an earlier round
+  - Reason: Mixed free and used runs affect only counting and allocation.
+  - Same as: removed case UDF-VAL-SPACE-001
+  - Old name: UDF-SPACE-058
+- **UDF-SPACE-070 a case of an earlier round**: UDF-SPACE-070, a case of an earlier round
+  - Reason: The mistake is refusing the volume over an odd table block that reading does not need, which the rescued UDF-SPACE-071 shows.; kept: UDF-SPACE-071
+  - Old name: UDF-SPACE-070
+- **UDF-SPACE-073 a case of an earlier round**: UDF-SPACE-073, a case of an earlier round
+  - Reason: The freed table is never needed for reading; a reader refusing its presence already fails on the plain freed table.; kept: UDF-SPACE-007
+  - Old name: UDF-SPACE-073
+- **UDF-SPACE-195 a case of an earlier round**: UDF-SPACE-195, a case of an earlier round
+  - Reason: A difference of one block in the free count is all there is.; kept: UDF-SPACE-002
+  - Old name: UDF-SPACE-195
+- **UDF-SPACE-196 a case of an earlier round**: UDF-SPACE-196, a case of an earlier round
+  - Reason: Only the sum of free space changes; files and tree read the same.; kept: UDF-SPACE-002
+  - Old name: UDF-SPACE-196
+- **UDF-SPACE-197 a case of an earlier round**: UDF-SPACE-197, a case of an earlier round
+  - Reason: Only walking the free list meets the false pointer; reading files does not walk it.; kept: UDF-SPACE-002
+  - Old name: UDF-SPACE-197
+- **UDF-SPACE-220 a case of an earlier round**: UDF-SPACE-220, a case of an earlier round
+  - Reason: It is an ordinary empty directory with an ordinary name.; kept: -
+  - Old name: UDF-SPACE-220
+- **UDF-SPACE-270 a case of an earlier round**: UDF-SPACE-270, a case of an earlier round
+  - Reason: Only free counting reads the missing part of the bitmap.
+  - Same as: removed case UDF-VAL-SPACE-001
+  - Old name: UDF-SPACE-270
+- **UDF-SPACE-271 a case of an earlier round**: UDF-SPACE-271, a case of an earlier round
+  - Reason: The extent type in the free list changes only the free count.; kept: UDF-SPACE-002
+  - Old name: UDF-SPACE-271
+- **UDF-SPACE-273 a case of an earlier round**: UDF-SPACE-273, a case of an earlier round
+  - Reason: Stopping early at the empty extent changes only the free count.; kept: UDF-SPACE-002
+  - Old name: UDF-SPACE-273
+- **UDF-SPACE-274 a case of an earlier round**: UDF-SPACE-274, a case of an earlier round
+  - Reason: Counting the padding gives four free blocks too many and nothing else.
+  - Same as: removed case UDF-VAL-SPACE-001
+  - Old name: UDF-SPACE-274
+- **UDF-STREAM-221 a case of an earlier round**: UDF-STREAM-221, a case of an earlier round
+  - Reason: Expecting extended entries at 2.01 also fails on the kept volume without extended entries, and listing the hidden stream shows on UDF-VAL-DIR-013 too.
+  - Same as: UDF-VAL-SPACE-005
+  - Old name: UDF-STREAM-221
+- **When partitionHeaderDesc.unallocSpaceTable has a non-zero extLength its extPosition names**: When partitionHeaderDesc.unallocSpaceTable has a non-zero extLength, its extPosition names a block that holds a valid unallocated space entry (tag identifier 263; Linux also accepts 261 and 266) at that partition position
+  - Reason: rule 1: r5: Linux refuses a rw-capable mount on the wrong tag (inode.c:1394-1399): strict, no leniency; free-space table is a structure a reader need not load | Linux refuses a rw-capable mount, but a reader of names and data need not load the table.
+  - Mistake of a careless reader: opens the volume, but loses or changes a name, a size or a byte of the files, although only the table of free space is damaged
+  - Old name: UDF-INV-SPACE-004
+  - Where it comes from: linux:fs/udf/super.c:1164 udf_fill_partdesc_info IS_ERR unallocSpaceTable
+
+### SPARING: sparing tables and the sparable partition
+
+- **a listed sparing table with a bad tag or a sparing identifier other than \*UDF Sparing**: a listed sparing table with a bad tag, or a sparing identifier other than \*UDF Sparing Table, or reallocationTableLen entries that run past the block: skipped silently
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPARING-011
+  - Where it comes from: linux:fs/udf/super.c:1393 udf_load_sparable_map
+- **A sparing table's descriptor tag has TagIdentifier 0 and a TagLocation equal to its own**: A sparing table's descriptor tag has TagIdentifier 0 and a TagLocation equal to its own sector
+  - Reason: rule 2: r5: refused this copy: Linux refuses sparing table 0 (tag identifier, super.c:1427-1432) and uses table 1 | r4: Tables 0 and 1 are identical, so skipping table 0 maps every block as before; no cause leaves a lone identifier change with the checksum right. | r3: Wrong tag identifier on table
+  - Mistake of a careless reader: uses a table whose tag names a kind and gives other data, or fails without trying the second table
+  - Old name: UDF-INV-SPARING-006
+  - Where it comes from: linux:fs/udf/super.c:1427 udf_load_sparable_map udf_read_tagged ident != 0
+- **All copies of the sparing table carry the same sequenceNum and the same entries each copy**: All copies of the sparing table carry the same sequenceNum and the same entries, each copy in its own packet; except that the Linux relocation ioctl (UDF_RELOCATE_BLOCKS on a read-write mount) records a new entry only in the first table when it takes a free entry at the end of the used ones (a variant of UDF-DMG-SPARING-006)
+  - Reason: rule B-none: r5: sequenceNum of the sparing tables is never compared; udf_get_pblock_spar15 uses the first readable table | r4: Copies differ only in sequenceNum with equal entries; any copy gives the same mapping. The causes d line changes the entries, not sequenceNum. | r3: Copies differ only in s
+  - Mistake of a careless reader: uses the first readable table without comparing the sequence numbers, and so returns the data of the out-of-date mapping without a message
+  - Old name: UDF-INV-SPARING-018
+  - Where it comes from: linux:fs/udf/super.c:1425 udf_load_sparable_map
+- **all sparing tables unreadable: Linux mounts with identity mapping (silent)**: all sparing tables unreadable: Linux mounts with identity mapping (silent)
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: all sparing tables unreadable: Linux mounts with identity mapping (silent)
+  - Old name: UDF-SPARING-011
+  - Where it comes from: linux:fs/udf/partition.c:129 udf_get_pblock_spar15 st NULL
+- **Byte 43 (reserved2) of a sparable partition map is zero**: Byte 43 (reserved2) of a sparable partition map is zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPARING-023
+  - Where it comes from: linux:fs/udf/osta_udf.h:159 sparablePartitionMap
+- **Byte 43 (reserved2) of a sparable partition map is zero (2)**: Byte 43 (reserved2) of a sparable partition map is zero
+  - Reason: no-effect; a reserved byte of the sparable map changes nothing; kept: UDF-INV-META-006/0
+  - Old name: UDF-INV-SPARING-023
+- **first sparing table unreadable (bad CRC) second valid: the second is used**: first sparing table unreadable (bad CRC), second valid: the second is used
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: first sparing table unreadable (bad CRC), second valid: the second is used
+  - Old name: UDF-SPARING-010
+  - Where it comes from: linux:fs/udf/super.c:1425 udf_load_sparable_map loop continue
+- **In every sparing entry that is in use origLocation is a packet-aligned block number**: In every sparing entry that is in use, origLocation is a packet-aligned block number inside the sparable partition
+  - Reason: rule B-none: r5: Linux compares origLocation with the packet start (partition.c:129-141); an unaligned entry never matches, which is the letter reading too; no leniency a user sees | r4: Unaligned origLocation in both tables: no cause line writes it, and it is not a loop, outside pointer, zero size
+  - Mistake of a careless reader: A reader that matches origLocation against the block itself, not its packet start, remaps block 33 and shows spare-packet bytes.
+  - Old name: UDF-INV-SPARING-021
+  - Where it comes from: linux:fs/udf/partition.c:129 udf_get_pblock_spar15
+- **locSparingTable entries inside the partition outside it and two entries at the same sector**: locSparingTable entries inside the partition, outside it, and two entries at the same sector
+  - Reason: rule B-none: r5: refused this copy: locations without a valid sparing table tag are skipped and another table is used; kept r4 verdict | r4: Sparing table locations naming blocks with no table: the cause b line loses the table, not the LVD locations; no cause. | r3: Locations naming blocks with no t
+  - Mistake of a careless reader: A reader that has room for two addresses finds no table and shows the zeroed original packet.
+  - Old name: UDF-SPARING-012
+  - Where it comes from: linux:fs/udf/super.c:1426 udf_load_sparable_map loc
+- **NetBSD newfs_udf / makefs udf sparing tables for CD-RW and DVD+RW (packet length 32 or 16)** (valid): NetBSD newfs_udf / makefs udf sparing tables for CD-RW and DVD+RW (packet length 32 or 16)
+  - Reason: NetBSD writes sizeSparingTable as the whole spare area; same needless-refusal sentence as the own-writer UDF-VAL-SPARING-008 image.
+  - Mistake of a careless reader: A reader that refuses a sizeSparingTable above the block size refuses a sparable volume a real writer made.
+  - Old name: UDF-SPARING-031
+  - Where it comes from: src:sbin/newfs_udf/udf_core.c:4668 udf_spareable_blocks
+- **No two sparing entries of a sparing table have the same origLocation other than the**: No two sparing entries of a sparing table have the same origLocation, other than the marker values 0xFFFFFFFF and 0xFFFFFFF0 (unused and available entries repeat)
+  - Reason: rule 5: Record notes the refusal comes from remapping packet 0x20 without its data, not from the duplicate origLocation the title describes. No mistake sentence exists.
+  - Mistake of a careless reader: takes the blank first replacement packet (block 288) as data and opens an empty or partial volume without an error
+  - Old name: UDF-INV-SPARING-028
+  - Where it comes from: linux:fs/udf/partition.c:135 udf_get_pblock_spar15 origLoc == packet
+- **No two sparing entries of a sparing table map to the same spare packet (equal**: No two sparing entries of a sparing table map to the same spare packet (equal mappedLocation); unused and available entries keep distinct spare packets too
+  - Reason: rule 5: Record notes the refusal comes from remapping packet 0x20 without its data, not from the duplicate mappedLocation the title describes. No mistake sentence exists.
+  - Mistake of a careless reader: reads the packet's old place without a word
+  - Old name: UDF-INV-SPARING-029
+  - Where it comes from: linux:fs/udf/partition.c:135 udf_get_pblock_spar15
+- **origLocation of a sparing entry is 0xFFFFFFFF (unused) 0xFFFFFFF0 (available) or a**: origLocation of a sparing entry is 0xFFFFFFFF (unused), 0xFFFFFFF0 (available) or a packet-aligned block inside the data area
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPARING-027
+  - Where it comes from: linux:fs/udf/partition.c:107 udf_get_pblock_spar15
+- **partitionNum of a sparable partition map names a partition descriptor whose number no**: partitionNum of a sparable partition map names a partition descriptor whose number no other type 1 or sparable partition map uses
+  - Reason: rule B-none: r5: PD binding by partitionNum gives the base view here since both PDs cover the same blocks; nothing a user sees depends on the value | r4: Both PDs cover the same blocks on this base, so either binding gives the base view; no cause line. | r3: Both PDs cover the same blocks on this ba
+  - Mistake of a careless reader: finds no partition for map 0, although the partition descriptor with number 1 is on the disk, and then opens the volume but fails on the root directory
+  - Old name: UDF-INV-SPARING-032
+  - Where it comes from: linux:fs/udf/super.c:1318 udf_load_partdesc
+- **reallocationTableLen of a sparing table equals the number of entries the table holds**: reallocationTableLen of a sparing table equals the number of entries the table holds, available and unused ones included
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPARING-031
+  - Where it comes from: linux:fs/udf/super.c:1435 udf_load_sparable_map
+- **reallocationTableLen of a sparing table equals the number of entries the table holds (2)**: reallocationTableLen of a sparing table equals the number of entries the table holds, available and unused ones included
+  - Reason: no-effect; a shorter entry count drops only unused entries; kept: UDF-INV-SPARING-018/0
+  - Old name: UDF-INV-SPARING-031
+- **removed case UDF-GRD-SPARING-015** (guard): numSparingTables of the sparablePartitionMap of partition map 0 of the logical volume descriptor of the main volume descriptor sequence = 5; numSparingTables of the sparablePartitionMap of partition map 0 of the logical volume descriptor of the reserve volume descriptor sequence = 5.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: A careless reader reads a fifth table location past the end of the 64-byte map (or past its 4-slot array) and loads a table from unrelated bytes.
+  - Old name: UDF-INV-SPARING-001#0
+  - Where it comes from: linux:fs/udf/super.c:1412 udf_load_sparable_map numSparingTables > 4
+- **removed case UDF-GRD-SPARING-016** (guard): packetLength of the sparablePartitionMap of partition map 0 of the logical volume descriptor of the main volume descriptor sequence = 0; packetLength of the sparablePartitionMap of partition map 0 of the logical volume descriptor of the reserve volume descriptor sequence = 0.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field; seen: udfinfo 2.3 dies with SIGFPE (record notes)
+  - Mistake of a careless reader: A careless reader divides by packetLength 0 and crashes, as udfinfo 2.3 does (readdisc.c:1157).
+  - Old name: UDF-INV-SPARING-002#1
+  - Where it comes from: linux:fs/udf/super.c:1406 udf_load_sparable_map is_power_of_2
+- **removed case UDF-GRD-SPARING-017** (guard): reallocationTableLen of the sparingTable of the sparing table 0 = 250 (le16; (2048 - 56) / 8 + 1).
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: A careless reader takes sparing table 0 with its 250 entries (2056 bytes, more than its 2048-byte block) instead of skipping it, maps packet 64 to sector 320 instead of 288 (table 1), and gives /cases/UDF-INV-SPARING-004/subject the other copy's content ('\<other data, reached through the wrong table...') instead of the view's.
+  - Old name: UDF-INV-SPARING-004#0,UDF-INV-SPARING-020,UDF-SPARING-005
+  - Where it comes from: linux:fs/udf/super.c:1435 udf_load_sparable_map struct_size
+- **removed case UDF-GRD-SPARING-018** (guard): mappedLocation of the sparingEntry of entry 0 of sparing table 0 and of sparing table 1 = 4096, the number of sectors of the image (the first sector past the end).
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: A careless reader follows mappedLocation past the end of the medium and reads outside the image.
+  - Old name: UDF-INV-SPARING-014#1
+  - Where it comes from: linux:fs/udf/partition.c:136 udf_get_pblock_spar15 returns mappedLocation
+- **removed case UDF-GRD-SPARING-019** (guard): locSparingTable\[1\] of the sparablePartitionMap 0, partition map 0 (type 2, \*UDF Sparable Partition) of the logical volume descriptor of the main volume descriptor sequence = le32: 0x00FFFFF0 (a sector far beyond the end of the image; choice); locSparingTable\[1\] of the sparablePartitionMap 0, partition map 0 (type 2, \*UDF Sparable Partition) of the logical volume descriptor of the reserve volume descriptor sequence = le32: 0x00FFFFF0 (a sector far beyond the end of the image; choice).
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: A careless reader reads table 1 from a sector far past the end of the image (outside the file).
+  - Old name: UDF-INV-SPARING-019#0
+  - Where it comes from: linux:fs/udf/super.c:1427 udf_read_tagged
+- **removed case UDF-VAL-SPARING-003** (valid): Sparable map with numSparingTables 0: no table is read and mapping is the identity
+  - Reason: round 11 r10 finding: numSparingTables 0 is forbidden (osta-udf/1.50/udf150.txt:1433-1435, 1 to 4), no writer makes it (mkudffs refuses N below 1), no damage cause and no guard effect: no class
+  - Mistake of a careless reader: A reader that reads the tables despite numSparingTables 0 remaps packet 0x60 and shows wrong data.
+  - Old name: UDF-SPARING-003
+  - Where it comes from: linux:fs/udf/super.c:1425 udf_load_sparable_map loop
+- **retired invariant UDF-INV-SPARING-012**: UDF-INV-SPARING-012
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPARING-012
+  - Where it comes from: linux:fs/udf/partition.c:139 udf_get_pblock_spar15 origLoc > packet
+- **retired invariant UDF-INV-SPARING-016**: UDF-INV-SPARING-016
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPARING-016
+  - Where it comes from: osta-udf 2.2.12
+- **sizeSparingTable of the sparable map is at least 56 + 8 \* reallocationTableLen of each** (guard): sizeSparingTable of the sparable map is at least 56 + 8 \* reallocationTableLen of each sparing table
+  - Reason: Same structure and kind as UDF-GRD-SPARING-017; one length-past guard per sparing table.
+  - Mistake of a careless reader: A careless reader sizes its buffer from sizeSparingTable and reads the 32 entries past it.
+  - Old name: UDF-INV-SPARING-020
+  - Where it comes from: udftools:udfinfo/readdisc.c:1276
+- **sizeSparingTable smaller than the table's real size or larger than 56 + 8 \*** (guard): sizeSparingTable smaller than the table's real size or larger than 56 + 8 \* reallocationTableLen but not above the block size
+  - Reason: Writer sets the size to the table length; 56 is not allowed. Same structure and kind as UDF-GRD-SPARING-017. Torn valid vs guard.
+  - Mistake of a careless reader: A reader that trusts sizeSparingTable 56 reads no entries, misses the root's remap and shows the zeroed original.
+  - Old name: UDF-SPARING-005
+  - Where it comes from: linux:fs/udf/super.c:1418 udf_load_sparable_map
+- **The locSparingTable entries of a sparable map (the first numSparingTables) are pairwise**: The locSparingTable entries of a sparable map (the first numSparingTables) are pairwise distinct, so each copy of the sparing table has its own block
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPARING-026
+  - Where it comes from: linux:fs/udf/super.c:1425 udf_load_sparable_map
+- **The locSparingTable entries of a sparable map (the first numSparingTables) are pairwise (2)**: The locSparingTable entries of a sparable map (the first numSparingTables) are pairwise distinct, so each copy of the sparing table has its own block
+  - Reason: no-effect; two equal table locations only remove redundancy; kept: UDF-INV-SPARING-018/0
+  - Old name: UDF-INV-SPARING-026
+- **The partitionMapLength of a sparable partition map is 64 and holds the N_ST sparing table**: The partitionMapLength of a sparable partition map is 64 and holds the N_ST sparing table locations
+  - Reason: rule B-none: r5: partitionMapLength of the only map is used only as the step to a next map (super.c:1492-1494); the value is never used here | r4: partitionMapLength 52 with the locations still present; Linux and udfinfo read as the base, no named cause, and a reader stepping by 52 inside a 64-byte
+  - Mistake of a careless reader: opens the volume but fails on single objects or returns wrong bytes, because the wrong map length shifted or cut the only partition map
+  - Old name: UDF-INV-SPARING-015
+  - Where it comes from: linux:fs/udf/super.c:1492 udf_load_logicalvol step by partitionMapLength
+- **The partitionNum of a sparable partition map equals the partitionNumber of a partition**: The partitionNum of a sparable partition map equals the partitionNumber of a partition descriptor of the volume
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPARING-017
+  - Where it comes from: linux:fs/udf/super.c:1322 udf_load_partdesc map match
+- **The partitionNum of a sparable partition map equals the partitionNumber of a partition (2)**: The partitionNum of a sparable partition map equals the partitionNumber of a partition descriptor of the volume
+  - Reason: same-mistake; a sparable map with no partition descriptor fails the same map to descriptor lookup
+  - Old name: UDF-INV-SPARING-017
+- **The reserved bytes 50-51 of each sparing table are zero**: The reserved bytes 50-51 of each sparing table are zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPARING-022
+  - Where it comes from: linux:fs/udf/osta_udf.h:209 sparingTable
+- **The reserved bytes 50-51 of each sparing table are zero (2)**: The reserved bytes 50-51 of each sparing table are zero
+  - Reason: no-effect; reserved bytes of the sparing table change nothing; kept: UDF-INV-SPARING-018/0
+  - Old name: UDF-INV-SPARING-022
+- **The sizeSparingTable of a sparable partition map is at most the block size except on**: The sizeSparingTable of a sparable partition map is at most the block size, except on mkudffs volumes whose sparing space holds more packets than one block has entries for, that is 56 + 8 \* (sparing space blocks / packetLength) is above the block size, at any packet length (UDF-VAL-SPARING-008; also --packetlen=32 --sparspace=4096 at 512-byte blocks: 128 entries, 1080 bytes), and on newfs_udf and makefs sparable volumes, whose sizeSparingTable is the size of the whole table area (UDF-VAL-SPARING-008)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPARING-003
+  - Where it comes from: linux:fs/udf/super.c:1418 udf_load_sparable_map
+- **The sizeSparingTable of a sparable partition map is at most the block size except on (2)**: The sizeSparingTable of a sparable partition map is at most the block size, except on mkudffs volumes whose sparing space holds more packets than one block has entries for, that is 56 + 8 \* (sparing space blocks / packetLength) is above the block size, at any packet length (UDF-VAL-SPARING-008; also --packetlen=32 --sparspace=4096 at 512-byte blocks: 128 entries, 1080 bytes), and on newfs_udf and makefs sparable volumes, whose sizeSparingTable is the size of the whole table area (UDF-VAL-SPARING-008)
+  - Reason: no-effect; the bound is Linux's, not the format's, and the writer-made case UDF-VAL-SPARING-008 holds a size above the block size, which Linux refuses
+  - Old name: UDF-INV-SPARING-003
+- **The sparingIdent of a sparing table is the identifier '\*UDF Sparing Table'**: The sparingIdent of a sparing table is the identifier '\*UDF Sparing Table'
+  - Reason: rule 2: r5: refused this copy: Linux skips table 0 on the identifier mismatch (super.c:1432-1434) and uses table 1 | r4: Wrong sparingIdent on table 0 beside an identical table 1: either copy gives the same data; no visible mistake | r3: One table with a wrong sparingIdent beside an identical good t
+  - Mistake of a careless reader: uses a table whose name is wrong and gives other data, or fails without trying the second table
+  - Old name: UDF-INV-SPARING-005
+  - Where it comes from: linux:fs/udf/super.c:1433 udf_load_sparable_map
+- **UDF-MISC-003 a case of an earlier round**: UDF-MISC-003, a case of an earlier round
+  - Reason: Apart from an application name nobody interprets, it is the plain 1.50 sparable volume.
+  - Same as: UDF-VAL-SPARING-001
+  - Old name: UDF-MISC-003
+- **UDF-PMAP-007 a case of an earlier round**: UDF-PMAP-007, a case of an earlier round
+  - Reason: The map is recognised by its name and has one layout in all revisions, so the mark decides nothing.
+  - Same as: UDF-VAL-SPARING-001
+  - Old name: UDF-PMAP-007
+- **UDF-SPARING-004 a case of an earlier round**: UDF-SPARING-004, a case of an earlier round
+  - Reason: A reader fixed to 32 fails on the kept packet length 64, which also has a spared packet.
+  - Same as: UDF-VAL-SPARING-012
+  - Old name: UDF-SPARING-004
+- **UDF-SPARING-007 a case of an earlier round**: UDF-SPARING-007, a case of an earlier round
+  - Reason: A reader that looks only at the first entry gets the second spared packet of the kept file wrong.
+  - Same as: UDF-VAL-SPARING-011
+  - Old name: UDF-SPARING-007
+- **UDF-SPARING-013 a case of an earlier round**: UDF-SPARING-013, a case of an earlier round
+  - Reason: Table and map have the same layout at every block size, and block sizes and sparing are each tested alone.
+  - Same as: UDF-VAL-SPARING-001
+  - Old name: UDF-SPARING-013
+- **UDF-SPARING-014 a case of an earlier round**: UDF-SPARING-014, a case of an earlier round
+  - Reason: The table is recognised by its name and has the same layout in all revisions.
+  - Same as: UDF-VAL-SPARING-001
+  - Old name: UDF-SPARING-014
+- **UDF-SPARING-015 a case of an earlier round**: UDF-SPARING-015, a case of an earlier round
+  - Reason: A reader that adds the partition start to the spare address fails on the kept spared packet, which also lies outside the partition.
+  - Same as: UDF-VAL-SPARING-004
+  - Old name: UDF-SPARING-015
+- **UDF-SPARING-017 a case of an earlier round**: UDF-SPARING-017, a case of an earlier round
+  - Reason: No writer makes it, udfinfo refuses it, and with nothing spared a reader shows the same tree.; kept: -
+  - Old name: UDF-SPARING-017
+- **UDF-SPARING-018 a case of an earlier round**: UDF-SPARING-018, a case of an earlier round
+  - Reason: Readers compare the name behind the flags byte, and no writer sets these bits in a map.
+  - Same as: UDF-VAL-SPARING-001
+  - Old name: UDF-SPARING-018
+- **UDF-SPARING-019 a case of an earlier round**: UDF-SPARING-019, a case of an earlier round
+  - Reason: It is the plain sparable volume; the Windows layout it stands for is not on the disk.
+  - Same as: UDF-VAL-SPARING-001
+  - Old name: UDF-SPARING-019
+- **UDF-SPARING-028 a case of an earlier round**: UDF-SPARING-028, a case of an earlier round
+  - Reason: The kept case has the same one to four tables from the same writer.
+  - Same as: UDF-VAL-SPARING-002
+  - Old name: UDF-SPARING-028
+- **UDF-SPARING-030 a case of an earlier round**: UDF-SPARING-030, a case of an earlier round
+  - Reason: Every sparable volume has this, the plain one included.
+  - Same as: UDF-VAL-SPARING-001
+  - Old name: UDF-SPARING-030
+- **UDF-TAG-002 a case of an earlier round**: UDF-TAG-002, a case of an earlier round
+  - Reason: Tag locations count from the partition start on every plain volume; the disk of SPARING-001 shows it with a mapped partition beside it.
+  - Same as: UDF-VAL-SPARING-001
+  - Old name: UDF-TAG-002
+
+### STREAM: named streams and stream directories
+
+- **A '\*UDF Non-Allocatable Space' stream exists only on a volume with a sparable partition**: A '\*UDF Non-Allocatable Space' stream exists only on a volume with a sparable partition map, as a system stream of the System Stream Directory, with its FID metadata bit (0x10) set, its ICB tag flags system bit (0x0400) set and informationLength 0, its allocation descriptors of extent type 1; except the File Entry that mkudffs 1.0.0b1 to 1.0.0b3 write at revision 0x0102 on sparable media, with no FID and no System Stream Directory (a removed case)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-STREAM-014
+  - Where it comes from: osta-udf 3.3.7.2
+- **A '\*UDF Non-Allocatable Space' stream exists only on a volume with a sparable partition (2)**: A '\*UDF Non-Allocatable Space' stream exists only on a volume with a sparable partition map, as a system stream of the System Stream Directory, with its FID metadata bit (0x10) set, its ICB tag flags system bit (0x0400) set and informationLength 0, its allocation descriptors of extent type 1; except the File Entry that mkudffs 1.0.0b1 to 1.0.0b3 write at revision 0x0102 on sparable media, with no FID and no System Stream Directory
+  - Reason: no-effect; the system bit of the stream entry does not change what a reader shows; kept: UDF-INV-STREAM-008/0
+  - Old name: UDF-INV-STREAM-014
+- **A non-null streamDirectoryICB of an extended file entry or of the file set descriptor** (guard): A non-null streamDirectoryICB of an extended file entry or of the file set descriptor names a block inside a partition of the volume, and that block holds a file entry or extended file entry (tag identifier 261 or 266)
+  - Reason: Pointer outside the partition; FSD CRC and checksum recomputed. | set merge: Same mistake: ICB lb_addr block not bounded by partition length; another position (FSD stream directory).
+  - Mistake of a careless reader: A careless reader follows the FSD stream directory ICB past the partition and reads outside the image.
+  - Old name: UDF-INV-STREAM-023
+  - Where it comes from: linux:fs/udf/inode.c:1574 i_locStreamdir
+- **A stream directory ICB (streamDirectoryICB of a file's EFE or of the file set descriptor)**: A stream directory ICB (streamDirectoryICB of a file's EFE or of the file set descriptor) of non-zero length names a file entry whose ICB tag fileType is 13 (ICBTAG_FILE_TYPE_STREAMDIR)
+  - Reason: rule 1: r5: Linux never reads the stream directory entry file type (inode.c:1573 tests extLength only) | r4: Stream directory entry of file type 5: no cause line, Linux never reads the type, not a guard kind. | r3: Stream directory entry with file type 5; no cause, not a guard kind. No mistake sente
+  - Mistake of a careless reader: refuses the volume, or fails the listed folder or file, because the system stream directory has file type 5 instead of 13
+  - Old name: UDF-INV-STREAM-003
+  - Where it comes from: linux:fs/udf/inode.c:1573 i_streamdir
+- **A streamDirectoryICB with extLength zero is null: its logical block number and partition**: A streamDirectoryICB with extLength zero is null: its logical block number and partition reference are zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-STREAM-028
+  - Where it comes from: linux:fs/udf/inode.c:1573 i_streamdir = extLength != 0
+- **A streamDirectoryICB with extLength zero is null: its logical block number and partition (2)**: A streamDirectoryICB with extLength zero is null: its logical block number and partition reference are zero
+  - Reason: no-effect; Linux and udfinfo take length 0 for no stream directory, as ECMA-167 4/14.14.2.2 does, and a reader that follows the address finds the volume's own stream directory, which is empty, so nothing shows; a lead for a reader-only case
+  - Old name: UDF-INV-STREAM-028
+- **Each named stream is named by exactly one FID in exactly one stream directory**: Each named stream is named by exactly one FID, in exactly one stream directory
+  - Reason: rule 1: r5: Linux never opens the stream directory; the FIDs are never looked at | r4: Two same-named FIDs for one stream: the rename cause leaves two different names in a directory, and no writer renames streams; no cause. | r3: One stream named by two FIDs; no cause, not a guard kind; also breaks
+  - Mistake of a careless reader: refuses the volume, as one stream of it has two names
+  - Old name: UDF-INV-STREAM-010
+  - Where it comes from: osta-udf 3.3.5.1
+- **Every block named by the allocation descriptors of the '\*UDF Non-Allocatable Space'**: Every block named by the allocation descriptors of the '\*UDF Non-Allocatable Space' stream is marked allocated in the partition's space bitmap or table
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-STREAM-015
+  - Where it comes from: osta-udf 3.3.7.2
+- **Every block named by the allocation descriptors of the '\*UDF Non-Allocatable Space' (2)**: Every block named by the allocation descriptors of the '\*UDF Non-Allocatable Space' stream is marked allocated in the partition's space bitmap or table
+  - Reason: write-only; only a writer or checker reads the allocation state of the non-allocatable blocks (one rule per structure: SPACE-043 is kept); kept: UDF-INV-SPACE-043/0
+  - Old name: UDF-INV-STREAM-015
+- **Every FID of a stream directory has tag identifier 257 a valid tag checksum and** (guard): Every FID of a stream directory has tag identifier 257, a valid tag checksum and descriptor CRC, and lies whole inside the stream directory's information length
+  - Reason: rule 1: r5: Linux never walks the stream directory; the parent FID is never looked at | r4: One tag field zeroed with a stale tag checksum inside an EFE: not the whole-sector shape of cause b, and the content is not sound for a check. | r3: Parent FID tag identifier zeroed with a stale tag checksum:
+  - Mistake of a careless reader: A careless reader parses a 38-byte FID from a 20-byte stream directory and reads past its data.
+  - Old name: UDF-INV-STREAM-020
+  - Where it comes from: src:sys/fs/udf/udf_subr.c:6344 udf_read_fid_stream
+- **Every FID of a stream directory names a block that holds a file entry (an EFE or FE of**: Every FID of a stream directory names a block that holds a file entry (an EFE or FE of the named stream) of the same partition
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-STREAM-002
+  - Where it comes from: linux:fs/udf/inode.c:1573 i_streamdir
+- **Every named stream (the entry named by a FID of a stream directory) has ICB tag file type**: Every named stream (the entry named by a FID of a stream directory) has ICB tag file type 5
+  - Reason: rule 1: r5: Linux never opens a stream; file type 0 read as regular is held by UDF-VAL-ICB-001 | r4: File type 0 is read as type 5 (inode.c:1613-1628) and Linux never opens the stream; no reader acts on the difference, no cause. | r3: Stream with file type 0 (unspecified); readers treat it as a file;
+  - Mistake of a careless reader: refuses the volume, or fails a listed file or folder, because the system stream '\*UDF Non-Allocatable Space' has file type 0
+  - Old name: UDF-INV-STREAM-008
+  - Where it comes from: osta-udf 3.3.5.1
+- **File set descriptor with streamDirectoryICB (FSD offset 464 long_ad) pointing to a stream**: File set descriptor with streamDirectoryICB (FSD offset 464, long_ad) pointing to a stream directory ICB of file type 13, extLength = blocksize, partition reference 0, as mkudffs writes it for UDF 2.00 and later on non-VAT media
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: File set descriptor with streamDirectoryICB (FSD offset 464, long_ad) pointing to a stream directory ICB of file type 13, extLength = blocksize, partition reference 0, as mkudffs writes it for UDF 2.00 and later on non-VAT media
+  - Old name: UDF-STREAM-010
+  - Where it comes from: udftools:mkudffs/mkudffs.c:1002-1012 stream dir
+- **file set descriptor with streamDirectoryICB extLength 0 (no stream directory) UDF below**: file set descriptor with streamDirectoryICB extLength 0 (no stream directory), UDF below 2.00
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: file set descriptor with streamDirectoryICB extLength 0 (no stream directory), UDF below 2.00
+  - Old name: UDF-STREAM-009
+  - Where it comes from: udftools:mkudffs/mkudffs.c:1002-1014 stream directory only rev >= 2.00
+- **FSD streamDirectoryICB and the root EFE streamDirectoryICB disagree: the FSD names the**: FSD streamDirectoryICB and the root EFE streamDirectoryICB disagree: the FSD names the stream directory block SD, the EFE names a copy at SD2
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: FSD streamDirectoryICB and the root EFE streamDirectoryICB disagree: the FSD names the stream directory block SD, the EFE names a copy at SD2
+  - Old name: UDF-STREAM-023
+  - Where it comes from: linux:fs/udf/inode.c:1572-1580 udf_fill_inode streamDirectoryICB
+- **objectSize of an EFE with streams equals its informationLength plus the information**: objectSize of an EFE with streams equals its informationLength plus the information lengths of its streams; a disagreeing sum breaks it
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-STREAM-022
+  - Where it comes from: linux:fs/udf/inode.c:1871 efe->objectSize
+- **objectSize of an EFE without streams equals informationLength; a different value breaks**: objectSize of an EFE without streams equals informationLength; a different value breaks it (Linux clamps the stream length to 0 when objectSize is below size)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-STREAM-021
+  - Where it comes from: linux:fs/udf/inode.c:1576 i_lenStreams = objectSize - i_size
+- **Only an extended file entry (tag 266) holds a stream directory pointer**: Only an extended file entry (tag 266) holds a stream directory pointer (streamDirectoryICB at offset 152); a file entry (tag 261) has no such field, so a file with a stream directory is an EFE
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-STREAM-001
+  - Where it comes from: linux:fs/udf/inode.c:1553 udf_read_inode
+- **Only an extended file entry (tag 266) holds a stream directory pointer (2)**: Only an extended file entry (tag 266) holds a stream directory pointer (streamDirectoryICB at offset 152); a file entry (tag 261) has no such field, so a file with a stream directory is an EFE
+  - Reason: no-effect; a file entry has no stream directory field, so a reader shows the same; kept: UDF-INV-EFE-003/0
+  - Old name: UDF-INV-STREAM-001
+- **Only Extended File Entries carry a stream directory field**: Only Extended File Entries carry a stream directory field
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-STREAM-007
+  - Where it comes from: linux:fs/udf/inode.c:1553 udf_fill_inode i_streamdir=0
+- **removed case UDF-GRD-STREAM-005** (guard): streamDirectoryICB.extLocation.logicalBlockNum of the extendedFileEntry of the file entry of path / (EFE) = le32: logical block number of this root EFE itself (its tag's tagLocation); streamDirectoryICB.extLocation.partitionReferenceNum of the extendedFileEntry of the file entry of path / (EFE) = le16: partition of this root EFE (0).
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: a loop: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: A careless reader that follows stream directories walks from the root back to the root forever.
+  - Old name: UDF-INV-STREAM-005#0,UDF-INV-STREAM-004
+  - Where it comes from: linux:fs/udf/inode.c:1573 i_streamdir
+- **removed case UDF-VAL-STREAM-003** (valid): Named stream '\*UDF NT ACL' (UDF defined non-system stream) as an entry of a stream directory
+  - Reason: without a compared stream field it is the same mistake
+  - Mistake of a careless reader: A reader that lists named streams shows the '\*UDF NT ACL' system stream as an ordinary user stream.
+  - Same as: UDF-VAL-STREAM-002
+  - Old name: UDF-STREAM-015
+  - Where it comes from: linux:fs/udf/osta_udf.h:270-271 UDF_ID_NT_ACL, UDF_ID_UNIX_ACL
+- **removed case UDF-VAL-STREAM-004** (valid): stream with informationLength 0 versus nonzero data: a stream directory with two streams, one empty (informationLength 0) and one holding 5 in-ICB bytes
+  - Reason: without a compared stream field it is the same mistake
+  - Mistake of a careless reader: A reader that lists named streams hides or fails on a stream of length zero.
+  - Same as: UDF-VAL-STREAM-002
+  - Old name: UDF-STREAM-018
+  - Where it comes from: linux:fs/udf/inode.c:1572-1580 udf_fill_inode streamDirectoryICB
+- **stream name needing compression id 16 (U+4E2D) next to a stream name whose compression id**: stream name needing compression id 16 (U+4E2D) next to a stream name whose compression id byte is invalid (9)
+  - Reason: rule B-none: r5: Linux never opens a stream directory, so neither stream name is decoded; nothing a user sees depends on it | One image carries a valid 16-bit stream name and a compression-ID-9 name (rule E). Torn 5 vs valid. No mistake sentence exists.
+  - Mistake of a careless reader: stops at the stream name that it cannot decode and leaves the file out
+  - Old name: UDF-STREAM-019
+  - Where it comes from: linux:fs/udf/unicode.c:182 udf_name_from_CS0 compression id
+- **System stream named '\*UDF Unique ID Mapping Data' as an entry of a stream directory (UDF**: System stream named '\*UDF Unique ID Mapping Data' as an entry of a stream directory (UDF defined system stream, UDF 2.00 and later)
+  - Reason: rule 1: r5: Linux never reads the stream directory; the unique ID mapping stream is invisible and skippable | Unique ID mapping stream on the FSD stream directory: a reader can skip it. No mistake sentence exists.
+  - Mistake of a careless reader: lists the volume's own stream as a file of the root
+  - Old name: UDF-STREAM-016
+  - Where it comes from: linux:fs/udf/osta_udf.h:262-265 UDF_ID_UNIQUE_ID, UDF_ID_POWER_CAL, UDF_ID_BACKUP
+- **system streams in the file set descriptor's stream directory carry the registered names**: system streams in the file set descriptor's stream directory carry the registered names ("\*UDF Non-Allocatable Space", "\*UDF Power Calibration Table") and the registered content format
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-STREAM-027
+  - Where it comes from: osta-udf 3.3.7
+- **The data of the '\*UDF Power Cal Table' stream (32-byte implementation identifier 4-byte**: The data of the '\*UDF Power Cal Table' stream (32-byte implementation identifier, 4-byte record count, records) has a length that is a multiple of 4 bytes
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-STREAM-017
+  - Where it comes from: osta-udf 3.3.7.3.1
+- **The data of the '\*UDF Power Cal Table' stream (32-byte implementation identifier 4-byte (2)**: The data of the '\*UDF Power Cal Table' stream (32-byte implementation identifier, 4-byte record count, records) has a length that is a multiple of 4 bytes
+  - Reason: no-effect; a reader does not interpret the power calibration table and shows its bytes as stored; kept: UDF-INV-STREAM-008/0
+  - Old name: UDF-INV-STREAM-017
+- **The FID of a named stream in a stream directory has neither the parent bit (0x08) nor the**: The FID of a named stream in a stream directory has neither the parent bit (0x08) nor the directory bit (0x02) in its file characteristics
+  - Reason: rule B-none: r5: Linux never opens a stream directory on the read path; the FID characteristics there are never looked at | r4: Directory bit on a named-stream FID: no cause line, Linux and udfinfo ignore stream directories, not a guard kind. | r3: Named-stream FID with the directory bit; no cause,
+  - Mistake of a careless reader: refuses the volume, or fails ordinary files, because of a wrong bit in the entry of a hidden system stream; or shows that stream to the user
+  - Old name: UDF-INV-STREAM-025
+  - Where it comes from: ecma-167 14.4.3
+- **The FID of a UDF defined named stream has the metadata bit (fileCharacteristics bit 4**: The FID of a UDF defined named stream has the metadata bit (fileCharacteristics bit 4, 0x10) set, a user stream's FID has it clear, and no identifier beginning '\*UDF' is used except the names the UDF specification defines
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-STREAM-013
+  - Where it comes from: osta-udf 3.3.5.2
+- **The FID of a UDF defined named stream has the metadata bit (fileCharacteristics bit 4 (2)**: The FID of a UDF defined named stream has the metadata bit (fileCharacteristics bit 4, 0x10) set, a user stream's FID has it clear, and no identifier beginning '\*UDF' is used except the names the UDF specification defines
+  - Reason: no-effect; a reader lists system streams by name whatever the metadata bit says; kept: UDF-INV-STREAM-025/0
+  - Old name: UDF-INV-STREAM-013
+- **The file entry of a named stream (an entry of a stream directory) has a zero** (guard): The file entry of a named stream (an entry of a stream directory) has a zero streamDirectoryICB (extLength 0): streams do not nest
+  - Reason: r4 back in: The edit points the stream back at its own stream directory: a reader that follows streamDirectoryICB of each stream walks a cycle without end; nobody has to say how it arises. | r3 out : Nested stream directory is forbidden; no cause, not a guard kind, Linux never reads it. No mistake s
+  - Mistake of a careless reader: opens the streams of a stream, and those of theirs, for ever
+  - Old name: UDF-INV-STREAM-004
+  - Where it comes from: linux:fs/udf/inode.c:1573 i_streamdir
+- **The Mapping Entries of the '\*UDF Unique ID Mapping Data' stream are sorted in ascending**: The Mapping Entries of the '\*UDF Unique ID Mapping Data' stream are sorted in ascending order of UDF Unique ID, hold valid entries only for non-stream non-parent FIDs, and each valid entry's object location equals the icb of that FID
+  - Reason: rule 1: r5: Unique ID mapping stream is never opened by Linux or udftools | Unique ID mapping stream is a writer/checker aid a reader can skip. No mistake sentence exists.
+  - Mistake of a careless reader: a reader that looks files up by number opens the block that the mapping stream names, where there is no entry
+  - Old name: UDF-INV-STREAM-016
+  - Where it comes from: osta-udf 3.3.7.1
+- **The parent FID of a stream directory names the main Extended File Entry and is counted in**: The parent FID of a stream directory names the main Extended File Entry and is counted in that entry's fileLinkCount; the parent FID of the System Stream Directory names the System Stream Directory itself
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-STREAM-011
+  - Where it comes from: osta-udf 3.3.5.1
+- **The parent FID of a stream directory names the main Extended File Entry and is counted in (2)**: The parent FID of a stream directory names the main Extended File Entry and is counted in that entry's fileLinkCount; the parent FID of the System Stream Directory names the System Stream Directory itself
+  - Reason: no-effect; a reader skips the parent FID of a stream directory and shows the same streams
+  - Old name: UDF-INV-STREAM-011
+- **The reserved names "\*UDF OS/2 EA" "\*UDF NT ACL" and "\*UDF UNIX ACL" identify only those**: The reserved names "\*UDF OS/2 EA", "\*UDF NT ACL" and "\*UDF UNIX ACL" identify only those named streams, and the "\*UDF OS/2 EA" stream holds a table of OS/2 full EAs
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-STREAM-019
+  - Where it comes from: osta-udf 3.3.8.2
+- **The reserved names "\*UDF OS/2 EA" "\*UDF NT ACL" and "\*UDF UNIX ACL" identify only those (2)**: The reserved names "\*UDF OS/2 EA", "\*UDF NT ACL" and "\*UDF UNIX ACL" identify only those named streams, and the "\*UDF OS/2 EA" stream holds a table of OS/2 full EAs
+  - Reason: no-effect; a reader does not interpret the reserved ACL stream name and shows the same streams; kept: UDF-INV-STREAM-008/0
+  - Old name: UDF-INV-STREAM-019
+- **the stream directory is an extended file entry with no streamDirectoryICB of its own; its**: the stream directory is an extended file entry with no streamDirectoryICB of its own; its entries are named streams (regular, type 5) and it has no parent FID
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-STREAM-024
+  - Where it comes from: osta-udf 2.3.5
+- **The streamDirectoryICB field of the file entry of a stream directory or of a named stream**: The streamDirectoryICB field of the file entry of a stream directory or of a named stream is zero (no hierarchical streams)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-STREAM-009
+  - Where it comes from: osta-udf 3.3.5.1
+- **The streamDirectoryICB field of the file entry of a stream directory or of a named stream (2)**: The streamDirectoryICB field of the file entry of a stream directory or of a named stream is zero (no hierarchical streams)
+  - Reason: same-mistake; the same following of a stream directory pointer of a stream directory without a loop guard
+  - Old name: UDF-INV-STREAM-009
+- **The streamDirectoryICB long_ad of an Extended File Entry is zero or names an ICB whose**: The streamDirectoryICB long_ad of an Extended File Entry is zero, or names an ICB whose file entry is a stream directory (ICB tag file type 13) at a block inside the partition
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-STREAM-006
+  - Where it comes from: linux:fs/udf/inode.c:1573 udf_fill_inode i_streamdir
+- **The streamDirectoryICB long_ad of an Extended File Entry is zero or names an ICB whose (2)**: The streamDirectoryICB long_ad of an Extended File Entry is zero, or names an ICB whose file entry is a stream directory (ICB tag file type 13) at a block inside the partition
+  - Reason: same-mistake; the same check that the target of a stream directory pointer is a stream directory catches it; kept: UDF-INV-STREAM-003/0
+  - Old name: UDF-INV-STREAM-006
+- **The system stream named "\*UDF Backup" holds a 12-byte timestamp (the backup time) as data**: The system stream named "\*UDF Backup" holds a 12-byte timestamp (the backup time) as data embedded in its ICB (information length 12, allocation type 3)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-STREAM-018
+  - Where it comes from: osta-udf 3.3.7.4
+- **The system stream named "\*UDF Backup" holds a 12-byte timestamp (the backup time) as data (2)**: The system stream named "\*UDF Backup" holds a 12-byte timestamp (the backup time) as data embedded in its ICB (information length 12, allocation type 3)
+  - Reason: no-effect; a reader does not interpret the backup time stream and shows the same; kept: UDF-INV-STREAM-008/0
+  - Old name: UDF-INV-STREAM-018
+- **The uniqueID of the file entry of a named stream or stream directory equals the uniqueID**: The uniqueID of the file entry of a named stream or stream directory equals the uniqueID of its main file or directory
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-STREAM-012
+  - Where it comes from: src:sbin/fsck_udf/main.c:3469 udf_process_node_pass1
+- **The uniqueID of the file entry of a named stream or stream directory equals the uniqueID (2)**: The uniqueID of the file entry of a named stream or stream directory equals the uniqueID of its main file or directory
+  - Reason: no-effect; a reader does not show the unique ID of a stream and reaches it through its FID; kept: UDF-INV-UNIQUE-011/0
+  - Old name: UDF-INV-STREAM-012
+- **UDF-STREAM-003 a case of an earlier round**: UDF-STREAM-003, a case of an earlier round
+  - Reason: The resource fork's entry carries the same flag; the failure to open here comes from the sparable volume, not from the flag.
+  - Same as: UDF-VAL-STREAM-002
+  - Old name: UDF-STREAM-003
+- **UDF-STREAM-013 a case of an earlier round**: UDF-STREAM-013, a case of an earlier round
+  - Reason: The plain disk of STREAM-002 has an empty stream directory too.
+  - Same as: UDF-VAL-STREAM-001
+  - Old name: UDF-STREAM-013
+- **UDF-STREAM-014 a case of an earlier round**: UDF-STREAM-014, a case of an earlier round
+  - Reason: A reader taking a stream address from byte 152 of a short entry fails on every 1.50 volume.; kept: UDF-FE-001
+  - Old name: UDF-STREAM-014
+- **UDF-STREAM-020 a case of an earlier round**: UDF-STREAM-020, a case of an earlier round
+  - Reason: The resource fork's stream directory already has its parent and stream records inside the entry.
+  - Same as: UDF-VAL-STREAM-002
+  - Old name: UDF-STREAM-020
+- **UDF-STREAM-021 a case of an earlier round**: UDF-STREAM-021, a case of an earlier round
+  - Reason: A stream is read by the ordinary file code; both data forms are covered on files, and opening a non-empty stream by the kept case.
+  - Same as: UDF-VAL-STREAM-002
+  - Old name: UDF-STREAM-021
+- **UDF-STREAM-022 a case of an earlier round**: UDF-STREAM-022, a case of an earlier round
+  - Reason: A stream is read by the ordinary file code; holes are covered on files, and opening a non-empty stream by the kept case.
+  - Same as: UDF-VAL-STREAM-002
+  - Old name: UDF-STREAM-022
+- **UDF-STREAM-095 a case of an earlier round**: UDF-STREAM-095, a case of an earlier round
+  - Reason: A reader showing the number of names instead of the stored link count is wrong on the kept file with one name and two links; the leaked block is space accounting only.
+  - Same as: UDF-VAL-STREAM-001
+  - Old name: UDF-STREAM-095
+- **UDF-STREAM-220 a case of an earlier round**: UDF-STREAM-220, a case of an earlier round
+  - Reason: No directory names the entry and only the free-space bitmap is altered; the failure to open comes from the sparable volume.; kept: -
+  - Old name: UDF-STREAM-220
+- **Windows alternate data stream as a named stream in a stream directory (Windows)**: Windows alternate data stream as a named stream in a stream directory (Windows)
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: Windows alternate data stream as a named stream in a stream directory (Windows)
+  - Old name: UDF-STREAM-007
+  - Where it comes from: linux:fs/udf/inode.c:1573 i_streamdir
+- **Within one stream directory the stream names are unique and each name is a valid OSTA CS0**: Within one stream directory the stream names are unique, and each name is a valid OSTA CS0 string whose compression ID is 8 or 16
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-STREAM-026
+  - Where it comes from: linux:fs/udf/unicode.c:172 udf_name_from_CS0
+
+### SYMLINK: symlink path components
+
+- **A symlink informationLength equals the summed sizes of its path components (4 bytes each**: A symlink informationLength equals the summed sizes of its path components (4 bytes each plus identifier bytes) and, for data stored in the ICB, equals lengthAllocDescs
+  - Reason: rule B-none: r4: informationLength 0 against lengthAllocDescs 11 in one FE written whole: no torn shape, no cause line, Linux fails with EIO only. | r3: informationLength 0 against lengthAllocDescs 11: mismatch, no cause, not a guard kind. No mistake sentence exists.
+  - Mistake of a careless reader: shows a link to nothing
+  - Old name: UDF-INV-SYMLINK-012
+  - Where it comes from: linux:fs/udf/symlink.c:39 udf_pc_to_char
+- **A symlink path component has componentType 1 to 5 (2)**: A symlink path component has componentType 1 to 5
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SYMLINK-006
+  - Where it comes from: linux:fs/udf/symlink.c:28 udf_pc_to_char
+- **A symlink path component of type 2 (root) 3 (parent) or 4 (current) has**: A symlink path component of type 2 (root), 3 (parent) or 4 (current) has lengthComponentIdent 0, with no identifier bytes after its 4-byte header
+  - Reason: rule B-none: r5: udf_pc_to_char never reads lengthComponentIdent for component types 2, 3 and 4 (symlink.c:54-75): a field the program never looks at is no leniency, though a reader that honours it returns another target | r4: L_CI > 0 on a parent component is the same mistake as UDF-SYMLINK-027; al
+  - Mistake of a careless reader: A reader that skips the L_CI bytes gets a different target.
+  - Old name: UDF-INV-SYMLINK-008
+  - Where it comes from: linux:fs/udf/symlink.c:61 udf_pc_to_char
+- **A symlink path component of type 5 has an identifier that lies inside the symlink data: (2)**: A symlink path component of type 5 has an identifier that lies inside the symlink data: the 4 byte header plus lengthComponentIdent bytes do not run past the end of the path data
+  - Reason: same-mistake; the same bound of the component identifier length on the link data catches it
+  - Same as: UDF-GRD-SYMLINK-015
+  - Old name: UDF-INV-FTYPE-006
+- **A symlink's expanded target fits the PAGE_SIZE output buffer**: A symlink's expanded target fits the PAGE_SIZE output buffer
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SYMLINK-004
+  - Where it comes from: linux:fs/udf/symlink.c:56 -ENAMETOOLONG
+- **A symlink's informationLength is at most the logical block size**: A symlink's informationLength is at most the logical block size
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SYMLINK-002
+  - Where it comes from: linux:fs/udf/symlink.c:112 i_size > s_blocksize
+- **A symlink's path data is a whole number of components: each header of 4 bytes (2)**: A symlink's path data is a whole number of components: each header of 4 bytes (pathComponent) lies inside the data, and the data length does not leave 1 to 3 trailing bytes
+  - Reason: same-mistake; the same check that a component header fits in the link data catches it
+  - Same as: UDF-GRD-SYMLINK-015
+  - Old name: UDF-INV-FTYPE-012
+- **A type 5 (name) path component has lengthComponentIdent of at least 1: it carries a**: A type 5 (name) path component has lengthComponentIdent of at least 1: it carries a compression ID byte and a non-empty name
+  - Reason: rule B-none: r4: Type 5 component with L_CI 0: no writer (Linux writes 1 + name length), no cause line; Linux fails with EIO, no hang or read outside the data. | r3: Type 5 with L_CI 0: spec silent, no writer, no cause. Torn B-none vs E. No mistake sentence exists.
+  - Mistake of a careless reader: shows the link with an empty, missing or guessed target and reports no error
+  - Old name: UDF-INV-SYMLINK-007
+  - Where it comes from: linux:fs/udf/symlink.c:83 udf_pc_to_char (udf_get_filename error)
+- **componentFileVersionNum (offset 2 2 bytes) of every symlink path component is zero**: componentFileVersionNum (offset 2, 2 bytes) of every symlink path component is zero (reserved)
+  - Reason: rule E: r5: componentFileVersionNum is never read (symlink.c:36-92); reserved field | r4: Reserved componentFileVersionNum no reader reads (symlink.c:36-92). | r3: Reserved field no reader acts on. No mistake sentence exists.
+  - Mistake of a careless reader: shows the version number in the target
+  - Old name: UDF-INV-SYMLINK-011
+  - Where it comes from: linux:fs/udf/ecma_167.h:782 pathComponent.componentFileVersionNum
+- **Linux writer symlink: absolute and relative targets encoded as path components**: Linux writer symlink: absolute and relative targets encoded as path components (udf_symlink)
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: Linux writer symlink: absolute and relative targets encoded as path components (udf_symlink)
+  - Old name: UDF-SYMLINK-017
+  - Where it comes from: linux:fs/udf/namei.c:570 udf_symlink
+- **NetBSD readlink of a symlink file reading its path components**: NetBSD readlink of a symlink file reading its path components
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: NetBSD readlink of a symlink file reading its path components
+  - Old name: UDF-SYMLINK-018
+  - Where it comes from: src:sys/fs/udf/udf_vnops.c:1881 udf_readlink
+- **Path component componentFileVersionNum is 0 for a directory name and 1..32767 otherwise**: Path component componentFileVersionNum is 0 for a directory name and 1..32767 otherwise
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SYMLINK-009
+  - Where it comes from: linux:fs/udf/symlink.c:76 udf_pc_to_char
+- **Symlink name component whose compression ID is neither 8 nor 16**: Symlink name component whose compression ID is neither 8 nor 16
+  - Reason: rule E: r4: Compression ID 9 in a symlink component: no writer or cause leaves it. | r3: Compression ID 9 in a symlink component: wrong type in text metadata. No mistake sentence exists.
+  - Mistake of a careless reader: Symlink name component whose compression ID is neither 8 nor 16
+  - Old name: UDF-SYMLINK-023
+  - Where it comes from: linux:fs/udf/symlink.c:80 udf_pc_to_char
+- **Symlink parent (3) or current (4) component with nonzero lengthComponentIdent**: Symlink parent (3) or current (4) component with nonzero lengthComponentIdent
+  - Reason: rule B-none: r5: udf_pc_to_char never reads lengthComponentIdent for component types 2, 3 and 4 (symlink.c:54-75): a field the program never looks at is no leniency, though a reader that honours it returns another target | r4: L_CI > 0 on parent and current components: no writer and no cause line. |
+  - Mistake of a careless reader: A reader that honours L_CI skips 6 bytes and gets a different target.
+  - Old name: UDF-SYMLINK-027
+  - Where it comes from: linux:fs/udf/symlink.c:61 udf_pc_to_char
+- **Symlink whose assembled target is long: just fits PAGE_SIZE - 1 versus one byte over**: Symlink whose assembled target is long: just fits PAGE_SIZE - 1 versus one byte over (ENAMETOOLONG)
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: Symlink whose assembled target is long: just fits PAGE_SIZE - 1 versus one byte over (ENAMETOOLONG)
+  - Old name: UDF-SYMLINK-005
+  - Where it comes from: linux:fs/udf/symlink.c:56 udf_pc_to_char
+- **The first block of the data of an extent-stored symlink is allocated and recorded: its**: The first block of the data of an extent-stored symlink is allocated and recorded: its first extent is of type 0 (recorded and allocated)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SYMLINK-005
+  - Where it comes from: linux:fs/udf/symlink.c:123 -EFSCORRUPTED
+- **The first block of the data of an extent-stored symlink is allocated and recorded: its (2)**: The first block of the data of an extent-stored symlink is allocated and recorded: its first extent is of type 0 (recorded and allocated)
+  - Reason: same-mistake; the same handling of an unrecorded first extent of the link data catches it
+  - Old name: UDF-INV-SYMLINK-005
+- **The path data of a symbolic link (the pathname of ECMA-167 4/8.7 the file's** (guard): The path data of a symbolic link (the pathname of ECMA-167 4/8.7, the file's informationLength bytes of path components) is at least 1 byte long
+  - Reason: Guard vs out: ECMA requires a nonempty pathname; strict refusal is the strict answer, a careless parser reads past. | set merge: Second zero-size guard on symlink path data.
+  - Mistake of a careless reader: refuses the link, as its path is empty
+  - Same as: UDF-GRD-SYMLINK-006
+  - Old name: UDF-INV-PATH-001
+  - Where it comes from: ecma-167 8.7
+- **UDF-SYMLINK-021 a case of an earlier round**: UDF-SYMLINK-021, a case of an earlier round
+  - Reason: The loop over components is the same with more rounds, and target sizes at and past one block are kept.
+  - Same as: UDF-VAL-SYMLINK-005
+  - Old name: UDF-SYMLINK-021
+
+### TAG: descriptor tag: version, checksum, CRC, location
+
+- **A descriptor read where a given type is required has the tag identifier of that type (PVD**: A descriptor read where a given type is required has the tag identifier of that type (PVD 1, partition descriptor 5, file set descriptor 256, anchor 2)
+  - Reason: rule B-none: r4: FSD bearing tag identifier 1 with the checksum right: a known type in the wrong place, not wrong image magic or an unknown type, and no cause leaves it. | r3: FSD with PVD tag identifier over sound FSD content: not image magic, not unknown type. Torn check vs out. No mistake sentenc
+  - Mistake of a careless reader: opens the volume with missing or wrong names or contents
+  - Old name: UDF-INV-TAG-006
+  - Where it comes from: linux:fs/udf/super.c:911 udf_load_pvoldesc
+- **A descriptor's descCRC equals the CRC-ITU-T (polynomial x16+x12+x5+1) of the**: A descriptor's descCRC equals the CRC-ITU-T (polynomial x16+x12+x5+1) of the descCRCLength bytes after its 16-byte tag; a zero descCRCLength gives a zero CRC. The writer-made exception is the open logical volume integrity descriptor that linux v2.6.30 to v5.0 leaves with a stale CRC on an unclean stop (UDF-VAL-LVID-004).
+  - Reason: same-mistake; the same udf_read_tagged CRC comparison on another descriptor; UDF-CHK-TAG-005/1
+  - Same as: UDF-CHK-TAG-005
+- **A descriptor's descCRC equals the CRC-ITU-T (polynomial x16+x12+x5+1) of the (2)**: A descriptor's descCRC equals the CRC-ITU-T (polynomial x16+x12+x5+1) of the descCRCLength bytes after its 16-byte tag; a zero descCRCLength gives a zero CRC. The writer-made exception is the open logical volume integrity descriptor that linux v2.6.30 to v5.0 leaves with a stale CRC on an unclean stop (UDF-VAL-LVID-004).
+  - Reason: same-mistake; a zero CRC length with a non-zero CRC is the case kept by the zero-length CRC rule; UDF-CHK-TAG-005/2
+  - Same as: UDF-CHK-TAG-005
+- **A file entry's descCRCLength is 160 plus lengthExtendedAttr plus lengthAllocDescs (200 (2)**: A file entry's descCRCLength is 160 plus lengthExtendedAttr plus lengthAllocDescs (200 plus those for an extended file entry), so the descriptor CRC covers the extended attribute space
+  - Reason: no-effect; a reader that verifies the CRC over the stated length shows the same
+  - Same as: UDF-CHK-TAG-005
+  - Old name: UDF-INV-EA-066
+- **A file entry's descriptor tag holds the tagLocation of the block it sits in a tag** (check): A file entry's descriptor tag holds the tagLocation of the block it sits in, a tag checksum equal to the byte sum of tag bytes 0-3 and 5-15 modulo 256, a descVersion of 2 or 3, and a descCRC equal to the CRC-ITU-T of the descCRCLength bytes after the tag
+  - Reason: Only an ignored reserved byte changes, CRC stale, tag checksum right. | set merge: Same checksum kind: descriptor CRC (CRC-ITU-T) over sound content; one per kind.
+  - Mistake of a careless reader: A strict reader (Linux) refuses /f1 with a wrong descCRC; a lenient one reads it
+  - Same as: UDF-CHK-TAG-005
+  - Old name: UDF-INV-FE-002
+  - Where it comes from: linux:fs/udf/misc.c:210 udf_read_tagged
+- **A file entry's descriptor tag holds the tagLocation of the block it sits in a tag (2)**: A file entry's descriptor tag holds the tagLocation of the block it sits in, a tag checksum equal to the byte sum of tag bytes 0-3 and 5-15 modulo 256, a descVersion of 2 or 3, and a descCRC equal to the CRC-ITU-T of the descCRCLength bytes after the tag
+  - Reason: same-mistake; the same tag location comparison in the common descriptor read catches this; UDF-CHK-TAG-005/0
+  - Same as: UDF-CHK-TAG-005
+- **A file entry's descriptor tag holds the tagLocation of the block it sits in a tag (3)**: A file entry's descriptor tag holds the tagLocation of the block it sits in, a tag checksum equal to the byte sum of tag bytes 0-3 and 5-15 modulo 256, a descVersion of 2 or 3, and a descCRC equal to the CRC-ITU-T of the descCRCLength bytes after the tag
+  - Reason: same-mistake; the same tag checksum function as every descriptor catches this; UDF-CHK-TAG-005/1
+  - Same as: UDF-CHK-TAG-005
+- **A file identifier descriptor whose descCRC does not match: one byte of the name differs** (check): A file identifier descriptor whose descCRC does not match: one byte of the name differs from what the CRC was taken over, the tag checksum is right
+  - Reason: One wrong descriptor CRC over sound content, strict and lenient answer both stated. | set merge: Same checksum kind: descriptor CRC (CRC-ITU-T), here of a FID; one per kind.
+  - Mistake of a careless reader: A strict reader reports the entry with a bad CRC (NetBSD EIO); a lenient one lists abd; one that drops the whole folder loses three good names.
+  - Same as: UDF-CHK-TAG-005
+  - Old name: UDF-FID-279
+  - Where it comes from: linux:fs/udf/directory.c:19 udf_verify_fi
+- **A sparing table's descriptor tag checksum and descriptor CRC are correct** (check): A sparing table's descriptor tag checksum and descriptor CRC are correct
+  - Reason: Wrong CRC over sound content; one check per checksum kind, kept the FSD descriptor CRC record.
+  - Mistake of a careless reader: A strict reader skips the table with the bad descriptor CRC and uses the other copy; a lenient one uses it.
+  - Same as: UDF-CHK-TAG-005
+  - Old name: UDF-INV-SPARING-007
+  - Where it comes from: linux:fs/udf/super.c:1427 udf_load_sparable_map udf_read_tagged
+- **A sparing table's descriptor tag checksum and descriptor CRC are correct (2)**: A sparing table's descriptor tag checksum and descriptor CRC are correct
+  - Reason: same-mistake; a stale tag checksum is caught by the one tag checksum function; UDF-CHK-TAG-005/0
+  - Same as: UDF-CHK-TAG-005
+- **Allocation extent descriptor whose descriptor CRC covers only its own 8 header bytes** (valid): Allocation extent descriptor whose descriptor CRC covers only its own 8 header bytes (descCRCLength 8) while its list of allocation descriptors is not empty, the form that the driver writes on a volume below UDF 2.01
+  - Reason: UDF 2.3.11.1 allows both lengths; Linux writes the 8-byte form when strict below 2.01. | set merge: Same mistake: requiring the CRC to cover the whole descriptor; another descriptor (AED).
+  - Mistake of a careless reader: A reader that asks the CRC length to cover header and list rejects a valid continuation.
+  - Same as: UDF-VAL-TAG-002
+  - Old name: UDF-AD-133
+  - Where it comes from: linux:fs/udf/inode.c:2112-2118 \__udf_add_aext
+- **An extended attribute header descriptor's descCRCLength is 8 (its 24 bytes minus the (2)**: An extended attribute header descriptor's descCRCLength is 8 (its 24 bytes minus the 16-byte tag) and its descCRC is the CRC of those 8 bytes
+  - Reason: no-effect; a reader that verifies the header CRC over the stated length shows the same
+  - Same as: UDF-CHK-TAG-005
+  - Old name: UDF-INV-EA-067
+- **Byte 5 (reserved) of a descriptor tag is #00**: Byte 5 (reserved) of a descriptor tag is #00
+  - Reason: rule E: r5: tag byte 5 is never tested; only the tag checksum covers it (misc.c); reserved byte | r4: Reserved tag byte 5 that no reader tests; only the checksum covers it. | r3: Reserved byte of the tag. No mistake sentence exists.
+  - Mistake of a careless reader: opens the volume but lists other names, sizes, contents or metadata because of the reserved byte, or fails single files or folders for it
+  - Old name: UDF-INV-TAG-001
+  - Where it comes from: ecma-167 7.2.4
+- **Every anchor's tagLocation equals the number of the sector it lies in its tagChecksum** (check): Every anchor's tagLocation equals the number of the sector it lies in, its tagChecksum equals the byte sum of tag bytes 0-3 and 5-15 modulo 256, and its descCRC equals the CRC-ITU-T of the descCRCLength bytes after the tag
+  - Reason: rule B-none: r5: refused this copy: Linux refuses the anchor at 256 (tagLocation mismatch, udf_read_tagged) and mounts from the anchor at N-1 | r4: Anchor at 256 names another VDS and carries a wrong tagLocation with checksum fixed: no cause on the list leaves that shape | r3: A misplaced descriptor
+  - Mistake of a careless reader: A reader that does not verify the descriptor CRC takes the anchor at 256 and mounts the volume `Other`; a strict one uses the copy at N-1.
+  - Same as: UDF-CHK-TAG-005
+  - Old name: UDF-INV-ANCHOR-002
+  - Where it comes from: linux:fs/udf/misc.c:210 udf_read_tagged
+- **Every anchor's tagLocation equals the number of the sector it lies in its tagChecksum (2)**: Every anchor's tagLocation equals the number of the sector it lies in, its tagChecksum equals the byte sum of tag bytes 0-3 and 5-15 modulo 256, and its descCRC equals the CRC-ITU-T of the descCRCLength bytes after the tag
+  - Reason: same-mistake; the tag checksum is the shared udf_read_tagged check kept by the tag checksum rule; UDF-CHK-TAG-005/1
+  - Same as: UDF-CHK-TAG-005
+- **Every anchor's tagLocation equals the number of the sector it lies in its tagChecksum (3)**: Every anchor's tagLocation equals the number of the sector it lies in, its tagChecksum equals the byte sum of tag bytes 0-3 and 5-15 modulo 256, and its descCRC equals the CRC-ITU-T of the descCRCLength bytes after the tag
+  - Reason: same-mistake; the descriptor CRC is the shared udf_read_tagged check kept by the CRC rule; UDF-CHK-TAG-005/2
+  - Same as: UDF-CHK-TAG-005
+- **Every volume descriptor has a tagChecksum equal to the byte sum of tag bytes 0 to 15 (2)**: Every volume descriptor has a tagChecksum equal to the byte sum of tag bytes 0 to 15 except byte 4, a descCRCLength with descCRCLength + 16 not above the block size, and a descCRC equal to the CRC-ITU-T of the descCRCLength bytes after the tag
+  - Reason: same-mistake; the tag checksum is one shared udf_read_tagged check kept by the tag checksum rule
+  - Same as: UDF-CHK-TAG-004
+  - Old name: UDF-INV-VDS-007
+- **Every volume descriptor's tag has descVersion 2 on an NSR02 volume and 3 on an NSR03 (2)**: Every volume descriptor's tag has descVersion 2 on an NSR02 volume and 3 on an NSR03 volume, and tagSerialNumber 0
+  - Reason: no-effect; either valid version is accepted and the volume reads as the sound one
+  - Same as: UDF-CHK-TAG-003
+  - Old name: UDF-INV-VDS-014
+- **tagChecksum (byte 4) of a descriptor tag is the sum modulo 256 of tag bytes 0-3 and 5-15**: tagChecksum (byte 4) of a descriptor tag is the sum modulo 256 of tag bytes 0-3 and 5-15
+  - Reason: same-mistake; the same checksum comparison fails on another changed byte; UDF-CHK-TAG-004/1
+  - Same as: UDF-CHK-TAG-004
+- **The bytes of a logical sector after the end of a descriptor are #00**: The bytes of a logical sector after the end of a descriptor are #00
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-TAG-005
+  - Where it comes from: ecma-167 8.4.4
+- **The bytes of a logical sector after the end of a descriptor are #00 (2)**: The bytes of a logical sector after the end of a descriptor are #00
+  - Reason: no-effect; bytes after the descriptor are never parsed; kept: UDF-INV-TAG-001/0
+  - Old name: UDF-INV-TAG-005
+- **The descriptor CRC (tag bytes 8-9) is the CRC-ITU-T polynomial x16+x12+x5+1 of the**: The descriptor CRC (tag bytes 8-9) is the CRC-ITU-T, polynomial x16+x12+x5+1, of the descCRCLength bytes after the 16-byte tag; a zero descCRCLength gives a zero CRC
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-TAG-009
+  - Where it comes from: ecma-167 7.2.6 Descriptor CRC
+- **The descriptor CRC of a UDF descriptor is computed over descCRCLength bytes after the tag**: The descriptor CRC of a UDF descriptor is computed over descCRCLength bytes after the tag and matches; a zero descCRCLength means descCRC is not checked
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-TAG-010
+  - Where it comes from: osta-udf 2.2.1.2
+- **The extended attribute header descriptor's tag checksum is the byte sum of tag bytes 0-3** (check): The extended attribute header descriptor's tag checksum is the byte sum of tag bytes 0-3 and 5-15 modulo 256, and its descCRC is the CRC-ITU-T of the descCRCLength bytes after the tag
+  - Reason: One descriptor-CRC check per kind; UDF-CHK-TAG-005 kept. Record result error-on-access contradicts expected not-detected.
+  - Mistake of a careless reader: A strict reader refuses the device node whose EA header descCRC is wrong; a lenient one reads 1:3
+  - Same as: UDF-CHK-TAG-005
+  - Old name: UDF-INV-EA-008
+  - Where it comes from: linux:fs/udf/misc.c:143 udf_get_extendedattr
+- **The extended attribute header descriptor's tag checksum is the byte sum of tag bytes 0-3 (2)**: The extended attribute header descriptor's tag checksum is the byte sum of tag bytes 0-3 and 5-15 modulo 256, and its descCRC is the CRC-ITU-T of the descCRCLength bytes after the tag
+  - Reason: same-mistake; the tag checksum check is one function for all descriptors; UDF-CHK-TAG-005/0
+  - Same as: UDF-CHK-TAG-005
+- **The file set descriptor's tag checksum (byte 4) is the sum of tag bytes 0-3 and 5-15 (2)**: The file set descriptor's tag checksum (byte 4) is the sum of tag bytes 0-3 and 5-15 modulo 256, and its descCRC (bytes 8-9) is the CRC-ITU-T of the descCRCLength bytes after the tag
+  - Reason: same-mistake; the same tag checksum function as every descriptor catches this
+  - Same as: UDF-CHK-TAG-004
+  - Old name: UDF-INV-FSD-005
+- **The LVID's tag is valid: tagChecksum is the byte sum of tag bytes 0-3 and 5-15 modulo 256 (2)**: The LVID's tag is valid: tagChecksum is the byte sum of tag bytes 0-3 and 5-15 modulo 256, descCRC is the CRC-ITU-T of the descCRCLength bytes after the tag (descCRCLength + 16 at most the block size), and tagLocation is the descriptor's own logical block number; except that the descCRC of an LVID left open by Linux v2.6.30 to v5.0 may not match its body (UDF-VAL-LVID-004)
+  - Reason: same-mistake; the same tag checksum function as every descriptor catches this; UDF-INV-LVID-006/0
+  - Same as: UDF-CHK-TAG-004
+- **The LVID's tag is valid: tagChecksum is the byte sum of tag bytes 0-3 and 5-15 modulo 256 (3)**: The LVID's tag is valid: tagChecksum is the byte sum of tag bytes 0-3 and 5-15 modulo 256, descCRC is the CRC-ITU-T of the descCRCLength bytes after the tag (descCRCLength + 16 at most the block size), and tagLocation is the descriptor's own logical block number; except that the descCRC of an LVID left open by Linux v2.6.30 to v5.0 may not match its body (UDF-VAL-LVID-004)
+  - Reason: same-mistake; the same descriptor CRC function as every descriptor catches this; UDF-INV-LVID-006/1
+  - Same as: UDF-CHK-TAG-005
+- **UDF-TAG-270 a case of an earlier round**: UDF-TAG-270, a case of an earlier round
+  - Reason: Only a writer needs the bitmap, and a zero CRC length is tested on descriptors that are read.
+  - Same as: UDF-VAL-TAG-001
+  - Old name: UDF-TAG-270
+- **When descCRCLength of a descriptor tag is 0 descCRC is 0** (check): When descCRCLength of a descriptor tag is 0, descCRC is 0
+  - Reason: One check per checksum kind; kept UDF-CHK-TAG-005.
+  - Mistake of a careless reader: A strict reader refuses the PVD whose CRC of zero bytes does not match; a lenient one reads it.
+  - Same as: UDF-CHK-TAG-005
+  - Old name: UDF-INV-TAG-003
+  - Where it comes from: ecma-167 7.2.6
+
+### TIME: timestamps and time zones
+
+- **Each timestamp field of a file entry lies in its ECMA-167 range (month 1-12 day 1-31 hour**: Each timestamp field of a file entry lies in its ECMA-167 range (month 1-12, day 1-31, hour 0-23, minute 0-59, second 0-59)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-TIME-001
+  - Where it comes from: linux:fs/udf/udftime.c:46 udf_disk_stamp_to_time
+- **PVD recordingDateAndTime: typical zero and edge timezone values (-2047 2047)** (valid): PVD recordingDateAndTime: typical, zero, and edge timezone values (-2047, 2047)
+  - Reason: ECMA-167 1/7.3.1 gives -2047 the meaning no timezone specified. | set merge: Same mistake: time zone -2047 applied as an offset instead of unspecified.
+  - Mistake of a careless reader: computes with the zone -2047, which says that there is none: a stamp more than a day off
+  - Same as: UDF-VAL-TIME-002
+  - Old name: UDF-VDS-015
+  - Where it comes from: linux:fs/udf/ecma_167.h:217 primaryVolDesc
+- **retired invariant UDF-INV-TIME-002**: UDF-INV-TIME-002
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-TIME-002
+  - Where it comes from: osta-udf 2.1.4.1
+- **retired invariant UDF-INV-TIME-003**: UDF-INV-TIME-003
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-TIME-003
+  - Where it comes from: osta-udf 2.1.4.1
+- **retired invariant UDF-INV-TIME-004**: UDF-INV-TIME-004
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-TIME-004
+  - Where it comes from: osta-udf 2.1.4.1
+- **retired invariant UDF-INV-TIME-005**: UDF-INV-TIME-005
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-TIME-005
+  - Where it comes from: linux:fs/udf/udftime.c:37
+- **retired invariant UDF-INV-TIME-006**: UDF-INV-TIME-006
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-TIME-006
+  - Where it comes from: linux:fs/udf/udftime.c:37
+- **retired invariant UDF-INV-TIME-008**: UDF-INV-TIME-008
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-TIME-008
+  - Where it comes from: linux:fs/udf/udftime.c:46
+- **UDF-LVID-009 a case of an earlier round**: UDF-LVID-009, a case of an earlier round
+  - Reason: A reader turning zero dates into calendar dates fails in the same timestamp routine on the zero volume time.
+  - Same as: UDF-VAL-TIME-002
+  - Old name: UDF-LVID-009
+- **UDF-TIME-005 a case of an earlier round**: UDF-TIME-005, a case of an earlier round
+  - Reason: A date library failing on it already fails on TIME-004's year 0 and month 13; the unset time is worth keeping there as one more value.
+  - Same as: UDF-VAL-TIME-004
+  - Old name: UDF-TIME-005
+- **UDF-TIME-070 a case of an earlier round**: UDF-TIME-070, a case of an earlier round
+  - Reason: An out-of-range second takes the same path as TIME-004's month 13 and hour 24: a date library throws or the value carries over.
+  - Same as: UDF-VAL-TIME-004
+  - Old name: UDF-TIME-070
+
+### VAT: virtual allocation table
+
+- **In a VAT 2.00 header lengthHeader equals 152 plus lengthImpUse**: In a VAT 2.00 header lengthHeader equals 152 plus lengthImpUse
+  - Reason: rule B-none: r5: Linux takes s_start_offset from lengthHeader only (super.c:1270-1271) and never reads lengthImpUse; a field the program never looks at | r4: lengthImpUse 4 against lengthHeader 152: no writer or cause line, Linux uses lengthHeader only; not a guard kind. | r3: Two fields disagree wi
+  - Mistake of a careless reader: A reader that starts the entries at 152 + lengthImpUse misreads every entry.
+  - Old name: UDF-INV-VAT-024
+  - Where it comes from: linux:fs/udf/super.c:1270 udf_load_vat
+- **In a VAT 2.00 header logicalVolIdent equals the logical volume identifier of the logical**: In a VAT 2.00 header logicalVolIdent equals the logical volume identifier of the logical volume descriptor
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VAT-026
+  - Where it comes from: linux:fs/udf/super.c:1270 udf_load_vat
+- **In a VAT 2.00 header minUDFReadRev is not above minUDFWriteRev and minUDFWriteRev is not**: In a VAT 2.00 header minUDFReadRev is not above minUDFWriteRev, and minUDFWriteRev is not above maxUDFWriteRev
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VAT-027
+  - Where it comes from: linux:fs/udf/super.c:1270 udf_load_vat
+- **On a volume with a virtual partition map a VAT file entry lies in the last recorded block**: On a volume with a virtual partition map, a VAT file entry lies in the last recorded block or at most 3 blocks before it (or, failing that, in the last block of the device)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VAT-021
+  - Where it comes from: linux:fs/udf/super.c:1241 udf_load_vat
+- **Past form: VAT 1.50 trailer previous-VAT location stored big-endian (wrudf on a**: Past form: VAT 1.50 trailer previous-VAT location stored big-endian (wrudf on a big-endian host)
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: Past form: VAT 1.50 trailer previous-VAT location stored big-endian (wrudf on a big-endian host)
+  - Old name: UDF-VAT-297
+  - Where it comes from: udftools:wrudf/wrudf.c:132@2.0 AVDP check
+- **removed case UDF-DMG-VAT-013** (damage): Past form: VAT entries stored big-endian (mkudffs on a big-endian host)
+  - Reason: the same field, check and answer; another value is no new case (mkudffs up to 2.0 on a big-endian host stored the entries byte-swapped)
+  - Mistake of a careless reader: A careless reader follows a byte-swapped entry far past the volume and reads outside the partition.
+  - Same as: UDF-GRD-VAT-022
+  - Old name: UDF-VAT-295
+  - Where it comes from: udftools:mkudffs/file.c:926@2.0 udf_alloc_blocks
+- **removed case UDF-GRD-VAT-018** (guard): informationLength of the fileEntry of the VAT file entry (FE or EFE: informationLength is at byte 56 of both) = le64 35; lengthAllocDescs of the fileEntry of the VAT file entry (FE, tag 261, as on this base) = le32 35; descTag.descCRCLength of the fileEntry of the VAT file entry (FE; 235 on an EFE, both with lengthExtendedAttr 0) = le16 195.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: A careless reader computes (size - 36) / 4 as unsigned, gets a huge entry count and allocates or reads without limit.
+  - Old name: UDF-INV-VAT-001#0
+  - Where it comes from: linux:fs/udf/super.c:1246
+- **removed case UDF-GRD-VAT-020** (guard): rootDirectoryICB.extLocation.logicalBlockNum of the fileSetDesc of the file set descriptor = le32 (informationLength of the VAT file entry - lengthHeader) / 4, the VAT entry count.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: same check as VAT-022 seen from the other side; the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: A careless reader indexes the VAT past its last entry and reads outside the table, taking garbage as the root's block.
+  - Old name: UDF-INV-VAT-003#0
+  - Where it comes from: linux:fs/udf/partition.c:58
+- **removed case UDF-GRD-VAT-024** (guard): lengthHeader of the virtualAllocationTable20 of the VAT file entry = le16 148.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: same field as VAT-019, a value inside the header
+  - Mistake of a careless reader: A careless reader starts the entries inside the header and maps the file set descriptor to a header word, losing the tree.
+  - Old name: UDF-INV-VAT-016#0
+  - Where it comes from: udftools:udfinfo/readdisc.c:1665
+- **removed case UDF-GRD-VAT-025** (guard): long_ad\[0\].extLocation.partitionReferenceNum of the allocation descriptors of the VAT file entry = le16 1.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: a loop: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: A careless reader translates the VAT's data block through the virtual map, which needs the VAT again, and recurses without end.
+  - Old name: UDF-INV-VAT-019#0
+  - Where it comes from: udftools:udfinfo/readdisc.c:1554
+- **removed case UDF-GRD-VAT-026** (guard): previousVATICBLoc of the virtualAllocationTable20 of the VAT file entry = the logical block number of the VAT file entry itself, le32.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: a loop: garbage does not lead back to the table itself
+  - Mistake of a careless reader: A careless reader that follows previousVATICBLoc loops forever on a VAT that points at itself.
+  - Old name: UDF-INV-VAT-025#0,UDF-INV-VAT-025#1
+  - Where it comes from: linux:fs/udf/super.c:1272 udf_load_vat
+- **The allocation descriptors of a VAT file entry whose data is not in the ICB name extents** (guard): The allocation descriptors of a VAT file entry whose data is not in the ICB name extents that lie inside the volume and are readable
+  - Reason: Extent position one past the last block; rest of the volume sound. | set merge: Same mistake: allocation descriptor extent past the device end read unchecked; here the VAT file's extent.
+  - Mistake of a careless reader: A careless reader follows the VAT extent past the end of the device and reads outside the image.
+  - Old name: UDF-INV-VAT-022
+  - Where it comes from: udftools:udfinfo/readdisc.c:1562
+- **The number of entries of a VAT and numFiles plus numDirs of a 2.00 header do not exceed**: The number of entries of a VAT, and numFiles plus numDirs of a 2.00 header, do not exceed the block count of the physical partition
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VAT-031
+  - Where it comes from: linux:fs/udf/super.c:1280 udf_load_vat
+- **The number of entries of a VAT and numFiles plus numDirs of a 2.00 header do not exceed (2)**: The number of entries of a VAT, and numFiles plus numDirs of a 2.00 header, do not exceed the block count of the physical partition
+  - Reason: no-effect; the header file counts are statistics; kept: UDF-INV-VAT-026/0
+  - Old name: UDF-INV-VAT-031
+- **The numFiles numDirs and revision fields of a VAT 2.00 header equal the LVID counters**: The numFiles, numDirs and revision fields of a VAT 2.00 header equal the LVID counters
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VAT-005
+  - Where it comes from: osta-udf 2.2.10
+- **The partitionNum of the virtual partition map equals the partitionNumber of a partition** (guard): The partitionNum of the virtual partition map equals the partitionNumber of a partition descriptor of the volume (the one of the type 1 partition the VAT lives in)
+  - Reason: Guard vs out: a dangling partition reference is a pointer outside the set of partitions; both LVD copies edited with checksums. | set merge: Same mistake: map partitionNum names no partition descriptor; here the virtual map.
+  - Mistake of a careless reader: A careless reader looks up the virtual map's partition by number, finds none and dereferences nothing, crashing or reading wrong blocks.
+  - Old name: UDF-INV-VAT-012
+  - Where it comes from: linux:fs/udf/super.c:1348 udf_load_partdesc
+- **The reserved bytes (header offset 150 2 bytes) of the VAT 2.00 header are zero**: The reserved bytes (header offset 150, 2 bytes) of the VAT 2.00 header are zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VAT-017
+  - Where it comes from: linux:fs/udf/osta_udf.h:183
+- **The revision in the identifier suffix of the virtual partition map agrees with the form**: The revision in the identifier suffix of the virtual partition map agrees with the form of the VAT file: below 0x0200 for the 1.50 form (file type 0, 36-byte trailer, entries from byte 0), 0x0200 or above for the 2.00 form (file type 248, 152-byte header)
+  - Reason: rule B-none: r5: Linux uses the map revision to pick the VAT form (super.c:1514-1524) but a mismatched pair is no other way to write a value: the 2.00 table read as 1.50 fails the mount; no leniency | r4: Map revision 1.50 over a 2.00 VAT: both forms known (no check), no writer or cause line pairs t
+  - Mistake of a careless reader: A reader that takes the VAT form from the map suffix alone reads the 2.00 header as entries and loses the file set.
+  - Old name: UDF-INV-VAT-013
+  - Where it comes from: linux:fs/udf/super.c:1514 udf_load_logicalvol
+- **The tagLocation of the VAT file entry's descriptor tag equals the block (relative to the**: The tagLocation of the VAT file entry's descriptor tag equals the block (relative to the start of the partition) it is stored in; the writer-made exception is mkudffs 1.0.0b1 to 1.3, which gives the CD-R VAT file entry in the last block tag location 0 (UDF-VAL-VAT-012)
+  - Reason: rule B-none: r4: tagLocation +1 on the VAT FE with the checksum right: the writer exception writes 0, not this value; no cause, and tagLocation is no checksum kind. | r3: Out vs damage e: the writer exception (UDF-VAL-VAT-012) writes tagLocation 0, a different image; this value has no cause.
+  - Mistake of a careless reader: A reader that checks tagLocation strictly loses the VAT and refuses; one that ignores it reads on.
+  - Old name: UDF-INV-VAT-020
+  - Where it comes from: udftools:udfinfo/readdisc.c:1385
+- **The VAT data after the header (for 1.50 before the 36-byte trailer) is a whole number of**: The VAT data after the header (for 1.50 before the 36-byte trailer) is a whole number of 4-byte entries
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VAT-018
+  - Where it comes from: linux:fs/udf/super.c:1280 udf_load_vat
+- **The VAT file entry lies in the physical partition the virtual map overlays (a type 1 or**: The VAT file entry lies in the physical partition the virtual map overlays (a type 1 or sparable map), never in the virtual partition itself; the writer-made exception is mkudffs 1.0.0b1 to 1.3, which records the CD-R VAT file entry in the last block, outside the type 1 partition (UDF-VAL-VAT-012)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VAT-006
+  - Where it comes from: linux:fs/udf/partition.c:91
+- **The VAT file entry lies in the physical partition the virtual map overlays (a type 1 or (2)**: The VAT file entry lies in the physical partition the virtual map overlays (a type 1 or sparable map), never in the virtual partition itself; the writer-made exception is mkudffs 1.0.0b1 to 1.3, which records the CD-R VAT file entry in the last block, outside the type 1 partition (UDF-VAL-VAT-012)
+  - Reason: same-mistake; the edit only breaks the partition number of the virtual map
+  - Old name: UDF-INV-VAT-006
+- **The VAT file entry lies in the physical partition the virtual map overlays never in the**: The VAT file entry lies in the physical partition the virtual map overlays, never in the virtual partition itself
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VAT-011
+  - Where it comes from: linux:fs/udf/partition.c:91
+- **The VAT file entry of a UDF 1.50 VAT holds the \*UDF VAT LVExtension attribute with**: The VAT file entry of a UDF 1.50 VAT holds the \*UDF VAT LVExtension attribute with impUseLength at least the 146-byte LVExtensionEA body and attrLength at least 48 + 146 (the attribute holds the whole body); except a VAT file entry with no extended attribute at all, lengthExtendedAttr 0 (mkudffs up to 2.0)
+  - Reason: same-mistake; the same missing size check before reading the fixed LVExtension body; UDF-GRD-EA-028/1
+- **The VAT file entry of a volume with a virtual map lies in the newest recorded block and**: The VAT file entry of a volume with a virtual map lies in the newest recorded block, and its file type is 248 under a 2.00 map or 0 under a 1.50 map
+  - Reason: rule B-none: r4: An older VAT in a block after the newest on write-once media: no causes line leaves an older VAT behind a newer one. | r3: Out vs damage d: no source says how an older table ends up past the newest on write-once media.
+  - Mistake of a careless reader: A reader that takes the VAT in the last recorded block uses an older table and loses the file set.
+  - Old name: UDF-INV-VAT-029
+  - Where it comes from: linux:fs/udf/super.c:1217 udf_find_vat_block
+- **UDF-FE-011 a case of an earlier round**: UDF-FE-011, a case of an earlier round
+  - Reason: The VAT entry of VAT-004 also has count 0, so a reader refusing it loses that whole volume.
+  - Same as: UDF-VAL-VAT-001
+  - Old name: UDF-FE-011
+- **UDF-FSD-003 a case of an earlier round**: UDF-FSD-003, a case of an earlier round
+  - Reason: Every mkudffs disc with an allocation table puts the file set and root there, so the survivor fails the same way.
+  - Same as: UDF-VAL-VAT-001
+  - Old name: UDF-FSD-003
+- **UDF-FTYPE-015 a case of an earlier round**: UDF-FTYPE-015, a case of an earlier round
+  - Reason: VAT-004's table has the same type, and a reader refusing it cannot find that root.
+  - Same as: UDF-VAL-VAT-001
+  - Old name: UDF-FTYPE-015
+- **UDF-SPACE-004 a case of an earlier round**: UDF-SPACE-004, a case of an earlier round
+  - Reason: A reader that insists on a table or bitmap already refuses the kept VAT volumes, whose partition header is equally empty.
+  - Same as: UDF-VAL-VAT-001
+  - Old name: UDF-SPACE-004
+- **UDF-SPACE-029 a case of an earlier round**: UDF-SPACE-029, a case of an earlier round
+  - Reason: Only the free-space query is at stake; the open failure comes from the VAT map, which the kept VAT cases exercise.
+  - Same as: UDF-VAL-VAT-001
+  - Old name: UDF-SPACE-029
+- **UDF-VAT-001 a case of an earlier round**: UDF-VAT-001, a case of an earlier round
+  - Reason: The first build route of the survivor makes the same bytes, so the same 1.50 selection and lookup run.
+  - Same as: UDF-VAL-VAT-009
+  - Old name: UDF-VAT-001
+- **UDF-VAT-002 a case of an earlier round**: UDF-VAT-002, a case of an earlier round
+  - Reason: The survivor is a 2.01 volume with moved root and file, so a reader ignoring the table fails there; UDF-VAL-VAT-001 holds the in-entry form.
+  - Same as: UDF-VAL-VAT-016
+  - Old name: UDF-VAT-002
+- **UDF-VAT-006 a case of an earlier round**: UDF-VAT-006, a case of an earlier round
+  - Reason: The survivor is made by the same command and holds the table in the entry too.
+  - Same as: UDF-VAL-VAT-001
+  - Old name: UDF-VAT-006
+- **UDF-VAT-007 a case of an earlier round**: UDF-VAT-007, a case of an earlier round
+  - Reason: Stopping after the first block loses the root of the survivor too; a multi-block extent there keeps the long run.
+  - Same as: UDF-VAL-VAT-016
+  - Old name: UDF-VAT-007
+- **UDF-VAT-008 a case of an earlier round**: UDF-VAT-008, a case of an earlier round
+  - Reason: It is damage no writer makes; UDF-GRD-VAT-020 and -009 allow the marker and do not say that a referenced block must be mapped.
+  - Same as: UDF-GRD-VAT-028
+  - Old name: UDF-VAT-008
+- **UDF-VAT-009 a case of an earlier round**: UDF-VAT-009, a case of an earlier round
+  - Reason: The survivor maps the root and a file to other blocks, so ignoring the table or the partition start fails there.
+  - Same as: UDF-VAL-VAT-016
+  - Old name: UDF-VAT-009
+- **UDF-VAT-010 a case of an earlier round**: UDF-VAT-010, a case of an earlier round
+  - Reason: The survivor has its table in the last block too, and identical copies before it mislead no reader.
+  - Same as: UDF-VAL-VAT-001
+  - Old name: UDF-VAT-010
+- **UDF-VAT-012 a case of an earlier round**: UDF-VAT-012, a case of an earlier round
+  - Reason: An image file ends where its device ends, so no disk can hold the difference; stepping back from the end is tested by VAT-011 and UDF-DMG-VAT-017.
+  - Same as: UDF-VAL-VAT-003
+  - Old name: UDF-VAT-012
+- **UDF-VAT-014 a case of an earlier round**: UDF-VAT-014, a case of an earlier round
+  - Reason: A reader accepting only type 0 fails on the survivor, and one accepting only 248 fails on kept UDF-VAL-VAT-009.
+  - Same as: UDF-VAL-VAT-001
+  - Old name: UDF-VAT-014
+- **UDF-VAT-015 a case of an earlier round**: UDF-VAT-015, a case of an earlier round
+  - Reason: Refusing to write is a write gate; reading is the survivor's.
+  - Same as: UDF-VAL-VAT-001
+  - Old name: UDF-VAT-015
+- **UDF-VAT-021 a case of an earlier round**: UDF-VAT-021, a case of an earlier round
+  - Reason: The survivor (1.50) and kept UDF-VAL-VAT-001 (2.00) each fail when the wrong form is chosen.
+  - Same as: UDF-VAL-VAT-009
+  - Old name: UDF-VAT-021
+- **UDF-VAT-024 a case of an earlier round**: UDF-VAT-024, a case of an earlier round
+  - Reason: The survivor reads a 2.00 table through short descriptors, and UDF-VAL-VAT-001 holds the in-entry form.
+  - Same as: UDF-VAL-VAT-016
+  - Old name: UDF-VAT-024
+- **UDF-VAT-025 a case of an earlier round**: UDF-VAT-025, a case of an earlier round
+  - Reason: The survivor's file and root use entries 474 and 986, the first of the second and third block, so an edge error loses them.
+  - Same as: UDF-VAL-VAT-016
+  - Old name: UDF-VAT-025
+- **UDF-VAT-032 a case of an earlier round**: UDF-VAT-032, a case of an earlier round
+  - Reason: The table is in the last block and is read as in the survivor; write-once access is already on kept UDF-VAL-VAT-009.
+  - Same as: UDF-VAL-VAT-001
+  - Old name: UDF-VAT-032
+- **UDF-VAT-033 a case of an earlier round**: UDF-VAT-033, a case of an earlier round
+  - Reason: Every mkudffs VAT volume, the survivor included, has this binding.
+  - Same as: UDF-VAL-VAT-001
+  - Old name: UDF-VAT-033
+- **UDF-VAT-035 a case of an earlier round**: UDF-VAT-035, a case of an earlier round
+  - Reason: The wrong entries point far outside the partition, so the survivor catches the same missing bounds check; the driver refuses both.
+  - Same as: UDF-GRD-VAT-022
+  - Old name: UDF-VAT-035
+- **UDF-VAT-270 a case of an earlier round**: UDF-VAT-270, a case of an earlier round
+  - Reason: Readers match the trailer's name, not its revision suffix, and no writer run produces the swap.; kept: -
+  - Old name: UDF-VAT-270
+- **UDF-VAT-296 a case of an earlier round**: UDF-VAT-296, a case of an earlier round
+  - Reason: The survivor also holds a 1.50 table in an entry without attributes, so a reader demanding the attribute fails there.
+  - Same as: UDF-VAL-VAT-010
+  - Old name: UDF-VAT-296
+- **UDF-VAT-298 a case of an earlier round**: UDF-VAT-298, a case of an earlier round
+  - Reason: The mistake is not skipping the attribute space before data in the entry, which the survivor shows; no writer makes the 2.00 form.
+  - Old name: UDF-VAT-298
+- **VAT 1.50 held in the ICB after an EA space: VAT file entry in the last recorded block;**: VAT 1.50 held in the ICB after an EA space: VAT file entry in the last recorded block; file data = n 32-bit entries followed by a 36-byte trailer ('\*UDF Virtual Alloc Tbl' regid + previousVATICBLoc); entries = (size - 36) / 4
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: VAT 1.50 held in the ICB after an EA space: VAT file entry in the last recorded block; file data = n 32-bit entries followed by a 36-byte trailer ('\*UDF Virtual Alloc Tbl' regid + previousVATICBLoc); entries = (size - 36) / 4
+  - Old name: UDF-VAT-003
+  - Where it comes from: linux:fs/udf/super.c:1244 udf_load_vat MAP15
+- **VAT 1.50 trailer (36 bytes after the entries): regid '\*UDF Virtual Alloc Tbl' with suffix**: VAT 1.50 trailer (36 bytes after the entries): regid '\*UDF Virtual Alloc Tbl' with suffix UDF revision 0x0150, OS class 4 (Unix) and OS id 5 (Linux) as wrudf writes it, then a 4-byte previous-VAT LBN (prevVATlbn) at size-4; VAT length = (entries+9)\*4
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: VAT 1.50 trailer (36 bytes after the entries): regid '\*UDF Virtual Alloc Tbl' with suffix UDF revision 0x0150, OS class 4 (Unix) and OS id 5 (Linux) as wrudf writes it, then a 4-byte previous-VAT LBN (prevVATlbn) at size-4; VAT length = (entries+9)\*4
+  - Old name: UDF-VAT-036
+  - Where it comes from: udftools:wrudf/wrudf-cdr.c:310 writeVATtable id/prevVATlbn
+- **VAT 1.50 volume written by NetBSD (makefs CD-R) or Windows XP: VAT file with long_ad**: VAT 1.50 volume written by NetBSD (makefs, CD-R) or Windows XP: VAT file with long_ad allocation outside the ICB
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: VAT 1.50 volume written by NetBSD (makefs, CD-R) or Windows XP: VAT file with long_ad allocation outside the ICB
+  - Old name: UDF-VAT-018
+  - Where it comes from: src:sys/fs/udf/udf_subr.c:2902 udf_check_for_vat
+- **VAT chain on a multi-session CD-R written by wrudf: each new VAT's trailer holds the LBN** (valid): VAT chain on a multi-session CD-R written by wrudf: each new VAT's trailer holds the LBN of the previous VAT FE; the reader finds the newest VAT at the last written block (NWA-1 on an image, NWA-8 on a CD where 7 link blocks repeat the last block)
+  - Reason: Same mistake as UDF-VAL-VAT-004 in the 1.50 trailer position; kept UDF-VAL-VAT-004.
+  - Mistake of a careless reader: A reader that follows the 1.50 trailer's previous pointer and takes the older VAT shows a stale tree.
+  - Same as: UDF-VAL-VAT-004
+  - Old name: UDF-VAT-038
+  - Where it comes from: udftools:wrudf/wrudf-cdr.c:284 readVATtable getNWA - (DISK_IMAGE ? 1 : 8)
+
+### VDS: volume descriptor sequence and general descriptor rules
+
+- **A charspec in a UDF structure has CharacterSetType 0 and CharacterSetInfo holds the OSTA**: A charspec in a UDF structure has CharacterSetType 0 and CharacterSetInfo holds the OSTA identifier bytes with the rest zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPEC-003
+  - Where it comes from: osta-udf 2.1.2
+- **A descriptor's tagLocation equals the number of the block that holds it**: A descriptor's tagLocation equals the number of the block that holds it
+  - Reason: rule B-none: r4: tagLocation off by one in both PVDs with checksums right: no cause line, and a tag location is not one of the check kinds. | r3: Between check and out: tagLocation is a tag self-check but none of the three check kinds; content otherwise sound.
+  - Mistake of a careless reader: takes a primary volume descriptor whose tag names another block
+  - Old name: UDF-INV-VDS-008
+  - Where it comes from: linux:fs/udf/misc.c:210 udf_read_tagged
+- **A file identifier whose first byte (compression ID) is 254 or 255 has the Deleted bit**: A file identifier whose first byte (compression ID) is 254 or 255 has the Deleted bit (0x04) of its fileCharacteristics set (the deleted entry with such an ID is UDF-VAL-DIR-017)
+  - Reason: rule B-none: r5: Linux is strict: compression ID 254 returns -EINVAL (unicode.c:183-186); no leniency | r4: Compression ID 254 without the Deleted bit: no writer rewrites the ID (UDF-VAL-DIR-017 notes) and the ID and bit sit in one FID written whole, so no cause; Linux returns EINVAL, no hang or crash.
+  - Mistake of a careless reader: shows the name of an entry whose compression code says it is deleted
+  - Old name: UDF-INV-SPEC-002
+  - Where it comes from: osta-udf 2.1.1
+- **A logical volume descriptor has at least one partition map (numPartitionMaps is at least**: A logical volume descriptor has at least one partition map (numPartitionMaps is at least 1)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-039
+  - Where it comes from: linux:fs/udf/super.c:2287 udf_fill_super
+- **A logical volume descriptor's numPartitionMaps times the smallest map length (6 a type 1**: A logical volume descriptor's numPartitionMaps times the smallest map length (6, a type 1 map) fits mapTableLength
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-040
+  - Where it comes from: linux:fs/udf/super.c:1481 udf_load_logicalvol
+- **A non-empty VAT header ImplementationUse begins with an EntityID**: A non-empty VAT header ImplementationUse begins with an EntityID
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPEC-009
+  - Where it comes from: osta-udf 2.2.11
+- **A primary volume descriptor's characterSetList is a subset of its maximumCharacterSetList**: A primary volume descriptor's characterSetList is a subset of its maximumCharacterSetList, and in UDF both name only CS0 (bit 0)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-034
+  - Where it comes from: ecma-167 10.1.10
+- **A primary volume descriptor's characterSetList is a subset of its maximumCharacterSetList (2)**: A primary volume descriptor's characterSetList is a subset of its maximumCharacterSetList, and in UDF both name only CS0 (bit 0)
+  - Reason: no-effect; a reader shows the same as on the sound image; one no-effect rule of the volume descriptor sequence is kept
+  - Same as: UDF-DMG-VDS-008
+  - Old name: UDF-INV-VDS-034
+- **A primary volume descriptor's interchange level is at most its maximumInterchangeLevel**: A primary volume descriptor's interchange level is at most its maximumInterchangeLevel, and in UDF it is 2 (a single volume) or 3
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-033
+  - Where it comes from: ecma-167 10.1.7
+- **A primary volume descriptor's interchange level is at most its maximumInterchangeLevel (2)**: A primary volume descriptor's interchange level is at most its maximumInterchangeLevel, and in UDF it is 2 (a single volume) or 3
+  - Reason: no-effect; a reader shows the same as on the sound image; one no-effect rule of the volume descriptor sequence is kept
+  - Same as: UDF-DMG-VDS-008
+  - Old name: UDF-INV-VDS-033
+- **A primary volume descriptor's volumeSequenceNumber is at most its**: A primary volume descriptor's volumeSequenceNumber is at most its maximumVolumeSequenceNumber
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-032
+  - Where it comes from: ecma-167 10.1.5
+- **A primary volume descriptor's volumeSequenceNumber is at most its (2)**: A primary volume descriptor's volumeSequenceNumber is at most its maximumVolumeSequenceNumber
+  - Reason: no-effect; a reader shows the same as on the sound image; one no-effect rule of the volume descriptor sequence is kept
+  - Same as: UDF-DMG-VDS-008
+  - Old name: UDF-INV-VDS-032
+- **A timestamp has type 1 (local time) on UDF media**: A timestamp has type 1 (local time) on UDF media
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPEC-004
+  - Where it comes from: osta-udf 2.1.4.1
+- **A timestamp's TimeZone is the UTC offset in minutes (-1440 to 1440) or -2047 when**: A timestamp's TimeZone is the UTC offset in minutes (-1440 to 1440) or -2047 when unspecified
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPEC-005
+  - Where it comes from: osta-udf 2.1.4.1
+- **A timestamp's Type is ONE for local time and its TimeZone is -2047 when no time zone is**: A timestamp's Type is ONE for local time, and its TimeZone is -2047 when no time zone is recorded (2.1.4.1)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VOLUME-006
+  - Where it comes from: osta-udf 2.1.4.1
+- **A VAT header with a non-zero implementation use length has that length at least 32 and a**: A VAT header with a non-zero implementation use length has that length at least 32 and a multiple of 4
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPEC-007
+  - Where it comes from: osta-udf 2.2.11
+- **A volume descriptor sequence has exactly one prevailing LVD (all LVDs of the sequence**: A volume descriptor sequence has exactly one prevailing LVD (all LVDs of the sequence name the same logical volume)
+  - Reason: rule 2: r5: no code in fs/udf reads logicalVolIdent; Linux keeps the higher-sequence LVD as the text says and reads as the base | r4: Second LVD with another identifier: Linux takes the higher one and no code reads logicalVolIdent; reads as the base. | r3: Torn between B-none and 2: catalog judged L
+  - Mistake of a careless reader: takes the first of two logical volume descriptors
+  - Old name: UDF-INV-VDS-023
+  - Where it comes from: osta-udf 1.3.4
+- **A volume descriptor sequence has exactly one prevailing PVD and its primaryVolDescNum is**: A volume descriptor sequence has exactly one prevailing PVD, and its primaryVolDescNum is 0 (when there are several, only one has 0)
+  - Reason: rule B-none: r5: Linux never reads primaryVolDescNum and takes the highest volDescSeqNum, which is what the text prescribes; the second PVD class is no other way to write a value | r4: Second PVD of another class: neither a writer nor a cause makes it, and whether ECMA 3/8.4.3 gives it a meaning und
+  - Mistake of a careless reader: takes the first of two primary volume descriptors
+  - Old name: UDF-INV-VDS-022
+  - Where it comes from: ecma-167 8.4.1
+- **A volume descriptor sequence holds a logical volume descriptor (tag identifier 6) and a**: A volume descriptor sequence holds a logical volume descriptor (tag identifier 6) and a partition descriptor (tag identifier 5)
+  - Reason: rule B-none: r5: Linux refuses the mount (No partition found); no leniency; kept r4 verdict | r4: Main LVD tag identifier 9 with checksum right: cause b leaves a whole zeroed or unreadable block, not one field. | r3: Damage b only if the block were lost whole; one field with checksum made right name
+  - Mistake of a careless reader: takes the missing logical volume descriptor from the reserve sequence and mounts
+  - Old name: UDF-INV-VDS-011
+  - Where it comes from: linux:fs/udf/super.c:2287 udf_fill_super
+- **A volume descriptor sequence holds an implementation use volume descriptor naming \*UDF LV**: A volume descriptor sequence holds an implementation use volume descriptor naming \*UDF LV Info
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-037
+  - Where it comes from: osta-udf 2.2.7
+- **A volume descriptor sequence holds an implementation use volume descriptor naming \*UDF LV (2)**: A volume descriptor sequence holds an implementation use volume descriptor naming \*UDF LV Info
+  - Reason: no-effect; a plain reader never loads the implementation use descriptor, so the volume shows as sound
+  - Same as: UDF-DMG-VDS-008
+  - Old name: UDF-INV-VDS-037
+- **A volume descriptor sequence holds an unallocated space descriptor also when there is no**: A volume descriptor sequence holds an unallocated space descriptor, also when there is no free space
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-036
+  - Where it comes from: osta-udf 2.2.5
+- **A volume descriptor sequence holds an unallocated space descriptor also when there is no (2)**: A volume descriptor sequence holds an unallocated space descriptor, also when there is no free space
+  - Reason: write-only; only a writer needs the unallocated space descriptor; kept: UDF-INV-VDS-072/0
+  - Old name: UDF-INV-VDS-036
+- **A volume has a single prevailing USD: the USDs of a volume descriptor sequence that share**: A volume has a single prevailing USD: the USDs of a volume descriptor sequence that share its highest volDescSeqNum are identical in contents (apart from tagLocation); a USD with a lower number is superseded and may differ
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-024
+  - Where it comes from: osta-udf 1.3.4
+- **A volume has a single prevailing USD: the USDs of a volume descriptor sequence that share (2)**: A volume has a single prevailing USD: the USDs of a volume descriptor sequence that share its highest volDescSeqNum are identical in contents (apart from tagLocation); a USD with a lower number is superseded and may differ
+  - Reason: write-only; only a writer uses the unallocated space descriptor; kept: UDF-INV-VDS-015/0
+  - Old name: UDF-INV-VDS-024
+- **A volume holds one PD or two PDs whose extents (partitionStartingLocation**: A volume holds one PD, or two PDs whose extents (partitionStartingLocation, partitionLength) do not overlap
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-025
+  - Where it comes from: osta-udf 1.3.4
+- **An unallocated space descriptor's numAllocDescs is such that the descriptor (24 bytes**: An unallocated space descriptor's numAllocDescs is such that the descriptor (24 bytes plus 8 bytes per extent_ad) fits inside the volume descriptor sequence extent that holds it, and in at most 256 blocks
+  - Reason: rule 1: r5: the unallocated space descriptor is stored and never read by Linux (super.c:1817, only PVD/LVD/PD loaded); writer-only | Unallocated space descriptor is writer-only; Linux stores and never reads it.
+  - Mistake of a careless reader: refuses the volume, as the descriptor counts more extents than it has room for
+  - Old name: UDF-INV-VDS-015
+  - Where it comes from: linux:fs/udf/super.c:1817 udf_process_sequence USD case
+- **anchor main extent length: 16 blocks (mkudffs default) versus larger** (valid): anchor main extent length: 16 blocks (mkudffs default) versus larger
+  - Reason: The terminating descriptor ends the sequence; the 16-block default is the writer form. | set merge: Same mistake: reading the descriptor sequence on past the terminating descriptor.
+  - Mistake of a careless reader: A reader that reads the whole sequence extent past the terminating descriptor takes stale descriptors behind it.
+  - Same as: UDF-VAL-VDS-003
+  - Old name: UDF-ANCHOR-013
+  - Where it comes from: udftools:mkudffs/mkudffs.c:354 anchor extents
+- **At least one of the main and reserve volume descriptor sequences of an anchor holds a**: At least one of the main and reserve volume descriptor sequences of an anchor holds a primary volume descriptor, so a reader can load the volume
+  - Reason: rule B-none: r5: both PVDs gone: Linux refuses the mount (super.c:1906-1909); no leniency; kept r4 verdict | r4: Both PVDs tagIdent 0 with checksums right: cause b would leave whole blocks lost, not one field per copy. | r3: Would be damage b only if both blocks were lost whole; one field per copy w
+  - Mistake of a careless reader: mounts without any primary volume descriptor
+  - Old name: UDF-INV-VDS-018
+  - Where it comes from: linux:fs/udf/super.c:1908 udf_load_sequence
+- **Bits 1 to 15 of partitionFlags in a partition descriptor are zero; bit 0 is the (2)**: Bits 1 to 15 of partitionFlags in a partition descriptor are zero; bit 0 is the allocation flag
+  - Reason: no-effect; reserved partition flag bits change nothing a reader shows (one rule per structure: VDS-012 is kept)
+  - Same as: UDF-DMG-VDS-008
+  - Old name: UDF-INV-PMAP-023
+- **Bits 1 to 15 of the flags field of a primary volume descriptor are zero (bit 0 volume set**: Bits 1 to 15 of the flags field of a primary volume descriptor are zero (bit 0, volume set identification common, is 0 or 1)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-069
+  - Where it comes from: ecma-167 10.1.21
+- **Bits 1 to 15 of the flags field of a primary volume descriptor are zero (bit 0 volume set (2)**: Bits 1 to 15 of the flags field of a primary volume descriptor are zero (bit 0, volume set identification common, is 0 or 1)
+  - Reason: no-effect; a reader shows the same as on the sound image; one no-effect rule of the volume descriptor sequence is kept
+  - Same as: UDF-DMG-VDS-008
+  - Old name: UDF-INV-VDS-069
+- **Boot Descriptor (BOOT2 identifier) in the main volume descriptor sequence laid out as**: Boot Descriptor (BOOT2 identifier) in the main volume descriptor sequence, laid out as linux struct bootDesc (identifier, structure type, version, load and start addresses, boot extent); a reader that does not use it skips it and reads the rest of the VDS unchanged
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: Boot Descriptor (BOOT2 identifier) in the main volume descriptor sequence, laid out as linux struct bootDesc (identifier, structure type, version, load and start addresses, boot extent); a reader that does not use it skips it and reads the rest of the VDS unchanged
+  - Old name: UDF-VDS-061
+  - Where it comes from: linux:fs/udf/ecma_167.h:139
+- **Each extent of a volume descriptor sequence is shorter than 256 logical blocks (udfinfo's**: Each extent of a volume descriptor sequence is shorter than 256 logical blocks (udfinfo's limit)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-020
+  - Where it comes from: udftools:udfinfo/readdisc.c:636
+- **Each extent of a volume descriptor sequence is shorter than 256 logical blocks (udfinfo's (2)**: Each extent of a volume descriptor sequence is shorter than 256 logical blocks (udfinfo's limit)
+  - Reason: no-effect; only udfinfo has this length limit; a reader stops at the terminating descriptor and shows the sound volume; kept: UDF-INV-VDS-035/0
+  - Old name: UDF-INV-VDS-020
+- **Each volume of a volume set has volume sequence number 1 or more counted consecutively**: Each volume of a volume set has volume sequence number 1 or more, counted consecutively from 1, and its primary volume descriptor marks its volume set identification as common (flags bit 0 set)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VOLSET-001
+  - Where it comes from: ecma-167 8.6
+- **Each volume of a volume set has volume sequence number 1 or more counted consecutively (2)**: Each volume of a volume set has volume sequence number 1 or more, counted consecutively from 1, and its primary volume descriptor marks its volume set identification as common (flags bit 0 set)
+  - Reason: no-effect; no reader looks at the volume sequence number
+  - Same as: UDF-DMG-VDS-008
+  - Old name: UDF-INV-VOLSET-001
+- **Every descriptor in a volume descriptor sequence carries one of the tag identifiers a**: Every descriptor in a volume descriptor sequence carries one of the tag identifiers a sequence holds: 1 (primary volume descriptor), 3 (volume descriptor pointer), 4 (implementation use volume descriptor), 5 (partition descriptor), 6 (logical volume descriptor), 7 (unallocated space descriptor) or 8 (terminating descriptor)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-068
+  - Where it comes from: udftools:udfinfo/readdisc.c:739 Unknown descriptor in Volume Descriptor Sequence
+- **Every descriptor in a volume descriptor sequence carries one of the tag identifiers a (2)**: Every descriptor in a volume descriptor sequence carries one of the tag identifiers a sequence holds: 1 (primary volume descriptor), 3 (volume descriptor pointer), 4 (implementation use volume descriptor), 5 (partition descriptor), 6 (logical volume descriptor), 7 (unallocated space descriptor) or 8 (terminating descriptor)
+  - Reason: no-effect; a reader ignores the unknown descriptor and shows the sound volume; kept: UDF-INV-VDS-035/0
+  - Old name: UDF-INV-VDS-068
+- **Every extent length in an unallocated space descriptor is an integral multiple of the**: Every extent length in an unallocated space descriptor is an integral multiple of the logical sector size
+  - Reason: rule 1: r5: Linux records the USD block and never reads its extents (super.c:1817-1832); writer-only | Unallocated space descriptor is writer-only; Linux never reads its extents.
+  - Mistake of a careless reader: refuses the volume for free space of a broken length
+  - Old name: UDF-INV-VDS-072
+  - Where it comes from: ecma-167 10.8.4
+- **Every partition map of the logical volume descriptor names a partition number that a**: Every partition map of the logical volume descriptor names a partition number that a partition descriptor of the same sequence carries
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-006
+  - Where it comes from: linux:fs/udf/super.c:1492 udf_load_logicalvol
+- **Every partition map of the logical volume descriptor names a partition number that a (2)**: Every partition map of the logical volume descriptor names a partition number that a partition descriptor of the same sequence carries
+  - Reason: same-mistake; the same match of a map's partition number with a partition descriptor catches the identical edit
+  - Old name: UDF-INV-VDS-006
+- **Every volume descriptor has a tagChecksum equal to the byte sum of tag bytes 0 to 15**: Every volume descriptor has a tagChecksum equal to the byte sum of tag bytes 0 to 15 except byte 4, a descCRCLength with descCRCLength + 16 not above the block size, and a descCRC equal to the CRC-ITU-T of the descCRCLength bytes after the tag
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-007
+  - Where it comes from: linux:fs/udf/misc.c:219 udf_read_tagged
+- **Every volume descriptor's tag has descVersion 2 on an NSR02 volume and 3 on an NSR03**: Every volume descriptor's tag has descVersion 2 on an NSR02 volume and 3 on an NSR03 volume, and tagSerialNumber 0
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-014
+  - Where it comes from: linux:fs/udf/misc.c:225 udf_read_tagged
+- **In a volume with a virtual partition every allocation descriptor that identifies virtual**: In a volume with a virtual partition, every allocation descriptor that identifies virtual space has an extent length of at most one logical block
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPEC-001
+  - Where it comes from: osta-udf 2.3.10
+- **LVD domainIdent not \*OSTA UDF Compliant (ECMA-167 only domain): forced read-only** (check): LVD domainIdent not \*OSTA UDF Compliant (ECMA-167 only domain): forced read-only
+  - Reason: Same unknown-domain check as UDF-CHK-VDS-026 (one check per structure and kind), kept there.
+  - Mistake of a careless reader: refuses a volume of another domain, or writes to it; it opens for reading only
+  - Same as: UDF-CHK-VDS-026
+  - Old name: UDF-VDS-033
+  - Where it comes from: linux:fs/udf/super.c:813 udf_verify_domain_identifier
+- **LVD domainIdent suffix domainFlags has the hard write protect bit (0x01) clear on a**: LVD domainIdent suffix domainFlags has the hard write protect bit (0x01) clear on a volume meant to be written
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-046
+  - Where it comes from: linux:fs/udf/super.c:826 udf_verify_domain_identifier
+- **LVD logicalVolIdent is not empty: its 128-byte d-string holds a compression id and at**: LVD logicalVolIdent is not empty: its 128-byte d-string holds a compression id and at least one character; the writer-made exception is mkudffs 1.0.0b1 to 1.0.0b3, which stores non-ASCII --lvid text with length byte 0 after compression id 8 and any ASCII prefix (UDF-VAL-NAME-015)
+  - Reason: rule E: r5: logicalVolIdent is never read by Linux; empty text field the program never looks at | r4: Empty logicalVolIdent that no reader reads; the mkudffs 1.0.0b1-b3 shape (08 + prefix, length 0) is a different image. | r3: Empty name in text metadata; Linux never reads it.
+  - Mistake of a careless reader: refuses a volume without a name
+  - Old name: UDF-INV-VDS-043
+  - Where it comes from: osta-udf 1.3.4
+- **LVD mapTableLength is at most the block size minus 440 so the 440-byte LVD header and its**: LVD mapTableLength is at most the block size minus 440, so the 440-byte LVD header and its partition maps fit in one block
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-041
+  - Where it comes from: linux:fs/udf/super.c:1468 udf_load_logicalvol
+- **LVD numPartitionMaps is at most mapTableLength / 6**: LVD numPartitionMaps is at most mapTableLength / 6
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-048
+  - Where it comes from: linux:fs/udf/super.c:1481 udf_load_logicalvol part_map_count
+- **No volume descriptor sequence and no anchor volume descriptor pointer is recorded in**: No volume descriptor sequence and no anchor volume descriptor pointer is recorded in volume space allocated to a rewritable or overwritable partition
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-073
+  - Where it comes from: ecma-167 8.5
+- **No volume descriptor sequence and no anchor volume descriptor pointer is recorded in (2)**: No volume descriptor sequence and no anchor volume descriptor pointer is recorded in volume space allocated to a rewritable or overwritable partition
+  - Reason: no-effect; the longer partition changes only the block total and every file reads the same; kept: UDF-INV-PMAP-026/0
+  - Old name: UDF-INV-VDS-073
+- **On WORM media when every file and directory uses ICB strategy 4 the file set descriptor**: On WORM media, when every file and directory uses ICB strategy 4, the file set descriptor Domain Identifier is the OSTA UDF domain identifier.
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VOLUME-009
+  - Where it comes from: osta-udf 2.3.2
+- **On WORM media with several file sets only the default file set (highest FileSetNumber) is**: On WORM media with several file sets, only the default file set (highest FileSetNumber) is writable; every other file set is HardWriteProtect, and no writable set references metadata that another set references.
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VOLUME-008
+  - Where it comes from: osta-udf 2.3.2
+- **Past form: relabelled volume over 4 GiB whose reserve VDS is stale with its rewritten**: Past form: relabelled volume over 4 GiB whose reserve VDS is stale, with its rewritten descriptors 4 GiB low in the volume
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: Past form: relabelled volume over 4 GiB whose reserve VDS is stale, with its rewritten descriptors 4 GiB low in the volume
+  - Old name: UDF-VDS-295
+  - Where it comes from: udftools:udfinfo/readdisc.c:37@2.0 read_offset
+- **PD accessType is one of the defined values (read-only write-once rewritable**: PD accessType is one of the defined values (read-only, write-once, rewritable, overwritable); an undefined value breaks the rule
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-028
+  - Where it comes from: osta-udf 1.3.4
+- **PD partitionFlags bit 0 allocated versus 0**: PD partitionFlags bit 0 allocated versus 0
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: PD partitionFlags bit 0 allocated versus 0
+  - Old name: UDF-VDS-024
+  - Where it comes from: linux:fs/udf/super.c:1060 check_partition_desc
+- **PD partitionStartingLocation and partitionLength: minimal beyond the device end** (guard): PD partitionStartingLocation and partitionLength: minimal, beyond the device end, overlapping the VDS
+  - Reason: Torn between guard and damage c (cut-off image), which would also lose the last anchor; record's sentence is a too-strict refusal. | set merge: Same structure and kind: partition descriptor partitionLength past the device end.
+  - Mistake of a careless reader: refuses the partition because it ends behind the disk
+  - Old name: UDF-VDS-028
+  - Where it comes from: linux:fs/udf/super.c:1122 udf_fill_partdesc_info
+- **PVD volume set identifier with a hex-unique first 16 characters (mkudffs form)**: PVD volume set identifier with a hex-unique first 16 characters (mkudffs form)
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: PVD volume set identifier with a hex-unique first 16 characters (mkudffs form)
+  - Old name: UDF-VDS-049
+  - Where it comes from: linux:fs/udf/super.c:892 udf_load_pvoldesc
+- **removed case UDF-GRD-VDS-024** (guard): tagIdent of terminatingDesc of the descriptor with tag identifier 8 at position 5 of the main volume descriptor sequence is le16 3; descCRCLength of terminatingDesc of the descriptor with tag identifier 8 at position 5 of the main volume descriptor sequence is le16 496; nextVolDescSeqExt.extLength of terminatingDesc of the descriptor with tag identifier 8 at position 5 of the main volume descriptor sequence is le32 extLength of mainVolDescSeqExt of the anchor; nextVolDescSeqExt.extLocation of terminatingDesc of the descriptor with tag identifier 8 at position 5 of the main volume descriptor sequence is le32 extLocation of mainVolDescSeqExt of the anchor; tagIdent of terminatingDesc of the descriptor with tag identifier 8 at position 5 of the reserve volume descriptor sequence is le16 3; descCRCLength of terminatingDesc of the descriptor with tag identifier 8 at position 5 of the reserve volume descriptor sequence is le16 496; nextVolDescSeqExt.extLength of terminatingDesc of the descriptor with tag identifier 8 at position 5 of the reserve volume descriptor sequence is le32 extLength of mainVolDescSeqExt of the anchor; nextVolDescSeqExt.extLocation of terminatingDesc of the descriptor with tag identifier 8 at position 5 of the reserve volume descriptor sequence is le32 extLocation of mainVolDescSeqExt of the anchor
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: a loop: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: follows a pointer that leads back to the sequence's start, for ever
+  - Old name: UDF-INV-VDS-001#0
+  - Where it comes from: linux:fs/udf/super.c:1796 udf_process_sequence
+- **removed case UDF-GRD-VDS-025** (guard): mapTableLength of the logicalVolDesc at position 1 of the main volume descriptor sequence (block 97) = le32 32000; mapTableLength of the logicalVolDesc at position 1 of the reserve volume descriptor sequence (block 3937) = le32 32000.
+  - Reason: note 14 (2026-12-31, the owner's list): a guard must be realistic, and this one is not: the descriptor has a checksum, made right again, and the driver writes it whole: no interrupted write gives this field
+  - Mistake of a careless reader: reads the partition maps past the end of the descriptor sequence
+  - Old name: UDF-INV-VDS-019#0,UDF-INV-PMAP-004,UDF-INV-PMAP-005,UDF-INV-VDS-005
+  - Where it comes from: udftools:udfinfo/readdisc.c:757
+- **removed case UDF-VAL-VDS-001** (valid): main VDS in mkudffs order: PVD, LVD, PD, USD, IUVD, TD, with an identical reserve VDS
+  - Reason: round 11 judges: it has the usual order, so the mistake cannot show; merged into UDF-VAL-VDS-002
+  - Mistake of a careless reader: wants the descriptors in another order: no volume
+  - Same as: UDF-VAL-VDS-002
+  - Old name: UDF-VDS-001
+  - Where it comes from: linux:fs/udf/super.c:1786 udf_process_sequence scan loop
+- **removed case UDF-VAL-VDS-007** (valid): two LVDs or two PDs with different sequence numbers (the higher one prevails)
+  - Reason: round 11 judges: same mistake as UDF-VAL-VDS-019 (A3); merged
+  - Mistake of a careless reader: keeps the first descriptor, or the lower number: looks for the file set 64 blocks off and shows no file
+  - Same as: UDF-VAL-VDS-019
+  - Old name: UDF-VDS-010
+  - Where it comes from: linux:fs/udf/super.c:1828 udf_process_sequence
+- **removed case UDF-VAL-VDS-009** (valid): PVD volIdent and volSetIdent as dstrings: empty, maximum length (31 and 127), compression id 8 versus 16; mkudffs volSetIdent with 16 hex characters
+  - Reason: the longest name of the logical volume is the one that a listing shows
+  - Mistake of a careless reader: counts the terminating length byte or an even 32 and 128: a character of the longest names is missing or added
+  - Same as: UDF-VAL-VDS-014
+  - Old name: UDF-VDS-013
+  - Where it comes from: linux:fs/udf/super.c:1814 udf_process_sequence PVD
+- **removed case UDF-VAL-VDS-012** (valid): LVD domainIdent \*OSTA UDF Compliant with domainFlags 0, hard write protect (1), soft write protect (2), both
+  - Reason: round 11 judges: only a read-write mount is refused; the read view is the same (super.c:808-837): no reader mistake (A1)
+  - Mistake of a careless reader: writes to a volume that is marked as protected
+  - Old name: UDF-VDS-031
+  - Where it comes from: linux:fs/udf/super.c:824 udf_verify_domain_identifier
+- **removed case UDF-VAL-VDS-013** (valid): LVD logicalVolContentsUse: FSD long_ad (extLength one block) at partition 0 and a block other than the mkudffs one (block 200)
+  - Reason: round 11 rebuild (r10 finding): the old FSD at partition block 1 stayed intact and the reserve LVD named it, so a reader that takes the first blocks read the same; rebuilt with the old place zeroed and both LVDs moved
+  - Mistake of a careless reader: takes the file set at the partition's first blocks instead of where the descriptor says
+  - Same as: UDF-VAL-VDS-074
+  - Old name: UDF-VDS-034
+  - Where it comes from: linux:fs/udf/super.c:1587 udf_load_logicalvol
+- **removed case UDF-VAL-VDS-016** (valid): VDS with no TD: scan ends at the extent end or at the first unreadable block (a zero, unrecorded block in the TD's place)
+  - Reason: round 11 rebuild (r10 finding): the reserve sequence kept its TD, so a reader that wants one fell back to it; rebuilt with the TD of both sequences zeroed
+  - Mistake of a careless reader: wants a terminating descriptor: no volume
+  - Same as: UDF-VAL-VDS-075
+  - Old name: UDF-VDS-043
+  - Where it comes from: linux:fs/udf/super.c:1786 udf_process_sequence
+- **removed case UDF-VAL-VDS-020** (valid): PVD volume set identifier shorter than 16 or with non-hex first characters (uuid derivation branches)
+  - Reason: round 11 r10 finding: its image holds only 0123abcdLinuxUDF, the form and the effect of UDF-VAL-VDS-022 on the same bytes; the short and non-hex forms have no image (candidates); merged
+  - Mistake of a careless reader: makes a serial number from 16 hexadecimal digits: the identifier 0123abcdLinuxUDF has 16 characters, but only the first 8 are hexadecimal digits, so the volume fails to open
+  - Same as: UDF-VAL-VDS-022
+  - Old name: UDF-VDS-050
+  - Where it comes from: linux:fs/udf/super.c:892 udf_load_pvoldesc
+- **removed case UDF-VAL-VDS-027** (valid): Flags byte (first byte, descriptor offset 216) of domainIdent of the logicalVolDesc of the descriptor with tag identifier 6 at position 1 of the main volume descriptor sequence = 0x01 (dirty bit); the same byte of the logicalVolDesc at position 1 of the reserve volume descriptor sequence = 0x01. The identifier text and suffix are unchanged.
+  - Reason: round 11 judges: no reader mistake shows on its image (A1)
+  - Mistake of a careless reader: writes to a volume that is marked as changed by a system that did not know its domain
+  - Old name: UDF-INV-VDS-045
+  - Where it comes from: linux:fs/udf/super.c:818 udf_verify_domain_identifier
+- **Reserved bytes of an entity identifier suffix are 0: bytes 3 to 7 of a domain identifier**: Reserved bytes of an entity identifier suffix are 0: bytes 3 to 7 of a domain identifier suffix (domainIdentSuffix reserved\[5\]) and bytes 4 to 7 of a UDF identifier suffix (UDFIdentSuffix reserved\[4\])
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-047
+  - Where it comes from: linux:fs/udf/osta_udf.h:82 domainIdentSuffix
+- **Reserved bytes of an entity identifier suffix are 0: bytes 3 to 7 of a domain identifier (2)**: Reserved bytes of an entity identifier suffix are 0: bytes 3 to 7 of a domain identifier suffix (domainIdentSuffix reserved\[5\]) and bytes 4 to 7 of a UDF identifier suffix (UDFIdentSuffix reserved\[4\])
+  - Reason: no-effect; a reader shows the same as on the sound image; one no-effect rule of the volume descriptor sequence is kept
+  - Same as: UDF-CHK-VDS-026
+  - Old name: UDF-INV-VDS-047
+- **retired invariant UDF-INV-VDS-035**: UDF-INV-VDS-035
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-035
+  - Where it comes from: udftools:udfinfo/readdisc.c:2374
+- **retired invariant UDF-INV-VDS-055**: UDF-INV-VDS-055
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-055
+  - Where it comes from: linux:fs/udf/super.c:1406 udf_load_sparable_map is_power_of_2
+- **retired invariant UDF-INV-VDS-056**: UDF-INV-VDS-056
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-056
+  - Where it comes from: linux:fs/udf/super.c:1122 udf_fill_partdesc_info check_add_overflow
+- **retired invariant UDF-INV-VDS-057**: UDF-INV-VDS-057
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-057
+  - Where it comes from: linux:fs/udf/super.c:1318 udf_load_partdesc map search
+- **retired invariant UDF-INV-VDS-058**: UDF-INV-VDS-058
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-058
+  - Where it comes from: linux:fs/udf/super.c:1060 check_partition_desc
+- **retired invariant UDF-INV-VDS-059**: UDF-INV-VDS-059
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-059
+  - Where it comes from: linux:fs/udf/super.c:1184 udf_fill_partdesc_info check_add_overflow
+- **retired invariant UDF-INV-VDS-060**: UDF-INV-VDS-060
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-060
+  - Where it comes from: linux:fs/udf/super.c:1793 udf_process_sequence vdsn
+- **retired invariant UDF-INV-VDS-062**: UDF-INV-VDS-062
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-062
+  - Where it comes from: linux:fs/udf/super.c:1889 udf_load_sequence main_e >> s_blocksize_bits
+- **retired invariant UDF-INV-VDS-064**: UDF-INV-VDS-064
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-064
+  - Where it comes from: linux:fs/udf/super.c:1794 udf_process_sequence switch(ident)
+- **retired invariant UDF-INV-VDS-065**: UDF-INV-VDS-065
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-065
+  - Where it comes from: linux:fs/udf/super.c:892 udf_load_pvoldesc
+- **retired invariant UDF-INV-VDS-066**: UDF-INV-VDS-066
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-066
+  - Where it comes from: linux:fs/udf/super.c:935 udf_load_pvoldesc volSetIdent
+- **retired invariant UDF-INV-VDS-067**: UDF-INV-VDS-067
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-067
+  - Where it comes from: osta-udf 2.2.7.2
+- **The descCRC of any descriptor tag is the CRC-ITU-T of the descCRCLength bytes after the**: The descCRC of any descriptor tag is the CRC-ITU-T of the descCRCLength bytes after the tag, and is 0 when descCRCLength is 0
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VOLUME-004
+  - Where it comes from: ecma-167 7.2.6
+- **The descriptor named in 2.3.9 is not recorded.**: The descriptor named in 2.3.9 is not recorded.
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VOLUME-010
+  - Where it comes from: osta-udf 2.3.9
+- **The extent of a partition (partitionStartingLocation plus partitionLength blocks) lies**: The extent of a partition (partitionStartingLocation plus partitionLength blocks) lies inside the device
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-026
+  - Where it comes from: linux:fs/udf/super.c:1124 udf_fill_partdesc_info
+- **The extent of a partition does not overflow 32 bits (partitionStartingLocation +**: The extent of a partition does not overflow 32 bits (partitionStartingLocation + partitionLength) and does not overlap the volume descriptor sequences or anchors
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-027
+  - Where it comes from: linux:fs/udf/super.c:1126 udf_fill_partdesc_info
+- **The extent of a partition does not overflow 32 bits (partitionStartingLocation + (2)**: The extent of a partition does not overflow 32 bits (partitionStartingLocation + partitionLength) and does not overlap the volume descriptor sequences or anchors
+  - Reason: same-mistake; the same 32-bit overflow check of partition start plus length catches it
+  - Old name: UDF-INV-VDS-027
+- **The file version number of a file is zero (only one version of a file is recorded)**: The file version number of a file is zero (only one version of a file is recorded)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPEC-010
+  - Where it comes from: osta-udf 2.3.12.1.1
+- **The logical volume descriptor's logicalBlockSize equals the block size of the volume (the**: The logical volume descriptor's logicalBlockSize equals the block size of the volume (the block size at which the anchor and the descriptor sequences are found)
+  - Reason: rule B-none: r4: logicalBlockSize 4096 on a 512 volume in both LVDs with checksums right: no cause line; Linux never reads the field. | r3: One field changed with checksums right; no cause named.
+  - Mistake of a careless reader: reads with the block size that the descriptor names and finds nothing
+  - Old name: UDF-INV-VDS-003
+  - Where it comes from: linux:fs/udf/super.c:2221 udf_fill_super
+- **The LVD's integritySeqExt names an extent of non-zero length whose first block holds an**: The LVD's integritySeqExt names an extent of non-zero length whose first block holds an LVID (tag identifier 9)
+  - Reason: rule B-none: r5: integritySeqExt length 0: Linux treats the LVID as damaged or missing and forces read-only (super.c:1594-1606); that is damage handling of a missing structure, not another way to write a value; no cause line | r4: integritySeqExt length 0 in both LVDs with checksums right: no cause
+  - Mistake of a careless reader: writes to a volume without an integrity descriptor
+  - Old name: UDF-INV-VDS-054
+  - Where it comes from: linux:fs/udf/super.c:1595 udf_load_logicalvol
+- **The main and the reserve volume descriptor sequence extents of an anchor volume (2)**: The main and the reserve volume descriptor sequence extents of an anchor volume descriptor pointer share no logical sector
+  - Reason: no-effect; the main sequence is read first, so an overlapping reserve extent changes nothing shown
+  - Same as: UDF-DMG-VDS-008
+  - Old name: UDF-INV-ANCHOR-011
+- **The main volume descriptor sequence extent of an anchor has a length of at least one**: The main volume descriptor sequence extent of an anchor has a length of at least one block, so the sequence holds descriptors
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-016
+  - Where it comes from: linux:fs/udf/super.c:1877 udf_load_sequence
+- **The main volume descriptor sequence holds a primary volume descriptor (tag identifier 1)**: The main volume descriptor sequence holds a primary volume descriptor (tag identifier 1)
+  - Reason: rule B-none: r5: refused this copy: the main sequence has no PVD and Linux reads the reserve sequence (super.c:1903-1904); kept r4 verdict | r4: Main PVD tag identifier 9 with checksum right: cause b leaves a whole zeroed or unreadable block, not one field. | r3: Would be damage b if the main PVD bl
+  - Mistake of a careless reader: takes the rest of the main sequence although it has no primary volume descriptor, or never tries the reserve one
+  - Old name: UDF-INV-VDS-010
+  - Where it comes from: linux:fs/udf/super.c:1844 udf_process_sequence
+- **The numDirs count of the logical volume integrity descriptor's implementation use**: The numDirs count of the logical volume integrity descriptor's implementation use includes the root directory (2.2.6.3)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VOLUME-007
+  - Where it comes from: osta-udf 2.2.6.3
+- **The partition maps of the logical volume descriptor (numPartitionMaps of them) fit in** (guard): The partition maps of the logical volume descriptor (numPartitionMaps of them) fit in mapTableLength bytes, any bytes of the table after the last map are zero, and the table fits in the block after the 440-byte fixed part
+  - Reason: Same LVD map table, same guard kind as UDF-GRD-VDS-025 (one per structure); torn whether count-in-table and table-in-block are separate structures.
+  - Mistake of a careless reader: reads the partition map although the table's length says there is none
+  - Old name: UDF-INV-VDS-005
+  - Where it comes from: linux:fs/udf/super.c:1467 udf_load_logicalvol
+- **The partitionReferenceNum of the LVD's logicalVolContentsUse (the file set descriptor's** (guard): The partitionReferenceNum of the LVD's logicalVolContentsUse (the file set descriptor's long_ad) is less than numPartitionMaps, so it names a partition map of the LVD
+  - Reason: Partition reference beyond the map count, checksums right, FSD untouched. | set merge: Same mistake: partitionReferenceNum past the map count; another position (LVD file set address).
+  - Mistake of a careless reader: takes the only partition there is for partition 1 and mounts
+  - Old name: UDF-INV-VDS-042
+  - Where it comes from: udftools:udfinfo/readdisc.c:1936
+- **The recordingDateAndTime of a descriptor is a valid timestamp: month 1 to 12 day 1 to 31**: The recordingDateAndTime of a descriptor is a valid timestamp: month 1 to 12, day 1 to 31, hour 0 to 23, minute 0 to 59, second 0 to 59
+  - Reason: rule B-none: r5: PVD recordingDateAndTime goes only into s_record_time, printed in the kernel mount message (super.c:918, 2309); nothing a user reads depends on it (the mktime64 leniency for file times is in the gaps file) | r4: Month 13 in the PVD recording time: no writer or cause line; mounts as
+  - Mistake of a careless reader: refuses the volume for month 13
+  - Old name: UDF-INV-VDS-071
+  - Where it comes from: ecma-167 10.1.17
+- **The reserve volume descriptor sequence repeats the descriptors of the main sequence (the** (damage): The reserve volume descriptor sequence repeats the descriptors of the main sequence (the same logical volume descriptor and partition descriptor contents)
+  - Reason: Same reserve-first mistake as UDF-DMG-VDS-008; torn between damage d and out B-none (one field changed in the copy).
+  - Mistake of a careless reader: shows the volume's name from the reserve sequence
+  - Same as: UDF-DMG-VDS-008
+  - Old name: UDF-INV-VDS-012
+  - Where it comes from: linux:fs/udf/super.c:1901 udf_load_sequence
+- **The reserved bytes 150 to 151 of a VAT 2.0 header are zero**: The reserved bytes 150 to 151 of a VAT 2.0 header are zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-PARTITION-002
+  - Where it comes from: linux:fs/udf/osta_udf.h:192 virtualAllocationTable20
+- **The reserved bytes 20 to 511 of a generic descriptor are zero**: The reserved bytes 20 to 511 of a generic descriptor are zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VOLUME-003
+  - Where it comes from: linux:fs/udf/ecma_167.h:205 genericDesc
+- **The reserved bytes 32 to 511 of an anchor volume descriptor pointer are zero**: The reserved bytes 32 to 511 of an anchor volume descriptor pointer are zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VOLUME-001
+  - Where it comes from: linux:fs/udf/ecma_167.h:242 anchorVolDescPtr
+- **The reserved bytes 49 to 223 of a partition integrity entry are zero**: The reserved bytes 49 to 223 of a partition integrity entry are zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-PARTITION-001
+  - Where it comes from: linux:fs/udf/ecma_167.h:753 partitionIntegrityEntry
+- **The reserved bytes 8 to 31 of a logical volume header descriptor are zero**: The reserved bytes 8 to 31 of a logical volume header descriptor are zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VOLUME-002
+  - Where it comes from: linux:fs/udf/ecma_167.h:775 logicalVolHeaderDesc
+- **The reserved bytes of a logical volume header descriptor are zero**: The reserved bytes of a logical volume header descriptor are zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VOLUME-005
+  - Where it comes from: ecma-167 14.15.2
+- **The reserved bytes of a partition descriptor (bytes 356 to 511) and of its partition (2)**: The reserved bytes of a partition descriptor (bytes 356 to 511) and of its partition header descriptor (bytes 40 to 127 of the header, PD bytes 96 to 183) are zero
+  - Reason: no-effect; reserved bytes of the partition descriptor change nothing
+  - Same as: UDF-DMG-VDS-008
+  - Old name: UDF-INV-PMAP-024
+- **The reserved bytes of a PD (offset 356 156 bytes) are 0**: The reserved bytes of a PD (offset 356, 156 bytes) are 0
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-029
+  - Where it comes from: linux:fs/udf/ecma_167.h:263 partitionDesc
+- **The reserved bytes of a primary volume descriptor (bytes 490 to 511) are zero**: The reserved bytes of a primary volume descriptor (bytes 490 to 511) are zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-031
+  - Where it comes from: linux:fs/udf/ecma_167.h:231 primaryVolDesc.reserved
+- **The reserved bytes of a primary volume descriptor (bytes 490 to 511) are zero (2)**: The reserved bytes of a primary volume descriptor (bytes 490 to 511) are zero
+  - Reason: no-effect; a reader shows the same as on the sound image; one no-effect rule of the volume descriptor sequence is kept
+  - Same as: UDF-DMG-VDS-008
+  - Old name: UDF-INV-VDS-031
+- **The reserved bytes of a volume descriptor pointer (bytes 28 to 511) and of a terminating**: The reserved bytes of a volume descriptor pointer (bytes 28 to 511) and of a terminating descriptor (bytes 16 to 511) are zero
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-030
+  - Where it comes from: linux:fs/udf/ecma_167.h:246 volDescPtr
+- **The reserved bytes of a volume descriptor pointer (bytes 28 to 511) and of a terminating (2)**: The reserved bytes of a volume descriptor pointer (bytes 28 to 511) and of a terminating descriptor (bytes 16 to 511) are zero
+  - Reason: no-effect; a reader shows the same as on the sound image; one no-effect rule of the volume descriptor sequence is kept
+  - Old name: UDF-INV-VDS-030
+- **The UDF Revision in a domain identifier suffix is a defined UDF revision (0x0102 to**: The UDF Revision in a domain identifier suffix is a defined UDF revision (0x0102 to 0x0260)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPEC-006
+  - Where it comes from: osta-udf 2.1.5.1
+- **The VDS has a PVD a PD and an LVD**: The VDS has a PVD, a PD and an LVD
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-038
+  - Where it comes from: udftools:udfinfo/readdisc.c:2364
+- **Two descriptors of one volume descriptor sequence with the same volDescSeqNum have**: Two descriptors of one volume descriptor sequence with the same volDescSeqNum have identical contents (apart from tagLocation)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-021
+  - Where it comes from: ecma-167 8.4.1
+- **Two descriptors of one volume descriptor sequence with the same volDescSeqNum have (2)**: Two descriptors of one volume descriptor sequence with the same volDescSeqNum have identical contents (apart from tagLocation)
+  - Reason: no-effect; no rule says which of two equal numbered descriptors wins, and the reader shows the same listing; kept: UDF-INV-VDS-022/0
+  - Old name: UDF-INV-VDS-021
+- **two partition descriptors with the same partitionNum in the VDS (the prevailing one by** (valid): two partition descriptors with the same partitionNum in the VDS (the prevailing one by sequence number)
+  - Reason: The higher sequence number prevails (ECMA-167 3/8.4.3), a state the format marks. | set merge: Same mistake: prevailing partition descriptor not chosen by higher volDescSeqNum; start 64 blocks off.
+  - Mistake of a careless reader: A reader that lets the later of two partition descriptors with one number win instead of the higher volume descriptor sequence number uses a partition start 64 blocks too low and reads wrong blocks.
+  - Same as: UDF-VAL-VDS-019
+  - Old name: UDF-PMAP-012
+  - Where it comes from: linux:fs/udf/super.c:1699 handle_partition_descriptor
+- **UDF-PMAP-003 a case of an earlier round**: UDF-PMAP-003, a case of an earlier round
+  - Reason: The disk of VDS-018 has a map whose volume number differs from the primary descriptor's, without a metadata partition.
+  - Same as: UDF-VAL-VDS-010
+  - Old name: UDF-PMAP-003
+- **UDF-PMAP-014 a case of an earlier round**: UDF-PMAP-014, a case of an earlier round
+  - Reason: It is the same kind of image from the same writer as the kept sequence case.
+  - Same as: UDF-VAL-VDS-021
+  - Old name: UDF-PMAP-014
+- **UDF-PMAP-023 a case of an earlier round**: UDF-PMAP-023, a case of an earlier round
+  - Reason: A reader that lets the reserve sequence override the main one shows the reserve label on the kept disk.
+  - Same as: UDF-DMG-VDS-008
+  - Old name: UDF-PMAP-023
+- **UDF-VDS-005 a case of an earlier round**: UDF-VDS-005, a case of an earlier round
+  - Reason: The descriptor only lists free space, which a read-only reader does not need.
+  - Same as: UDF-VAL-VDS-002
+  - Old name: UDF-VDS-005
+- **UDF-VDS-006 a case of an earlier round**: UDF-VDS-006, a case of an earlier round
+  - Reason: The extents serve writers, and the kept two-block descriptor tests stepping over a large one.
+  - Same as: UDF-VAL-VDS-002
+  - Old name: UDF-VDS-006
+- **UDF-VDS-011 a case of an earlier round**: UDF-VDS-011, a case of an earlier round
+  - Reason: Both disks need the same step from a main sequence without a primary descriptor to the reserve.; kept: UDF-ANCHOR-026
+  - Old name: UDF-VDS-011
+- **UDF-VDS-016 a case of an earlier round**: UDF-VDS-016, a case of an earlier round
+  - Reason: These are informative numbers which no plausible reader tests before listing files.
+  - Same as: UDF-VAL-VDS-002
+  - Old name: UDF-VDS-016
+- **UDF-VDS-017 a case of an earlier round**: UDF-VDS-017, a case of an earlier round
+  - Reason: A reader has no reason to follow these addresses, and ignoring them is right.
+  - Same as: UDF-VAL-VDS-002
+  - Old name: UDF-VDS-017
+- **UDF-VDS-019 a case of an earlier round**: UDF-VDS-019, a case of an earlier round
+  - Reason: No plausible reader accepts a volume by its writer's name, and kept genisoimage volumes carry other identifiers anyway.
+  - Same as: UDF-VAL-VDS-002
+  - Old name: UDF-VDS-019
+- **UDF-VDS-020 a case of an earlier round**: UDF-VDS-020, a case of an earlier round
+  - Reason: These texts are not among the values a reader returns; the label comes from other descriptors.
+  - Same as: UDF-VAL-VDS-002
+  - Old name: UDF-VDS-020
+- **UDF-VDS-021 a case of an earlier round**: UDF-VDS-021, a case of an earlier round
+  - Reason: Names and tree come from other descriptors, so nothing is missed.
+  - Same as: UDF-VAL-VDS-002
+  - Old name: UDF-VDS-021
+- **UDF-VDS-022 a case of an earlier round**: UDF-VDS-022, a case of an earlier round
+  - Reason: Only the information texts could be confused, and those are not returned.
+  - Same as: UDF-VAL-VDS-002
+  - Old name: UDF-VDS-022
+- **UDF-VDS-023 a case of an earlier round**: UDF-VDS-023, a case of an earlier round
+  - Reason: A reader accepting only NSR03 already fails on the genisoimage volume, which is UDF 1.02.
+  - Same as: UDF-VAL-VDS-021
+  - Old name: UDF-VDS-023
+- **UDF-VDS-026 a case of an earlier round**: UDF-VDS-026, a case of an earlier round
+  - Reason: Space maps only tell a writer which blocks are free; a read-only reader does not need to load them to list and read files.
+  - Same as: UDF-VAL-VDS-002
+  - Old name: UDF-VDS-026
+- **UDF-VDS-029 a case of an earlier round**: UDF-VDS-029, a case of an earlier round
+  - Reason: The identifier is not consulted, and the duplicate rule for partitions is tested by the rescued case.
+  - Same as: UDF-VAL-VDS-019
+  - Old name: UDF-VDS-029
+- **UDF-VDS-032 a case of an earlier round**: UDF-VDS-032, a case of an earlier round
+  - Reason: It only blocks writing in Linux; a reader has the write-protect and foreign-domain cases.
+  - Same as: removed case UDF-VAL-VDS-012
+  - Old name: UDF-VDS-032
+- **UDF-VDS-037 a case of an earlier round**: UDF-VDS-037, a case of an earlier round
+  - Reason: The long form is the survivor, the absent form is UDF-LVID-003, and one block is usual on VAT volumes.
+  - Same as: removed case UDF-VAL-LVID-001
+  - Old name: UDF-VDS-037
+- **UDF-VDS-038 a case of an earlier round**: UDF-VDS-038, a case of an earlier round
+  - Reason: The bytes have fixed length and no reader interprets them.
+  - Same as: UDF-VAL-VDS-002
+  - Old name: UDF-VDS-038
+- **UDF-VDS-042 a case of an earlier round**: UDF-VDS-042, a case of an earlier round
+  - Reason: The survivor is the same default image, with ten blank blocks after its terminator.
+  - Same as: UDF-VAL-VDS-002
+  - Old name: UDF-VDS-042
+- **UDF-VDS-057 a case of an earlier round**: UDF-VDS-057, a case of an earlier round
+  - Reason: A reader binding maps by position or to the last descriptor is caught by the survivor's unmatched descriptor.
+  - Same as: UDF-VAL-VDS-011
+  - Old name: UDF-VDS-057
+- **UDF-VDS-059 a case of an earlier round**: UDF-VDS-059, a case of an earlier round
+  - Reason: The order is covered by genisoimage; a reader merging both sequences by number shows once the survivor's differing reserve has the higher numbers.
+  - Same as: UDF-DMG-VDS-008
+  - Old name: UDF-VDS-059
+- **Unallocated space descriptor that spans two blocks** (valid): Unallocated space descriptor that spans two blocks
+  - Reason: Same mistake as UDF-VAL-VDS-023 (descriptor cut at its block), kept there.
+  - Mistake of a careless reader: takes the second block for a descriptor and stops, or refuses the volume
+  - Old name: UDF-VDS-296
+  - Where it comes from: linux:fs/udf/misc.c:233-236 CRC length test
+- **VDS terminated by a zero (unrecorded) block instead of a TD**: VDS terminated by a zero (unrecorded) block instead of a TD
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: VDS terminated by a zero (unrecorded) block instead of a TD
+  - Old name: UDF-VDS-003
+  - Where it comes from: linux:fs/udf/super.c:1786 udf_process_sequence tag failure breaks the scan
+- **When the length of the volume abstract extent or the volume copyright notice extent of a**: When the length of the volume abstract extent or the volume copyright notice extent of a primary volume descriptor is nonzero, the extent lies inside the volume
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VDS-070
+  - Where it comes from: ecma-167 10.1.13
+- **When the length of the volume abstract extent or the volume copyright notice extent of a (2)**: When the length of the volume abstract extent or the volume copyright notice extent of a primary volume descriptor is nonzero, the extent lies inside the volume
+  - Reason: no-effect; a plain reader never follows the volume abstract extent
+  - Old name: UDF-INV-VDS-070
+- **Where the VAT header holds a field that the LVD or LVID also holds a reader uses the VAT**: Where the VAT header holds a field that the LVD or LVID also holds, a reader uses the VAT header value
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-SPEC-008
+  - Where it comes from: osta-udf 2.2.11
+
+### VRS: volume recognition sequence
+
+- **A volume holds at least one valid anchor volume descriptor pointer at sector 256 at last** (check): A volume holds at least one valid anchor volume descriptor pointer, at sector 256, at last block minus 256 or at the last block (or at sector 512 on open media)
+  - Reason: No anchor makes the image not a UDF volume. Torn between check magic and out (one field, checksums recomputed). | set merge: One magic check for UDF; the recognition sequence without NSR is the format's not-this-format image.
+  - Mistake of a careless reader: Linux refuses the volume; a careless reader that skips the identifier test takes zeros for an anchor.
+  - Same as: UDF-CHK-VRS-012
+  - Old name: UDF-INV-ANCHOR-003
+  - Where it comes from: linux:fs/udf/super.c:1969 udf_scan_anchors
+- **BEA01 NSR02 or NSR03 and TEA01 occupy consecutive VRS sectors without a gap**: BEA01, NSR02 or NSR03 and TEA01 occupy consecutive VRS sectors without a gap
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VRS-017
+  - Where it comes from: linux:fs/udf/super.c:772 udf_check_vsd
+- **Each volume structure descriptor has structType 0 and structVersion 1**: Each volume structure descriptor has structType 0 and structVersion 1
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VRS-018
+  - Where it comes from: linux:fs/udf/super.c:691 identify_vsd
+- **Every volume structure descriptor of the VRS (BEA01 NSR02 or NSR03 and TEA01) has** (check): Every volume structure descriptor of the VRS (BEA01, NSR02 or NSR03, and TEA01) has structType 0 (byte 0)
+  - Reason: Same VSD version/type check as UDF-CHK-VRS-013 (one per structure and kind), kept there.
+  - Mistake of a careless reader: does not find the recognition sequence, as its first structure has another type
+  - Same as: UDF-CHK-VRS-013
+  - Old name: UDF-INV-VRS-005
+  - Where it comes from: ecma-167 9.1.1
+- **Every volume structure descriptor of the VRS has structVersion 1 (byte 6)**: Every volume structure descriptor of the VRS has structVersion 1 (byte 6)
+  - Reason: same-mistake; the same check of the structure version catches the second wrong value; UDF-CHK-VRS-013/1
+  - Same as: UDF-CHK-VRS-013
+- **first sector at byte 32768 unreadable (open disc): VRS check skipped**: first sector at byte 32768 unreadable (open disc): VRS check skipped
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: first sector at byte 32768 unreadable (open disc): VRS check skipped
+  - Old name: UDF-VRS-019
+  - Where it comes from: linux:fs/udf/super.c:802 udf_check_vsd
+- **No ECMA-167 structure other than the volume recognition sequence starts in the first**: No ECMA-167 structure other than the volume recognition sequence starts in the first 32768 bytes of the volume: a volume descriptor sequence extent, an anchor and a partition begin at or after byte 32768; the writer-made exception is mkudffs 2.0 to 2.2 with --bootarea=mbr on a volume of fewer than 770 blocks, which places volume descriptor sequence and integrity descriptor blocks right after the MBR (UDF-VAL-BLOCK-006)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VRS-016
+  - Where it comes from: osta-udf 2.2.5
+- **No ECMA-167 structure other than the volume recognition sequence starts in the first (2)**: No ECMA-167 structure other than the volume recognition sequence starts in the first 32768 bytes of the volume: a volume descriptor sequence extent, an anchor and a partition begin at or after byte 32768; the writer-made exception is mkudffs 2.0 to 2.2 with --bootarea=mbr on a volume of fewer than 770 blocks, which places volume descriptor sequence and integrity descriptor blocks right after the MBR (UDF-VAL-BLOCK-006)
+  - Reason: no-effect; a reader follows the anchor to the low extent and shows the sound volume
+  - Old name: UDF-INV-VRS-016
+- **On a volume whose recognition sequence scan starts below byte 0x800000 (32768 plus the**: On a volume whose recognition sequence scan starts below byte 0x800000 (32768 plus the session offset), the first NSR02 or NSR03 descriptor of the volume recognition sequence starts below byte 0x800000, the last slot the scan reads on 2048-byte blocks with session offset 0 being the one at byte 0x7FF800
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VRS-004
+  - Where it comes from: linux:fs/udf/super.c:73 VSD_MAX_SECTOR_OFFSET
+- **On a volume whose recognition sequence scan starts below byte 0x800000 (32768 plus the (2)**: On a volume whose recognition sequence scan starts below byte 0x800000 (32768 plus the session offset), the first NSR02 or NSR03 descriptor of the volume recognition sequence starts below byte 0x800000, the last slot the scan reads on 2048-byte blocks with session offset 0 being the one at byte 0x7FF800
+  - Reason: no-effect; a reader without the scan limit finds the NSR descriptor and shows the same volume
+  - Same as: UDF-CHK-VRS-012
+  - Old name: UDF-INV-VRS-004
+- **removed case UDF-VAL-VRS-008** (valid): VRS where NSR sits many sectors after BEA01 (many CD001 descriptors first), still before the 0x800000 limit
+  - Reason: the same mistake, the recognition scan ends too early
+  - Mistake of a careless reader: looks at the first blocks only: no volume
+  - Same as: UDF-VAL-VRS-007
+  - Old name: UDF-VRS-022
+  - Where it comes from: linux:fs/udf/super.c:772 udf_check_vsd
+- **retired invariant UDF-INV-VRS-002**: UDF-INV-VRS-002
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VRS-002
+  - Where it comes from: linux:fs/udf/super.c:718 identify_vsd
+- **retired invariant UDF-INV-VRS-003**: UDF-INV-VRS-003
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VRS-003
+  - Where it comes from: linux:fs/udf/super.c:718 identify_vsd
+- **The first sector after the volume recognition sequence is unrecorded or holds only #00**: The first sector after the volume recognition sequence is unrecorded or holds only #00 bytes
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VRS-013
+  - Where it comes from: osta-udf 2.1.7
+- **The first sector after the volume recognition sequence is unrecorded or holds only #00 (2)**: The first sector after the volume recognition sequence is unrecorded or holds only #00 bytes
+  - Reason: no-effect; a reader shows the same as on the sound image; one no-effect rule of the volume recognition sequence is kept
+  - Same as: UDF-CHK-VRS-013
+  - Old name: UDF-INV-VRS-013
+- **The NSR descriptor lies between BEA01 and TEA01 after the BEA01**: The NSR descriptor lies between BEA01 and TEA01, after the BEA01
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VRS-010
+  - Where it comes from: osta-udf 2.1.7
+- **The NSR descriptor lies between BEA01 and TEA01 after the BEA01 (2)**: The NSR descriptor lies between BEA01 and TEA01, after the BEA01
+  - Reason: no-effect; a reader shows the same as on the sound image; one no-effect rule of the volume recognition sequence is kept
+  - Same as: UDF-CHK-VRS-012
+  - Old name: UDF-INV-VRS-010
+- **The NSR02 or NSR03 descriptor is among the first 64 volume structure descriptors of the**: The NSR02 or NSR03 descriptor is among the first 64 volume structure descriptors of the volume recognition sequence
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VRS-014
+  - Where it comes from: udftools:udfinfo/readdisc.c:146
+- **The NSR02 or NSR03 descriptor is among the first 64 volume structure descriptors of the (2)**: The NSR02 or NSR03 descriptor is among the first 64 volume structure descriptors of the volume recognition sequence
+  - Reason: no-effect; a reader shows the same as on the sound image; one no-effect rule of the volume recognition sequence is kept
+  - Same as: UDF-CHK-VRS-012
+  - Old name: UDF-INV-VRS-014
+- **The NSR02 or NSR03 identifier agrees with the descVersion of the tags of the volume**: The NSR02 or NSR03 identifier agrees with the descVersion of the tags of the volume descriptors (2 and 3)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VRS-019
+  - Where it comes from: linux:fs/udf/super.c:691 identify_vsd
+- **The reserved byte of an NSR descriptor (byte 7) is 0**: The reserved byte of an NSR descriptor (byte 7) is 0
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VRS-007
+  - Where it comes from: ecma-167 9.1.4
+- **The reserved byte of an NSR descriptor (byte 7) is 0 (2)**: The reserved byte of an NSR descriptor (byte 7) is 0
+  - Reason: no-effect; a reader shows the same as on the sound image; one no-effect rule of the volume recognition sequence is kept
+  - Same as: UDF-CHK-VRS-013
+  - Old name: UDF-INV-VRS-007
+- **The reserved bytes of a boot descriptor (byte 7 and bytes 110 to 141) are 0**: The reserved bytes of a boot descriptor (byte 7, and bytes 110 to 141) are 0
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VRS-015
+  - Where it comes from: linux:fs/udf/ecma_167.h:142 bootDesc
+- **The reserved bytes of a boot descriptor (byte 7 and bytes 110 to 141) are 0 (2)**: The reserved bytes of a boot descriptor (byte 7, and bytes 110 to 141) are 0
+  - Reason: no-effect; a reader shows the same as on the sound image; one no-effect rule of the volume recognition sequence is kept
+  - Same as: UDF-CHK-VRS-013
+  - Old name: UDF-INV-VRS-015
+- **The reserved structure data of an NSR descriptor (bytes 8 to 2047) is all #00**: The reserved structure data of an NSR descriptor (bytes 8 to 2047) is all #00
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VRS-008
+  - Where it comes from: ecma-167 9.1.5
+- **The reserved structure data of an NSR descriptor (bytes 8 to 2047) is all #00 (2)**: The reserved structure data of an NSR descriptor (bytes 8 to 2047) is all #00
+  - Reason: no-effect; a reader shows the same as on the sound image; one no-effect rule of the volume recognition sequence is kept
+  - Same as: UDF-CHK-VRS-013
+  - Old name: UDF-INV-VRS-008
+- **The volume recognition sequence holds an NSR02 or NSR03 descriptor before any slot whose**: The volume recognition sequence holds an NSR02 or NSR03 descriptor before any slot whose identifier is none of CD001, BEA01, BOOT2, CDW02, NSR02, NSR03: a TEA01 slot, an unknown identifier or an all-zero slot ends the sequence, so an NSR behind such a slot is not part of it
+  - Reason: same-mistake; also leaves no NSR descriptor, so the same identifier check fails; UDF-CHK-VRS-012/1
+  - Same as: UDF-CHK-VRS-012
+- **The VRS has one extended area with exactly one BEA01 and one TEA01**: The VRS has one extended area with exactly one BEA01 and one TEA01
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VRS-011
+  - Where it comes from: osta-udf 2.1.7
+- **The VRS has one extended area with exactly one BEA01 and one TEA01 (2)**: The VRS has one extended area with exactly one BEA01 and one TEA01
+  - Reason: no-effect; a reader shows the same as on the sound image; one no-effect rule of the volume recognition sequence is kept
+  - Same as: UDF-CHK-VRS-013
+  - Old name: UDF-INV-VRS-011
+- **The VRS holds exactly one NSR descriptor (NSR02 or NSR03)**: The VRS holds exactly one NSR descriptor (NSR02 or NSR03)
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VRS-009
+  - Where it comes from: osta-udf 2.1.7
+- **The VRS holds exactly one NSR descriptor (NSR02 or NSR03) (2)**: The VRS holds exactly one NSR descriptor (NSR02 or NSR03)
+  - Reason: no-effect; a reader shows the same as on the sound image; one no-effect rule of the volume recognition sequence is kept
+  - Same as: UDF-CHK-VRS-013
+  - Old name: UDF-INV-VRS-009
+- **UDF-VRS-004 a case of an earlier round**: UDF-VRS-004, a case of an earlier round
+  - Reason: A reader that demands agreement between recognition sequence and partition contents fails on the rescued opposite mismatch.
+  - Same as: UDF-VAL-VRS-001
+  - Old name: UDF-VRS-004
+- **UDF-VRS-006 a case of an earlier round**: UDF-VRS-006, a case of an earlier round
+  - Reason: A reader that stops at anything unexpected inside the extended area fails on the BOOT2 case.
+  - Same as: UDF-VAL-VRS-003
+  - Old name: UDF-VRS-006
+- **UDF-VRS-008 a case of an earlier round**: UDF-VRS-008, a case of an earlier round
+  - Reason: It is the same skipping of a foreign descriptor as in the BOOT2 case.
+  - Same as: UDF-VAL-VRS-003
+  - Old name: UDF-VRS-008
+- **UDF-VRS-011 a case of an earlier round**: UDF-VRS-011, a case of an earlier round
+  - Reason: Linux and udfinfo refuse it, no writer makes it, and rule UDF-CHK-VRS-012 covers it.; kept: -
+  - Old name: UDF-VRS-011
+- **UDF-VRS-021 a case of an earlier round**: UDF-VRS-021, a case of an earlier round
+  - Reason: A reader that stops at ISO 9660 descriptors fails on the kept bridge; the type byte is not needed to skip one.
+  - Same as: UDF-VAL-VRS-002
+  - Old name: UDF-VRS-021
+- **UDF-VRS-320 a case of an earlier round**: UDF-VRS-320, a case of an earlier round
+  - Reason: A reader that wrongly descends into the partition table fails on the current MBR; the zero address only makes that less likely.
+  - Same as: UDF-VAL-VRS-009
+  - Old name: UDF-VRS-320
+- **VRS at session start + 32768 (session= mount option multisession)**: VRS at session start + 32768 (session= mount option, multisession)
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: VRS at session start + 32768 (session= mount option, multisession)
+  - Old name: UDF-VRS-017
+  - Where it comes from: linux:fs/udf/super.c:756 session_offset in udf_check_vsd
+- **VRS descriptors with structVersion other than 1 (0 or 2); Linux ignores structVersion** (check): VRS descriptors with structVersion other than 1 (0 or 2); Linux ignores structVersion
+  - Reason: Same VSD version check as UDF-CHK-VRS-013, kept there.
+  - Mistake of a careless reader: wants structure version 1: no volume
+  - Same as: UDF-CHK-VRS-013
+  - Old name: UDF-VRS-016
+  - Where it comes from: linux:fs/udf/super.c:718 identify_vsd
+- **VSDs other than BEA01 NSR TEA01 and BOOT2 (BEGIN CD001 CDW02) lie only before the**: VSDs other than BEA01, NSR, TEA01 and BOOT2 (BEGIN, CD001, CDW02) lie only before the extended area
+  - Reason: retired in the catalog
+  - Old name: UDF-INV-VRS-012
+  - Where it comes from: osta-udf 2.1.7
+- **VSDs other than BEA01 NSR TEA01 and BOOT2 (BEGIN CD001 CDW02) lie only before the (2)**: VSDs other than BEA01, NSR, TEA01 and BOOT2 (BEGIN, CD001, CDW02) lie only before the extended area
+  - Reason: no-effect; a reader shows the same as on the sound image; one no-effect rule of the volume recognition sequence is kept
+  - Same as: UDF-CHK-VRS-013
+  - Old name: UDF-INV-VRS-012
+
+### Other
+
+- **A '\*UDF FreeEASpace' implementation use attribute lies in the implementation use region (2)**: A '\*UDF FreeEASpace' implementation use attribute lies in the implementation use region (from impAttrLocation) and a '\*UDF FreeAppEASpace' attribute in the application region (from appAttrLocation), and each one's impUseLength (appUseLength) is 2 plus the number of free bytes after the header checksum
+  - Reason: same-mistake; the swapped locations fail the same check that the application location is not below the implementation location; kept: UDF-INV-EA-025/0; UDF-INV-EA-061/0
+- **A '\*UDF FreeEASpace' implementation use attribute lies in the implementation use region (3)**: A '\*UDF FreeEASpace' implementation use attribute lies in the implementation use region (from impAttrLocation) and a '\*UDF FreeAppEASpace' attribute in the application region (from appAttrLocation), and each one's impUseLength (appUseLength) is 2 plus the number of free bytes after the header checksum
+  - Reason: no-effect; a reader that walks all attributes shows the same ones whatever region holds the free space attribute; UDF-INV-EA-061/2
+- **A \*UDF FreeEASpace attribute (and a \*UDF FreeAppEASpace attribute) ends exactly at the (2)**: A \*UDF FreeEASpace attribute (and a \*UDF FreeAppEASpace attribute) ends exactly at the end of the extended attribute space
+  - Reason: same-mistake; the same test that a whole header fits in the remainder, in the same walk, catches it; kept: UDF-INV-EA-040/0; UDF-INV-EA-040/1
+- **A compressed-Unicode (compression ID 16) file identifier does not contain the byte-order**: A compressed-Unicode (compression ID 16) file identifier does not contain the byte-order marks U+FEFF or U+FFFE
+  - Reason: same-mistake; the same byte order mark handling in the name decoder; UDF-VAL-NAME-024/1
+  - Same as: removed case UDF-VAL-NAME-024
+- **A descriptor read where a given type is required has the tag identifier of that type (PVD (2)**: A descriptor read where a given type is required has the tag identifier of that type (PVD 1, partition descriptor 5, file set descriptor 256, anchor 2)
+  - Reason: same-mistake; a primary descriptor with another identifier is the same sequence scan fallback as the missing primary descriptor; kept: UDF-INV-VDS-010/0; UDF-INV-TAG-006/0
+- **A device specification attribute's attrLength is at least 24 so its major and minor**: A device specification attribute's attrLength is at least 24, so its major and minor device numbers (attribute offsets 16 to 23) lie inside the attribute
+  - Reason: same-mistake; the same attribute length below the 12-byte header in the same walk; UDF-GRD-EA-030/1
+- **A non-null streamDirectoryICB of an extended file entry or of the file set descriptor (2)**: A non-null streamDirectoryICB of an extended file entry or of the file set descriptor names a block inside a partition of the volume, and that block holds a file entry or extended file entry (tag identifier 261 or 266)
+  - Reason: same-mistake; the same partition bound on an ICB block number in the one ICB loader catches it; UDF-GRD-ICB-020/0
+- **A partition lies inside the medium: partitionStartingLocation + partitionLength does not**: A partition lies inside the medium: partitionStartingLocation + partitionLength does not exceed the number of blocks of the volume; except the CD-RW volume that cdrwtool 1.0.0b1 quick setup writes without adjusting the block count for fixed packets, whose partition is longer than the track's usable blocks
+  - Reason: same-mistake; a second too-large partitionLength, caught by the same bound on the volume; UDF-GRD-PMAP-014/1
+- **A symlink path component of type 2 (root) 3 (parent) or 4 (current) has (2)**: A symlink path component of type 2 (root), 3 (parent) or 4 (current) has lengthComponentIdent 0, with no identifier bytes after its 4-byte header
+  - Reason: same-mistake; the same use of the length of a non-name component; kept: UDF-INV-SYMLINK-008/0; UDF-INV-SYMLINK-008/1
+- **A symlink's informationLength is at most the logical block size (2)**: A symlink's informationLength is at most the logical block size
+  - Reason: same-mistake; the same missing bound of the link size against the block; kept: UDF-INV-SYMLINK-002/0; UDF-INV-SYMLINK-002/1
+- **A type 5 (name) path component has lengthComponentIdent of at least 1: it carries a (2)**: A type 5 (name) path component has lengthComponentIdent of at least 1: it carries a compression ID byte and a non-empty name
+  - Reason: same-mistake; the same empty name component in the same symlink decoder; kept: UDF-INV-SYMLINK-007/0; UDF-INV-SYMLINK-007/1
+- **A volume descriptor sequence has exactly one prevailing PVD and its primaryVolDescNum is (2)**: A volume descriptor sequence has exactly one prevailing PVD, and its primaryVolDescNum is 0 (when there are several, only one has 0)
+  - Reason: no-effect; a reader does not use the number of the only primary volume descriptor; kept: UDF-INV-VDS-022/0; UDF-INV-VDS-022/0
+- **An unallocated space entry's lengthAllocDescs is a multiple of the allocation descriptor (2)**: An unallocated space entry's lengthAllocDescs is a multiple of the allocation descriptor size (8, short_ad: UDF allows short_ad only) and 40 + lengthAllocDescs is not greater than the logical block size
+  - Reason: write-only; a trailing partial descriptor touches only the list of free extents; UDF-INV-SPACE-007/1
+- **Bit 0 of the metadata map's flags (duplicate metadata) is set only when (2)**: Bit 0 of the metadata map's flags (duplicate metadata) is set only when metadataMirrorFileLoc names a mirror file entry (not 0xFFFFFFFF), and bits 1 to 7 are zero
+  - Reason: no-effect; a reader never tests the reserved flag bits; kept: UDF-INV-META-012/0; UDF-INV-META-024/1
+- **Each descriptor of a volume descriptor sequence ends inside its extent: the LVD (440**: Each descriptor of a volume descriptor sequence ends inside its extent: the LVD (440 bytes plus mapTableLength) and the USD (24 bytes plus 8 times numAllocDescs) do not run past the end of the extent named by the anchor
+  - Reason: same-mistake; the unallocated extent count is not bounded, the same check as the oversized count; kept: UDF-INV-VDS-015/0; UDF-GRD-VDS-025/1
+- **Each locSparingTable of the sparable map names a sector inside the medium that holds a**: Each locSparingTable of the sparable map names a sector inside the medium that holds a sparing table whose tag location is that sector
+  - Reason: same-mistake; a location that holds another descriptor is caught by the sparing table identifier check; kept: UDF-INV-SPARING-006/0; UDF-GRD-SPARING-019/1
+- **Every extent of the unallocated space table lies inside the partition: its extPosition (2)**: Every extent of the unallocated space table lies inside the partition: its extPosition plus its length in blocks is at most the partitionLength of the partition descriptor
+  - Reason: same-mistake; the same partition bound on a free extent catches this; kept: UDF-INV-SPACE-039/0; UDF-INV-SPACE-039/1
+- **Extents of the metadata and mirror files of type recorded-and-allocated start at a (2)**: Extents of the metadata and mirror files of type recorded-and-allocated start at a logical block that is a multiple of the map's alignUnitSize and have lengths that are multiples of allocUnitSize times the block size
+  - Reason: no-effect; a reader shows the same tree with a shorter extent; kept: UDF-INV-META-012/0; UDF-INV-META-015/1
+- **In every sparing entry that is in use origLocation is a packet-aligned block number (2)**: In every sparing entry that is in use, origLocation is a packet-aligned block number inside the sparable partition and mappedLocation is packet aligned
+  - Reason: no-effect; a reader never looks up a packet outside the partition; UDF-INV-SPARING-021/2
+- **mapTableLength of the logical volume descriptor is at most the logical block size minus (2)**: mapTableLength of the logical volume descriptor is at most the logical block size minus 440
+  - Reason: same-mistake; a second too-large value of mapTableLength, caught by the same bound against the block; UDF-GRD-VDS-025/1
+- **The attribute lengths of an extended attribute region chain exactly: each attribute**: The attribute lengths of an extended attribute region chain exactly: each attribute starts where the previous one ends (24 + the sum of the attrLength values reaches each next attribute, the region starts and L_EA), with no gap and no overlap
+  - Reason: same-mistake; the same check of the attribute chain in the one walk catches the overlapping length; UDF-GRD-EA-019/1
+- **The bitmap bytes of the space bitmap descriptor fit in the extent that holds it: (2)**: The bitmap bytes of the space bitmap descriptor fit in the extent that holds it: numOfBytes is at most the extent length minus the 24-byte header; except that mkudffs 1.0.0b1 to 1.3 record, for some partition sizes, an unallocated or freed space bitmap extent one block shorter than the bitmap needs
+  - Reason: same-mistake; the same comparison of numOfBytes with the length of the bitmap extent catches it; kept: UDF-INV-SPACE-016/0; UDF-INV-SPACE-016/0
+- **The Directory bit (0x02) of the fileCharacteristics of a non-parent FID is set if and (2)**: The Directory bit (0x02) of the fileCharacteristics of a non-parent FID is set if and only if the file entry its icb names is a directory
+  - Reason: same-mistake; the same trust in the directory bit over the file entry type; kept: UDF-INV-FID-026/0; UDF-INV-FID-026/1
+- **The extents of an unallocated space table do not overlap each other or any allocated (2)**: The extents of an unallocated space table do not overlap each other or any allocated block, and each extent length is a multiple of the logical block size
+  - Reason: write-only; an unaligned free extent length changes only a free count or an allocation; kept: UDF-INV-SPACE-008/0; UDF-INV-SPACE-008/1
+- **The extLength of a volume descriptor sequence extent is below 2^30 (the two high bits are**: The extLength of a volume descriptor sequence extent is below 2^30 (the two high bits are zero), and the extLocation is 0 when the extLength is 0
+  - Reason: same-mistake; a zero main length is the same broken state as the empty main extent rule; UDF-GRD-ANCHOR-017/1
+- **The fileTimeExistence of a file times attribute and the infoTimeExistence of an**: The fileTimeExistence of a file times attribute and the infoTimeExistence of an information times attribute set only bits that ECMA-167 defines, and each set bit has its 12-byte timestamp in the attribute's data
+  - Reason: no-effect; a reader ignores an undefined existence bit; UDF-GRD-EA-029/0
+- **The fileTimeExistence of a file times attribute and the infoTimeExistence of an (2)**: The fileTimeExistence of a file times attribute and the infoTimeExistence of an information times attribute set only bits that ECMA-167 defines, and each set bit has its 12-byte timestamp in the attribute's data
+  - Reason: no-effect; a reader ignores an undefined existence bit of the information times; UDF-GRD-EA-029/2
+- **The icbTag fileType of a file entry or extended file entry that a directory entry reaches (4)**: The icbTag fileType of a file entry or extended file entry that a directory entry reaches is 0, 4, 5, 6, 7, 9, 10, 12, 13 or 248 to 252; the values 1, 2, 3, 8 and 11 (entry kinds of other descriptors), 14 to 247 and 253 to 255 do not occur
+  - Reason: same-mistake; another reserved value of the same field falls into the same unknown-type branch; kept: UDF-INV-FTYPE-005/0; UDF-CHK-ICB-015/4
+- **The logical volume descriptor holds at least one partition map (numPartitionMaps is at**: The logical volume descriptor holds at least one partition map (numPartitionMaps is at least 1)
+  - Reason: same-mistake; the same zero map count, with mapTableLength also zeroed; UDF-GRD-PMAP-012/1
+- **The main and the reserve volume descriptor sequence extents of an anchor lie inside the**: The main and the reserve volume descriptor sequence extents of an anchor lie inside the volume and hold a volume descriptor sequence with a primary volume descriptor
+  - Reason: same-mistake; a reader meets no primary volume descriptor in either sequence, the check kept on both primary descriptors; kept: UDF-INV-VDS-018/0; UDF-GRD-ANCHOR-015/1
+- **The Mapping Entries of the '\*UDF Unique ID Mapping Data' stream are sorted in ascending (2)**: The Mapping Entries of the '\*UDF Unique ID Mapping Data' stream are sorted in ascending order of UDF Unique ID, hold valid entries only for non-stream non-parent FIDs, and each valid entry's object location equals the icb of that FID
+  - Reason: write-only; the order of the mapping entries is bookkeeping a reader of the tree does not use; kept: UDF-INV-STREAM-016/0; UDF-INV-STREAM-016/0
+- **The metadata bitmap file has no allocation descriptor of type not allocated holds one bit (2)**: The metadata bitmap file has no allocation descriptor of type not allocated, holds one bit per block of the metadata partition, and its space bitmap descriptor has tag location equal to its first block and a CRC length of 0 or 8
+  - Reason: write-only; only an allocator uses the bitmap extent type; kept: UDF-INV-FID-013/0; UDF-INV-META-019/0
+- **The metadata bitmap file has no allocation descriptor of type not allocated holds one bit (3)**: The metadata bitmap file has no allocation descriptor of type not allocated, holds one bit per block of the metadata partition, and its space bitmap descriptor has tag location equal to its first block and a CRC length of 0 or 8
+  - Reason: write-only; the CRC length of the bitmap matters only to a checker or a writer; kept: UDF-INV-SPACE-001/0; UDF-INV-META-019/2
+- **The metadata bitmap file has no allocation descriptor of type not allocated holds one bit (4)**: The metadata bitmap file has no allocation descriptor of type not allocated, holds one bit per block of the metadata partition, and its space bitmap descriptor has tag location equal to its first block and a CRC length of 0 or 8
+  - Reason: write-only; a bit count one short changes only free space bookkeeping; kept: UDF-INV-SPACE-003/0; UDF-INV-META-019/3
+- **The metadata partition map is 64 bytes (partitionMapLength 64) and its reserved fields (2)**: The metadata partition map is 64 bytes (partitionMapLength 64) and its reserved fields reserved1 (bytes 2-3) and reserved2 (bytes 59-63) are zero
+  - Reason: no-effect; a reader never looks at the reserved bytes and shows the same volume; kept: UDF-INV-META-006/0; UDF-INV-META-006/0
+- **The nextExt of the file set descriptor (offset 448) is zero or names a further file set**: The nextExt of the file set descriptor (offset 448) is zero, or names a further file set descriptor sequence extent that holds a file set descriptor and does not lead back to an extent already read
+  - Reason: same-mistake; a reader following the sequence rejects the non-FSD block with the same tag identifier check; kept: UDF-INV-TAG-006/0; UDF-GRD-FSD-010/1
+- **The partitionMapLength of a sparable partition map is 64 and holds the N_ST sparing table (2)**: The partitionMapLength of a sparable partition map is 64 and holds the N_ST sparing table locations
+  - Reason: no-effect; a reader shows the same volume with a map length of 56; kept: UDF-INV-SPARING-015/0; UDF-INV-SPARING-015/0
+- **The recordingDateAndTime of a descriptor is a valid timestamp: month 1 to 12 day 1 to 31 (2)**: The recordingDateAndTime of a descriptor is a valid timestamp: month 1 to 12, day 1 to 31, hour 0 to 23, minute 0 to 59, second 0 to 59
+  - Reason: same-mistake; the same conversion of a timestamp with an invalid month catches it; kept: UDF-INV-VDS-071/0; UDF-INV-VDS-071/1
+- **The streamDirectoryICB of a file entry names a file entry of file type 13 other than the**: The streamDirectoryICB of a file entry names a file entry of file type 13 other than the file itself and not reachable from the stream directory's own streams back to the file: the stream directory ICBs form no loop
+  - Reason: same-mistake; the same following of a stream directory pointer from inside the stream tree without a loop guard; UDF-GRD-STREAM-005/1
+- **The uniqueID of every file entry and extended file entry is below the uniqueID of the**: The uniqueID of every file entry and extended file entry is below the uniqueID of the logical volume header descriptor (the next unique ID) in the logical volume integrity descriptor
+  - Reason: write-only; the same counter relation from the other side matters only to a writer; kept: UDF-INV-FE-020/0; UDF-INV-FE-020/1
+- **When the partition header names an unallocated space table its extent addresses a (2)**: When the partition header names an unallocated space table, its extent addresses a readable unallocated space entry; when it names a space bitmap, partitionLength + 192 (the 24-byte spaceBitmapDesc header in bits) does not overflow 32 bits
+  - Reason: same-mistake; the same 32-bit overflow check of the partition length plus the bitmap header bits catches it; kept: UDF-INV-SPACE-002/0; UDF-INV-PMAP-019/1

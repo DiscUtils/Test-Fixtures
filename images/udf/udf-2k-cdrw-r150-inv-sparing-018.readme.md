@@ -1,5 +1,0 @@
-# udf-2k-cdrw-r150-inv-sparing-018
-
-**Facts** (generated from the build log and the tally): a 8 MiB image; UDF 1.50 (minimum read 1.50, minimum write 1.50, maximum write 2.01) with 2048-byte blocks; partition maps sparable; a free space bitmap.
-
-Break of UDF-INV-SPARING-018 (All copies of the sparing table carry the same sequenceNum and the same entries, each copy in its own packet; except that the Linux relocation ioctl (UDF_RELOCATE_BLOCKS on a read-write mount) records a new entry only in the first table when it takes a free entry at the end of the used ones (a variant of UDF-SPARING-009)): sequenceNum of the sparingTable 1, the sparing table 1 (locSparingTable[1] of the sparable partition map) = le32: 1 (copy 0 keeps 0). The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. Readers differ here, and the manifest's `expect` holds the one right answer. One kind of reader uses the table with the higher number, which leads to other data; the driver uses the first.

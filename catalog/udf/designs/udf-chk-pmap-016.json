@@ -1,0 +1,88 @@
+{
+ "slug": "udf-chk-pmap-016",
+ "purpose": "Break of UDF-CHK-PMAP-016 (The access type of a partition descriptor is one of the defined values 0 to 4 (none, read-only, write-once, rewritable, overwritable)): accessType of the partitionDesc of the main volume descriptor sequence (tag identifier 5) = le32 5; accessType of the partitionDesc of the reserve volume descriptor sequence (tag identifier 5) = le32 5.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--media-type=hd",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-CHK-PMAP-016": "refuses the volume for an access type that is not defined"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-CHK-PMAP-016"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-PMAP-017"
+   ]
+  },
+  {
+   "case": [
+    "UDF-CHK-PMAP-016"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-PMAP-017/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-PMAP-017/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-CHK-PMAP-016"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-CHK-PMAP-016"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "reserve:pd",
+    "--tag",
+    "both",
+    "access=5"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-CHK-PMAP-016"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "main:pd",
+    "--tag",
+    "both",
+    "access=5"
+   ]
+  }
+ ]
+}

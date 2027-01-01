@@ -1,0 +1,84 @@
+{
+ "slug": "udf-val-pmap-002",
+ "purpose": "UDF 2.01 with 2048-byte blocks as mkudffs formats a hard disk. The volume's own structures, each changed by the field editor to the form of its case: PMAP.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--label=pmap-unobserved-3",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-VAL-PMAP-002"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-PMAP-005"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VAL-PMAP-002"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-PMAP-005/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-PMAP-005/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-PMAP-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "reserve:lvd",
+    "--tag",
+    "both",
+    "tag.crc_length=494",
+    "map_table_length=70",
+    "maps=2",
+    "@446=02400000002a55444620556e6b6e6f776e2050617274"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-PMAP-002"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "main:lvd",
+    "--tag",
+    "both",
+    "tag.crc_length=494",
+    "map_table_length=70",
+    "maps=2",
+    "@446=02400000002a55444620556e6b6e6f776e2050617274"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-VAL-PMAP-002": "refuses the volume for the map it does not know, or miscounts the length of the maps"
+ }
+}

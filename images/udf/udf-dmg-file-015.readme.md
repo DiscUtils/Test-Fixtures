@@ -1,0 +1,5 @@
+# udf-dmg-file-015
+
+**Facts** (generated from the build log and the tally): a 8 MiB image; UDF 1.50 (minimum read 1.50, minimum write 1.50, maximum write 2.01) with 2048-byte blocks; partition maps type1; a free space bitmap.
+
+UDF-DMG-FILE-015 (fileLinkCount of the fileEntry of path /f1 (FE, tag 261) = le16 0, in the shape an unlink leaves: informationLength 0, no blocks recorded, no allocation descriptors; its FID still names it.): fileLinkCount of the fileEntry of path /f1 (FE, tag 261) = le16 0; informationLength of the fileEntry of path /f1 (FE, tag 261) = le64 0; logicalBlocksRecorded of the fileEntry of path /f1 (FE, tag 261) = le64 0; lengthAllocDescs of the fileEntry of path /f1 (FE, tag 261) = le32 0. Paths are those of the base in the record; here they lie under `/cases/UDF-INV-FE-005`. The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. A reader that does not check it opens a file that no entry should name, as its link count is 0.

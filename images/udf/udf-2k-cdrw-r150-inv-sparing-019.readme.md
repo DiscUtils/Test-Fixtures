@@ -1,5 +1,0 @@
-# udf-2k-cdrw-r150-inv-sparing-019
-
-**Facts** (generated from the build log and the tally): a 8 MiB image; UDF 1.50 (minimum read 1.50, minimum write 1.50, maximum write 2.01) with 2048-byte blocks; partition maps sparable; a free space bitmap.
-
-Break of UDF-INV-SPARING-019 (Each locSparingTable of the sparable map names a sector inside the medium that holds a sparing table whose tag location is that sector): locSparingTable[1] of the sparablePartitionMap 0, partition map 0 (type 2, *UDF Sparable Partition) of the logical volume descriptor of the main volume descriptor sequence = le32: 0x00FFFFF0 (a sector far beyond the end of the image; choice); locSparingTable[1] of the sparablePartitionMap 0, partition map 0 (type 2, *UDF Sparable Partition) of the logical volume descriptor of the reserve volume descriptor sequence = le32: 0x00FFFFF0 (a sector far beyond the end of the image; choice). The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. Linux takes it. A reader that is too strict refuses the volume although the other table is there.

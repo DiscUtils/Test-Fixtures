@@ -1,0 +1,114 @@
+{
+ "slug": "udf-val-vds-074",
+ "purpose": "UDF-VAL-VDS-074: UDF 2.01 with 2048-byte blocks; the file set descriptor moved to partition block 200, both logical volume descriptors naming it, its old place zeroed.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--label=fsd-moved",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-VAL-VDS-074"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-VAL-VDS-074"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VAL-VDS-074"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-VAL-VDS-074/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-VAL-VDS-074/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-VDS-074"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "take",
+    "0:200:1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-VDS-074"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "fsd",
+    "lb:0:200",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-VDS-074"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "zero",
+    "fsd"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-VDS-074"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "give",
+    "0:1:1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-VDS-074"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "both:lvd",
+    "--tag",
+    "both",
+    "fsd=2048:200:0:000000000000"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-VAL-VDS-074": "takes the file set at the partition's first blocks instead of where the descriptor says: it finds none there and shows no tree"
+ }
+}

@@ -1,5 +1,0 @@
-# udf-2k-r150-inv-ea-048
-
-**Facts** (generated from the build log and the tally): a 8 MiB image; UDF 1.50 (minimum read 1.50, minimum write 1.50, maximum write 2.01) with 2048-byte blocks; partition maps type1; a free space bitmap.
-
-Break of UDF-INV-EA-048 (The attributes of an extended attribute space chain without gap or overlap: each starts where the previous one ends (24 + the sum of the attrLength values before it) and the chain reaches the start of each recorded region; the last attribute ends at or before L_EA, and any unused bytes from there to L_EA are zero): attrLength of the genericFormat of the attribute at EA offset 24 of path /dev0 = le32 28. Paths are those of the base in the record; here they lie under `/cases/UDF-INV-EA-048`. The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. A reader that does not check it steps by the size of the attribute's type, not by its length, and shows device numbers where the driver has none.

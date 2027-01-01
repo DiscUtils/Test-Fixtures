@@ -3,6 +3,7 @@
 Run: python tools/corpus/common/tests/fixture/test_written.py   (exit 1 on a failed expectation; standard library only)"""
 import hashlib
 import json
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -11,12 +12,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import written  # noqa: E402
 import content  # noqa: E402
 
-if not (Path(__file__).resolve().parents[5] / ".claude/skills/corpus-ext4/scripts/phase2.py").is_file():
-    sys.exit(print("SKIPPED: its example format is ext4, whose corpus is not checked out here (run it on corpus-ext4)"))
-written.start("ext4")
+PLUGINS = tempfile.TemporaryDirectory()   # a made-up format, all defaults
+(Path(PLUGINS.name) / "corpus-t" / "scripts").mkdir(parents=True)
+(Path(PLUGINS.name) / "corpus-t" / "scripts" / "phase2.py").write_text("import formats\nclass T(formats.Format):\n    KERNEL_PROBLEMS = 'T error'\nFORMAT = T()\n", encoding="utf-8")
+os.environ["CORPUS_PLUGINS"] = PLUGINS.name
+written.start("t")
 checks = failures = 0
 S = "t-1k-a"
-C = "/cases/EXT4-A-001"
+C = "/cases/T-VAL-A-001"
 sha = lambda b: hashlib.sha256(b).hexdigest()  # noqa: E731
 
 
@@ -36,7 +39,7 @@ def rows(folder, argvs, lines, entry=None, on="build-vm", edits=()):
     (folder / f"{S}.build.json").write_text(json.dumps({"log": log}), encoding="utf-8")
     (folder / f"{S}.manifest.json").write_text(json.dumps({
         "images": [{"file": f"{S}-img0.vhdx"}], "views": [{"file": f"{S}.view.jsonl", "bytes": len(text.encode()), "sha256": sha(text.encode())}],
-        "expect": {"open": "ok", "cases": [entry or {"id": "EXT4-A-001", "paths": [C], "result": "reads-as-valid"}]}}), encoding="utf-8")
+        "expect": {"open": "ok", "cases": [entry or {"id": "T-VAL-A-001", "paths": [C], "result": "reads-as-valid"}]}}), encoding="utf-8")
     return written.of_fixture(folder / f"{S}.manifest.json", [folder])
 
 
@@ -71,17 +74,25 @@ with tempfile.TemporaryDirectory(prefix="corpus-written-") as tmp:
     check("what an unknown program had is not compared", r[0][2] == "agrees", r)
     r = rows(d, MAKE, GOOD[:3], edits=[["debugfs", "-w", "-R", "rm f", f"$WORK/{S}-img0.dd"]])
     check("a disk that was edited afterwards", {x[2] for x in r} == {"edited"}, r)
-    r = rows(d, MAKE[:2], GOOD[:2], {"id": "EXT4-B-001", "paths": ["/other"], "result": "reads-as-valid"})
+    r = rows(d, MAKE[:2], GOOD[:2], {"id": "T-VAL-B-001", "paths": ["/other"], "result": "reads-as-valid"})
     check("an entry of which nothing was asked", r[0][2] == "unasked", r)
     r = rows(d, MAKE[:2], GOOD[:2])
     check("a folder of which only the name was asked", r[0][2] == "named", r)
-    r = rows(d, MAKE, GOOD, {"id": "EXT4-B-001", "volume": True, "result": "reads-as-valid"})
+    r = rows(d, MAKE, GOOD, {"id": "T-VAL-B-001", "volume": True, "result": "reads-as-valid"})
     check("an entry about the volume is not vouched for by its files", r[0][2] == "unasked" and "agree" in r[0][8], r)
     r = rows(d, [*MAKE, ["python3", "$REPO/x/unknown.py", "$MOUNT"]], GOOD)
     check("an unknown program at the root: nothing is known", r[0][2] == "unfollowed", r)
     r = rows(d, MAKE, [{**x, "content": {**x["content"], "ranges": [{"offset": 0, "length": 5000, "kind": "undefined"}], "sha256": sha(b"x")}} if x["path"] == C + "/f" else x for x in GOOD])
     check("the ranges of the view are not believed", r[0][2] == "differs", r)
+    V = [["btrfs", "subvolume", "create", M + "/v"], ["touch", M + "/v/a"], ["btrfs", "subvolume", "create", M + "/v/in"], ["touch", M + "/v/in/b"], ["btrfs", "subvolume", "snapshot", M + "/v", M + "/w"],
+         ["btrfs", "balance", "start", "$MOUNT"]]
+    seen = [line("/cases", "dir"), line(C, "dir"), *(line(C + x, "dir") for x in ("/v", "/v/in", "/w", "/w/in")), *(line(C + x) for x in ("/v/a", "/v/in/b", "/w/a"))]
+    r = rows(d, [*MAKE[:2], *V], seen)
+    check("a snapshot has the files of its subvolume, and none of a subvolume in that one", r[0][2] == "agrees", r)
+    r = rows(d, [*MAKE[:2], *V], [*seen, line(C + "/w/in/b")])
+    check("a file too many in a snapshot is found", r[0][2] == "differs", r)
 check("a time before 1970 and one without a zone", (written.time_of("1901-12-13T20:45:51Z"), written.time_of("2020-01-01 00:00:00")) == ((-2147483649, 0), None))
+check("a fraction of a second before 1970", [written.time_of(x) for x in ("@-0.5", "@-1.25", "@-3", "@1.5")] == [(-1, 500000000), (-2, 750000000), (-3, 0), (1, 500000000)])
 check("a value of setfattr", [written.value_of(x) for x in ("0x00ff", "0sYWI=", '"a\\"b"', "v\\0011")] == [b"\0\xff", b"ab", b'a"b', b"v\x011"])
 check("a format that counts in steps", [written.in_steps(*x) for x in (((5, 0), (4, 0), 2), ((5, 0), (6, 0), 2), ((5, 9), (5, 0), 1), ((5, 9), (5, 0), 0))] == [True, False, True, False])
 print(f"test_written: {checks} checks, {failures} failures")

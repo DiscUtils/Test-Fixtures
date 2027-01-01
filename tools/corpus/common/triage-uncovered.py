@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Triage of uncovered source files by script (SI-081 decision): flag the files that name a structure or field of the anchor lists,
+"""Triage of uncovered source files by script: flag the files that name a structure or field of the anchor lists,
 so a reading worker (Sonnet) reads only flagged files and the rest go to a cheap skim or stay set aside with the script's reason.
 
 Usage, from the repository root:
@@ -11,7 +11,7 @@ Input: the output of coverage.py (`UNCOVERED <tree>:<path>` lines), its --presor
 checkout (document sources from <src-root>/<name>/<version>/).
 
 Signals per file (each counts once per distinct name):
-  anchor     an `item` of an on-disk list in .corpus-work/<fs>/lists/on-disk/*.tsv (recipe lists are left out: SI-084) (C identifier,
+  anchor     an `item` of an on-disk list in .corpus-work/<fs>/lists/on-disk/*.tsv (recipe lists are left out) (C identifier,
              whole word), or a part of a dotted item (struct.field: both),
              when the name is distinctive (function distinctive: an underscore or digit, or an all-capitals macro; not a plain word)
   prose      a prose spelling of an item from the plug-in's derived_names(item, group): a feature macro's feature name (dir_index),
@@ -52,7 +52,7 @@ def read_uncovered(path):
             out.append((c[0], c[1]))
     else:
         for line in lines:
-            m = re.match(r"^UNCOVERED\s+([^\s:]+):(\S+)", line)
+            m = re.match(r"^UNCOVERED\s+([^\s:]+):(.*\S)", line)
             if m:
                 out.append((m.group(1), m.group(2)))
     if not out:
@@ -128,7 +128,15 @@ def main():
     per = {"anchor": 0, "prose": 0, "library": 0, "bio": 0, "writer": 0, "sample": 0, "sample-dir": 0}
     rows = []
     for tree, path in files:
-        body = read(tree, path)
+        try:
+            body = read(tree, path)
+        except G.Fail as e:
+            if tree not in batches:   # no checkout at all
+                raise
+            batches.pop(tree)   # a partial clone's lazy fetch can end the process: the next file gets a new one
+            print(f"warning: {e}", file=sys.stderr)
+            rows.append((tree, path, "0", "0", "yes", "unreadable"))
+            continue
         binary = b"\0" in body[:8000]
         text = body.decode("utf-8", "replace")
         sig, score, names = set(), 0, []

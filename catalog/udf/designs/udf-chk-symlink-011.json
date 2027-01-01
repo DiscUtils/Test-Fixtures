@@ -1,0 +1,76 @@
+{
+ "slug": "udf-chk-symlink-011",
+ "purpose": "Break of UDF-CHK-SYMLINK-011 alone: a symlink path component of an unknown type (6).",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--ad=short",
+   "--label=adshort-objects-edit",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "accepted": [
+  {
+   "text": "not read: 2 object(s) of UDF-CHK-SYMLINK-011",
+   "reason": "the read run does not take up the link of unknown component type and the folder that holds only it; the view reads the link as ../a/b"
+  }
+ ],
+ "steps": [
+  {
+   "case": [
+    "UDF-CHK-SYMLINK-011"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-SYMLINK-029"
+   ]
+  },
+  {
+   "case": [
+    "UDF-CHK-SYMLINK-011"
+   ],
+   "argv": [
+    "ln",
+    "-s",
+    "../a/./b",
+    "$MOUNT/cases/UDF-SYMLINK-029/subject"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-CHK-SYMLINK-011"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-CHK-SYMLINK-011"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-SYMLINK-029/subject",
+    "--tag",
+    "both",
+    "@226=06"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-CHK-SYMLINK-011": "fails on the unknown component, where the driver drops it"
+ }
+}

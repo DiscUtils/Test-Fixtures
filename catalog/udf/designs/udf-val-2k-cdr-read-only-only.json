@@ -1,0 +1,61 @@
+{
+ "slug": "udf-val-2k-cdr-read-only-only",
+ "purpose": "UDF 2.01 with 2048-byte blocks as mkudffs formats a CD-R with a virtual partition. Objects in a folder of their own for each case, as that program leaves them: ANCHOR, FE, PMAP, SPACE, VAT.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "read_only": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--media-type=cdr",
+   "--blocksize=2048",
+   "--label=cdr-read-only-only",
+   "--uuid=0123456789abcdef",
+   "--minblocks=4096"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "UDF-VAL-ANCHOR-001",
+    "UDF-VAL-VAT-001"
+   ],
+   "argv": [
+    "mkdir",
+    "$SRC/made-by-the-format"
+   ]
+  }
+ ],
+ "content": {
+  "/file": [
+   {
+    "offset": 0,
+    "length": 100,
+    "kind": "other",
+    "what": "the text the field editor put into the file's entry",
+    "sha256": "ae0ae8436858523cb7a01184a3aeb83252c110bb5f6d98a5211681d5dd7139fa"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "where": "host",
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "vat-file",
+    "file",
+    "8",
+    "54686520656e747279206f6620746869732066696c652069732061207669727475616c20626c6f636b207468617420746865207461626c65206d61707320746f20626c6f636b2038206f662074686520706172746974696f6e2062656c6f772069742e0a"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-VAL-ANCHOR-001": "wants a second anchor: the volume is not found",
+  "UDF-VAL-VAT-001": "reads the entries at offset 0: the root is not found"
+ }
+}

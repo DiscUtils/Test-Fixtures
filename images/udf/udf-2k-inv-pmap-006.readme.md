@@ -1,7 +1,0 @@
-# udf-2k-inv-pmap-006
-
-**Facts** (generated from the build log and the tally): a 8 MiB image; UDF 2.01 (minimum read 2.01, minimum write 2.01, maximum write 2.01) with 2048-byte blocks; partition maps none; no free space map in the partition header.
-
-**Refused** (generated from the manifest's `expect`): a right reader refuses this volume, with an error and in bounded time. UDF-INV-PMAP-006: numPartitionMaps of the logicalVolDesc (the descriptor with tag identifier 6 of the main volume descriptor sequence) = 0; numPartitionMaps of the logicalVolDesc (the descriptor with tag identifier 6 of the reserve volume descriptor sequence) = 0. The mistake it shows: opens the volume empty, or with missing or wrong names or contents, because the count is 0. That is the strict answer. A lenient reader opens it, and gives exactly what the manifest says for one.
-
-Break of UDF-INV-PMAP-006 (The logical volume descriptor holds at least one partition map (numPartitionMaps is at least 1)): numPartitionMaps of the logicalVolDesc (the descriptor with tag identifier 6 of the main volume descriptor sequence) = 0; numPartitionMaps of the logicalVolDesc (the descriptor with tag identifier 6 of the reserve volume descriptor sequence) = 0. The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. A reader that does not check it takes the map that the table holds although the count is 0.

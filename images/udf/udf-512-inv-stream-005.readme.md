@@ -1,5 +1,0 @@
-# udf-512-inv-stream-005
-
-**Facts** (generated from the build log and the tally): a 4 MiB image; UDF 2.01 (minimum read 2.01, minimum write 2.01, maximum write 2.01) with 512-byte blocks; partition maps type1; a free space bitmap.
-
-Break of UDF-INV-STREAM-005 (The streamDirectoryICB of a file entry names a file entry of file type 13 other than the file itself and not reachable from the stream directory's own streams back to the file: the stream directory ICBs form no loop): streamDirectoryICB.extLocation.logicalBlockNum of the extendedFileEntry of the file entry of path / (EFE) = le32: logical block number of this root EFE itself (its tag's tagLocation); streamDirectoryICB.extLocation.partitionReferenceNum of the extendedFileEntry of the file entry of path / (EFE) = le16: partition of this root EFE (0). The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. A reader that does not check it goes from a folder to its own entry as its stream directory, for ever. Linux does not show this, so only the standard speaks for the right answer.

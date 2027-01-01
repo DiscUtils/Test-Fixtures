@@ -13,11 +13,12 @@ Usage (in WSL as root: it formats volumes, and runs recipes in the VM):
                                 --add takes a case that the plan has elsewhere, --without leaves one out
   make-designs.py shows         the designs' `shows` and `stale` anew from catalog/udf/case-shows.tsv (a reader's likely mistake with a case and what differs then),
                                 and the `content` of files that the field editor makes
-  make-designs.py stale         the designs whose records, rules or recipes changed since their steps were written, with the parts; exit 1 if any
+  make-designs.py stale         the designs whose records, rules or recipes changed since their steps were written, with the parts; exit 1 if any.
+                                Removed cases that a design still has steps of are listed and do not count. Writes no file of the catalog
   make-designs.py refresh [SLUG...]   make the steps of the changed cases again and write their designs. Steps written by hand stay, and
-                                stay listed as stale until `accept`; a retired case leaves its design
+                                stay listed as stale until `accept`; a removed case leaves its design
   make-designs.py accept ID...  the hand-written steps, or a hand-made design's case, still fit the changed record
-  make-designs.py breaks [ID-bN...]   the designs of the invariants' breaks, from the break files of the build check's folder (breaks.py: which
+  make-designs.py breaks [ID...]      the designs of the broken cases that have a break file, from the break files of the build check's folder (breaks.py: which
                                 of them), and catalog/udf/break-plan.tsv. Without names: those of every file that is new or changed
   make-designs.py try SLUG...   dry run on a scratch copy, no fixture: format, the VM steps in one boot, then each case's edits. Every case's rule must hold
                                 at its own folder (or for the volume) after its edits; without them, with every other case's edits made, it must not. Then
@@ -98,7 +99,6 @@ class Work:
     def __init__(self, a):
         self.a = a
         self.live, self.cases = mp.load(a.catalog)
-        self.invariants = {r["id"] for r in map(json.loads, (CAT / "invariants.jsonl").read_text(encoding="utf-8").splitlines()) if r.get("status") != "retired"}
         self.rules = tally.load_rules("udf")
         _, _, _, self.rows, self.fixtures, _ = mp.plan(a.catalog)
         self.store = json.loads(STORE.read_text(encoding="utf-8")) if STORE.is_file() else {}
@@ -146,14 +146,14 @@ class Work:
     def of(self, cid):
         r = self.cases[cid]
         name, x = self.recipe(cid)
-        return {"scenario": short(r["scenario"]), "build": short(r.get("build")), "requires": short(r.get("requires")), "reader": short(r["expected"].get("reader")),
+        return {"scenario": short(r["scenario"]), "build": short(r.get("build")), "requires": short(r.get("requires")), "reader": short(r["expected"].get("result")),
                 "rule": short(self.rules[cid][0] if cid in self.rules else "-"),
                 "recipe": self.hash(x) if x else None}
 
     def changed(self, cid):
         """The parts of the record that changed since the case's steps were written"""
         if cid not in self.cases:
-            return [] if cid in self.invariants else ["retired"]
+            return ["removed"]
         now, then = self.of(cid), self.store.get(cid, {}).get("of") or {}
         return [k for k in now if now[k] != then.get(k)]
 
@@ -169,7 +169,7 @@ class Work:
         return self.store[cid]
 
     def is_volume(self, cid):
-        return cid.split("-")[1] not in mp.OBJECTS and "objects-edit" not in self.rows[cid][0] or all(n.startswith(tu.VOLUME_PREFIXES) for form in tally.parse(self.rules[cid][0]) for _, n, _, _ in form)
+        return cid.split("-")[2] not in mp.OBJECTS and "objects-edit" not in self.rows[cid][0] or all(n.startswith(tu.VOLUME_PREFIXES) for form in tally.parse(self.rules[cid][0]) for _, n, _, _ in form)
 
     def make(self, cid):
         name, x = self.recipe(cid)
@@ -241,7 +241,7 @@ class Work:
         if main is None:
             raise rs.Cannot("the recipe makes no object: written by hand")
         top = "/" + main.split("/")[1]
-        rename = rename and top[1:] in PLAIN and cid.split("-")[1] != "NAME"
+        rename = rename and top[1:] in PLAIN and cid.split("-")[2] != "NAME"
 
         apart = len(images) > 1 and any(c[0].startswith("fid") for c in cmds)   # the other values each need the name for themselves
 
@@ -309,12 +309,12 @@ class Work:
             argv += ["--label=" + "-".join(slug.split("-")[2:])[:30], "--uuid=0123456789abcdef"]
         if media in mp.READ_ONLY_MEDIA and not release:
             argv += [] if "--closed" in argv else [f"--minblocks={size // bs}"]
-        if media == "hd" and not old and method == "writer" and "read-only-only" in self.fixtures[slug].get("state", "") and "--space" not in o:
+        if media == "hd" and not old and method == "writer" and mp.refuses_writes(o) and "--space" not in o:
             argv.append("--read-only")                         # make-plan leaves the option out of a volume's options
         cfg = {"size": f"{size >> 20}M" if size % (1 << 20) == 0 else f"{size >> 10}K", "exact_size": True}
         if method.startswith("older linux"):                   # that driver writes on it, whatever today's does
             pass
-        elif media in (*mp.READ_ONLY_MEDIA, "worm") or "read-only-only" in self.fixtures[slug].get("state", "") and method == "writer" or \
+        elif media in (*mp.READ_ONLY_MEDIA, "worm") or mp.refuses_writes(o) and method == "writer" or \
                 o.get("--space") in ("freedbitmap", "freedtable"):
             cfg["read_only"] = True
         if "empty" in slug.split("-")[2:3]:                    # never mounted for writing
@@ -360,7 +360,7 @@ class Work:
         if other:
             made = json.loads((CAT / "designs" / f"{other}.json").read_text(encoding="utf-8"))
             d["steps"] = [{k: v for k, v in x.items() if k != "case"} for x in made["steps"]] + d["steps"]
-        if not other and self.v_media(cfg) and not all(self.cases[c]["expected"]["reader"] == "refuses" or self.store[c].get("own_file") for c in ids):
+        if not other and self.v_media(cfg) and not all(self.cases[c]["expected"]["result"] == "refuses" or self.store[c].get("own_file") for c in ids):
             # mkudffs' table maps every block to itself over an empty root: a reader that leaves it out would read the same
             d["steps"].append({"where": "host", "argv": ["$UDFEDIT", "$IMG", "vat-file", "file", "8", VAT_TEXT.hex()]})
         self.put_shows(d)
@@ -394,7 +394,7 @@ class Work:
         text = f"UDF {rev} with {o.get('--blocksize', '2048')}-byte blocks as {'mkudffs' if not method.startswith('older mk') else method[6:]} formats {MEDIA.get(media, media)}"
         more = [f"{k.lstrip('-')} {v}" for k, v in o.items() if k in ("--strategy", "--space", "--ad", "--bootarea", "--spartable", "--startblock")]
         text += f" ({', '.join(more)})" if more else ""
-        areas = sorted({c.split("-")[1] for c in parts})
+        areas = sorted({c.split("-")[2] for c in parts})
         if method.startswith("older linux"):
             text += f", written by the driver of Linux {method.split(' v')[1]}"
         what = "each changed by the field editor to the form of its case" if method == "field-edit" else "as that program leaves them"
@@ -511,7 +511,7 @@ def held_by(d):
 
 def told(path, column=1):
     rows = [x.split("\t") for x in path.read_text(encoding="utf-8").splitlines()[1:] if x] if path.is_file() else []
-    return {"UDF-" + r[0]: r[column] for r in rows}               # the third column is for wrongreaders.py
+    return {r[0] if r[0].startswith("UDF-") else "UDF-" + r[0]: r[column] for r in rows}               # the third column is for wrongreaders.py
 
 
 SHOWS = told(CAT / "case-shows.tsv")
@@ -532,7 +532,7 @@ def main():
     a.work.mkdir(parents=True, exist_ok=True)
     w = Work(a)
     have, good = designs(), True
-    broken = {s for s in have if "-inv-" in s}                 # breaks.py's
+    broken = set(module("breaks", HERE / "breaks.py").homes())      # breaks.py's
     if a.what == "write":
         for slug in a.names:
             ids = (held_by(have[slug]) if slug in have else [c for c, r in w.rows.items() if r[0] == slug]) + [c for c in a.add.split(",") if c]
@@ -563,7 +563,9 @@ def main():
             if slug in broken:
                 continue
             hits = {c: w.changed(c) for c in held_by(d)}
-            hits = {c: x for c, x in hits.items() if x}
+            if gone := [c for c, x in hits.items() if x == ["removed"]]:   # the steps that built the disk: no change to act on
+                print(f"{slug}\tstill holds the steps of removed {', '.join(gone)}")
+            hits = {c: x for c, x in hits.items() if x and c not in gone}
             n += bool(hits)
             if hits:
                 print(slug + "\t" + "; ".join(f"{c} {'+'.join(x)}{' (by hand)' if w.store.get(c, {}).get('by') in ('hand', 'design') else ''}" for c, x in hits.items()))

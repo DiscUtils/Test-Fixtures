@@ -1,0 +1,160 @@
+{
+ "slug": "udf-val-block-008",
+ "purpose": "UDF 2.01 with 2048-byte blocks as mkudffs formats a hard disk. The volume's own structures, each changed by the field editor to the form of its case: BLOCK.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--label=data-past-2t",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-VAL-BLOCK-008"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-BLOCK-322"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VAL-BLOCK-008"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-BLOCK-322/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-BLOCK-322/subject",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-BLOCK-008"
+   ],
+   "argv": [
+    "truncate",
+    "--size",
+    "2199031644160",
+    "$IMG"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-BLOCK-008"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "sector:257",
+    "sector:1073742081",
+    "--count",
+    "3576"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-BLOCK-008"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-set",
+    "/cases/UDF-BLOCK-322",
+    "1",
+    "name=8:other"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-BLOCK-008"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "data",
+    "/cases/UDF-BLOCK-322/other",
+    "0",
+    "412072656164657220746861742073686f777320746869732066696c6520636f6d70757465642074686520706c616365206f66206120626c6f636b207769746820333220626974732e20412072656164657220746861742073686f777320746869732066696c6520636f6d70757465642074686520706c61"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-BLOCK-008"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "main:pd",
+    "--tag",
+    "both",
+    "start=1073742081"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-BLOCK-008"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "reserve:pd",
+    "--tag",
+    "both",
+    "start=1073742081"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-BLOCK-008"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "sector:4095",
+    "sector:1073745919",
+    "--tag",
+    "both"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-BLOCK-008"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "zero",
+    "sector:4095"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-VAL-BLOCK-008": "keeps the sector number or the byte offset of a block in 32 bits: it reads the tree at block 257, without an error, and shows other in place of subject"
+ }
+}

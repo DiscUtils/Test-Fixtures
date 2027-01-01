@@ -1,0 +1,153 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "udf-val-2k-strat4096-objects-edit",
+  "catalog": "udf",
+  "images": [
+    {
+      "file": "udf-val-2k-strat4096-objects-edit-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "1ec63000e4c42aadcd0e007f930c5d568d374ff3c7c9256cc79a0f0c0dd1acdc",
+      "published": {
+        "path": "udf-4/udf-val-2k-strat4096-objects-edit-img0.vhdx.zst",
+        "bytes": 20901,
+        "sha256": "51dd26ad731a04a025b5a66ebba18ce7c8405d7d3258caccc962e80991b3b930"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "udf-val-2k-strat4096-objects-edit.view.jsonl",
+      "bytes": 7758,
+      "sha256": "3ae6d1e49d3cbf68013bc5d2ebad67b132223f315367ab1947b40b59602b5c54",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "bs=2048"
+      ],
+      "published": {
+        "path": "udf-4/udf-val-2k-strat4096-objects-edit.view.jsonl.zst",
+        "bytes": 1172,
+        "sha256": "b4eae74f0934bfa64c47bab54e7790ed549e50abc21fac14f01f63f5155134f5"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "udf-val-2k-strat4096-objects-edit.dump.txt",
+      "bytes": 893,
+      "sha256": "11077aa87f0a713223ba6a2f7388e0912971d52c9eb6b8c79cb46918f272574b",
+      "tool": "udftools",
+      "published": {
+        "path": "udf-4/udf-val-2k-strat4096-objects-edit.dump.txt.zst",
+        "bytes": 454,
+        "sha256": "961df79382253a3c1899e91300c48efc43568b0388fff12858b7dd23455598d7"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "udf-val-2k-strat4096-objects-edit.tally.json",
+      "bytes": 34786,
+      "sha256": "38fe9492301e5947a4b2fb507aadd37525f3ca2a8505bd3e819698c53bf41c69",
+      "published": {
+        "path": "udf-4/udf-val-2k-strat4096-objects-edit.tally.json.zst",
+        "bytes": 3168,
+        "sha256": "342c49d99c37e324826abd460c13a118d00d27d0c4072f7b38cdf18456e37d1e"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "udftools",
+      "version": "2.3",
+      "pin": "v2.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "UDF-VAL-SPACE-048",
+        "path": "volume",
+        "field": "uuid",
+        "value": "0123456789abcdef"
+      }
+    ],
+    "not_compared": [
+      "udf:statfs_bfree",
+      "udf:statfs_bavail",
+      "udf:statfs_ffree",
+      "udf:statfs_namemax",
+      "udf:statfs_flags",
+      "udf:mount_options",
+      "udf:statfs_files",
+      "udf:device_block_size",
+      "udf:write_allowed",
+      "object",
+      "udf:blksize",
+      "udf:blocks",
+      "udf:fibmap",
+      "udf:ea_block",
+      "udf:statx_attributes",
+      "udf:statfs_bsize",
+      "udf:statfs_frsize",
+      "udf:statfs_blocks",
+      {
+        "field": "nlink",
+        "type": "dir"
+      },
+      {
+        "field": "size",
+        "type": "symlink"
+      }
+    ],
+    "cases": [
+      {
+        "id": "UDF-VAL-ICB-008",
+        "class": "VAL",
+        "paths": [
+          "/cases/UDF-ICB-002",
+          "/cases/UDF-FTYPE-004"
+        ],
+        "holds": "udf:icb.strategy=4096 & udf:icb.next=ie & udf:icb.indirections>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that does not follow indirect entries shows the first entry's content instead of the live copy's.",
+        "proven": true
+      },
+      {
+        "id": "UDF-VAL-ICB-010",
+        "class": "VAL",
+        "paths": [
+          "/cases/UDF-ICB-004"
+        ],
+        "holds": "udf:icb.strategy=4096 & udf:icb.next=ie & udf:icb.ie_length=0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that redirects to a copy without an indirect entry shows the copy's content instead of the first entry's.",
+        "proven": true
+      },
+      {
+        "id": "UDF-VAL-ICB-014",
+        "class": "VAL",
+        "paths": [
+          "/cases/UDF-ICB-020"
+        ],
+        "holds": "udf:icb.indirections=1024",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader with a lower redirect cap refuses a file Linux reads.",
+        "proven": true
+      }
+    ]
+  }
+}

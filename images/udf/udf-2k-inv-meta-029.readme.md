@@ -1,5 +1,0 @@
-# udf-2k-inv-meta-029
-
-**Facts** (generated from the build log and the tally): a 4 MiB image; UDF 2.50 (minimum read 2.50, minimum write 2.50, maximum write 2.50) with 2048-byte blocks; partition maps type1, metadata (the file set on the metadata one); a free space bitmap.
-
-Break of UDF-INV-META-029 (metadataFileLoc and metadataMirrorFileLoc name different blocks, so the main and the mirror file entries are two separate descriptors): metadataMirrorFileLoc of the metadataPartitionMap of partition map 1 of the logical volume descriptor (tag identifier 6) of the main volume descriptor sequence = le32 metadataFileLoc; metadataMirrorFileLoc of the metadataPartitionMap of partition map 1 of the logical volume descriptor (tag identifier 6) of the reserve volume descriptor sequence = le32 metadataFileLoc. The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. Linux takes it. A reader that is too strict refuses the volume with its file, as the metadata file is its own mirror.

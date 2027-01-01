@@ -15,6 +15,7 @@ import oldkernel
 import prepare as pp
 import breaks
 import build
+import casebook
 import recordedits
 import tally
 import tally_udf as tu
@@ -60,7 +61,8 @@ def own(cid, where, folder=False):
     outside every case's folder"""
     if not where:
         return False
-    return where == "volume" or any(p == f"/cases/{cid}" or p.startswith((f"/cases/{cid}/", f"/cases/{cid}:")) or not folder and not p.startswith("/cases/") for p in where)
+    homes = [f"/cases/{n}" for n in casebook.folders(breaks.CAT, cid)]      # a disk may hold an older name
+    return where == "volume" or any(p in homes or p.startswith(tuple(h + x for h in homes for x in "/:")) or not folder and not p.startswith("/cases/") for p in where)
 
 
 def last_boot(d):
@@ -121,7 +123,13 @@ def broken(w, img, base, host, tried, accepted):
     return out
 
 
-def checks(w, cid, img, folder):
+def on_disk(d, cid):
+    """The name of the case's folder in this design"""
+    text = json.dumps(d["steps"])
+    return next((n for n in casebook.folders(breaks.CAT, cid) if f"/cases/{n}" in text), cid)
+
+
+def checks(w, cid, img, folder, home):
     """(checks of the recipe that hold on the image, [those that do not]); paths by the names they have in the design"""
     x = w.recipes.get(w.store.get(cid, {}).get("from"))
     names = w.store.get(cid, {}).get("paths")
@@ -140,7 +148,7 @@ def checks(w, cid, img, folder):
         if "!" not in loc and path.startswith("/") and not path.startswith("/cases/"):
             hit = next(((a, b) for a, b in names or [] if path == a or path.startswith(a.rstrip("/") + "/") or path.startswith(a + ":")), None)
             if hit:
-                loc = kind + ":" + hit[1].replace("$C", f"/cases/{cid}") + ("/" if hit[0] == "/" and path != "/" else "") + path[len(hit[0]):]
+                loc = kind + ":" + hit[1].replace("$C", f"/cases/{home}") + ("/" if hit[0] == "/" and path != "/" else "") + path[len(hit[0]):]
         return real(self, loc)
     image.get = moved
     for loc, off, size, want in x["CHECKS"]:
@@ -219,7 +227,7 @@ def one(w, d, folder, breaks=None):
             bad.append((",".join(s.get("case") or []), f"{' '.join(s['argv'][2:])[:70]}: {why}"))
     rules = {c: w.rules[c] for c in ids if c in w.rules and w.rules[c][0] != "-"}
     after = held(img, rules)
-    folders = {c for c in ids for s in d["steps"] if f"$MOUNT/cases/{c}" in s.get("argv", ())}
+    folders = {c for c in ids for s in d["steps"] if f"$MOUNT/cases/{on_disk(d, c)}" in s.get("argv", ())}
     for c in ids:
         if c not in rules and breaks is None:
             print(f"{slug}\t{c}\tno rule: only its recipe's checks are read")
@@ -242,7 +250,7 @@ def one(w, d, folder, breaks=None):
         bad += [(c, f"a reader with the mistake {r} reads the same") for c, r in wrongreaders.same(img, ids, slug, unbroken)[0]]
     n = 0
     for c in ids:
-        good, off = checks(w, c, img, folder)
+        good, off = checks(w, c, img, folder, on_disk(d, c))
         n += good
         if off:
             print(f"{slug}\t{c}\tcheck\t{good} hold, {len(off)} do not: {'; '.join(off[:3])}")
@@ -260,13 +268,14 @@ def main(w, names, have):
     el.use("udf")
     UDFINFO = el.tool("udfinfo")
     good = True
-    made = breaks.Breaks(w) if any("-inv-" in s for s in names) else None
+    broken_forms = breaks.homes()
+    made = breaks.Breaks(w) if set(names) & set(broken_forms) else None
     for slug in names:
         folder = w.a.work / "try" / slug
         shutil.rmtree(folder, ignore_errors=True)
         folder.mkdir(parents=True)
         try:
-            good &= one(w, have[slug], folder, made if "-inv-" in slug else None)
+            good &= one(w, have[slug], folder, made if slug in broken_forms else None)
         except (rs.Cannot, el.Fatal, OSError) as x:
             print(f"{slug}\t{x}")
             good = False

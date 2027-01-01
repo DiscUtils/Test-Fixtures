@@ -3,7 +3,7 @@
 
 Run in WSL Ubuntu as root (corpus-host-setup done: udftools and kernel 7.3-all, /opt/corpus/vm/vm-run.sh; for older
 recipes also setup-older-tools.sh, setup-older-kernels.sh and write-env.sh):
-  wsl -d Ubuntu -u root -- python3 -I <this file> [--out results.tsv] [--ids UDF-AD-004,UDF-FID-006-r1] [--recipes DIR]...
+  wsl -d Ubuntu -u root -- python3 -I <this file> [--out results.tsv] [--ids UDF-VAL-EXTENT-004,UDF-VAL-DIR-004-r1] [--recipes DIR]...
                                                    [--pinned | --older] [--editor udfedit.py] [--list] [--keep]
   no --ids   rerun all recipes and rewrite --out (default ./results.tsv)
   --ids      run only these cases (ID or ID-rN); their rows in --out are replaced, the others kept
@@ -36,7 +36,7 @@ Field edits: a recipe with HOST and EDITS makes the base on the host and changes
 --tag per the checksum handling). The raw reader (udfraw.py) shares no code with the editor.
 
 Recipe: recipes/<ID>-r<route>.py, Python assignments only:
-  CASE    case ID            ROUTE   index of the route in the record's build list
+  CASE    case name, or UDF-BASE-NNN for a base that is no case            ROUTE   index of the route in the record's build list
   WRITER  (optional) tuple of rows of /opt/corpus/env-udf.tsv used besides the pinned ones: ('linux@4.4',) boots that
           kernel, ('udftools@1.3',) makes $MKUDFFS, $UDFLABEL, $WRUDF and $CDRWTOOL that release's; both may be given.
           BY      (optional) the writer of a HOST route that is not udftools, a row of env-udf.tsv: 'genisoimage' sets $GENISOIMAGE
@@ -67,8 +67,8 @@ Recipe: recipes/<ID>-r<route>.py, Python assignments only:
   SESSION (optional) {image: first block of its session}: that image's block 256 is counted from there ({'img': 1024})
   An image is read from the anchor at block 256, else 512, N or N-256; 'avdp' itself is always the block it names. Files
   are followed through type 1, sparable and virtual partition maps, not through a metadata partition.
-  Example (recipes/UDF-AD-006-r0.py):
-    CASE = 'UDF-AD-006'; ROUTE = 0
+  Example (recipes/UDF-BASE-001-r0.py):
+    CASE = 'UDF-BASE-001'; ROUTE = 0
     GUEST = '''
     truncate -s 4M img.img; $MKUDFFS --blocksize=512 --media-type=hd img.img
     mount -t udf -o loop,noadinicb,shortad img.img /mnt

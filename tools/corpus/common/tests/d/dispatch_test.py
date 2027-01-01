@@ -27,8 +27,12 @@ if "bad" in unit:
 if "noout" in unit:
     (folder / "DONE").write_text("", encoding="utf-8")   # a unit of an `"output": "none"` step writes no out.jsonl
     sys.exit(0)
-ids = {"a1": ["T-A-001", "T-A-002"], "a2": ["T-A-003"]}.get(unit, ["T-B-001"])
-(folder / "out.jsonl").write_text("".join(json.dumps({"id": i, "scenario": "s " + i}) + "\\n" for i in ids), encoding="utf-8")
+ids = {"a1": ["T-VAL-A-001", "T-VAL-A-002"], "a2": ["T-VAL-A-003"]}.get(unit, ["T-VAL-B-001"])
+rec = lambda i: {"id": i, "class": "VAL", "area": i.split("-")[2], "scenario": "text of " + i, "mistake": "A reader shows another name for " + i,
+        "build": [{"by": "writer", "writer": "w", "era": "latest", "options": [], "how": "run w"}],
+        "expected": {"result": "reads-as-valid", "basis": "defined"}, "pointers": ["w manual"]}
+(folder / "out.jsonl").write_text("".join(json.dumps(rec(i)) + "\\n" for i in ids), encoding="utf-8")
+(folder / "gaps.tsv").write_text("id\\tfield\\tnote\\n" + "".join(f"{i}\\treaders\\tnone run yet\\n" for i in ids), encoding="utf-8")
 (folder / "log.md").write_text(f"RECORDS {len(ids)}\\n", encoding="utf-8")
 (folder / "DONE").write_text("", encoding="utf-8")
 print(json.dumps({"session_id": "fake-" + unit, "num_turns": {"a1": 10, "a2": 12}.get(unit, 40)}))
@@ -77,7 +81,7 @@ try:
 
     os.environ["CORPUS_RECLAIM_AFTER"] = "0"
     p = dispatch()
-    check(p.returncode == 1 and "run-facts.md is missing" in p.stdout and "run-facts-template.md" in p.stdout and not (W / "s" / "a1" / "prompt.txt").exists(),
+    check(p.returncode == 1 and "run-facts.md is missing" in p.stdout and "corpus-unit/SKILL.md" in p.stdout and not (W / "s" / "a1" / "prompt.txt").exists(),
           f"a worker unit is not started without <work>/run-facts.md: {p.stdout.strip()}")
     (W / "run-facts.md").write_text("facts", encoding="utf-8")
     p = dispatch("--wave", "--step s --into catalog/t/cases.jsonl --message first")
@@ -133,7 +137,7 @@ try:
     (W2 / "briefs" / "own.md").write_text("own brief", encoding="utf-8")
     kinds = R / ".claude" / "skills" / "corpus-unit" / "kinds"
     kinds.mkdir(parents=True)
-    (kinds / "re-review.md").write_text("generic re-review kind file", encoding="utf-8")
+    (kinds / "review.md").write_text("generic review kind file", encoding="utf-8")
     sh(sys.executable, str(COMMON / "driver.py"), "--fs", "u", "--work", str(W2), "init")
     for unit, area in (("a1", "a"), ("a2", "a")):
         sh(sys.executable, str(COMMON / "driver.py"), "--fs", "u", "--work", str(W2), "add", "--kind", "produce", "--step", "s",
@@ -146,7 +150,7 @@ try:
     pw = (W2 / "PROGRESS.md").read_text(encoding="utf-8")
     check("s wave 1:" in pw and "s wave 2:" in pw, "each wave appends its own PROGRESS.md line")
     rr = next((W2 / "s").glob("*.re-review*/prompt.txt")).read_text(encoding="utf-8")
-    check(rr.startswith("Invoke the corpus-unit skill first") and "kinds" in rr and "re-review.md" in rr,
+    check(rr.startswith("Invoke the corpus-unit skill first") and "kinds/review.md" in rr.replace("\\", "/"),
           "a re-review with no brief gets the shipped kind file")
     # units that stay open end the run with a stop reason, before wave.py runs
     d2 = lambda *a: sh(sys.executable, str(COMMON / "driver.py"), "--fs", "u", "--work", str(W2), *a)

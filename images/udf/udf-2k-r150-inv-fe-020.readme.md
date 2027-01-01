@@ -1,5 +1,0 @@
-# udf-2k-r150-inv-fe-020
-
-**Facts** (generated from the build log and the tally): a 8 MiB image; UDF 1.50 (minimum read 1.50, minimum write 1.50, maximum write 2.01) with 2048-byte blocks; partition maps type1; a free space bitmap.
-
-Break of UDF-INV-FE-020 (On a volume without a virtual partition map, the uniqueID of every file entry and extended file entry is below the uniqueID of the logical volume header descriptor (the next unique ID) in the logical volume integrity descriptor; on a volume with a VAT it is below the uniqueID of the file entry of the current VAT, that file entry itself excepted): uniqueID of the fileEntry of path /f1 (FE, tag 261) = le64 uniqueID of the logical volume header descriptor. Paths are those of the base in the record; here they lie under `/cases/UDF-INV-FE-020`. The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. Linux takes it. A reader that is too strict refuses the file, as its number is not below the next one. Linux is right only by luck: right for reading, but a new file can get the same number.

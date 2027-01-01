@@ -1,0 +1,128 @@
+{
+ "slug": "udf-val-extent-041",
+ "purpose": "UDF-VAL-EXTENT-041: UDF 1.50 with 2048-byte blocks; a file of 3 blocks in one long_ad whose first block is rewritten at partition block 3350 as wrudf does after a verify error, the old block zeroed.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--udfrev=0x0150",
+   "--blocksize=2048",
+   "--label=rewritten-block",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-VAL-EXTENT-041"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-VAL-EXTENT-041"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VAL-EXTENT-041"
+   ],
+   "argv": [
+    "mount",
+    "-o",
+    "remount,noadinicb,longad",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VAL-EXTENT-041"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-VAL-EXTENT-041/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-VAL-EXTENT-041/subject",
+    "--size",
+    "6144"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-EXTENT-041"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "take",
+    "0:3350:1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-EXTENT-041"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "copy",
+    "lb:0:[ad:0:/cases/UDF-VAL-EXTENT-041/subject]",
+    "lb:0:3350"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-EXTENT-041"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "give",
+    "0:[ad:0:/cases/UDF-VAL-EXTENT-041/subject]:1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-EXTENT-041"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "zero",
+    "lb:0:[ad:0:/cases/UDF-VAL-EXTENT-041/subject]"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-EXTENT-041"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "ads",
+    "/cases/UDF-VAL-EXTENT-041/subject",
+    "--tag",
+    "both",
+    "--form",
+    "long",
+    "0:2048:3350",
+    "0:4096:[ad:0:/cases/UDF-VAL-EXTENT-041/subject+1]"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-VAL-EXTENT-041": "reads the first extent as if it were contiguous with the second: the file shows the zeroed old block L in place of the rewritten block R"
+ }
+}

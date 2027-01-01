@@ -1,0 +1,85 @@
+{
+ "slug": "udf-chk-icb-021",
+ "purpose": "Break of UDF-CHK-ICB-021 (the allocation type in bits 0-2 of the ICB tag flags is 0 to 3; 4 to 7 are reserved): flags of the extendedFileEntry of path /cases/UDF-INV-AD-002/f = 4.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--media-type=hd",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-CHK-ICB-021": "gives a file of the reserved form 4 its size without data, or takes the area for descriptors, where the entry must be refused"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-CHK-ICB-021"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-AD-002"
+   ]
+  },
+  {
+   "case": [
+    "UDF-CHK-ICB-021"
+   ],
+   "argv": [
+    "mount",
+    "-o",
+    "remount,noadinicb,shortad",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "UDF-CHK-ICB-021"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-AD-002/f",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-AD-002/f",
+    "--size",
+    "512"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-CHK-ICB-021"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-CHK-ICB-021"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-INV-AD-002/f",
+    "--tag",
+    "both",
+    "icb.flags=4"
+   ]
+  }
+ ]
+}

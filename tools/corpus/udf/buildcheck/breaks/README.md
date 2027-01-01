@@ -1,12 +1,12 @@
 # Break files
 
-One file per element of an invariant's `break` list: `UDF-INV-VDS-017-b0.py` is element 0 of UDF-INV-VDS-017. `breakcheck.py` builds the
-base, makes the break, checks that it is the one the record describes, and runs udfinfo 2.3 and Linux 7.3 on the unbroken and the broken
-image. Python assignments only (functions for values are fine). A file states what the RECORD says; what the run shows goes in the results.
+One file per broken case, `<CASE>.py`. `breakcheck.py` builds the base, makes the break, checks that it is the one the record describes,
+and runs udfinfo 2.3 and Linux 7.3 on the unbroken and the broken image. Python assignments only (functions for values are fine). A file
+states what the RECORD says; what the run shows goes in the results.
 
 ```python
-ID = 'UDF-INV-AD-001'; ELEMENT = 0
-BASE = 'UDF-AD-004-r0'; CHECKSUM = 'recompute'
+ID = 'UDF-GRD-EXTENT-031'
+BASE = 'UDF-VAL-EXTENT-004-r0'; CHECKSUM = 'recompute'
 EDITS = [dict(at='fe:/f', offset=56, size=8, value=lambda v: v.num('fe:/f', 212, 4) + 1, old=100)]
 SUBJECT = '/f'
 ```
@@ -38,7 +38,7 @@ Write operations: `create p`, `write p offset n`, `append p n`, `truncate p n`, 
 
 ## Results
 
-Columns: id, element, side (reader, checker, or break), entry (index in the record's list), path, recorded, observed, verdict, other_checks, facts.
+Columns: id, element (0; the selftest numbers its own), side (reader, checker, or break), entry (index in the record's list), path, recorded, observed, verdict, other_checks, facts.
 
 | Verdict | Meaning |
 |---|---|
@@ -59,15 +59,14 @@ stderr or an exit not 0, else `not-detected`.
 An entry with `depends_on` that names only ro or only rw is judged by that mount; one that names both or none by both. A `write` entry is judged by
 the read-write mount, the write, the walk after it, the unmount and a second, read-only mount.
 
-`other_checks`: messages that the records give to other invariants than this one and its `also_breaks`, with those IDs: a missing
-`also_breaks`, or only a message that follows from the first. The JSON of the element holds every walk, message and udfinfo line.
+`other_checks`: `-`. The JSON of the element holds every walk, message and udfinfo line.
 
 ## Running
 
 As root in WSL, from the repository root; the options are in the header of `breakcheck.py`:
 
-    nice -n 19 python3 -I tools/corpus/udf/buildcheck/breakcheck.py --editor <udfedit.py> --ids UDF-INV-VDS,UDF-INV-AD-001 --out results.tsv
-    nice -n 19 python3 -I tools/corpus/udf/buildcheck/breakcheck.py --editor <udfedit.py> --cases --ids UDF-VDS-011-r0 --out cases.tsv
+    nice -n 19 python3 -I tools/corpus/udf/buildcheck/breakcheck.py --editor <udfedit.py> --ids UDF-GRD-EXTENT-031 --out results.tsv
+    nice -n 19 python3 -I tools/corpus/udf/buildcheck/breakcheck.py --editor <udfedit.py> --cases --ids UDF-VAL-EXTENT-004-r0 --out cases.tsv
 
 `breaks/selftest/` holds elements with a known outcome, one per way to go wrong (a false record, an edit that changes nothing, a wrong structure, wrong
 old bytes). They run with every start; the two that crash and hang the guest only with `--ids SELFTEST` (add `--run-timeout 5`). A wrong

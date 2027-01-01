@@ -1,0 +1,51 @@
+{
+ "slug": "udf-dmg-name-014",
+ "purpose": "A name with a character above U+FFFF as the driver of Linux 4.4 stored it: a single byte takes the place of the character in a name of 16-bit letters, which leaves an odd number of bytes.",
+ "writers": {
+  "linux": "4.4"
+ },
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--label=past-linux-4-4-refused",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048",
+   "utf8"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-DMG-NAME-014"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-NAME-095"
+   ]
+  },
+  {
+   "case": [
+    "UDF-DMG-NAME-014"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/UDF-NAME-095/a😀"
+   ]
+  }
+ ],
+ "accepted": [
+  {
+   "text": "content of /cases/UDF-NAME-095/a",
+   "reason": "the folder's list skips the entry, whose name cannot be decoded (record)"
+  }
+ ],
+ "shows": {
+  "UDF-DMG-NAME-014": "drops the whole name or reads past its end"
+ }
+}

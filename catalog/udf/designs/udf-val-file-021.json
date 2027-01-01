@@ -1,0 +1,73 @@
+{
+ "slug": "udf-val-file-021",
+ "purpose": "UDF-VAL-FILE-021: UDF 2.01 with 2048-byte blocks; a file of two names whose fileLinkCount the field editor sets to 65535.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--label=links-65535",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-VAL-FILE-021"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-VAL-FILE-021"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VAL-FILE-021"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-VAL-FILE-021/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-VAL-FILE-021/subject",
+    "--size",
+    "8000"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VAL-FILE-021"
+   ],
+   "argv": [
+    "ln",
+    "$MOUNT/cases/UDF-VAL-FILE-021/subject",
+    "$MOUNT/cases/UDF-VAL-FILE-021/f2"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-FILE-021"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-VAL-FILE-021/subject",
+    "--tag",
+    "both",
+    "links=65535"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-VAL-FILE-021": "keeps the link count in a signed 16-bit number: 65535 links show as -1"
+ }
+}

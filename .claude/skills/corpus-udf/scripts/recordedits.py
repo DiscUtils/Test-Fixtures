@@ -114,12 +114,12 @@ def make_subjects(img, cases, form):
             run(img, "ea", obj, "both", None, None, 0, ["12:" + struct.pack("<III", 32, 1, 3).hex() + ("00" + b"*Linux UDFFS".hex()).ljust(64, "0")])
         elif "SYMLINK" in cid or "/link" in text:
             parts = [(5, b"\x08abc"), (5, b"\x08def")]
-            parts = [(4, b""), (3, b""), *parts] if re.search(r"SYMLINK-00[23]", str(b.get("base"))) else parts
+            parts = [(4, b""), (3, b""), *parts] if re.search(r"VAL-SYMLINK-00[23]", str(b.get("base"))) else parts
             data = b"".join(struct.pack("<BBH", t, len(x), 0) + x for t, x in parts)
             run(img, "set", "path:" + obj, "none", ["@%d=%s" % ({"fe": 176, "efe": 216}[form], data.hex()), f"size={len(data)}", f"ad_length={len(data)}"]
                 + ([f"object_size={len(data)}"] if form == "efe" else []))
             run(img, "set", "path:" + obj, "both", [f"tag.crc_length={(160 if form == 'fe' else 200) + len(data)}"])
-        elif "dir1" not in text and not re.search(r"in-ICB (?:bytes|file|data)|AD-004", text + str(b.get("base"))):
+        elif "dir1" not in text and not re.search(r"in-ICB (?:bytes|file|data)|UDF-VAL-EXTENT-004\b", text + str(b.get("base"))):
             run(img, "ads", obj, "both", "long" if "long_ad" in text else "short", 6144, [f"0:6144:{take(3)}"])
             run(img, "set", "path:" + obj, "both", ["blocks=3"])
         elif "dir1" not in text:

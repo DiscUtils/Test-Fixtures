@@ -1,0 +1,88 @@
+{
+ "slug": "udf-dmg-file-015",
+ "purpose": "Break of UDF-DMG-FILE-015: fileLinkCount of /f1 = 0 in the shape an unlink leaves (informationLength 0, no blocks recorded, no allocation descriptors); the FID still names the file.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--udfrev=0x0150",
+   "--uuid=0123456789abcdef",
+   "--blocksize=2048"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "shows": {
+  "UDF-DMG-FILE-015": "opens a file that no entry should name, as its link count is 0"
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-DMG-FILE-015"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-INV-FE-005"
+   ]
+  },
+  {
+   "case": [
+    "UDF-DMG-FILE-015"
+   ],
+   "argv": [
+    "mount",
+    "-o",
+    "remount,adinicb,shortad",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "UDF-DMG-FILE-015"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-INV-FE-005/f1",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-INV-FE-005/f1",
+    "--size",
+    "2000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-DMG-FILE-015"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "mark"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-DMG-FILE-015"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "path:/cases/UDF-INV-FE-005/f1",
+    "--tag",
+    "both",
+    "links=0",
+    "size=0",
+    "blocks=0",
+    "ad_length=0"
+   ]
+  }
+ ]
+}

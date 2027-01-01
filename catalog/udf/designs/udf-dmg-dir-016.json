@@ -1,0 +1,61 @@
+{
+ "slug": "udf-dmg-dir-016",
+ "purpose": "UDF 1.50 with 2048-byte blocks as mkudffs formats a CD-RW with a sparable partition. A name whose length did not fit its byte, as wrudf leaves it: only the compression ID is there. FID.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--media-type=cdrw",
+   "--udfrev=0x0150",
+   "--blocksize=2048",
+   "--label=r150-cdrw-refused",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-DMG-DIR-016"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-FID-273"
+   ]
+  },
+  {
+   "case": [
+    "UDF-DMG-DIR-016"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/UDF-FID-273/a",
+    "$MOUNT/cases/UDF-FID-273/subject"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-DMG-DIR-016"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "fid-set",
+    "/cases/UDF-FID-273",
+    "2",
+    "name=hex:08"
+   ]
+  }
+ ],
+ "content": {
+  "/cases/UDF-FID-273/subject": null
+ },
+ "shows": {
+  "UDF-DMG-DIR-016": "reads on behind the name's one byte, or takes an entry with an empty name for the end of the folder"
+ }
+}

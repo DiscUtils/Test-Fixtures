@@ -1,5 +1,0 @@
-# udf-2k-inv-meta-006
-
-**Facts** (generated from the build log and the tally): a 8 MiB image; UDF 2.50 (minimum read 2.50, minimum write 2.50, maximum write 2.50) with 2048-byte blocks; partition maps type1, metadata (the file set on the metadata one); a free space bitmap.
-
-Break of UDF-INV-META-006 (The metadata partition map is 64 bytes (partitionMapLength 64) and its reserved fields reserved1 (bytes 2-3) and reserved2 (bytes 59-63) are zero): partitionMapLength of the metadataPartitionMap of partition map 1 of the logical volume descriptor (tag identifier 6) of the main volume descriptor sequence = u8 63; partitionMapLength of the metadataPartitionMap of partition map 1 of the logical volume descriptor (tag identifier 6) of the reserve volume descriptor sequence = u8 63. The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. Linux takes it. A reader that is too strict refuses the volume for the map's length.

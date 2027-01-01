@@ -21,12 +21,14 @@ import sys
 import time
 from pathlib import Path
 
+import casebook
 import memlimit  # noqa: F401  (limits the memory of this process)
 
 TEMPLATE_REL = ".claude/skills/_shared/fixture-template"
 SCHEMA_DIR = Path(__file__).resolve().parents[3] / "schemas"
+CATALOG_ROOT = Path(__file__).resolve().parents[3] / "catalog"   # a tool with --root sets it to that repository's
 SCHEMA_BASE = "https://github.com/LordMike/DiscUtils-Test-Fixtures/schemas/"
-SCHEMA_FILES = {"manifest": "fixture-manifest-6.schema.json", "build": "fixture-build-4.schema.json",
+SCHEMA_FILES = {"manifest": "fixture-manifest-7.schema.json", "build": "fixture-build-5.schema.json",
                 "tally": "fixture-tally-5.schema.json", "view": "fixture-view-line-3.schema.json",
                 "observation": "fixture-observation-2.schema.json", "keys": "fixture-keys-1.schema.json"}
 
@@ -88,8 +90,7 @@ def slug_problems(slug, fmt):
     if not FORMAT_RE.match(fmt or ""):
         out.append(f"format {fmt!r} is not lowercase letters and digits")
     if not SLUG_RE.match(slug):
-        out.append("slug must be lowercase letters, digits and hyphens, at least three hyphen-separated parts "
-                   "(<format>-<configuration>-<content>)")
+        out.append("slug must be lowercase letters, digits and hyphens, at least three hyphen-separated parts")
     if len(slug) > SLUG_MAX:
         out.append(f"slug is {len(slug)} characters, at most {SLUG_MAX}")
     if slug.split("-")[0] != fmt:
@@ -196,8 +197,8 @@ def main_checkout():
 
 def image_dir(fmt, create=False):
     """The folder of format `fmt` in the image store, where the disk images (<slug>-img*) live; never committed (.gitignore). The
-    store is $CORPUS_IMAGE_STORE when set, else images/ of the main checkout, so every worktree's images sit in one folder (user,
-    2026-12-12: one folder to zip and share). `create` makes the folder when it is missing (for a writer)."""
+    store is $CORPUS_IMAGE_STORE when set, else images/ of the main checkout, so every worktree's images sit in one folder, to zip and
+    share. `create` makes the folder when it is missing (for a writer)."""
     env = os.environ.get(IMAGE_STORE_ENV)
     d = (Path(env) if env else main_checkout() / "images") / fmt
     if create:
@@ -208,6 +209,7 @@ def image_dir(fmt, create=False):
 # ---- stored images: dynamic VHDX containers --------------------------------------------------------------------------------
 
 CONTAINER = "vhdx"           # every image in the store is a dynamic VHDX holding the raw disk the build made (fixture.md section 1)
+STORED = (CONTAINER, "vhd")   # the extensions of the store's files: a VHD or VHDX that is itself under test is stored as it is (manifest: container none)
 VHDX_BLOCK_SIZE = "1M"       # the VHDX block size, unless a build names another
 WORK_EXT = ".dd"             # a work image (the build's, or one unpacked from the store): a raw disk, sparse
 
@@ -332,30 +334,76 @@ def unpack_image(stored, dest):
     return dest
 
 
+VHDX_FILE_PARAMETERS = "caa16737-fa36-4d43-b3b6-33f0aa44e76b"   # [MS-VHDX] 2.6.2: the metadata items that the store reads
+VHDX_DISK_SIZE = "2fa54224-cd1b-4876-b211-5dbed83bf4b8"
+VHDX_LOGICAL_SECTOR = "8141bf1d-a96f-4709-ba47-f233a8faab5f"
+VHDX_HEAD_BYTES = 256 << 20   # how far into a store file its headers, region table and metadata are looked for (qemu-img: after the BAT)
+
+
+def _guid(text):
+    import uuid
+    return uuid.UUID(text).bytes_le
+
+
+def vhdx_metadata(at):
+    """(has a log to replay, the BAT's offset, {item GUID bytes: its first 8 bytes}) of a VHDX read by `at(offset, n)` -> bytes ([MS-VHDX]
+    2.2: the headers at 64 KiB and 128 KiB, the region table at 192 KiB, the metadata table), None when it is no VHDX or lacks the regions."""
+    if at(0, 8) != b"vhdxfile":
+        return None
+    heads = [h for h in (at(0x10000, 4096), at(0x20000, 4096)) if h[:4] == b"head"]
+    table = at(0x30000, 0x10000)
+    if not heads or table[:4] != b"regi":
+        return None
+    region = {table[i:i + 16]: int.from_bytes(table[i + 16:i + 24], "little") for i in range(16, 16 + 32 * int.from_bytes(table[8:12], "little"), 32)}
+    bat, meta = (region.get(_guid(g)) for g in ("2dc27766-f623-4200-9d64-115e9bfd4a08", "8b7ca206-4790-4b9a-b8fe-575f050f886e"))
+    if not bat or not meta:
+        return None
+    table = at(meta, 0x10000)
+    if table[:8] != b"metadata":
+        return None
+    item = {table[i:i + 16]: at(meta + int.from_bytes(table[i + 16:i + 20], "little"), 8) for i in range(32, 32 + 32 * int.from_bytes(table[10:12], "little"), 32)}
+    return any(any(h[48:64]) for h in heads), bat, item
+
+
+def stored_sector_size(stored):
+    """The logical sector size that the store file `stored` (a VHDX, plain or kept as .zst) says in its metadata ([MS-VHDX] 2.6.2.4):
+    512 or 4096, else None (not in the store, no VHDX, metadata beyond its first VHDX_HEAD_BYTES, another size)."""
+    if stored is None or not is_kept(stored):
+        return None
+    head, chunks = bytearray(), kept_content(stored)
+
+    def at(offset, n):   # the file's bytes, read on only as far as asked
+        while len(head) < min(offset + n, VHDX_HEAD_BYTES):
+            chunk = next(chunks, b"")
+            if not chunk:
+                break
+            head.extend(chunk)
+        return bytes(head[offset:offset + n])
+    try:
+        found = vhdx_metadata(at)
+    except (Fatal, OSError):
+        return None
+    finally:
+        chunks.close()
+    sector = found and found[2].get(_guid(VHDX_LOGICAL_SECTOR))
+    size = int.from_bytes(sector[:4], "little") if sector and len(sector) >= 4 else None
+    return size if size in SECTOR_SIZES else None
+
+
 def unpack_large(vhdx, dest, least=64 << 30):
     """Copy only the blocks that a dynamic VHDX of a disk of `least` bytes or more has into the raw file `dest`. qemu-img reads the absent
     ones too, as zeros: minutes for 2 TiB. False, with nothing written, for a smaller disk and for a VHDX with a parent, a log to
     replay or a block that is neither whole nor absent: those are qemu-img's."""
-    import uuid
-    guid = lambda s: uuid.UUID(s).bytes_le  # noqa: E731
     with open(vhdx, "rb") as f:
         def at(offset, n):
             f.seek(offset)
             return f.read(n)
-        if at(0, 8) != b"vhdxfile":
+        found = vhdx_metadata(at)
+        if not found or found[0]:
             return False
-        heads = [h for h in (at(0x10000, 4096), at(0x20000, 4096)) if h[:4] == b"head"]
-        table = at(0x30000, 0x10000)
-        if not heads or any(any(h[48:64]) for h in heads) or table[:4] != b"regi":
-            return False
-        region = {table[i:i + 16]: int.from_bytes(table[i + 16:i + 24], "little") for i in range(16, 16 + 32 * int.from_bytes(table[8:12], "little"), 32)}
-        bat, meta = (region.get(guid(g)) for g in ("2dc27766-f623-4200-9d64-115e9bfd4a08", "8b7ca206-4790-4b9a-b8fe-575f050f886e"))
-        if not bat or not meta:
-            return False
-        table = at(meta, 0x10000)
-        item = {table[i:i + 16]: at(meta + int.from_bytes(table[i + 16:i + 20], "little"), 8) for i in range(32, 32 + 32 * int.from_bytes(table[10:12], "little"), 32)}
+        bat, item = found[1:]
         try:
-            params, size, sector = (item[guid(g)] for g in ("caa16737-fa36-4d43-b3b6-33f0aa44e76b", "2fa54224-cd1b-4876-b211-5dbed83bf4b8", "8141bf1d-a96f-4709-ba47-f233a8faab5f"))
+            params, size, sector = (item[_guid(g)] for g in (VHDX_FILE_PARAMETERS, VHDX_DISK_SIZE, VHDX_LOGICAL_SECTOR))
         except KeyError:
             return False
         block, size, sector = int.from_bytes(params[:4], "little"), int.from_bytes(size, "little"), int.from_bytes(sector[:4], "little")
@@ -467,7 +515,7 @@ def read_build(path):
 def atomic_write_text(path, text):
     path = Path(path)
     tmp = Path(str(path) + ".tmp")
-    tmp.write_text(text, encoding="utf-8", newline="\n")
+    tmp.write_text(text, encoding="utf-8", errors="backslashreplace", newline="\n")   # replacing() says why
     for _ in range(50):
         try:
             os.replace(tmp, path)
@@ -515,11 +563,12 @@ def write_lines(path, lines):
 @contextlib.contextmanager
 def replacing(path):
     """A text file (UTF-8, LF) written as <path>.part and renamed over `path` when the block ends without an error, removed
-    otherwise: the old file is never truncated in place."""
+    otherwise: the old file is never truncated in place. An unpaired surrogate (an NTFS name may hold one) is written as
+    `\\udXXX`, which inside a JSON string is its escape."""
     path = Path(path)
     part = path.with_name(path.name + ".part")
     try:
-        with open(part, "w", encoding="utf-8", newline="\n") as f:
+        with open(part, "w", encoding="utf-8", errors="backslashreplace", newline="\n") as f:
             yield f
         os.replace(part, path)
     finally:
@@ -724,10 +773,56 @@ def parse_registry_sources(text):
 
 # ---- the build record --------------------------------------------------------------------------------------------------------
 
-def aimed_cases(build):
-    """The case IDs a fixture's build aimed at: the union of its log entries' `cases_introduced`, sorted."""
-    log = build.get("log") if isinstance(build, dict) and isinstance(build.get("log"), list) else []
-    return sorted({c for e in log if isinstance(e, dict) for c in e.get("cases_introduced") or [] if isinstance(c, str)})
+def case_names(build):
+    """The rows of the names.tsv of the build's catalog, which translate the case names in its log and on its disks."""
+    return casebook.names(CATALOG_ROOT / str((build or {}).get("catalog") or ""))
+
+
+def todays_cases(build, logged, rows=None):
+    """The cases that the names `logged` in the fixture's log stand for today, sorted: a removed one is none, one that became several is
+    those whose image is this fixture's."""
+    rows, out = case_names(build) if rows is None else rows, set()
+    for old in logged:
+        mine = [r for r in rows if r["old"] == old]
+        new = casebook.new_names(None, old, mine)
+        if len(new) > 1:
+            new = [r["new"] for r in mine if r["new"] in new and r["new_image"] == build.get("fixture")]
+        here = {r["new"] for r in mine if r["new_image"] in (build.get("fixture"), (build.get("fixture") or "").removesuffix("-unlocked"))}
+        whole = any(not r["reason"].startswith("merged") for r in mine)
+        # a broken case is only in the image named after it, and a case that was merged into another only where that one is
+        out |= {x for x in new if x in here or whole and casebook.class_of(x) == "VAL"} if mine else {old}
+    return sorted(out)
+
+
+def aimed_cases(build, rows=None):
+    """The cases a fixture's build aimed at: the union of its log entries' `cases_introduced`, by their names of today, and of `cases_added`
+    (cases recorded after the build whose form the disk already holds, named as they are today; its tally must hold each), without those of
+    `cases_dropped` (cases the log aims at the disk that the disk does not hold, named as they are today: the bytes stay, the case is
+    left off this disk), sorted. `rows`: the names.tsv, where it is not the one of the build's catalog in CATALOG_ROOT."""
+    logged, added, dropped = build_lists(build)
+    return sorted((set(todays_cases(build, logged, rows) if logged else []) | added) - dropped)
+
+
+def build_lists(build):
+    """(the names the log's entries introduce, `cases_added`, `cases_dropped`) of a build record, each a set of strings."""
+    build = build if isinstance(build, dict) else {}
+    log = build.get("log") if isinstance(build.get("log"), list) else []
+    logged = {c for e in log if isinstance(e, dict) for c in e.get("cases_introduced") or [] if isinstance(c, str)}
+    added, dropped = ({c for c in (build.get(k) if isinstance(build.get(k), list) else []) if isinstance(c, str)} for k in ("cases_added", "cases_dropped"))
+    return logged, added, dropped
+
+
+def dropped_problems(build, rows=None):
+    """What is wrong with a build record's `cases_dropped`: a case the log does not aim at (nothing to drop), or one that `cases_added` names too."""
+    logged, added, dropped = build_lists(build)
+    aimed = set(todays_cases(build, logged, rows) if logged else [])
+    return [f"{c} is in cases_added and cases_dropped" if c in added else f"{c} is in cases_dropped, and the build log does not aim at it"
+            for c in sorted(dropped) if c in added or c not in aimed]
+
+
+def log_slug(build):
+    """The slug that the fixture's log names its images with ($WORK/<slug>-img<N>.dd): the one they were built under."""
+    return build.get("built_as") or build["fixture"]
 
 
 def path_problems(text):
@@ -801,22 +896,56 @@ def base_note(build):
     return m and (m[1], m[2])
 
 
+SECTOR_SIZES = (512, 4096)
+SECTOR_NOTE = "sector size:"   # starts the note of a build whose disks do not have 512-byte sectors (prepare.py)
+SECTOR = 512                   # the sector size of the disks of the fixture in hand, for the VM's drives, loop devices and the format's tally part
+KERNEL_WORDS_NOTE = "kernel words:"   # starts the note of a build whose boots take more words on the kernel command line (prepare.py)
+KERNEL_WORDS = ""              # those words, for every VM boot of the fixture in hand
+
+
+def use_drives(build, stored=None):
+    """Set SECTOR and KERNEL_WORDS to what a fixture's log says (the sector size: sector_size), before anything boots a VM or tallies its disks."""
+    global SECTOR, KERNEL_WORDS
+    said = log_notes(build, KERNEL_WORDS_NOTE)
+    SECTOR, KERNEL_WORDS = sector_size(build, stored), said[-1].strip() if said else ""
+
+
+def sector_size(build, stored=None):
+    """The sector size of a fixture's disks: what the log's note says; else what the store file `stored` (its image) says in its
+    metadata (a disk made before the note, put into a 4096-byte VHDX later); else 512."""
+    said = log_notes(build, SECTOR_NOTE)
+    return int(said[-1].split()[0]) if said else stored_sector_size(stored) or 512
+
+
 def content_seed(build, slug):
-    """The seed of a fixture's contents: its slug, or the word that the designs of one base share."""
+    """The seed of a fixture's contents: the word that the designs of one base share, else the slug it was built under (`slug` for a
+    build that has no log yet)."""
     note = base_note(build)
-    return note[1] if note else slug
+    return note[1] if note else (build or {}).get("built_as") or slug
 
 
-def case_folder(build, case):
-    """The name of a case's folder under /cases in the fixture (the format's case_folder, for the type its log mounts); the ID for a
-    catalog without a plug-in."""
+def stored_folders(fmt, mtype, case, rows):
+    """The names that a case's folders under /cases can have on a volume opened as `mtype` (None: the format's), its own first: a disk keeps
+    the names of the day it was built (casebook.folders), written as the driver stores them (the plug-in's case_folder)."""
+    return list(dict.fromkeys(fmt.case_folder(c, mtype or fmt.MOUNT_TYPE) for c in casebook.folders(None, case, rows)))
+
+
+def case_folder(build, case, rows=None):
+    """stored_folders of a case in a built fixture, for the type its log mounts; the plain names for a catalog without a plug-in. `rows`: the
+    names.tsv, for a caller with many cases."""
     formats = _formats()
     build = build or {}
+    rows = case_names(build) if rows is None else rows
     try:
         fmt = formats.load(build.get("catalog") or formats.fs_of(build.get("fixture") or ""))
     except formats.Fatal:
-        return case
-    return fmt.case_folder(case, log_mount(build)[1] or fmt.MOUNT_TYPE)
+        return casebook.folders(None, case, rows)
+    return stored_folders(fmt, log_mount(build)[1], case, rows)
+
+
+def case_paths(build, case, rows=None):
+    """The folders of a case_folder's names: /cases/<name>."""
+    return [f"/cases/{n}" for n in case_folder(build, case, rows)]
 
 
 def _formats():
@@ -827,15 +956,21 @@ def _formats():
     return formats
 
 
+def _devices(build):
+    """[(n, role, missing)] of prepare.py's `devices: <slug>-img1.dd ROLE, <slug>-img2.dd ROLE missing, ...` note."""
+    parts = (log_notes(build, "devices:") or [""])[-1].split(",")
+    found = [re.fullmatch(r"\S+-img([0-9]+)\.dd ([a-z][a-z0-9-]*)( missing)?", p.strip()) for p in parts]
+    return [(int(m.group(1)), m.group(2), bool(m.group(3))) for m in found if m]
+
+
 def device_roles(build):
-    """{n: role} of a fixture's disks <slug>-img<n>, n from 1, from prepare.py's `devices: <slug>-img1.dd ROLE, ...` note; {} for a
-    build without one."""
-    out = {}
-    for part in (log_notes(build, "devices:") or [""])[-1].split(","):
-        m = re.fullmatch(r"\S+-img([0-9]+)\.dd ([a-z][a-z0-9-]*)", part.strip())
-        if m:
-            out[int(m.group(1))] = m.group(2)
-    return out
+    """{n: role} of a fixture's disks <slug>-img<n>, n from 1; {} for a build without the note (_devices)."""
+    return {n: role for n, role, _ in _devices(build)}
+
+
+def missing_devices(build):
+    """The <n> of the disks that the build made and the fixture leaves out: not attached, not stored."""
+    return tuple(n for n, _, missing in _devices(build) if missing)
 
 
 def plain_flags(build, name):
@@ -864,7 +999,7 @@ def log_configuration(build):
         while a and (a[0] == "env" or "=" in a[0]):
             a = a[1:]
         if len(a) > 4 and str(a[1]).endswith("/loopdev.py"):
-            a = a[4:]
+            a = a[a.index("--", 2) + 1:]   # python3 loopdev.py [--sector-size N] FILE --
         if re.search(r"(^|/)vm-run\.sh$", a[0]):   # the first boot, no format command before it
             break
         name = Path(a[0]).name
@@ -1183,7 +1318,7 @@ def facts_number(o):
 
 # The mount option without which the driver replays the volume's log. A new format whose driver replays one (formats.py
 # replayed_options) is added here: lint, tally.py rematch and compare.py tell a view after a replay by it.
-NO_REPLAY = {"ext4": "noload", "xfs": "norecovery"}
+NO_REPLAY = {"ext4": "noload", "xfs": "norecovery", "btrfs": "rescue=nologreplay"}
 
 
 def replayed(fmt, mount):

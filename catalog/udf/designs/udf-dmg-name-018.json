@@ -1,0 +1,77 @@
+{
+ "slug": "udf-dmg-name-018",
+ "purpose": "A bridge volume as genisoimage writes it with a file name of 255 letters: the length byte of the name wrapped to 0. NAME.",
+ "configuration": {
+  "size": "8M",
+  "read_only": true,
+  "format": [
+   "genisoimage",
+   "-quiet",
+   "-udf",
+   "-allow-lowercase",
+   "-l",
+   "-o",
+   "$IMG",
+   "$SRC"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "source": [
+  {
+   "case": [
+    "UDF-DMG-NAME-018"
+   ],
+   "argv": [
+    "mkdir",
+    "$SRC/sub"
+   ]
+  },
+  {
+   "case": [
+    "UDF-DMG-NAME-018"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/a.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.txt",
+    "--size",
+    "300"
+   ]
+  },
+  {
+   "case": [
+    "UDF-DMG-NAME-018"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/sub/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/sub/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "--size",
+    "300"
+   ]
+  }
+ ],
+ "steps": [],
+ "content": {
+  "/sub/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": null
+ },
+ "accepted": [
+  {
+   "text": "reader word of UDF-DMG-NAME-018: hangs",
+   "reason": "the driver takes the length byte 0 for the name's length, so the entry and its CRC length do not agree, and gives the entry before it again at every further call; a right reader lists the name, or stops with an error"
+  }
+ ],
+ "shows": {
+  "UDF-DMG-NAME-018": "ends the folder at the entry without a name length, or never gets past it as Linux does"
+ }
+}

@@ -1,0 +1,92 @@
+{
+ "slug": "udf-val-pmap-004",
+ "purpose": "UDF 2.01 with 2048-byte blocks as mkudffs formats a hard disk. The volume's own structures, each changed by the field editor to the form of its case: PMAP, SPACE.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--blocksize=2048",
+   "--label=pd-contents-read-only-only",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-VAL-PMAP-004"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-PMAP-009",
+    "$MOUNT/cases/UDF-SPACE-035"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VAL-PMAP-004"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-PMAP-009/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-PMAP-009/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-SPACE-035/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-SPACE-035/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-PMAP-004"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "reserve:pd",
+    "--tag",
+    "both",
+    "@26=4644433031"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-PMAP-004"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "main:pd",
+    "--tag",
+    "both",
+    "@26=4644433031"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-VAL-PMAP-004": "refuses the volume because the partition contents are unknown; only opening for writing may be refused"
+ }
+}

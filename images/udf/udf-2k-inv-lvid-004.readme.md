@@ -1,5 +1,0 @@
-# udf-2k-inv-lvid-004
-
-**Facts** (generated from the build log and the tally): a 8 MiB image; UDF 2.01 (minimum read 2.01, minimum write 2.01, maximum write 2.01) with 2048-byte blocks; partition maps type1; a free space bitmap.
-
-Break of UDF-INV-LVID-004 (Following nextIntegrityExt from the LVD's integritySeqExt ends, within UDF_MAX_LVID_NESTING (1000) extents and without returning to an earlier extent, either at an LVID whose nextIntegrityExt length is 0 or in an extent whose first block holds no LVID (wrudf leaves this, UDF-LVID-124); in the second case the last LVID read stays in force): nextIntegrityExt.extLength of the logicalVolIntegrityDesc of the last LVID of the integrity sequence = le32 block size of the base; nextIntegrityExt.extLocation of the logicalVolIntegrityDesc of the last LVID of the integrity sequence = le32 tagLocation of this LVID (its own logical block number). The volume is the plain one of its medium and revision with this one thing wrong; checksums are right unless they are the subject. A reader that does not check it follows the integrity descriptor that names itself for ever.

@@ -1,0 +1,66 @@
+{
+ "slug": "udf-val-space-048",
+ "purpose": "UDF-VAL-SPACE-048: UDF 2.01 with 2048-byte blocks; the integrity descriptor's revisions set apart: minimum read 0x0200, minimum write 0x0201, maximum write 0x0250.",
+ "configuration": {
+  "size": "8M",
+  "exact_size": true,
+  "format": [
+   "mkudffs",
+   "--utf8",
+   "--media-type=hd",
+   "--udfrev=0x0201",
+   "--blocksize=2048",
+   "--label=revisions-apart",
+   "--uuid=0123456789abcdef"
+  ],
+  "mount": [
+   "bs=2048"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "UDF-VAL-SPACE-048"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/UDF-VAL-SPACE-048"
+   ]
+  },
+  {
+   "case": [
+    "UDF-VAL-SPACE-048"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/UDF-VAL-SPACE-048/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/UDF-VAL-SPACE-048/subject",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "UDF-VAL-SPACE-048"
+   ],
+   "argv": [
+    "$UDFEDIT",
+    "$IMG",
+    "set",
+    "lvid",
+    "--tag",
+    "both",
+    "iu.min_read=0x0200",
+    "iu.max_write=0x0250"
+   ]
+  }
+ ],
+ "shows": {
+  "UDF-VAL-SPACE-048": "compares the revisions in the wrong order (takes the maximum write revision 0x0250 for the minimum read one): a 2.01 reader refuses a volume it can read"
+ }
+}

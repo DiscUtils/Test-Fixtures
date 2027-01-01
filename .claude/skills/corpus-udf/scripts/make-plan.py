@@ -1,34 +1,34 @@
 #!/usr/bin/env python3
 """The draft fixture plan of UDF, made anew from the catalog: which fixture holds which case.
 
-Reads catalog/udf/cases.jsonl, case-rules.tsv, designs/*.json (a designed fixture holds the cases its steps name) and fixture-plan-overrides.tsv
+Reads catalog/udf/cases.jsonl, tally-rules.tsv, designs/*.json (a designed fixture holds the cases its steps name) and fixture-plan-overrides.tsv
 (`id home method note`: a home chosen by hand; home `-`: skipped, the note says why; home `+`: grouped as below, but by its field-edit
 route, when the writer's route makes only the half of the case that every base has; home `=`: a design holds the case on another
 volume than the record states, and the note says why the case is the same there). Writes fixture-plan.tsv (`id home method
 note`, one row per live case) and fixture-plan.md. No case ID is written in this script, so it runs again after a renumbering.
 
 Usage: make-plan.py [--catalog DIR] [--check]     --catalog: the folder with the cases.jsonl to plan from, when another branch has
-                                                  the newer one; --check writes nothing and exits 1 when a file would change
+                                                  the newer one; --check writes nothing, prints what would change and exits 1 then
 Every placed case is then held against its record (`mismatches`): what the record and its bases state of revision, block size, medium,
 writer and the other options of SHAPE, and what their rules say of a plain volume. A mismatch is printed, nothing is written, exit 1.
 
 How a case gets its home, first match: a design; an override; the first of its build routes a tool of this environment has (the
-pinned Linux driver and udftools, an older one, the field editor). Cases then share an image:
+pinned Linux driver and udftools, an older one, the field editor). A broken case (DMG, GRD, CHK) has an image to itself, named for it.
+Valid cases share an image:
   - what one writer (mkudffs with the pinned driver, or one older release) makes on one shape of volume (SHAPE: block size, revision,
     medium, spare tables, start block ...; what a record does not state has mkudffs' default there), when the other options do not
-    contradict each other; a case with another expected word than reads-as-valid goes with others of that word, but a state of the
-    volume with such a word is alone, unless the word is read-only-only, which every case on such a volume has;
-  - edits of objects (files, directories, links, streams) on one shape, those with another expected word apart, so that one bad object
-    does not colour the others; no two may edit the same descriptor of the volume, nor two the root directory itself (`needs_root`: an
-    edit the record makes on the root of an otherwise empty volume is made on a directory of the case's own instead);
-  - field edits of the volume's own descriptors, when no two edit the same descriptor (`claims`: the resolved place, not the name) and
-    all are expected to read as valid with the ordinary mount, at most VOLUME_EDITS to an image; one that is refused, warns, opens
-    read-only, has no expected word yet or needs mount options of its own is an image of its own;
+    contradict each other;
+  - edits of objects (files, directories, links, streams) on one shape; no two may edit the same descriptor of the volume, nor two the
+    root directory itself (`needs_root`: an edit the record makes on the root of an otherwise empty volume is made on a directory of
+    the case's own instead);
+  - field edits of the volume's own descriptors, when no two edit the same descriptor (`claims`: the resolved place, not the name), at
+    most VOLUME_EDITS to an image; one that needs mount options of its own is an image of its own;
   - alone too: a volume edit that wipes the anchor at block 256 (a reader that looks only there would fail every other case), and an
     object edit that changes the volume's revision.
 """
 import argparse
 import collections
+import difflib
 import json
 import re
 import sys
@@ -36,11 +36,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "tools" / "corpus" / "common"))
+import casebook  # noqa: E402
 import tally  # noqa: E402
 
 CAT = ROOT / "catalog" / "udf"
 VOLUME_EDITS = 6
-OBJECTS = {"AD", "EA", "EFE", "FE", "FID", "FTYPE", "ICB", "NAME", "PERM", "STREAM", "SYMLINK", "TIME"}
+OBJECTS = {"DIR", "EA", "EXTENT", "FILE", "ICB", "NAME", "STREAM", "SYMLINK", "TIME"}       # the areas whose cases are objects
 # the block of a volume descriptor sequence each descriptor has as mkudffs writes it (setup_vds)
 SLOTS = {"primaryVolDesc": 0, "logicalVolDesc": 1, "genericPartitionMap1": 1, "sparablePartitionMap": 1, "virtualPartitionMap": 1,
          "metadataPartitionMap": 1, "partitionDesc": 2, "unallocSpaceDesc": 3, "impUseVolDesc": 4}
@@ -175,7 +176,7 @@ def stated(r, b, rule, fresh):
         if rev:
             out["--udfrev"] = rev
     first = {n: v for neg, n, _, v in tally.parse(rule)[0] if not neg} if rule != "-" else {}
-    if r["id"].split("-")[1] == "SPARING" or any(n.startswith("udf:sparing.") for n in first):   # only these media have the tables
+    if r["id"].split("-")[2] == "SPARING" or any(n.startswith("udf:sparing.") for n in first):   # only these media have the tables
         out.setdefault("--media-type", "cdrw")
     if out.get("--media-type") in READ_ONLY_MEDIA and "udf:anchor.at_last_256" in first:
         out.setdefault("--closed", "true")
@@ -284,7 +285,7 @@ def meet(a, b):
 
 def own_mount(b, r):
     """The case is read with mount options of its own"""
-    said = json.dumps([r.get("requires"), b.get("requires"), b.get("options"), r["expected"].get("logical_effect"), r.get("scenario")])
+    said = json.dumps([r.get("requires"), b.get("requires"), b.get("options"), r["expected"].get("shows"), r.get("scenario")])
     return OWN_MOUNT.search(said) is not None
 
 
@@ -314,12 +315,10 @@ def label(opts):
 
 def load(folder):
     recs = [json.loads(x) for x in (folder / "cases.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
-    live = [r for r in recs if r["status"] != "retired"]
-    return live, {r["id"]: r for r in live}
+    return recs, {r["id"]: r for r in recs}
 
 
-SHORTER = (("-read-only-only", "-ro"), ("-uses-redundant-copy", "-redundant"), ("-warn-continue", "-warn"), ("-past-", "-"), ("-objects-edit", "-objects"),
-           ("-vat-extent-vat", "-vat-extent"), ("-refuses-objects", "-objects"))
+SHORTER = (("-past-", "-"), ("-objects-edit", "-objects"), ("-vat-extent-vat", "-vat-extent"))
 
 
 def short(slug, number=""):
@@ -341,7 +340,7 @@ def plan(folder):
         rows[cid] = (home, method, note)
 
     def fixture(slug, **kw):
-        fixtures.setdefault(slug, {"opts": {}, "purpose": "", "state": "", "built": False}).update(kw)
+        fixtures.setdefault(slug, {"opts": {}, "purpose": "", "built": False}).update(kw)
 
     for p in sorted((CAT / "designs").glob("*.json")):
         d = json.loads(p.read_text(encoding="utf-8"))
@@ -382,7 +381,7 @@ def plan(folder):
             if name not in fixtures:
                 return name
 
-    def join(r, kind, method, opts, base, sp=frozenset(), limit=10 ** 6, note="", state=""):
+    def join(r, kind, method, opts, base, sp=frozenset(), limit=10 ** 6, note=""):
         for g in open_groups:
             if g[3] != kind or len(g[2]) >= limit or not compatible(g[1], opts):
                 continue
@@ -396,8 +395,6 @@ def plan(folder):
         g[2].append((r["id"], method, note))
         g[4] |= sp
         g[0] = g[0] or base
-        if state:
-            fixtures.setdefault(id(g), {})["state"] = state
 
     for r in live:
         if r["id"] in rows:
@@ -407,62 +404,47 @@ def plan(folder):
         if method is None:
             put(r["id"], "-", "skipped", b)
             continue
-        feature = r["feature"].split("-")[-1]
-        word = r["expected"].get("reader")
+        area = r["id"].split("-")[2]
         how = str(b.get("how", ""))
         opts = opts if "volume" in opts else shaped(opts)
-        good = word == "reads-as-valid"
-        tone = "" if good else "refused" if word == "error-on-access" else "open" if word == "unobserved" else str(word)
-        state = "" if good else str(word)
-        if method.startswith("older"):
-            join(r, (method, tone), method, opts, "past-" + re.sub(r"[^a-z0-9]+", "-", method[6:].lower().replace("linux v", "linux ")) + ("-" + tone if tone else ""), state=state)
-        elif method == "writer" and feature not in OBJECTS and word not in ("reads-as-valid", "read-only-only"):
-            join(r, ("volume", r["id"]), method, opts, feature.lower() + "-" + tone, limit=1, state=state, note="alone: the word is the whole volume's")
+        if casebook.is_broken(r["id"]):
+            slug = r["id"].lower()
+            fixture(slug, opts=opts)
+            put(r["id"], slug, method)
+        elif method.startswith("older"):
+            join(r, (method,), method, opts, "past-" + re.sub(r"[^a-z0-9]+", "-", method[6:].lower().replace("linux v", "linux ")))
         elif method == "writer":
             crash = re.search(r"power|crash|unclean|not unmount|without unmount", how) is not None
-            join(r, ("writer", tone, r["id"] if crash else ""), method, opts, "crash" if crash else tone, state="left open" if crash else state)
-        elif feature in OBJECTS or claims(b) == {"files"}:
-            alone = not good and word not in ("error-on-access", "unobserved", "read-only-only") or edits_revision(b)
+            join(r, ("writer", r["id"] if crash else ""), method, opts, "crash" if crash else "")
+        elif area in OBJECTS or claims(b) == {"files"}:
             shared = {c for c in claims(b) or () if c not in ("files", "root", "counts")}
             note = "alone: it changes the volume's revision" if edits_revision(b) else ""
             if edits_root(b) and needs_root(r, rule):
                 shared.add("root")
             elif edits_root(b):
                 note = note or "made on a directory of the case's own, not on the root"
-            join(r, ("objects", tone, r["id"] if alone else ""), method, opts, "objects-edit" + ("-" + tone if tone else ""), shared, note=note, state=state)
+            join(r, ("objects", r["id"] if edits_revision(b) else ""), method, opts, "objects-edit", shared, note=note)
         else:
             sp = claims(b)
-            if good and sp and not own_mount(b, r) and not wipes_first_anchor(b):
+            if sp and not own_mount(b, r) and not wipes_first_anchor(b):
                 join(r, ("volume", "edit"), method, opts, "volume-edit", sp, VOLUME_EDITS)
             else:
-                join(r, ("volume", r["id"]), method, opts, feature.lower() + ("-edit" if good else "-" + str(word)), limit=1, state="" if good else str(word),
-                     note="alone: no expected word yet" if word == "unobserved" else "alone: the word is the whole volume's" if not good
-                     else "alone: a reader that looks only at block 256 finds no volume" if wipes_first_anchor(b)
+                join(r, ("volume", r["id"]), method, opts, area.lower() + "-edit", limit=1,
+                     note="alone: a reader that looks only at block 256 finds no volume" if wipes_first_anchor(b)
                      else "alone: mount options of its own" if sp else "alone: the place of an edit is not resolved")
     for g in sorted(open_groups, key=lambda g: -len(g[2])):
         base = label(g[1]) + ("-" + g[0] if g[0] else "")
-        if base == "udf-2k":
-            base = "udf-2k-writer"
+        base = base.replace("udf-", "udf-val-", 1)
         slug = unique(base if base.count("-") > 1 else base + "-default")    # new-fixture.py wants three parts
-        fixture(slug, opts=g[1], state=(fixtures.get(id(g)) or {}).get("state", ""))
+        fixture(slug, opts=g[1])
         for cid, method, note in g[2]:
             put(cid, slug, method, note)
-    for k in [k for k in fixtures if not isinstance(k, str)]:
-        del fixtures[k]
     for r in live:                                             # the homes chosen by hand have the shape their cases ask for
         home, method, note = rows[r["id"]]
         f = fixtures.get(home, {})
         if home in chosen:
             opts = route(r, cases, made, rules)[2]
             f["opts"] = {**f["opts"], **(opts if "volume" in opts else shaped(opts))}
-            word = r["expected"].get("reader")
-            if word != "reads-as-valid" and word not in f["state"].split(", "):
-                f["state"] = ", ".join(x for x in (f["state"], word) if x)
-    for r in live:                                             # a word the volume has without the edit proves nothing of the edit
-        home, method, note = rows[r["id"]]
-        o = fixtures.get(home, {}).get("opts", {})
-        if method == "field-edit" and r["expected"].get("reader") == "read-only-only" and refuses_writes(o):
-            put(r["id"], home, method, "; ".join(x for x in (note, "the volume is read-only before the edit too: the word is no proof of the edit") if x))
     return live, cases, rules, rows, fixtures, excused
 
 
@@ -497,9 +479,10 @@ def mismatches(live, cases, rules, rows, fixtures, excused):
         if have["writer"]:
             have["--udfrev"] = GENISO_REVISION
         made = CAT.parents[1] / "images" / "udf" / f"{volume or home}.tally.json"
-        if (f.get("designed") or volume) and made.is_file():   # the editor may have changed the revision after the format
+        rev = json.loads(made.read_text(encoding="utf-8"))["images"][0]["volume"].get("udf:lvd.revision") if (f.get("designed") or volume) and made.is_file() else None
+        if rev:                                                # the editor may have changed the revision after the format
             formatted = have["--udfrev"]
-            have["--udfrev"] = f"0x{json.loads(made.read_text(encoding='utf-8'))['images'][0]['volume']['udf:lvd.revision']:04x}"
+            have["--udfrev"] = f"0x{rev:04x}"
         tries = []
         for b in builds(r):
             edit = b.get("by") == "field-edit"
@@ -560,13 +543,13 @@ def render(live, rows, fixtures):
            "- Methods: " + ", ".join(f"{k} {v}" for k, v in methods.most_common()) + ".", "",
            "Image sizes are the disk's; an image is stored as VHDX and holds little data. A reader test mounts with the block size given "
            "(`bs=`), and with `session=`, `anchor=` or `lastblock=` where a case names them.", "",
-           "## Fixtures", "", "| Slug | Format | State | Disk MiB | Cases | IDs |", "|---|---|---|---|---|---|"]
+           "## Fixtures", "", "| Slug | Format | Disk MiB | Cases | IDs |", "|---|---|---|---|---|"]
     for s in sorted(held, key=lambda s: (not fixtures[s].get("designed"), -len(held[s]), s)):
         f = fixtures[s]
         opts = f.get("opts") or {}
         fmt = f"the volume of {opts['volume']}, edited" if "volume" in opts else " ".join(k if v == "true" else f"{k}={v}" for k, v in sorted(opts.items()) if k not in ("--utf8", "--label", "--uuid")) or "defaults"
         size = str(f.get("size") or SIZE_MIB.get(opts.get("--blocksize", "2048"), 8)).rstrip("M")
-        out.append(f"| `{s}` | `{fmt}` | {f.get('state') or ''} | {size} | {len(held[s])} | {', '.join(held[s])} |")
+        out.append(f"| `{s}` | `{fmt}` | {size} | {len(held[s])} | {', '.join(held[s])} |")
     out += ["", "## Skipped", "", "| Case | Reason |", "|---|---|"]
     out += [f"| {c} | {rows[c][2]} |" for c in by.get("-", [])]
     return tsv, "\n".join(out) + "\n", held, placed
@@ -590,7 +573,10 @@ def main():
         p = CAT / name
         if not p.is_file() or p.read_text(encoding="utf-8") != text:
             stale = True
-            if not a.check:
+            if a.check:
+                had = p.read_text(encoding="utf-8").splitlines() if p.is_file() else []
+                print(*difflib.unified_diff(had, text.splitlines(), name, f"{name} as planned", n=0, lineterm=""), sep="\n")
+            else:
                 p.write_text(text, encoding="utf-8", errors="backslashreplace", newline="\n")
     print(f"make-plan: {len(held)} fixtures, {placed} cases placed, {len(live) - placed} skipped{' (stale)' if stale and a.check else ''}")
     return 1 if a.check and stale else 0

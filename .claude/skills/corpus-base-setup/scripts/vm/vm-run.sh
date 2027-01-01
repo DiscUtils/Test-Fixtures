@@ -1,6 +1,6 @@
 #!/bin/sh
 # Run a command inside a QEMU/KVM VM booted with a pinned kernel, with WSL's own userspace shared read-only.
-# Usage: vm-run.sh [--kernel 7.3] [--disk IMAGE]... [--gdb] [--mem 2G] [--smp 1] [--keep-job DIR] [--crash] [--quiet] [--slots N --qmp SOCKET --job-dir DIR] -- <command...>
+# Usage: vm-run.sh [--kernel 7.3] [[--sector-size N] --disk IMAGE]... [--append WORDS]... [--gdb] [--mem 2G] [--smp 1] [--keep-job DIR] [--crash] [--quiet] [--slots N --qmp SOCKET --job-dir DIR] -- <command...>
 #   --smp N gives the VM N CPUs (default 1). One CPU keeps block placement reproducible: ext4's mballoc puts a small file in the
 #   preallocation of the CPU the writer runs on (per-CPU locality groups, fs/ext4/mballoc.c ext4_mb_group_or_file), so with
 #   two CPUs the same triggers can place the same file in different blocks from one build to the next.
@@ -11,6 +11,8 @@
 #   `exit` file and a /job/crash file is then a success (exit 0, one line saying so); without /job/crash it is still exit 3.
 #   Disks appear in the VM as /dev/vda, /dev/vdb, ... in the order given (raw, cache=none). QEMU opens a file whose size is no multiple
 #   of 4096 only through the host's page cache: such a disk gets cache=writeback, which the VM sees no difference in, and is synced at the end.
+#   --sector-size N (512, the default, or 4096) is the logical and physical sector size of the drives given by the --disk options after it.
+#   --append WORDS puts more words at the end of the kernel command line (gpt); it may be given more than once.
 #   The command runs as root in the VM with /job as its working folder (a writable share of a temp folder);
 #   its stdout and stderr go to this script's stdout, and its exit code is this script's exit code.
 #   --slots N --qmp SOCKET --job-dir DIR (tools/corpus/phase2/batch.py) boots with N disk slots instead of --disk files: virtio disks on
@@ -24,14 +26,18 @@
 #   takes them for one directory, and sysfs lands on /proc (seen 2026-12-12: no /proc/self in the VM).
 # Prints only the command's output plus, on failure, one line naming the cause and the console log.
 set -eu
-K=7.3; MEM=2G; SMP=1; GDB=""; DISKS=""; KEEP=""; CRASH=""; NDISK=0; SYNC=""; QMP=""; JOBDIR=""; LEVEL=""
+K=7.3; MEM=2G; SMP=1; GDB=""; DISKS=""; KEEP=""; CRASH=""; NDISK=0; SYNC=""; QMP=""; JOBDIR=""; LEVEL=""; SEC=512; SECS=""; BIG=""; APPEND=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --keep-job) KEEP="$(realpath -m "$2")"; shift 2 ;;
     --kernel) K="$2"; shift 2 ;;
     --disk) F=$(realpath "$2"); CACHE=none
       [ $(($(stat -c %s "$F") % 4096)) = 0 ] || { CACHE=writeback; SYNC="$SYNC $F"; }
-      DISKS="$DISKS -drive file=$F,format=raw,if=virtio,cache=$CACHE"; NDISK=$((NDISK + 1)); shift 2 ;;
+      [ $(($(stat -c %s "$F") % SEC)) = 0 ] || { echo "vm-run: $F is no whole number of $SEC-byte sectors"; exit 2; }
+      DISKS="$DISKS -drive file=$F,format=raw,if=virtio,cache=$CACHE"; NDISK=$((NDISK + 1))
+      SECS="$SECS $SEC"; [ "$SEC" = 512 ] || BIG=1; shift 2 ;;
+    --sector-size) case "$2" in 512|4096) SEC=$2 ;; *) echo "vm-run: --sector-size is 512 or 4096"; exit 2 ;; esac; shift 2 ;;
+    --append) APPEND="$APPEND $2"; shift 2 ;;
     --slots) n=0
       while [ $n -lt "$2" ]; do   # what -drive if=virtio,cache=none makes, over a file of nothing
         DISKS="$DISKS -blockdev driver=null-co,node-name=none$n,size=1048576,read-zeroes=on"
@@ -50,6 +56,25 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ $# -gt 0 ] || { echo "vm-run: no command"; exit 2; }
+# The machine's own PCI slots take 26 disks as -drive if=virtio makes them. More go eight to a slot, as functions, from slot 0x10 up: in the
+# order given, so the guest names them vda, ..., vdz, vdaa, ... A drive with another sector size needs a -device of its own, and then every
+# disk gets one: QEMU makes the if=virtio drives after all -device ones, which would change the order.
+[ -z "$BIG" ] || [ -z "$QMP" ] || { echo "vm-run: --sector-size does not go with --slots"; exit 2; }
+if [ -z "$QMP" ] && { [ "$NDISK" -gt 26 ] || [ -n "$BIG" ]; }; then
+  [ "$NDISK" -le 128 ] || { echo "vm-run: 128 disks at most"; exit 2; }
+  n=0; ALL=""
+  for w in $DISKS; do
+    [ "$w" != -drive ] || continue
+    FN=$((n % 8)); MF=""; [ $FN != 0 ] || MF=",multifunction=on"
+    AT=""; [ "$NDISK" -le 26 ] || AT=",addr=$(printf %x.%d $((16 + n / 8)) $FN)$MF"
+    S=$(echo $SECS | cut -d" " -f$((n + 1)))
+    BS=""; [ "$S" = 512 ] || BS=",logical_block_size=$S,physical_block_size=$S"
+    ALL="$ALL -drive ${w%,if=virtio,cache=*},if=none,id=d$n,cache=${w##*,cache=}"
+    ALL="$ALL -device virtio-blk-pci,drive=d$n$AT$BS"
+    n=$((n + 1))
+  done
+  DISKS=$ALL
+fi
 KDIR=/opt/corpus/kernels/linux-$K
 [ -f "$KDIR/bzImage" ] || { echo "vm-run: no kernel $KDIR/bzImage"; exit 2; }
 # The root share's tag. v6 and later mount a 9p root by its tag (root=rootfs). An older kernel (an older-driver route,
@@ -79,7 +104,7 @@ esac
 renice -n 19 -p $$ >/dev/null 2>&1 || true
 qemu-system-x86_64 -enable-kvm -cpu host -smp "$SMP" -m "$MEM" -nographic -no-reboot $GDB $QMP \
   -kernel "$KDIR/bzImage" \
-  -append "console=ttyS0 quiet$LEVEL panic=-1 root=$RT rootfstype=9p rootflags=trans=virtio,version=$P9$P9C ro init=/opt/corpus/vm/init.sh$JOBARG" \
+  -append "console=ttyS0 quiet$LEVEL panic=-1 root=$RT rootfstype=9p rootflags=trans=virtio,version=$P9$P9C ro init=/opt/corpus/vm/init.sh$JOBARG$APPEND" \
   -fsdev local,id=rootfs,path=/,security_model=none,readonly=on,multidevs=remap -device virtio-9p-pci,fsdev=rootfs,mount_tag=$RT \
   $JOB9P $DISKS $JOBBLK >"$JOB/console.log" 2>&1 || true
 [ -z "$SYNC" ] || sync $SYNC

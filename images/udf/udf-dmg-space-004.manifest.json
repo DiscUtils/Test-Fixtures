@@ -1,0 +1,163 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "udf-dmg-space-004",
+  "catalog": "udf",
+  "images": [
+    {
+      "file": "udf-dmg-space-004-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 16777216,
+      "sha256": "105ae2cfa161641c2d7e467136f4a015cac1fd19f0eff60d8ca4d6ee42502034",
+      "published": {
+        "path": "udf-4/udf-dmg-space-004-img0.vhdx.zst",
+        "bytes": 245440,
+        "sha256": "4eac27a32042f4babac3267def2d230e0a8a79f3eaee40aec2d3068e4278b81d"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "udf-dmg-space-004.view.jsonl",
+      "bytes": 2888,
+      "sha256": "262784f35ed9f126214dbcd8fe7f0a4a0e55937d2a5e886d2b386e99a2ca38c2",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "bs=2048"
+      ],
+      "published": {
+        "path": "udf-4/udf-dmg-space-004.view.jsonl.zst",
+        "bytes": 815,
+        "sha256": "d09f5b448bc8634a3bbb5edea8ffd690c38df5c554080f0df45f7656accb04ef"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "udf-dmg-space-004.dump.txt",
+      "bytes": 809,
+      "sha256": "da662aac5f74e7499699932a9c5175123a7078b8b0482ad8da26379e00f5219d",
+      "tool": "udftools",
+      "published": {
+        "path": "udf-4/udf-dmg-space-004.dump.txt.zst",
+        "bytes": 452,
+        "sha256": "4714b55723dd614319f715dc1986d42942e901a86f50c8255eacb81a8357b64e"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "udf-dmg-space-004.tally.json",
+      "bytes": 18000,
+      "sha256": "f97cb621fc964a7f3672fc9adc219b9a0e437987bc99571e4e5045fc14e13dd0",
+      "published": {
+        "path": "udf-4/udf-dmg-space-004.tally.json.zst",
+        "bytes": 2735,
+        "sha256": "342097523872721cba696120cdb0f3aa1f7fa53519cccff73793f6b41b2b0039"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "udftools",
+      "version": "2.3",
+      "pin": "v2.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "UDF-DMG-SPACE-004",
+        "path": "/cases/UDF-SPACE-095/subject",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      },
+      {
+        "case": "UDF-DMG-SPACE-004",
+        "path": "/cases/UDF-SPACE-095/subject",
+        "field": "content",
+        "value": null
+      },
+      {
+        "case": "UDF-VAL-SPACE-048",
+        "path": "volume",
+        "field": "uuid",
+        "value": "0123456789abcdef"
+      }
+    ],
+    "not_compared": [
+      "udf:statfs_bfree",
+      "udf:statfs_bavail",
+      "udf:statfs_ffree",
+      "udf:statfs_namemax",
+      "udf:statfs_flags",
+      "udf:mount_options",
+      "udf:statfs_files",
+      "udf:device_block_size",
+      "udf:write_allowed",
+      "object",
+      "udf:blksize",
+      "udf:blocks",
+      "udf:fibmap",
+      "udf:ea_block",
+      "udf:statx_attributes",
+      "udf:statfs_bsize",
+      "udf:statfs_frsize",
+      "udf:statfs_blocks",
+      {
+        "field": "nlink",
+        "type": "dir"
+      },
+      {
+        "field": "size",
+        "type": "symlink"
+      }
+    ],
+    "cases": [
+      {
+        "id": "UDF-DMG-SPACE-004",
+        "class": "DMG",
+        "paths": [
+          "/cases/UDF-SPACE-095/subject"
+        ],
+        "edit": "set space:unalloc_bitmap --tag both bits=+96 bytes=+12 @471=ffffffffffffffffffffffff",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/cases/UDF-SPACE-095/subject",
+            "field": "errors",
+            "value": null
+          },
+          {
+            "path": "/cases/UDF-SPACE-095/subject",
+            "field": "content",
+            "value": {
+              "sha256": "4b1b89039149fe40c3c456886dac80467fb1454740c6bd9462e5c4357974c982",
+              "holes": []
+            }
+          }
+        ],
+        "basis": "defined",
+        "fails": "the file /cases/UDF-SPACE-095/subject: its data lie past the end of the partition",
+        "still_reads": "the name, size and times of the file, and every other object",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "Returns zeros or other bytes for the blocks past the partition without an error, or refuses the whole volume for one file.",
+        "proven": true
+      }
+    ]
+  }
+}
