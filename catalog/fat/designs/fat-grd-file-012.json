@@ -1,0 +1,192 @@
+{
+ "slug": "fat-grd-file-012",
+ "purpose": "A file of one cluster has the size 0xFFFFFFFF.",
+ "seed": "fat",
+ "configuration": {
+  "size": "16M",
+  "exact_size": true,
+  "format": [
+   "mkfs.fat",
+   "--invariant",
+   "-i",
+   "1234abcd",
+   "-F",
+   "16",
+   "-s",
+   "4",
+   "$IMG"
+  ],
+  "mount": [
+   "codepage=437",
+   "iocharset=iso8859-1",
+   "utf8",
+   "shortname=mixed",
+   "tz=UTC"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/README.TXT",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/README.TXT",
+    "--size",
+    "1500"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/Long folder name"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/Long folder name/A long file name.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/Long folder name/A long file name.txt",
+    "--size",
+    "6244"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/Long folder name/Second folder"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/Long folder name/Second folder/DEEP.BIN",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/Long folder name/Second folder/DEEP.BIN",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/GONE.DAT",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/GONE.DAT",
+    "--size",
+    "6144"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/EMPTY.TXT"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "append",
+    "4",
+    "2048",
+    "$MOUNT/PIECES1.BIN",
+    "$MOUNT/PIECES2.BIN",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/BIG.BIN",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/BIG.BIN",
+    "--size",
+    "40967"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/After the big one.data",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/After the big one.data",
+    "--size",
+    "2049"
+   ]
+  },
+  {
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "argv": [
+    "rm",
+    "$MOUNT/GONE.DAT"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/FAT-INV-FILE-003"
+   ],
+   "case": [
+    "FAT-GRD-FILE-012"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/FAT-INV-FILE-003/HELLO.TXT",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/FAT-INV-FILE-003/HELLO.TXT",
+    "--size",
+    "700"
+   ],
+   "case": [
+    "FAT-GRD-FILE-012"
+   ]
+  },
+  {
+   "argv": [
+    "$FATEDIT",
+    "$IMG",
+    "set",
+    "entry:/cases/FAT-INV-FILE-003/HELLO.TXT+size",
+    "0xFFFFFFFF"
+   ],
+   "where": "host",
+   "case": [
+    "FAT-GRD-FILE-012"
+   ]
+  }
+ ],
+ "shows": {
+  "FAT-GRD-FILE-012": "takes the size of a file for a signed number; ends a file with its chain and says nothing (size-signed: HELLO.TXT: error None for the chain is too short; short-chain-is-end: HELLO.TXT: error None for the chain is too short)"
+ }
+}

@@ -1,0 +1,326 @@
+# The mistakes of fatread.py's reader, one a line: name: what the reader does instead.
+short-disk-zeros: takes a boot sector that is cut short as if zeros followed
+reserved-any: takes 0 reserved sectors, and reads the first FAT from sector 0
+fats-any: takes any number of FATs, 0 too
+media-any: takes any media byte
+sector-any: takes any sector size
+cluster-any: takes any number of sectors per cluster, 0 as 256
+fatlen-any: takes a volume without a FAT size, its data right behind the reserved sectors
+dos1x-any-size: takes a disk without a BPB of any size for the floppy whose size is the next below
+jump-eb-only: takes the volume only when it begins with EB xx 90
+jump-known-only: takes the volume only when it begins with EB xx 90 or E9
+needs-55aa: takes the volume only with 55 AA at byte 510
+needs-55aa-at-sector-end: looks for 55 AA in the last two bytes of the logical sector
+oem-known-only: takes the volume only with an OEM name it knows
+media-f8-only: takes media F8 only
+media-matches-fat0: takes the volume only when FAT[0] holds the media byte
+chs-needed: takes the volume only with a geometry that is not 0
+reserved-1-on-16: takes a FAT12/16 volume only with one reserved sector
+two-fats-only: takes the volume only with two FATs
+reserved-32-on-32: takes a FAT32 volume only with 32 reserved sectors or more
+version-checked: takes a FAT32 volume only with version 0.0
+bootsig-needed: takes the volume only with the extended boot signature 0x29
+type-text-needed: takes the volume only with a type text that begins with FAT
+sector-512: takes every sector for 512 bytes
+cluster-signed: reads the sectors per cluster as a signed byte
+reserved-is-1: looks for the first FAT behind the boot sector
+reserved-is-32: looks for the first FAT of a FAT32 volume at sector 32
+fats-is-2: looks for the data behind two FATs
+fats-is-1: looks for the data behind one FAT
+fat32-by-root-entries: takes a volume without root entries for FAT32, one with some for FAT12/16
+fat32-by-text: takes a volume for FAT32 by the text at byte 82
+fat32-by-version-field: takes a volume for FAT32 by the signature at byte 66
+fatlen-low-16: reads the low 16 bits of the FAT32 FAT size
+root-512: takes the root for 512 entries
+root-224: takes the root for 224 entries
+root-entries-byte: reads one byte of the number of root entries
+root-entries-any: rounds the root's sectors down
+root-entries-rounded-up: rounds the root's sectors up
+root-size-one-sector-more: begins the data one sector too late
+root-on-32-ignored: leaves the root entries of a FAT32 volume out of the layout
+hidden-added: adds the hidden sectors to every sector number
+total-16-only: reads the 16-bit number of sectors only
+total-32-first: takes the 32-bit number of sectors before the 16-bit one
+total-32-only: reads the 32-bit number of sectors only
+total-from-disk: takes the disk's length for the volume's
+total-signed: reads the number of sectors as a signed number
+total-within-disk: refuses a volume that is larger than its disk
+total-any: takes the disk's length when the number of sectors makes no sense
+fat12-up-to-4086: takes a volume of 4085 or 4086 clusters for FAT12
+fat12-below-4078: takes a volume of 4078 to 4084 clusters for FAT16
+type-by-text: takes the FAT type from the text in the boot sector
+type-by-size: takes a volume below 16 MiB for FAT12
+fat32-by-count: takes the FAT type from the number of clusters alone
+media-f0-is-12: takes a volume with media F0 for FAT12
+fat-room-unchecked: counts the clusters without a look at the room in the FAT
+fat-room-needed: refuses a volume whose FAT is too short for its clusters
+count-any: takes any number of clusters
+second-fat: reads the last FAT copy
+active-fat-by-flags: reads the FAT copy that the FAT32 flags name
+root-is-2: looks for the FAT32 root at cluster 2
+root-low-16: reads the low 16 bits of the root's cluster
+root-zero-is-2: takes root cluster 0 as 2
+serial-needs-29: gives the serial number only with signature 0x29
+serial-needs-28-or-29: gives the serial number only with signature 0x28 or 0x29
+serial-at-39: reads the serial number at byte 39 on every volume
+label-any-bootsig: gives the boot sector's label whatever the signature
+label-at-43: reads the boot sector's label at byte 43 on every volume
+info-is-1: looks for FSInfo in sector 1
+info-zero-is-none: takes FSInfo sector 0 as none
+info-ffff-is-none: takes FSInfo sector 0xFFFF as none
+info-optional: goes on without an FSInfo sector that cannot be read
+info-needs-trail: takes FSInfo only with its trail signature
+info-lead-only: looks at the first signature of FSInfo only
+info-struct-only: looks at the second signature of FSInfo only
+info-unchecked: takes FSInfo without a look at its signatures
+info-signatures-required: refuses a volume whose FSInfo signatures are wrong
+info-count-trusted: gives the free count of FSInfo without counting
+info-count-unchecked: gives the free count of FSInfo, also one above the number of clusters
+cluster-number-unchecked: reads whatever a cluster number leads to
+fat12-within-sector: reads a FAT12 entry in the last byte of a sector without its second half
+fat12-odd-even-swapped: takes the wrong 12 bits of a FAT12 entry
+fat32-all-32-bits: takes all 32 bits of a FAT32 entry for the cluster number
+fat32-low-16: takes the low 16 bits of a FAT32 entry
+end-is-ff-only: takes only the all-ones value as the end of a chain
+end-from-f8: takes the bad mark for a link
+end-from-f0: takes the reserved values FF0 to FF6 for the end of a chain too
+end-ffffff0-too: takes 0x0FFFFFF0 for the end of a chain
+bad-link-is-end: ends a chain at a link that leads nowhere
+loop-is-end: ends a chain where it comes back
+contiguous: takes every file and folder as clusters in a row
+no-chain-behind-first: reads the first cluster of a folder only
+short-chain-is-end: ends a file with its chain and says nothing
+free-link-is-end: ends a chain at a free cluster
+data-from-cluster-0: numbers the data clusters from 0
+root-region-as-cluster: reads one cluster of the FAT12/16 root
+zero-is-free: reads on behind the end marker of a folder
+deleted-is-end: ends a folder at a deleted entry
+deleted-shown: shows deleted entries
+kanji-05-deleted: takes a name that begins with 05 as deleted
+kanji-05-kept: shows the first byte 05 as it is
+slot-by-mask-3f: takes attribute 0x4F or 0x8F for a long-name slot too
+slot-by-low-bits: takes every attribute with the low four bits for a long-name slot
+name-zero-ignored: takes the characters behind a zero into the name
+name-ends-at-ffff: ends a long name at 0xFFFF
+name-ascii: shows a question mark for every character outside ASCII
+name-low-byte: takes the low byte of each character
+surrogates-one-by-one: writes each half of a surrogate pair as a character
+lone-surrogate-replaced: shows a replacement character for a half of a surrogate pair that stands alone
+short-zero-kept: takes a zero byte into a short name
+short-spaces-kept: shows the spaces at the end of a short name's parts
+short-stops-at-space: ends a short name at its first space
+short-dot-always: shows a dot behind a name without an extension
+short-always-lower: shows every short name in lower case
+codepage-single-byte: takes each byte of a double-byte code page for a character
+codepage-437: reads short names with code page 437
+codepage-latin1: reads short names as Latin-1
+lower-ascii-only: lowers ASCII letters only
+case-bits-ignored: does not look at the case bits
+case-bits-swapped: takes the bit for the name as the one for the extension, and the other way round
+case-bits-any: takes either case bit for both parts
+long-names-ignored: shows short names only
+long-any-order: takes the slots before a short entry for its name, sorted by their number, without a look at anything else
+long-stored-order: takes the slots before a short entry for its name in the order they are stored
+long-first-bit-ignored: does not look for the bit of the first slot
+long-ordinal-5-bits: takes 5 bits of a slot's number
+long-ordinal-4-bits: takes 4 bits of a slot's number
+long-count-unchecked: takes a set of more than 20 slots
+long-order-unchecked: does not look at the numbers behind the first slot
+long-first-sum-only: compares the first slot's checksum only
+long-sum-ignored: does not compare the checksum
+long-set-over-set: takes the short entry behind a second set for the first one's
+long-one-slot: reads one slot of a long name
+long-name-field-swapped: reads the characters big-endian
+sum-of-shown-byte: works the checksum out over 0xE5 where 05 is stored
+sum-plain: adds the bytes of the short name without turning
+sum-carry-dropped: loses the bit that the checksum turns round
+label-shown: shows the label entry as a file
+label-boot-only: gives the boot sector's label only
+label-from-boot: gives the boot sector's label where the root has none
+label-deleted-counts: takes a deleted label entry for the label
+label-attr-08-only: takes attribute 0x08 only for a label entry
+label-first-slot: looks for the label in the first slot only
+label-05-kept: shows the label's first byte 05 as it is
+label-spaces-kept: shows the spaces at the end of a label
+no-name-is-a-name: gives NO NAME as the label
+blank-is-a-name: gives an empty boot sector label as the label
+start-low-16: reads the low half of a FAT32 entry's first cluster
+start-high-always: reads the high half of the first cluster on FAT12/16 too
+start-0-unchecked: reads the data of a file whose first cluster is 0 from where the arithmetic leads
+start-0-is-empty: takes a file without a first cluster as empty
+size-from-chain: takes the length of the chain for the size of a file
+whole-chain-needed: follows a chain to its end mark before it reads a file
+disk-end-zeros: gives zeros for what lies behind the end of the disk
+dir-start-unchecked: opens a folder without a first cluster as the root
+dots-unchecked: opens a folder without . and ..
+dots-shown: shows . and .. as folders
+dir-size-field: takes the size field of a folder
+attr-high-bits-dir: takes an entry with one of the attribute bits 6 and 7 for a folder
+attr-all-bits: gives the reserved attribute bits too
+lookup-is-listing: opens what it listed, not the first of that name
+name-any-character: lists a name with a slash, or one without a character, all spaces too
+created-from-written: gives the time of the last write as the creation time
+access-is-written: gives the date of the last write as the access date
+access-0-is-written: gives the date of the last write where the access date is 0
+month-0-is-none: gives no time for month 0 or day 0
+month-clamped: takes a month above 12 as December
+year-6-bits: reads six bits of the year
+leap-2100: takes 2100 for a leap year
+seconds-plain: takes the seconds field for seconds
+time-clamped: cuts hours, minutes and seconds to their ranges
+tenths-ignored: does not read the creation time's fine part
+tenths-as-tenths: takes the creation time's fine part for tenths of a second
+tenths-below-100: loses the second that the creation time's fine part can carry
+attr-zero-skipped: takes an entry whose attribute byte is 0 for an unused one
+attr-low-5-bits: gives the attribute byte without its archive bit
+attr-ro-hidden-swapped: takes bit 0 for hidden and bit 1 for read-only
+dir-by-equality: takes an entry for a folder only when its attribute byte is exactly 0x10
+hidden-skipped: does not list hidden and system entries
+ntres-nonzero-lower: shows a short name in lower case when byte 12 is not 0, whatever bit it is
+label-from-slot: takes the first entry with the label bit for the label, a long-name slot too
+time-min-is-none: gives no time for 1980-01-01 00:00:00, taking it for never set
+time-0-is-none: gives no time where the time field is 0, taking midnight for never set
+date-checked: gives no time for a day that its month does not have
+leap-2000-none: takes 2000 for no leap year
+tenths-checked: takes a fine part of the creation time above 199 as 0
+msdos-access-date: gives the entry's access date on a mount as msdos too
+dir-time-from-dot: takes a folder's times from its own . entry
+long-middle-field-lost: leaves the second field of each slot (bytes 14 to 25) out of a long name
+long-end-by-zero-only: takes a long name without a zero behind it as none
+long-padding-checked: takes a long name only with 0xFFFF in every place behind its zero
+long-254-most: takes a long name of 255 characters as too long
+long-set-in-cluster: looks for the slots of a long name in the entry's own cluster only
+root-last-slot-lost: ends one slot before the end of the FAT12/16 root
+dot-names-skipped: does not list a name that begins with a dot
+long-case-only-ignored: shows the short name when the long one differs from it in case only
+long-for-files-only: shows a folder by its short name
+long-carried-over: keeps a long name for the entry behind its own as well when that has none
+long-short-rules: shows _ in a long name for a character that a short name may not have
+long-twice: lists the short name beside the long one
+slots-shown: lists each long-name slot as an entry
+name-255-bytes: cuts a name at 255 bytes
+long-over-deleted: keeps the slots it has seen over a deleted entry, for the next live one
+orphan-set-shown: lists a set of slots without a short entry as an empty file
+long-from-deleted: takes deleted slots before a live entry for its long name
+lookup-folds: opens the first of two names that differ in case only
+short-full-base-no-dot: puts the dot between name and extension only where the name is padded
+short-special-replaced: shows _ for every character of a short name but letters and digits
+e5-anywhere-deleted: takes an entry with 0xE5 anywhere in its name as deleted
+pair-over-fields: decodes the 11 name bytes in one piece, so that a lead byte at the end of the name takes the extension's first byte
+case-bits-over-long: lowers a long name by the case bits
+tail-is-generated: does not list a short name that ends in ~ and a digit without a long name
+charset-utf8: shows a character that the mount's character set does not have
+short-never-lower: lowers a short name neither by its bits nor by the mount's option
+long-no-restart: gives up a long name when a slot does not go on with its set, where another set may begin
+short-bad-hides-long: leaves out an entry whose short name holds a byte that is forbidden in ASCII, also with a long name
+codepage-pair-unchecked: takes a lead byte together with the byte behind it also where the code page has no such pair
+last-cluster-outside: takes the last cluster for one outside the volume, numbering the clusters from 2 but counting from 0
+fat16-up-to-65526: takes a volume of 65525 or 65526 clusters for FAT16
+clusters-rounded-up: counts the sectors behind the last whole cluster as a cluster
+bad-is-free: counts a cluster with the bad mark as free
+free-over-fat: counts free clusters over the whole FAT, past the last cluster
+backup-boot-read: reads the fields of a FAT32 volume from the backup boot sector
+no-bpb-refused: refuses a disk without a BPB, whatever its size
+active-fat-number-only: reads the FAT copy that the low bits of the FAT32 flags name, also where bit 7 says that all copies are alike
+mbr-first: takes a boot sector with a partition table for the first sector of a partitioned disk
+dirty-not-read: never says that a volume was left dirty
+dirty-refused: refuses a volume whose state byte says that it was left dirty
+unclean-refused: refuses a volume whose clean bit in FAT[1] is 0
+dirty-any-bit: takes any bit of the state byte for the dirty bit
+dirty-from-fat: takes the clean bit of FAT[1] for the dirty state too
+dirty-from-fat12: takes the top bit of FAT[1] for a clean bit on FAT12 as well
+dirty-from-fat-error: takes the clean and the error bit of FAT[1] for the dirty state too
+type-text-is-type: refuses a volume whose type text does not name the type that the clusters give
+cluster-2-outside: takes cluster 2 for none of the volume's, since the numbers below 3 look reserved
+label-last-wins: takes the last label entry of the root, not the first
+no-name-root-is-none: takes a label entry that says NO NAME for a volume without a label
+size-signed: takes the size of a file for a signed number
+fat32-end-unmasked: looks for the end marks 0x0FFFFFF8 to 0x0FFFFFFF in all 32 bits of an entry, and takes one with high bits for a cluster number
+dir-slots-16-bits: counts the entries of a folder in 16 bits
+clusters-below-zero: takes the number of clusters for a very large one where the data starts behind the volume's end, and with it the volume for FAT16
+fatlen-16-first: takes the 16-bit FAT size where it is not 0, on a volume that it knows for FAT32 by its root entries
+free-from-chains: counts as free every cluster that no file, no folder and no root holds, whatever its FAT entry says
+folder-once: shows a folder as empty when it has opened another at the same cluster
+folder-loop-unchecked: opens a folder that lies in itself again and again
+bad-end-is-error: follows a chain to its end before it reads the file, and refuses the file when the last entry is the bad mark
+dots-by-place: leaves out the first two slots of a folder below the root for . and .., and lists every other entry
+dots-by-attr: opens a folder without a look at its first entries, and lists a . that is no folder by its attribute
+dotdot-checked: refuses a folder whose .. names another cluster than that of the folder it lies in
+dir-size-is-end: reads a folder only up to its size field where that is not 0
+loop-unchecked: goes round for ever in a chain that comes back
+start-end-is-empty: takes a first cluster in the range of the end marks for an empty file
+long-type-checked: takes a slot whose byte 12 is not 0 for no long-name slot
+short-bad-hidden: does not list a short name with a character that it may not have
+short-zero-skipped: leaves a zero byte out of a short name and goes on behind it
+last-of-a-name: keeps a folder's entries by their names, so that the last of two with one name counts
+fat0-checked: takes the volume only when FAT[0] holds the media byte with ones above it
+fat-bytes-32-bit: holds the length of a FAT in bytes in 32 bits
+shared-refused: refuses a file with a cluster that a file before it has
+jump-3c-only: takes the volume only when it begins with EB 3C 90, the jump of FAT12/16
+oem-ms-only: takes the volume only with an OEM name that begins with MSDOS or MSWIN
+fatlen-16-only: takes no volume whose 16-bit FAT size is 0
+fatlen-32-first: takes the four bytes at 36 for the FAT size where they are not 0, on every volume
+backup-6-only: takes a FAT32 volume only with 6 as the number of the backup boot sector
+total-both-refused: refuses a volume with both numbers of sectors
+reserved-bytes-checked: takes a FAT32 volume only with zeros in the boot sector's reserved bytes 52 to 63
+flags-reserved-checked: takes a FAT32 volume only with zeros in the reserved bits of its flags
+flags-on-16: reads the FAT32 flags at byte 40 on FAT12/16 too, and with bit 7 the FAT copy that they name
+serial-0-is-none: takes serial number 0 as none
+fat1-unmasked: compares all 32 bits of FAT[1] with 0x0FFFFFFF, and says dirty when they differ
+info-1-required: takes a FAT32 volume only with FSInfo in sector 1
+info-zero-refused: refuses a FAT32 volume that gives 0 for the sector of FSInfo
+info-hint-checked: refuses a FAT32 volume whose next-free hint is no cluster of it
+info-reserved-checked: refuses a FAT32 volume whose FSInfo holds something in its reserved bytes
+info-backup-trusted: gives the free count of the backup's FSInfo
+info-backup-needed: takes a FAT32 volume only with an FSInfo behind the backup boot sector too
+info-on-16: looks for FSInfo on FAT12/16 too, in the sector that byte 48 names, and refuses the volume without one
+end-ff-only-whole: follows a chain to its end before it reads the file, and takes only the all-ones value as the end
+end-marker-needed: refuses a folder whose clusters are full, without an end marker
+dotdot-root-cluster: refuses a folder of the FAT32 root whose .. does not name the root's cluster
+start-0-is-error: gives an error for a file without a first cluster, an empty one too
+path-64-most: opens nothing whose path is longer than 64 characters
+cluster-one-more: asks for one cluster more than the size needs where the size is a whole number of clusters
+fat-sector-lost: looks for every FAT entry in the FAT's first sector
+label-as-name: shows the label as the short name of a file: 8 and 3 with a dot, in capitals, _ for what such a name may not have, none where it begins with a space
+label-ascii-only: shows ? for a label's bytes above 7F
+used-over-fat: takes the entries that are not 0 in the whole FAT, past the last cluster, for used clusters
+case-bits-added: lowers a name by adding 32 to every byte, also to what is no letter
+short-raised: shows a short name in capitals, whatever is stored
+data-sector-32-bits: counts the first data sector in 32 bits, so a FAT size of 2^31 sectors and more wraps away
+sector-number-signed: takes a sector number for a signed 32-bit number and reads nothing behind sector 2^31
+fat-first-64m: loads the first 64 MiB of a FAT and takes every entry behind them for 0
+fat12-entries-per-sector: counts 341 FAT12 entries to a sector of 512 bytes, as if no entry lay across two sectors
+fat12-pairs-only: decodes a FAT12 in groups of 3 bytes for two entries and drops the entry in the 2 bytes that are left
+size-0-from-chain: takes the length of the chain for the size of a file whose size field is 0
+keyed-by-first-cluster: keeps one record of a file for a first cluster and shows the size, attributes and times of the first entry for every name of it
+path-split-at-backslash: takes a backslash in a name for the divider of a path and opens what that path names
+dos-device-names-left-out: does not list a file whose name is that of a DOS device
+short-decoded-checked: leaves out an entry whose short name, decoded, has a character that no name may have or begins with a space, also with a long name
+case-bits-before-decoding: lowers the stored bytes A to Z of a short name before the code page decodes them
+case-byte-as-value: takes byte 12 for the case bits only when it is exactly 0x08, 0x10 or 0x18
+high-half-pair-unbounded: pairs a high half of a surrogate with the unit behind it without asking whether there is one
+long-trimmed: cuts the spaces off the front of a long name
+zone-ignored: takes the times of an entry for UTC and does not apply the offset of the mount
+zone-reversed: applies the offset of the mount the other way round
+zone-day-kept: adds the offset to the time of the day and leaves the date as it is
+zone-not-for-access: gives the access date as midnight UTC, without the offset of the mount
+time-ends-2107: cuts a time off at the last second that the date field holds
+short-trimmed-after-decoding: decodes a short name and then trims white space, in place of cutting the 0x20 bytes
+label-case-bits: reads the label as a short name and lowers it by the case bits of byte 12
+codepage-932-plain-sjis: reads code page 932 with a plain Shift_JIS table, without the NEC and IBM characters
+no-bpb-as-160k: takes every floppy without a BPB for one of 160 KiB
+no-bpb-as-320k: takes every floppy without a BPB for one of 320 KiB
+total-32-needs-signature: reads the 32-bit number of sectors of a FAT12/16 volume only behind the signature 0x28 or 0x29
+root-one-cluster: reads one cluster of the FAT32 root, and the chains of all other folders
+case-byte-one-bit: lowers a part of a short name only when byte 12 is exactly 0x08 or 0x10
+long-last-dot-cut: cuts the dots at the end of a long name
+name-buffer-255: puts the characters of a slot at 13 times its number less one in a buffer for 255, without a look at the number
+slot-count-less-one: counts down from the slot number less one, without a look at 0
+root-count-signed: holds the number of root entries in 16 bits with a sign
+month-0-counted-back: counts month 0 as the month before January and day 0 as the day before the first
+longer-chain-refused: refuses a file whose chain is longer than its size needs
+first-cluster-bad-mark: takes a first cluster with the value of the bad mark for no cluster
+one-per-folded-name: keeps the first of the names of a folder that differ in case only
+lookup-finds-label: finds the label entry when it looks for a file with the same 11 bytes
+label-in-first-cluster: looks for the label in the first cluster of the FAT32 root only
+label-trimmed: cuts the spaces at both ends of a label

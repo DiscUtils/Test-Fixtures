@@ -1,0 +1,1777 @@
+# What the `fat` collection does not cover
+
+Every form on disk that we know of and that has no image of its own, with the reason. Written by `candidates.py report` from `candidates.tsv`: change the table,
+not this text. What makes a form a case, and what valid, damage, guard and check mean, is in `.claude/skills/_shared/case-rules.md`.
+
+| Part | Forms |
+|---|---|
+| To become a case | 0 |
+| Cannot be built | 7 |
+| Not decided | 43 |
+| Left out | 393 |
+
+## Cannot be built
+
+These would be cases, but we have no way to make the disk. The reason says what is missing.
+
+### BOOT: boot sector: BPB, volume geometry, FAT type, serial, dirty state
+
+- **\*\*FAT32 with a BPB_RootEntCnt that is not a multiple of the entries per sector.\*\***: \*\*FAT32 with a BPB_RootEntCnt that is not a multiple of the entries per sector.\*\* FAT-BPB-043 has a non-zero count on FAT32 and FAT-GRD-BOOT-050 the uneven count. No writer makes it.
+  - Reason: left-out.md: A record already tests the same reader mistake
+- **\*\*FAT32 with root cluster 0 and a non-zero BPB_RootEntCnt.\*\* FAT-GRD-BOOT-055 has root**: \*\*FAT32 with root cluster 0 and a non-zero BPB_RootEntCnt.\*\* FAT-GRD-BOOT-055 has root cluster 0 and FAT-BPB-043 the count. No writer makes it.
+  - Reason: left-out.md: A record already tests the same reader mistake
+- **FAT-INV-BPB-006 V bound: root region past the volume** (guard): FAT16 volume whose root directory region (BPB_RootEntCnt x 32 bytes) ends past BPB_TotSec16, the volume end
+  - Reason: cannot be built on the base FAT-VAL-ATTR (fat-val-16-attributes): BPB_RootEntCnt is 16 bits, so the root region is at most 4096 sectors (65535 x 32 / 512) and the base has 32768 sectors; the region ends past the volume only if TotSec16 is cut too (then it is FAT-GRD-BOOT-051, a total below the data start) or on a FAT16 volume of under about 4130 sectors, which mkfs.fat -F 16 does not make (fewer than 4085 clusters is FAT12). Nothing was run: no program was seen to accept or refuse it. From build list r7 (FAT-INV-BPB-006, V bound).
+  - Mistake of a careless reader: A reader that trusts RootEntCnt reads the root directory from sectors behind the end of the volume.
+  - Old name: FAT-INV-BPB-006
+  - Where it comes from: linux:fs/fat/inode.c:1771 total_sectors \< data_start
+
+### FSINFO: FSInfo sector: free count and next-free hint
+
+- **\*\*BPB_FSInfo 0 with no FSInfo sector at sector 1.\*\* FAT-DMG-FSINFO-003 has a sector that**: \*\*BPB_FSInfo 0 with no FSInfo sector at sector 1.\*\* FAT-DMG-FSINFO-003 has a sector that is not an FSInfo sector, and a reader that insists on one is seen there. No writer makes the two together.
+  - Reason: left-out.md: A record already tests the same reader mistake
+
+### Other
+
+- **\*\*A FAT of 4 GiB.\*\* Only a 32-bit wrap in `fsck.fat`; linux mounts it. No writer makes it.**: \*\*A FAT of 4 GiB.\*\* Only a 32-bit wrap in `fsck.fat`; linux mounts it. No writer makes it.
+  - Reason: left-out.md: A reader does not see the difference
+- **\*\*DOS 1.x floppy without a BPB whose jump bytes are neither `EB xx 90` nor `E9`.\*\* Only**: \*\*DOS 1.x floppy without a BPB whose jump bytes are neither `EB xx 90` nor `E9`.\*\* Only linux with `dos1xfloppy` looks at the jump. FAT-INV-BPB-016 has the other conditions of that path. No writer makes it.
+  - Reason: left-out.md: Tested by one mount option of linux only
+- **\*\*FAT32 layout with BPB_FATSz16 also set on fewer than 65525 clusters.\*\* FAT-INV-BPB-010**: \*\*FAT32 layout with BPB_FATSz16 also set, on fewer than 65525 clusters.\*\* FAT-INV-BPB-010 sets both FAT size fields on a larger volume. No writer makes it.
+  - Reason: left-out.md: A record already tests the same reader mistake
+
+## Not decided
+
+Nobody has judged these yet, or no class of the rule book fits them. The reason says which, where there is one.
+
+### ATTR: attribute byte of a directory entry
+
+- **attribute with the two reserved top bits: 0x40 (ATTR_DEVICE FreeDOS D_DEVICE) and 0x80**: attribute with the two reserved top bits: 0x40 (ATTR_DEVICE, FreeDOS D_DEVICE) and 0x80 set on a file entry; linux ignores them when reading \[also: Reserved attribute bits 0x40 and 0x80 set on a file (ATTR_DEVICE internal to DOS); Attribute with the device bit 0x40 or the reserved bit 0x80 set; ignored by the FreeDOS directory search, not by its open\]
+  - Reason: rule E: r5: Bits 0x40/0x80 are masked off (fat_save_attrs keeps attrs \& ATTR_UNUSED, fat.h:236) and never tested: the program never gives them a meaning. | r4: Reserved attribute bits 0x40/0x80 that no writer sets and no reader acts on; linux and fsck read the file as valid. | r3: Torn valid vs E: r | NOTE-14 (2026-12-31): doubtful in r13-rules/list.tsv (attribute-bit-0x80): only bit 0x80 (with 0x40 Windows refuses to open the file, error 5); open, no disk
+  - Mistake of a careless reader: A reader that treats bits 0x40 or 0x80 as meaningful hides or refuses HELLO.TXT.
+  - Old name: FAT-ATTR-010
+  - Where it comes from: kernel:hdr/fat.h:47 D_DEVICE
+- **FAT-ATTR-013 a case of an earlier round**: FAT-ATTR-013, a case of an earlier round
+  - Reason: SFN-023 has the same reserved bits (0xC7, 0x19) and fails the same non-zero test.; kept: FAT-SFN-023 | NOTE-14 (2026-12-31): doubtful in r13-rules/list.tsv (attribute-bit-0x80): only bit 0x80 (with 0x40 Windows refuses to open the file, error 5); open, no disk
+  - Old name: FAT-ATTR-013
+
+### BOOT: boot sector: BPB, volume geometry, FAT type, serial, dirty state
+
+- **\*\*FAT32 volume with no data cluster at all.\*\* A reader meets it as a root cluster outside**: \*\*FAT32 volume with no data cluster at all.\*\* A reader meets it as a root cluster outside the volume, FAT-GRD-BOOT-055; no data cluster on FAT12 is FAT-GRD-BOOT-051, FAT-GRD-BOOT-052.
+  - Reason: left-out.md: A record already tests the same reader mistake
+- **\*\*FreeDOS format's own boot code.\*\* A reader does not interpret boot code;**: \*\*FreeDOS format's own boot code.\*\* A reader does not interpret boot code; FAT-VAL-BOOT-003 has two other writers' code.
+  - Reason: left-out.md: A reader does not see the difference
+- **FAT-CHK-BOOT-035: media byte 0xF7 (0xF1).**: FAT-CHK-BOOT-035: media byte 0xF7 (0xF1).
+  - Reason: not-covered.md: Second values without an image
+- **FAT-DMG-BOOT-053 (retired 2026-12-23): a disk shorter than one sector. The VM and the**: FAT-DMG-BOOT-053 (retired 2026-12-23): a disk shorter than one sector. The VM and the VHDX container round a disk up to whole sectors, so the driver would see zeros behind the 256 bytes and no failed read.
+  - Reason: not-covered.md: Breaks
+- **FAT-GRD-BOOT-050 a case of round 10**: FAT-GRD-BOOT-050, a case of round 10 (image fat-grd-boot-050, moved to removed/si144-round-11/fat)
+  - Reason: to candidates: round 11 (third pass, r10 row 64): no guard: no reader hangs, crashes, reads outside or allocates (linux and mtools list an empty root, fsck.fat and Windows Server 2025 refuse); fatgen103.txt:135 gives no line that forbids 0 or gives a FAT16 root without sectors a meaning, and no writer or cause leaves it
+  - Old name: FAT-GRD-BOOT-050
+- **FAT-VAL-BOOT-022: 65535 sectors per track and heads (0 is held). No mistake could be**: FAT-VAL-BOOT-022: 65535 sectors per track and heads (0 is held). No mistake could be named for it; a reader that refuses large values has no image here.
+  - Reason: not-covered.md: Second values without an image
+- **FAT32 BPB_ExtFlags 0x0082 (mirroring off active FAT 2) on a volume with 2 FATs in sector 0** (valid): FAT32 BPB_ExtFlags 0x0082 (mirroring off, active FAT 2) on a volume with 2 FATs, in sector 0 and the backup boot sector: the active FAT names a copy that does not exist
+  - Reason: no writer makes it, and Windows Server 2025, the original program, refuses the volume (error 1005), so it is not valid; no cause of damage is known
+  - Mistake of a careless reader: A reader that follows the active FAT number 2 without checking it against BPB_NumFATs 2 takes the sectors after the last FAT (the data area from sector 1292) for the FAT and shows wrong or missing files, where linux lists README.TXT and the others.
+  - Old name: FAT-VAL-BOOT-032
+  - Where it comes from: kernel:kernel/fattab.c:212 FAT_NO_MIRRORING
+
+### CHAIN: the FAT: entries, copies, and the cluster chains in it
+
+- **\*\*A lost chain whose last link enters a file's cluster.\*\* As above (FAT-INV-CHAIN-005).**: \*\*A lost chain whose last link enters a file's cluster.\*\* As above (FAT-INV-CHAIN-005).
+  - Reason: left-out.md: A reader does not see the difference
+- **\*\*FreeDOS SYS writing its backup boot sector over a sector of the first FAT copy.\*\* A**: \*\*FreeDOS SYS writing its backup boot sector over a sector of the first FAT copy.\*\* A reader meets copies that differ, FAT-VAL-CHAIN-024. FAT-INV-BPB-015 has the backup sector number outside the reserved area.
+  - Reason: left-out.md: A record already tests the same reader mistake
+- **\*\*Two lost chains that merge or a lost chain that runs into its own cycle.\*\* A reader**: \*\*Two lost chains that merge, or a lost chain that runs into its own cycle.\*\* A reader does not reach lost chains (FAT-INV-CHAIN-005).
+  - Reason: left-out.md: A reader does not see the difference
+- **FAT-DMG-CHAIN-028 a case of round 10**: FAT-DMG-CHAIN-028, a case of round 10 (image fat-dmg-chain-028, moved to removed/si144-round-11/fat)
+  - Reason: to candidates: round 11 (third pass, r10 row 34): no cause of case-rules B leaves this shape: entries 48-55 lie in one FAT sector, no older state of it held 53 -> 50, and both copies agree, so stale-fat-sector does not fit and no program is named; dosfstools tests/check-chain_to_other_file.fsck is a checker test (rule F)
+  - Old name: FAT-DMG-CHAIN-028
+- **FAT-DMG-CHAIN-029 a case of round 10**: FAT-DMG-CHAIN-029, a case of round 10 (image fat-dmg-chain-029, moved to removed/si144-round-11/fat)
+  - Reason: to candidates: round 11 (third pass, r10 row 38): no cause of case-rules B leaves this shape: DB's former cluster and B.TXT's are free in both FATs, which a lost directory-sector write does not do, and no older folder sector had DB on cluster 48
+  - Old name: FAT-DMG-CHAIN-029
+- **FAT32 BPB_ExtFlags bit 7 = 1 with active FAT = 1 (second copy is the live FAT copy 0 stale** (valid): FAT32 BPB_ExtFlags bit 7 = 1 with active FAT = 1 (second copy is the live FAT, copy 0 stale); linux reads copy 0
+  - Reason: no writer sets bit 7 of BPB_ExtFlags (mkfs.fat, mformat and FreeDOS write 0), and Windows Server 2025, the original program, refuses the volume (error 1005), so it is not valid; no cause of damage is known
+  - Mistake of a careless reader: A reader that ignores the FAT32 flags reads copy 0 although they name copy 1 as the only active copy, and returns FORK.BIN's second cluster from cluster 50 instead of cluster 55, without an error.
+  - Old name: FAT-VAL-CHAIN-021
+  - Where it comes from: fatgen:fatgen103.txt:147 BPB_ExtFlags
+- **FAT32 chain that links to cluster 0x0FFFFFF7 the last cluster of a volume with 0x0FFFFFF6** (valid): FAT32 chain that links to cluster 0x0FFFFFF7, the last cluster of a volume with 0x0FFFFFF6 clusters
+  - Reason: no writer makes a chain through cluster 0x0FFFFFF7, and no reader returns the file: Windows Server 2025 and Linux give an error, mtools cuts it at 512 bytes
+  - Mistake of a careless reader: A reader that takes the link to cluster 0x0FFFFFF7 for a normal end of chain returns only the first 512 bytes of /cases/FAT-CHAIN-033/CHAIN.BIN, or fills up the rest, without an error.
+  - Old name: FAT-VAL-CHAIN-010
+  - Where it comes from: linux:fs/fat/fatent.c:149-152 fat32_ent_get
+
+### DIR: directory as a list of entries: end marker, dot entries, nesting; root directory
+
+- **\*\*A directory with several subdirectories and too low a link count.\*\* It opens and lists;**: \*\*A directory with several subdirectories and too low a link count.\*\* It opens and lists; only a later `rmdir` finds the error. FAT-INV-DIR-009 has the attribute break behind it.
+  - Reason: left-out.md: A reader does not see the difference
+- **\*\*A lost chain on a FAT12/16 volume whose root is full.\*\* Only `fsck.fat`'s repair fails;**: \*\*A lost chain on a FAT12/16 volume whose root is full.\*\* Only `fsck.fat`'s repair fails; FAT-VAL-DIR-014 has the full root.
+  - Reason: left-out.md: A reader does not see the difference
+- **\*\*A second '.' or '..' in a later slot of a subdirectory.\*\* FAT-INV-DIR-001 has dot names**: \*\*A second '.' or '..' in a later slot of a subdirectory.\*\* FAT-INV-DIR-001 has dot names where they do not belong, and FAT-VAL-DIR-020, FAT-DMG-DIR-021 has them in later slots.
+  - Reason: left-out.md: A record already tests the same reader mistake
+- **FAT-DMG-DIR-021 a case of round 10**: FAT-DMG-DIR-021, a case of round 10 (image fat-dmg-dir-021, moved to removed/si144-round-11/fat)
+  - Reason: to candidates: round 11 (NOTE-11g rule 4): Windows Server 2025 lists the stale text as 64 entries, as the case's wrong reader does, on this disk and on win-fat32-pulled, and fatgen gives no reader action; the second mistake (first cluster outside the volume) is FAT-GRD-FILE-010's
+  - Old name: FAT-DMG-DIR-021
+- **FAT-GRD-DIR-023 (retired 2026-12-23): bits 28 to 31 of a folder's first cluster are set.**: FAT-GRD-DIR-023 (retired 2026-12-23): bits 28 to 31 of a folder's first cluster are set. A reader that drops them opens the right folder, one that keeps them finds nothing; none shows a wrong result.
+  - Reason: not-covered.md: Breaks
+- **FAT-VAL-DIR-020 FAT-DMG-DIR-021 (retired 2026-12-23): a folder without its dot entries.**: FAT-VAL-DIR-020, FAT-DMG-DIR-021 (retired 2026-12-23): a folder without its dot entries. The driver refuses the folder; a reader that doesn't look for them lists every file right.
+  - Reason: not-covered.md: Breaks
+- **FAT32 volume with BPB_RootClus greater than 2 (5) and a subdirectory directly under the ro** (valid): FAT32 volume with BPB_RootClus greater than 2 (5) and a subdirectory directly under the root whose cluster (3) is lower than the root cluster: its '..' holds 0, not BPB_RootClus, so a reader resolving '..' maps 0 to the root chain by BPB_RootClus, while '.' holds the subdirectory's own cluster
+  - Reason: r14: a listing does not show where '..' leads: a reader that takes the root for cluster 2 fails at the root, which is FAT-VAL-DIR-016, and one that maps '..' = 0 to cluster 2 lists the same objects; a proof needs a reader that walks by '..'
+  - Mistake of a careless reader: A reader that maps '..' = 0 to cluster 2 instead of BPB_RootClus goes to the wrong directory.
+  - Old name: FAT-VAL-DIR-018
+  - Where it comes from: linux:fs/fat/inode.c:1374 fat_read_root i_logstart 0
+
+### FILE: first cluster and size of a file
+
+- **\*\*A chain longer than 4 GiB.\*\* Only a 32-bit wrap in `fsck.fat` differs from**: \*\*A chain longer than 4 GiB.\*\* Only a 32-bit wrap in `fsck.fat` differs from FAT-DMG-FILE-009.
+  - Reason: left-out.md: A reader does not see the difference
+- **\*\*A directory rename cut after the new entry is written with first cluster 0.\*\* The new**: \*\*A directory rename cut after the new entry is written with first cluster 0.\*\* The new entry has the bytes of FAT-GRD-FILE-013.
+  - Reason: left-out.md: A record already tests the same reader mistake
+
+### FSINFO: FSInfo sector: free count and next-free hint
+
+- **FAT-VAL-FSINFO-002: a volume of 8 reserved sectors (32).**: FAT-VAL-FSINFO-002: a volume of 8 reserved sectors (32).
+  - Reason: not-covered.md: Second values without an image
+
+### LABEL: volume label in the root and in the boot sector
+
+- **Label with a 0xE5 first byte stored in the root label entry as 0x05 (mlabel writes it) the** (valid): Label with a 0xE5 first byte stored in the root label entry as 0x05 (mlabel writes it); the boot sector label keeps the real byte
+  - Reason: r14: the driver is the original, and its volume query (GetVolumeInformation, fastfat.sys, Windows Server 2025) gives the stored byte: \\x05DISK. So that is a right answer, and the case's only mistake passes. What each shows: the Windows volume query \\x05DISK; chkdsk sDISK (σ in the console's letters, so 05 turned into E5, code page 437), read from the root entry; mlabel and fatlabel ÕDISK (E5 in code page 850); fsck.fat 4.2 calls the label ÕDISK not valid and removes it; Linux returns no label
+  - Mistake of a careless reader: A reader that does not turn a leading 0x05 back into 0xE5 shows the label with a wrong first character.
+  - Old name: FAT-VAL-LABEL-005
+  - Where it comes from: dosfstools:src/common.c:324 validate_volume_label
+
+### LFN: long-name slots
+
+- **The only long-name slot of Hello.txt in /cases/FAT-INV-LFN-010 starts with the unit 0x0000** (guard): The only long-name slot of Hello.txt in /cases/FAT-INV-LFN-010 starts with the unit 0x0000, so the long name is empty; AFTER.TXT follows in the folder.
+  - Reason: no reader hangs, crashes, reads outside the structure or allocates without limit, so it is no guard; no writer makes it and no cause of damage is known. Windows Server 2025 and mtools show the short name, Linux fails the folder
+  - Mistake of a careless reader: A reader that takes a long name of zero units gives an entry with an empty name or a name made from the units behind the NUL, leaves the file out without an error, or fails the whole folder so that AFTER.TXT is lost.
+  - Old name: FAT-GRD-LFN-028
+  - Where it comes from: linux:fs/nls/nls_base.c:198-200 utf16s_to_utf8s
+
+### SFN: 8.3 short name: bytes, case flags, code page
+
+- **\*\*The lower-case bit 0x20 of byte 12 on an entry whose short name is itself illegal.\*\***: \*\*The lower-case bit 0x20 of byte 12 on an entry whose short name is itself illegal.\*\* FAT-VAL-SFN-013 has the bit, FAT-VAL-SFN-020 and FAT-VAL-SFN-020, FAT-GRD-SFN-021 the illegal bytes. The two together change only what `fsck.fat` accepts.
+  - Reason: left-out.md: A record already tests the same reader mistake
+- **FAT-VAL-SFN-015 a case of round 10**: FAT-VAL-SFN-015, a case of round 10 (image fat-val-sfn-015, moved to removed/si144-round-11/fat)
+  - Reason: to candidates: round 11 (NOTE-11g rule 4): Windows Server 2025 lowers ASCII only (ÇÉab.TXT), which is the case's own mistake; fatgen103.txt:487 does not say how far the case bits reach; case-bits-ignored is FAT-VAL-SFN-011's
+  - Old name: FAT-VAL-SFN-015
+- **FAT-VAL-SFN-020 FAT-GRD-SFN-021 (retired 2026-12-24): a zero byte in the extension of a**: FAT-VAL-SFN-020, FAT-GRD-SFN-021 (retired 2026-12-24): a zero byte in the extension of a short name. A reader that skips it fails on the zero byte in the first part (b2) as well.
+  - Reason: not-covered.md: Breaks
+- **The first byte of the short name (msdos_dir_entry.name\[0\] offset 0) of a live entry that** (valid): The first byte of the short name (msdos_dir_entry.name\[0\], offset 0) of a live entry that is not a volume label is neither 0x20 nor a byte below 0x20 other than 0x05, except in an entry that has a long name and bit 0x20 of DIR_NTRes set (the dummy short name of FAT-VAL-SFN-013); 0x00 ends the directory and 0xE5 marks a deleted entry, so they are never the lead byte of a live name
+  - Reason: r5 valid: A reader that refuses a short name starting with a space, or trims it, hides or renames the file that linux lists as ' BCDEFGH.TXT'. | Lead space passes through the same unchecked loop (name_len grows from the later non-space bytes). | r4 out: r4: Lead space in a short name: one chosen byt | round 11 (wrong merges): not FAT-VAL-SFN-020's mistake (another byte, another sentence), so not merged; fatgen103.txt:506-508 forbids 0x20 as DIR_Name\[0\], no writer or cause is named and no reader hangs or crashes, and no disk holds it: an open candidate | NOTE-14 (2026-12-31): doubtful in r13-rules/list.tsv (leading-space-in-short-name: Windows itself strips spaces in many calls); stays open, no disk
+  - Mistake of a careless reader: ends a short name at its first space (short-stops-at-space: no BCDEFGH.TXT)
+  - Old name: FAT-INV-SFN-001
+  - Where it comes from: linux:include/uapi/linux/msdos_fs.h:56 MSDOS_NAME
+- **The short name of a live entry does not equal ignoring case the long name of a different**: The short name of a live entry does not equal, ignoring case, the long name of a different file in the same directory
+  - Reason: NOTE-14 (2026-12-31): Windows Server 2025 lists both files with their own sizes and gives the bytes of the first for both names, as Linux does; so no answer gives each file its own bytes. Open, no disk. | rule B-none: r4: Short name equal to another file long name: fatgen warns a down-level writer could make it but no writer or route is shown. | r3: fatgen says a down-level writer could create it, which might make it valid, but no writer or version is named.
+  - Mistake of a careless reader: opens what it listed, not the first of that name (lookup-is-listing: HELLO.TXT: size 700 for 300)
+  - Old name: FAT-INV-SFN-005
+  - Where it comes from: fatgen:fatgen103.txt:750 rename of the 8.3 name must not conflict with any long name, ignoring case, of a different file
+
+### Other
+
+- **\*\*A FAT32 root chain that reaches a free cluster after its first.\*\* The repair differs**: \*\*A FAT32 root chain that reaches a free cluster after its first.\*\* The repair differs from that of FAT-GRD-DIR-025, but linux refuses both; FAT-GRD-CHAIN-026 has a file's chain that does the same.
+  - Reason: left-out.md: A reader does not see the difference
+- **\*\*A label's long-name slot that no longer matches the label\*\* (`mlabel` then `fatlabel`).**: \*\*A label's long-name slot that no longer matches the label\*\* (`mlabel`, then `fatlabel`). FAT-VAL-LABEL-014 has a label behind long-name slots, and the orphan-slot records have slots that match no entry.
+  - Reason: left-out.md: A record already tests the same reader mistake
+- **\*\*A lost chain of 4 GiB.\*\* As above; only the size `fsck.fat` gives the recovered file is**: \*\*A lost chain of 4 GiB.\*\* As above; only the size `fsck.fat` gives the recovered file is affected.
+  - Reason: left-out.md: A reader does not see the difference
+- **BPB_HiddSec 0xFFFFFFFF on a FAT16 image file** (valid): BPB_HiddSec 0xFFFFFFFF (the largest value) on a FAT16 image file: plain data, never validated
+  - Reason: round 10: a variant of FAT-VAL-BOOT-023 that its image does not hold (only 2048 is built)
+  - Where it comes from: linux:fs/fat/inode.c fat_read_bpb (hidden not read)
+- **dosfstools 3.0.15 for FAT-VAL-LABEL-003 and mkfs.fat 4.1 for FAT-VAL-BOOT-039 and**: dosfstools 3.0.15 for FAT-VAL-LABEL-003, and mkfs.fat 4.1 for FAT-VAL-BOOT-039 and FAT-VAL-CHAIN-001: edits. FAT-DMG-CHAIN-023 is an edit too, for 3.0.17's `-l`.
+  - Reason: not-covered.md: Held, but not from the writer that the record names
+- **FAT-DMG-BOOT-037 and FAT-VAL-DIR-020 FAT-DMG-DIR-021 (b2): the names are listed by a**: FAT-DMG-BOOT-037 and FAT-VAL-DIR-020, FAT-DMG-DIR-021 (b2): the names are listed by a reader that reads on, but nothing on the disk gives the contents, so there is no lenient answer.
+  - Reason: not-covered.md: Cases
+- **FAT-INV-BPB-008-b0 (retired 2026-12-23): the media byte is 0xF7. The driver refuses the**: FAT-INV-BPB-008-b0 (retired 2026-12-23): the media byte is 0xF7. The driver refuses the volume; a reader that doesn't look at the byte shows everything right.
+  - Reason: not-covered.md: Breaks
+- **FAT-VAL-DIR-019: 511 root entries (17). FAT-VAL-DIR-019: sectors of 2048 and 4096 bytes**: FAT-VAL-DIR-019: 511 root entries (17). FAT-VAL-DIR-019: sectors of 2048 and 4096 bytes (1024). FAT-VAL-BOOT-046: signature 0xFF (0x00), on FAT16 and FAT32.
+  - Reason: not-covered.md: Second values without an image
+- **Short name with a 0x00 byte inside the base (ABC\<0x00>EFGH.TXT)** (valid): A live short name holds 0x00 as its 4th byte (ABC\<0x00>EFGH.TXT), on fat-val-shared-2
+  - Reason: NOTE-13 (NOTE-12c general 2): no outside reader showed the stored name: Linux and mtools list ABC.TXT, Windows Server 2025 lists ABC and cannot open it; the disk fat-val-shared-2 moved to removed/si144-round-11/fat; it was the second image of FAT-VAL-SFN-020
+  - Mistake of a careless reader: ends a short name at its zero byte (ABC.TXT) or leaves the byte out (ABCEFGH.TXT)
+  - Where it comes from: fatgen103.txt:502-508
+- **The FreeDOS routes of FAT-VAL-LFN-014 (kernel) and FAT-VAL-LABEL-016 (format) are not**: The FreeDOS routes of FAT-VAL-LFN-014 (kernel) and FAT-VAL-LABEL-016 (format) are not taken.
+  - Reason: not-covered.md: Held, but not from the writer that the record names
+
+## Left out
+
+These were cases once, or say the same as another one. They stay here so that nobody adds them again.
+
+### ATTR: attribute byte of a directory entry
+
+- **A live directory entry that is not a long-name slot (first name byte neither 0x00 nor**: A live directory entry that is not a long-name slot (first name byte neither 0x00 nor 0xE5, attribute byte at offset 11 not 0x0F) never has both ATTR_DIRECTORY (0x10) and ATTR_VOLUME_ID (0x08) set
+  - Reason: rule B-none: r5: 0x18 hits the ordinary ATTR_VOLUME skip (dir.c:523, 640): the directory is lost, not read with a meaning. No other way of writing a value. | r4: One attribute bit flipped on a single entry; no cause writes that byte alone and nothing hangs or crashes. | r3: No writer, no cause from
+  - Mistake of a careless reader: Linux skips the entry so SUBDIR and its content are unreachable; a reader that takes 0x18 as a directory or label shows something else.
+  - Old name: FAT-INV-ATTR-001
+  - Where it comes from: linux:fs/fat/dir.c:523-524 fat_search_long
+- **DIR_NTRes non-zero on a '.' or '..' entry and on the volume label entry (Windows NT and**: DIR_NTRes non-zero on a '.' or '..' entry and on the volume label entry (Windows NT and OS/2 keep extended-attribute data in the byte)
+  - Reason: rule E: r5: The kernel never reads the label entry (no label read in fs/fat); on . and .. only bits 0x08/0x10 of byte 12 are read (dir.c:423, 459) and 0x01 is not one of them. | r4: Reserved byte 12 on label and dot entries; no writer sets it there and no reader is shown to act on it. | r3: Torn val
+  - Mistake of a careless reader: A reader that applies the case bits of byte 12 to the volume label shows it lower-cased.
+  - Old name: FAT-ATTR-014
+  - Where it comes from: fatgen:fatgen103.txt:487 DIR_NTRes
+- **FAT-ATTR-007 a case of an earlier round**: FAT-ATTR-007, a case of an earlier round
+  - Reason: Each bit is tested alone in kept cases (ATTR-002 to 005), and no reader branches on the four together.
+  - Same as: FAT-VAL-ATTR-003
+  - Old name: FAT-ATTR-007
+- **FAT-ATTR-008 a case of an earlier round**: FAT-ATTR-008, a case of an earlier round
+  - Reason: A folder test by exact value fails on 0x30 in the same way, and hiding hidden entries fails on FAT-VAL-ATTR-003.
+  - Same as: FAT-VAL-ATTR-005
+  - Old name: FAT-ATTR-008
+- **FAT-DIR-020 a case of an earlier round**: FAT-DIR-020, a case of an earlier round
+  - Reason: The bytes are the hidden file of FAT-VAL-ATTR-003; the dot comes from a mount option only.
+  - Same as: FAT-VAL-ATTR-003
+  - Old name: FAT-DIR-020
+- **FAT-LFN-026 a case of an earlier round**: FAT-LFN-026, a case of an earlier round
+  - Reason: The attributes come from the short entry by the same code; long names and the hidden bit are both kept alone.
+  - Same as: FAT-VAL-ATTR-003
+  - Old name: FAT-LFN-026
+- **file entry with attribute byte 0x4 (ATTR_SYS) alone \[also: ATTR_SYSTEM (0x04) on a file** (valid): file entry with attribute byte 0x4 (ATTR_SYS) alone \[also: ATTR_SYSTEM (0x04) on a file (sys_immutable option)\]
+  - Reason: Same mistake as the hidden bit (another bit of an attribute not reported); merged into FAT-VAL-ATTR-003; torn on merge.
+  - Mistake of a careless reader: A reader that drops system entries or does not report the system bit loses HELLO.TXT or shows wrong attributes.
+  - Same as: FAT-VAL-ATTR-003
+  - Old name: FAT-ATTR-004
+  - Where it comes from: linux:include/uapi/linux/msdos_fs.h:39 ATTR_SYS
+- **In a live directory entry (first name byte neither 0x00 nor 0xE5) an attribute byte**: In a live directory entry (first name byte neither 0x00 nor 0xE5) an attribute byte (offset 11) with all of the bits 0x0F set is exactly 0x0F, the long-name value, never 0x1F, 0x2F, 0x3F or another superset
+  - Reason: rule B-none: r5: 0x2F hits the ordinary ATTR_VOLUME skip (dir.c:523, 640): the file is hidden, not read with a meaning. | r4: Attribute byte set to 0x2F on one live entry; no cause writes that byte alone; the entry is only hidden. | r3: No writer, no cause from a-e; fits no class.
+  - Mistake of a careless reader: Linux hides HELLO.TXT; a reader that takes 0x2F for a long-name slot or a file shows something else.
+  - Old name: FAT-INV-ATTR-002
+  - Where it comes from: linux:fs/fat/dir.c:523 fat_search_long
+- **Volume label entry (ATTR_VOLUME 0x08 cluster 0 size 0) inside a subdirectory instead of**: Volume label entry (ATTR_VOLUME 0x08, cluster 0, size 0) inside a subdirectory instead of the root: linux and fsck.fat skip it, FreeDOS findfirst with D_VOLID plus D_HIDDEN/D_SYSTEM/D_DIR is not forced to the root and can return it; a root-only reader ignores it
+  - Reason: rule B-none: r5: dir.c:640 skips any entry with ATTR_VOLUME wherever it stands; the subdirectory lists the same with or without it, so nothing a user sees depends on it. | r4: Label entry in a subdirectory: no writer puts it there and no line of the causes file leaves it; no hang or crash. | r3: Tor
+  - Mistake of a careless reader: A reader that does not skip a volume-label entry outside the root lists SUBLABEL as an empty file.
+  - Old name: FAT-ATTR-016
+  - Where it comes from: kernel:docs/history.txt:408 r1438 D_VOLID + D_HIDDEN/D_SYSTEM/D_DIR
+
+### BOOT: boot sector: BPB, volume geometry, FAT type, serial, dirty state
+
+- **A volume names a FAT size: BPB_FATSz16 (offset 22) is non-zero or BPB_FATSz16 is 0 and on**: A volume names a FAT size: BPB_FATSz16 (offset 22) is non-zero, or BPB_FATSz16 is 0 and on FAT32 BPB_FATSz32 (offset 36) is non-zero
+  - Reason: same-mistake; A FAT size that is not zero is what FAT-GRD-BOOT-054 states.; whole rule
+  - Same as: FAT-GRD-BOOT-054
+- **A volume that is read as a DOS 1.x floppy (no BPB) has bytes 11-27 of sector 0 all zero**: A volume that is read as a DOS 1.x floppy (no BPB) has bytes 11-27 of sector 0 all zero (BPB_BytsPerSec, BPB_SecPerClus, BPB_RsvdSecCnt, BPB_NumFATs, BPB_RootEntCnt, BPB_TotSec16, BPB_Media, BPB_FATSz16, BPB_SecPerTrk, BPB_NumHeads) and lies on a device of exactly one of the four floppy sector counts (160, 180, 320 or 360 KiB)
+  - Reason: rule B-none: r4: DOS 1.x floppy lengthened to an unknown size: lengthening is no listed cause and no writer makes it; readers refuse. | r3: Lengthened image is no listed cause; fits no class.
+  - Mistake of a careless reader: Linux with dos1xfloppy refuses a BPB-less volume of an unknown size.
+  - Old name: FAT-INV-BPB-016
+  - Where it comes from: linux:fs/fat/inode.c:1524 fat_bpb_is_zero
+- **A volume with a nonzero BPB_FATSz16 (FAT12/16) has at most 65524 data clusters (0xFFF4)**: A volume with a nonzero BPB_FATSz16 (FAT12/16) has at most 65524 data clusters (0xFFF4)
+  - Reason: rule B-none: r4: 65525 clusters under a FAT16 BPB: one chosen count, the FAT holds it, no writer or cause; readers refuse. | r3: Torn guard length-past vs out: the FAT holds the count, so it is not past its container.
+  - Mistake of a careless reader: FreeDOS accepts 65525 clusters on a FAT16 BPB while linux and fsck.fat refuse it.
+  - Old name: FAT-INV-BPB-011
+  - Where it comes from: linux:fs/fat/inode.c:1793 count of clusters too big
+- **Boot sector jump bytes (bytes 0-2 BS_jmpBoot) that are neither EB xx 90 nor E9 xx xx: 00** (check): Boot sector jump bytes (bytes 0-2, BS_jmpBoot) that are neither EB xx 90 nor E9 xx xx: 00 00 00, EB with a third byte other than 90, or text, on a FAT volume whose BPB is valid
+  - Reason: Jump bytes act as a magic for some readers; one magic check per format, merged into FAT-CHK-BOOT-012 (fat-chk-boot-012).
+  - Mistake of a careless reader: A reader that tests the jump bytes refuses a volume whose BPB is sound.
+  - Same as: FAT-CHK-BOOT-059
+  - Old name: FAT-BOOT-027
+  - Where it comes from: fatgen:fatgen103.txt:124 BS_jmpBoot
+- **BPB_NumFATs (boot sector byte 16 one byte) is at least 1: the volume has at least one FAT**: BPB_NumFATs (boot sector byte 16, one byte) is at least 1: the volume has at least one FAT copy
+  - Reason: same-mistake; The number of FATs being at least 1 is what FAT-GRD-BOOT-054 states.; whole rule
+  - Same as: FAT-GRD-BOOT-054
+- **BPB_SecPerClus is a power of two from 1 to 128 (never 0)**: BPB_SecPerClus is a power of two from 1 to 128 (never 0)
+  - Reason: same-mistake; The rule is the power-of-two rule of FAT-GRD-BOOT-048 word for word.; whole rule
+  - Same as: FAT-GRD-BOOT-048
+- **BPB_TotSec16 (offset 19 2 bytes) and BPB_TotSec32 (offset 32 4 bytes) are not both zero:**: BPB_TotSec16 (offset 19, 2 bytes) and BPB_TotSec32 (offset 32, 4 bytes) are not both zero: the volume size is in one of them
+  - Reason: same-mistake; A total sector count of 0 gives the same negative cluster count as a count that ends before the data area.; whole rule
+  - Same as: FAT-GRD-BOOT-051
+- **directory with 32 or 16 entries per cluster (cluster size = one sector 512-byte) and** (valid): directory with 32 or 16 entries per cluster (cluster size = one sector, 512-byte) and larger sectors (1024, 2048, 4096 bytes): entries per sector differ
+  - Reason: mistake sector-512, the sentence of BPB-002 (fat-val-boot-014); another sector size
+  - Mistake of a careless reader: takes every sector for 512 bytes (sector-512: no FAT-VAL-BOOT-014)
+  - Same as: FAT-VAL-BOOT-014
+  - Old name: FAT-DIR-011
+  - Where it comes from: kernel:hdr/fat.h:151 DIRENT_SIZE
+- **FAT-BOOT-001 a case of an earlier round**: FAT-BOOT-001, a case of an earlier round
+  - Reason: The baseline image starts with these three bytes.
+  - Same as: FAT-VAL-BOOT-014
+  - Old name: FAT-BOOT-001
+- **FAT-BOOT-003 a case of an earlier round**: FAT-BOOT-003, a case of an earlier round
+  - Reason: A reader that knows only the FAT12/16 jump fails on the plain FAT32 image.
+  - Same as: FAT-VAL-BOOT-021
+  - Old name: FAT-BOOT-003
+- **FAT-BOOT-004 a case of an earlier round**: FAT-BOOT-004, a case of an earlier round
+  - Reason: No reader returns the name, and one that accepts only names it knows fails on the plain image's mkfs.fat.
+  - Same as: FAT-VAL-BOOT-002 a case of round 10
+  - Old name: FAT-BOOT-004
+- **FAT-BOOT-006 a case of an earlier round**: FAT-BOOT-006, a case of an earlier round
+  - Reason: No reader returns the name, and a list of known names already fails on mkfs.fat.
+  - Same as: FAT-VAL-BOOT-002 a case of round 10
+  - Old name: FAT-BOOT-006
+- **FAT-BOOT-007 a case of an earlier round**: FAT-BOOT-007, a case of an earlier round
+  - Reason: Every plain image has the signature; the missing one is FAT-CHK-BOOT-012.
+  - Same as: FAT-VAL-BOOT-014
+  - Old name: FAT-BOOT-007
+- **FAT-BOOT-008 a case of an earlier round**: FAT-BOOT-008, a case of an earlier round
+  - Reason: A reader that looks at the end of the larger sector fails on the survivor's same images.
+  - Same as: FAT-VAL-BOOT-014
+  - Old name: FAT-BOOT-008
+- **FAT-BOOT-010 a case of an earlier round**: FAT-BOOT-010, a case of an earlier round
+  - Reason: No reader looks at the boot code.
+  - Same as: FAT-VAL-BOOT-003 a case of round 10
+  - Old name: FAT-BOOT-010
+- **FAT-BOOT-012 a case of an earlier round**: FAT-BOOT-012, a case of an earlier round
+  - Reason: The test for a partitioned disk looks at the same bytes before the FAT type is known.
+  - Same as: FAT-VAL-BOOT-004
+  - Old name: FAT-BOOT-012
+- **FAT-BOOT-016 a case of an earlier round**: FAT-BOOT-016, a case of an earlier round
+  - Reason: It is the same test of the signature value; FAT-VAL-BOOT-046 has a FAT32 image without signature 29 for a reader that demands it.
+  - Same as: FAT-VAL-BOOT-007
+  - Old name: FAT-BOOT-016
+- **FAT-BOOT-017 a case of an earlier round**: FAT-BOOT-017, a case of an earlier round
+  - Reason: A wrong place or byte order of the serial shows on the plain images of FAT-VAL-BOOT-005 and FAT-VAL-BOOT-006.
+  - Same as: FAT-VAL-BOOT-006
+  - Old name: FAT-BOOT-017
+- **FAT-BOOT-019 a case of an earlier round**: FAT-BOOT-019, a case of an earlier round
+  - Reason: The DOS 2.0 image has the same filler there, and FAT-VAL-BOOT-046 holds the serial without a signature.
+  - Same as: FAT-VAL-BOOT-057
+  - Old name: FAT-BOOT-019
+- **FAT-BOOT-020 a case of an earlier round**: FAT-BOOT-020, a case of an earlier round
+  - Reason: Every plain image has the agreeing text; the disagreeing one is FAT-VAL-BOOT-011.
+  - Same as: FAT-VAL-BOOT-014
+  - Old name: FAT-BOOT-020
+- **FAT-BOOT-022 a case of an earlier round**: FAT-BOOT-022, a case of an earlier round
+  - Reason: Reporting it clean is not compared; refusing the volume for a state byte that is not 0 shows on FAT-VAL-BOOT-044.
+  - Same as: FAT-VAL-BOOT-044
+  - Old name: FAT-BOOT-022
+- **FAT-BOOT-024 a case of an earlier round**: FAT-BOOT-024, a case of an earlier round
+  - Reason: The bytes are those of a plain FAT16 volume; only the device differs, and a reader of an image file never sees that.
+  - Same as: FAT-VAL-BOOT-014
+  - Old name: FAT-BOOT-024
+- **FAT-BOOT-029 a case of an earlier round**: FAT-BOOT-029, a case of an earlier round
+  - Reason: No reader reads this reserved sector.
+  - Same as: FAT-VAL-BOOT-003 a case of round 10
+  - Old name: FAT-BOOT-029
+- **FAT-BOOT-030 a case of an earlier round**: FAT-BOOT-030, a case of an earlier round
+  - Reason: It is one more text in a field that no reader returns.
+  - Same as: FAT-VAL-BOOT-002 a case of round 10
+  - Old name: FAT-BOOT-030
+- **FAT-BOOT-031 a case of an earlier round**: FAT-BOOT-031, a case of an earlier round
+  - Reason: Only the boot loader uses the name.
+  - Same as: FAT-VAL-BOOT-003 a case of round 10
+  - Old name: FAT-BOOT-031
+- **FAT-BOOT-032 a case of an earlier round**: FAT-BOOT-032, a case of an earlier round
+  - Reason: No reader reads these reserved sectors.
+  - Same as: FAT-VAL-BOOT-003 a case of round 10
+  - Old name: FAT-BOOT-032
+- **FAT-BOOT-033 a case of an earlier round**: FAT-BOOT-033, a case of an earlier round
+  - Reason: It has the same place and the same meaning, and a reader that sees a partitioned disk fails on both.
+  - Same as: FAT-VAL-BOOT-004
+  - Old name: FAT-BOOT-033
+- **FAT-BPB-004 a case of an earlier round**: FAT-BPB-004, a case of an earlier round
+  - Reason: The plain FAT12 image of the baseline has exactly this value.
+  - Same as: FAT-VAL-BOOT-014
+  - Old name: FAT-BPB-004
+- **FAT-BPB-008 a case of an earlier round**: FAT-BPB-008, a case of an earlier round
+  - Reason: A reader that assumes a fixed root size fails on the other sizes, and FAT-VAL-DIR-013 holds the largest root.
+  - Same as: FAT-VAL-BOOT-018
+  - Old name: FAT-BPB-008
+- **FAT-BPB-010 a case of an earlier round**: FAT-BPB-010, a case of an earlier round
+  - Reason: A reader that knows only the 16-bit field finds no volume on the plain FAT32 image; FAT-VAL-BOOT-025 shows it on FAT16.
+  - Same as: FAT-VAL-BOOT-021
+  - Old name: FAT-BPB-010
+- **FAT-BPB-012 a case of an earlier round**: FAT-BPB-012, a case of an earlier round
+  - Reason: A reader that refuses F8 already fails on the plain FAT32 and FAT16 images.
+  - Same as: FAT-VAL-BOOT-021
+  - Old name: FAT-BPB-012
+- **FAT-BPB-015 a case of an earlier round**: FAT-BPB-015, a case of an earlier round
+  - Reason: A reader that takes the FAT32 size field first finds serial and signature bytes there on every plain FAT12/16 volume.
+  - Same as: FAT-VAL-BOOT-014
+  - Old name: FAT-BPB-015
+- **FAT-BPB-024 a case of an earlier round**: FAT-BPB-024, a case of an earlier round
+  - Reason: BPB-007 keeps the images of all these sizes but 1440 KiB, which is the plain floppy; BPB-014 holds their media bytes.
+  - Same as: FAT-VAL-BOOT-018
+  - Old name: FAT-BPB-024
+- **FAT-BPB-027 a case of an earlier round**: FAT-BPB-027, a case of an earlier round
+  - Reason: The DOS 2.0 image has boot code in the same fields and in more, so each wrong use of them fails there too.
+  - Same as: FAT-VAL-BOOT-057
+  - Old name: FAT-BPB-027
+- **FAT-BPB-029 a case of an earlier round**: FAT-BPB-029, a case of an earlier round
+  - Reason: The survivor is a FAT16 volume of 66068 sectors with the 16-bit field zero, a nearer survivor than plain FAT32.
+  - Same as: FAT-VAL-BOOT-025
+  - Old name: FAT-BPB-029
+- **FAT-BPB-030 a case of an earlier round**: FAT-BPB-030, a case of an earlier round
+  - Reason: Every plain FAT32 image has flags zero.
+  - Same as: FAT-VAL-BOOT-021
+  - Old name: FAT-BPB-030
+- **FAT-BPB-034 a case of an earlier round**: FAT-BPB-034, a case of an earlier round
+  - Reason: Every plain FAT32 image has it.
+  - Same as: FAT-VAL-BOOT-021
+  - Old name: FAT-BPB-034
+- **FAT-BPB-035 a case of an earlier round**: FAT-BPB-035, a case of an earlier round
+  - Reason: A reader that accepts only 6 fails on the backups at sectors 2 to 4 of the survivor.; kept: FAT-BPB-047
+  - Old name: FAT-BPB-035
+- **FAT-BPB-037 a case of an earlier round**: FAT-BPB-037, a case of an earlier round
+  - Reason: The images are the survivor's own; only the device differs.
+  - Same as: FAT-VAL-BOOT-014
+  - Old name: FAT-BPB-037
+- **FAT-BPB-038 a case of an earlier round**: FAT-BPB-038, a case of an earlier round
+  - Reason: The cluster count limit is the survivor's, 64 KiB clusters are BPB-003, and offsets beyond 4 GiB are FAT-VAL-BOOT-043.
+  - Same as: FAT-VAL-BOOT-025
+  - Old name: FAT-BPB-038
+- **FAT-BPB-041 a case of an earlier round**: FAT-BPB-041, a case of an earlier round
+  - Reason: Refusing is right here, and the silent mistake (every sector is 512 bytes) fails on the survivor.
+  - Same as: FAT-VAL-BOOT-014
+  - Old name: FAT-BPB-041
+- **FAT-BPB-042 a case of an earlier round**: FAT-BPB-042, a case of an earlier round
+  - Reason: The survivor holds the same sizes on the same images; 240 entries only repeat the calculation.
+  - Same as: FAT-VAL-BOOT-018
+  - Old name: FAT-BPB-042
+- **FAT-BPB-044 a case of an earlier round**: FAT-BPB-044, a case of an earlier round
+  - Reason: Either field gives the right size, and a reader that refuses two filled fields already fails on the DOS 2.0 image.
+  - Same as: FAT-VAL-BOOT-057
+  - Old name: FAT-BPB-044
+- **FAT-BPB-045 a case of an earlier round**: FAT-BPB-045, a case of an earlier round
+  - Reason: A reader that takes the type from the text fails on the survivor's FAT12 volume with the text FAT16.
+  - Same as: FAT-VAL-BOOT-011
+  - Old name: FAT-BPB-045
+- **FAT-BPB-046 a case of an earlier round**: FAT-BPB-046, a case of an earlier round
+  - Reason: The survivor has the same field, values and images.
+  - Same as: FAT-CHK-BOOT-033
+  - Old name: FAT-BPB-046
+- **FAT-BPB-049 a case of an earlier round**: FAT-BPB-049, a case of an earlier round
+  - Reason: Add the value backup number FFFF (image fat-32-backup-ffff): FreeDOS writes both fields together, and it is the same check that the number lies in the reserved area.
+  - Same as: FAT-VAL-BOOT-039
+  - Old name: FAT-BPB-049
+- **FAT-BPB-053 a case of an earlier round**: FAT-BPB-053, a case of an earlier round
+  - Reason: A fixed start of the FAT at sector 32 fails on the survivor, and no reader needs the missing copy.; kept: FAT-BPB-047
+  - Old name: FAT-BPB-053
+- **FAT-BPB-054 a case of an earlier round**: FAT-BPB-054, a case of an earlier round
+  - Reason: Refusing is right here, and the silent mistake (every sector is 512 bytes) fails on the survivor.
+  - Same as: FAT-VAL-BOOT-014
+  - Old name: FAT-BPB-054
+- **FAT-BPB-055 a case of an earlier round**: FAT-BPB-055, a case of an earlier round
+  - Reason: A reader that prefers the 32-bit field, or refuses two different counts, fails on the DOS 2.0 image, where boot code fills that field.
+  - Same as: FAT-VAL-BOOT-057
+  - Old name: FAT-BPB-055
+- **FAT-CHAIN-001 a case of an earlier round**: FAT-CHAIN-001, a case of an earlier round
+  - Reason: Same limit on the same disk: a reader that takes 4084 clusters for FAT16 fails FAT-VAL-BOOT-024 in the same way.
+  - Same as: FAT-VAL-BOOT-024
+  - Old name: FAT-CHAIN-001
+- **FAT-CHAIN-002 a case of an earlier round**: FAT-CHAIN-002, a case of an earlier round
+  - Reason: FAT-VAL-BOOT-028 is the same one-cluster volume and uses the same disk.
+  - Same as: FAT-VAL-BOOT-028
+  - Old name: FAT-CHAIN-002
+- **FAT-CHAIN-004 a case of an earlier round**: FAT-CHAIN-004, a case of an earlier round
+  - Reason: Same limit on the same disk: a wrong upper bound of the type or of the last cluster fails FAT-VAL-BOOT-025 too.
+  - Same as: FAT-VAL-BOOT-025
+  - Old name: FAT-CHAIN-004
+- **FAT-CHAIN-006 a case of an earlier round**: FAT-CHAIN-006, a case of an earlier round
+  - Reason: The count comes from one division that is the same for FAT12 and FAT16; rounding it up gives one cluster too many on BPB-011 as well.
+  - Same as: FAT-VAL-BOOT-019
+  - Old name: FAT-CHAIN-006
+- **FAT-CHAIN-008 a case of an earlier round**: FAT-CHAIN-008, a case of an earlier round
+  - Reason: FAT-VAL-BOOT-015 is the same sweep from 1 to 128 sectors on the same disks.
+  - Same as: FAT-VAL-BOOT-015
+  - Old name: FAT-CHAIN-008
+- **FAT-CHAIN-009 a case of an earlier round**: FAT-CHAIN-009, a case of an earlier round
+  - Reason: BPB-003 has the value 128 on the same disk, so a signed byte or a 32 KiB cap fails there.
+  - Same as: FAT-VAL-BOOT-015
+  - Old name: FAT-CHAIN-009
+- **FAT-CHAIN-023 a case of an earlier round**: FAT-CHAIN-023, a case of an earlier round
+  - Reason: The kept one-cluster volume is also completely full (free count 0, last cluster in use), and the last cluster of FAT16 is in FAT-VAL-CHAIN-006.
+  - Same as: FAT-VAL-BOOT-028
+  - Old name: FAT-CHAIN-023
+- **FAT-CHK-BOOT-012 a case of round 10**: FAT-CHK-BOOT-012, a case of round 10 (image fat-chk-boot-012, moved to removed/si144-round-11/fat)
+  - Reason: round 11: rebuilt as FAT-CHK-BOOT-059
+  - Same as: FAT-CHK-BOOT-059
+  - Old name: FAT-CHK-BOOT-012
+- **FAT-FILE-021 a case of an earlier round**: FAT-FILE-021, a case of an earlier round
+  - Reason: Size and cluster size meet only in one division that a reader with both right has right; the cluster sizes are in BPB-003, and taking the chain for the size shows in FILE-003.
+  - Same as: FAT-VAL-BOOT-015
+  - Old name: FAT-FILE-021
+- **FAT-FILE-023 a case of an earlier round**: FAT-FILE-023, a case of an earlier round
+  - Reason: The disks of BPB-002 hold files of several sectors with uneven sizes, so 512-byte arithmetic gives wrong data there; the FAT16 disks stay through FAT-VAL-BOOT-014.
+  - Same as: FAT-VAL-BOOT-014
+  - Old name: FAT-FILE-023
+- **FAT-FSINFO-007 a case of an earlier round**: FAT-FSINFO-007, a case of an earlier round
+  - Reason: A reader that insists on a valid info sector in sector 1 also fails on the survivor, whose sector 1 holds a boot sector.
+  - Same as: FAT-VAL-BOOT-039
+  - Old name: FAT-FSINFO-007
+- **FAT-FSINFO-008 a case of an earlier round**: FAT-FSINFO-008, a case of an earlier round
+  - Reason: A reader that takes the boot sector for the info sector and insists on its signatures also fails on the survivor; no writer makes 0.
+  - Same as: FAT-VAL-BOOT-039
+  - Old name: FAT-FSINFO-008
+- **FAT-FSINFO-014 a case of an earlier round**: FAT-FSINFO-014, a case of an earlier round
+  - Reason: A reader that looks for the info sector on FAT12/16 takes the same label bytes for its number on every plain volume.
+  - Same as: FAT-VAL-BOOT-014
+  - Old name: FAT-FSINFO-014
+- **FAT-FSINFO-016 a case of an earlier round**: FAT-FSINFO-016, a case of an earlier round
+  - Reason: Refusing is accepted here, and the silent mistake (FAT16 by the cluster count) fails on the survivor; FAT-VAL-FSINFO-002 holds the number FFFF.
+  - Same as: FAT-VAL-BOOT-026
+  - Old name: FAT-FSINFO-016
+- **FAT-FSINFO-018 a case of an earlier round**: FAT-FSINFO-018, a case of an earlier round
+  - Reason: The survivor uses the same three FAT32 images with the same info sector.
+  - Same as: FAT-VAL-BOOT-014
+  - Old name: FAT-FSINFO-018
+- **FAT-FSINFO-019 a case of an earlier round**: FAT-FSINFO-019, a case of an earlier round
+  - Reason: A reader that takes its fields from the backup fails on the survivor's older serial number.
+  - Same as: FAT-VAL-BOOT-036
+  - Old name: FAT-FSINFO-019
+- **FAT-GRD-CHAIN-031 a case of round 13** (guard): FAT-GRD-CHAIN-031, a case of round 13 (image fat-grd-chain-031, moved to removed/si144-round-14/fat)
+  - Reason: guard out, NOTE-14 (2026-12-31): the same field and the same 32-bit wrap as FAT-GRD-BOOT-052; the value is chosen so that the byte length is just 0; the check it shared stands in FAT-GRD-BOOT-052
+  - Same as: FAT-GRD-BOOT-052
+  - Old name: FAT-GRD-CHAIN-031
+- **FAT-LABEL-016 a case of an earlier round**: FAT-LABEL-016, a case of an earlier round
+  - Reason: The survivor has the same values on the same images.
+  - Same as: FAT-VAL-BOOT-008
+  - Old name: FAT-LABEL-016
+- **FAT-ROOT-001 a case of an earlier round**: FAT-ROOT-001, a case of an earlier round
+  - Reason: BPB-007 names 512 as one of its values, and its disks with 64 and 112 entries break a reader that assumes 224 as well as one that assumes 512.
+  - Same as: FAT-VAL-BOOT-018
+  - Old name: FAT-ROOT-001
+- **FAT-ROOT-002 a case of an earlier round**: FAT-ROOT-002, a case of an earlier round
+  - Reason: BPB-007 has the same three counts and 512, through the same arithmetic.
+  - Same as: FAT-VAL-BOOT-018
+  - Old name: FAT-ROOT-002
+- **FAT-ROOT-003 a case of an earlier round**: FAT-ROOT-003, a case of an earlier round
+  - Reason: The one-sector root of FAT-VAL-BOOT-018 and the seven-sector root of BPB-007 are odd too.
+  - Same as: FAT-VAL-BOOT-018
+  - Old name: FAT-ROOT-003
+- **FAT-ROOT-010 a case of an earlier round**: FAT-ROOT-010, a case of an earlier round
+  - Reason: The one-FAT half is BPB-006 on the same disks; the two-FAT half is the plain form of TABLE-001 on the same disk.
+  - Same as: FAT-VAL-BOOT-017
+  - Old name: FAT-ROOT-010
+- **FAT-ROOT-011 a case of an earlier round**: FAT-ROOT-011, a case of an earlier round
+  - Reason: BPB-007 has both counts.
+  - Same as: FAT-VAL-BOOT-018
+  - Old name: FAT-ROOT-011
+- **FAT-STATE-001 a case of an earlier round**: FAT-STATE-001, a case of an earlier round
+  - Reason: Every plain image has it, and a reader that calls it dirty fails there.
+  - Same as: FAT-VAL-BOOT-014
+  - Old name: FAT-STATE-001
+- **FAT-STATE-004 a case of an earlier round**: FAT-STATE-004, a case of an earlier round
+  - Reason: Dirty or clean is not compared; refusing the volume for a state byte that is not 0 shows on FAT-VAL-BOOT-044.
+  - Same as: FAT-VAL-BOOT-044
+  - Old name: FAT-STATE-004
+- **FAT-STATE-005 a case of an earlier round**: FAT-STATE-005, a case of an earlier round
+  - Reason: Dirty or clean is not compared; refusing the volume for a state byte that is not 0 shows on FAT-VAL-BOOT-044.
+  - Same as: FAT-VAL-BOOT-044
+  - Old name: FAT-STATE-005
+- **FAT-STATE-006 a case of an earlier round**: FAT-STATE-006, a case of an earlier round
+  - Reason: FAT12 and FAT16 have the byte at the same place and it means the same.
+  - Same as: FAT-VAL-BOOT-044
+  - Old name: FAT-STATE-006
+- **FAT-STATE-007 a case of an earlier round**: FAT-STATE-007, a case of an earlier round
+  - Reason: Dirty or clean is not compared; taking entry 1 for a broken end mark, or refusing the volume, shows on FAT-VAL-BOOT-045.
+  - Same as: FAT-VAL-BOOT-045
+  - Old name: FAT-STATE-007
+- **FAT-STATE-008 a case of an earlier round**: FAT-STATE-008, a case of an earlier round
+  - Reason: The clean mark is tested alone; a reader that demands all ones or ignores the mark fails on the survivor.
+  - Same as: FAT-VAL-BOOT-045
+  - Old name: FAT-STATE-008
+- **FAT-STATE-010 a case of an earlier round**: FAT-STATE-010, a case of an earlier round
+  - Reason: Dirty or clean is not compared; taking entry 1 for a broken end mark, or refusing the volume, shows on FAT-VAL-BOOT-045.
+  - Same as: FAT-VAL-BOOT-045
+  - Old name: FAT-STATE-010
+- **FAT-STATE-011 a case of an earlier round**: FAT-STATE-011, a case of an earlier round
+  - Reason: Comparing all 32 bits changes only dirty or clean, which is not compared.; kept: -
+  - Old name: FAT-STATE-011
+- **FAT-STATE-012 a case of an earlier round**: FAT-STATE-012, a case of an earlier round
+  - Reason: The two directions are the images of FAT-VAL-BOOT-045 and of FAT-VAL-BOOT-044 and FAT-VAL-BOOT-044.
+  - Same as: FAT-VAL-BOOT-045
+  - Old name: FAT-STATE-012
+- **FAT-STATE-013 a case of an earlier round**: FAT-STATE-013, a case of an earlier round
+  - Reason: Dirty or clean is not compared; refusing the volume for either mark shows on FAT-VAL-BOOT-044 and FAT-VAL-BOOT-045.
+  - Same as: FAT-VAL-BOOT-044
+  - Old name: FAT-STATE-013
+- **FAT-STATE-014 a case of an earlier round**: FAT-STATE-014, a case of an earlier round
+  - Reason: FAT12 has no flags there, no writer makes the value and the specification demands all ones, so no real disk shows the mistake.; kept: -
+  - Old name: FAT-STATE-014
+- **FAT-STATE-016 a case of an earlier round**: FAT-STATE-016, a case of an earlier round
+  - Reason: Dirty or clean is not compared; refusing a dirty volume shows on FAT-VAL-BOOT-044, and on FAT-VAL-BOOT-045 for FAT32.
+  - Same as: FAT-VAL-BOOT-044
+  - Old name: FAT-STATE-016
+- **FAT-STATE-017 a case of an earlier round**: FAT-STATE-017, a case of an earlier round
+  - Reason: The state of either copy is an accepted answer; the choice of the active FAT is FAT-VAL-CHAIN-021.
+  - Same as: FAT-VAL-BOOT-045
+  - Old name: FAT-STATE-017
+- **FAT-TABLE-002 a case of an earlier round**: FAT-TABLE-002, a case of an earlier round
+  - Reason: Same form on the same three disks.
+  - Same as: FAT-VAL-BOOT-017
+  - Old name: FAT-TABLE-002
+- **FAT-TABLE-004 a case of an earlier round**: FAT-TABLE-004, a case of an earlier round
+  - Reason: Reading a later copy fails on the kept FAT12 disk with an unwritten second copy (same FAT12/16 code), and refusing copies that differ fails there and on FAT-DMG-CHAIN-025.
+  - Same as: FAT-VAL-BOOT-010
+  - Old name: FAT-TABLE-004
+- **FAT-TABLE-007 a case of an earlier round**: FAT-TABLE-007, a case of an earlier round
+  - Reason: Same form on the same disk; a first FAT looked for at sector 1 finds no volume there either, and BPB-047 has other reserved counts.
+  - Same as: FAT-VAL-BOOT-021
+  - Old name: FAT-TABLE-007
+- **FAT-TABLE-019 a case of an earlier round**: FAT-TABLE-019, a case of an earlier round
+  - Reason: Same seven values on the same eight disks, which hold the byte in both places.
+  - Same as: FAT-VAL-BOOT-020
+  - Old name: FAT-TABLE-019
+- **FAT-TABLE-022 a case of an earlier round**: FAT-TABLE-022, a case of an earlier round
+  - Reason: All ordinary FAT32 volumes, that of BPB-016 too, have zero there; the odd values are kept in FAT-VAL-CHAIN-020, 024, 025 and 031.
+  - Same as: FAT-VAL-BOOT-021
+  - Old name: FAT-TABLE-022
+- **FAT-VAL-BOOT-002 a case of round 10**: FAT-VAL-BOOT-002, a case of round 10
+  - Reason: removed: round 11 judges (rule A.1/E): no reader reads the OEM name, so no reader mistake shows
+  - Old name: FAT-VAL-BOOT-002
+- **FAT-VAL-BOOT-003 a case of round 10**: FAT-VAL-BOOT-003, a case of round 10
+  - Reason: removed: round 11 judges (rule A.1/E): no reader reads the boot code, so no reader mistake shows
+  - Old name: FAT-VAL-BOOT-003
+- **FAT-VAL-BOOT-009 a case of round 10**: FAT-VAL-BOOT-009, a case of round 10
+  - Reason: removed: round 11 judges (rule A.1/E): no reader reads the drive number, so no reader mistake shows
+  - Old name: FAT-VAL-BOOT-009
+- **FAT-VAL-BOOT-013 a case of round 10**: FAT-VAL-BOOT-013, a case of round 10
+  - Reason: merged: round 11 judges: a reader that assumes 512-byte sectors reads the 512 image right; FAT-VAL-BOOT-014 shows that mistake
+  - Same as: FAT-VAL-BOOT-014
+  - Old name: FAT-VAL-BOOT-013
+- **FAT-VAL-BOOT-030 a case of round 12**: FAT-VAL-BOOT-030, a case of round 12 (image fat-val-boot-030, moved to removed/si144-round-11/fat)
+  - Reason: merged: NOTE-13: FAT-VAL-BOOT-030's mistake is a 32-bit total taken from bytes the BPB does not hold, the mistake of FAT-VAL-BOOT-057, which shows it cleanly (2000 against 2880)
+  - Same as: FAT-VAL-BOOT-057
+  - Old name: FAT-VAL-BOOT-030
+- **FAT-VAL-BOOT-038 a case of round 10**: FAT-VAL-BOOT-038, a case of round 10 (image fat-val-boot-038, moved to removed/si144-round-11/fat)
+  - Reason: round 11: class changed: FAT-DMG-BOOT-038
+  - Same as: FAT-DMG-BOOT-038
+  - Old name: FAT-VAL-BOOT-038
+- **FAT-VAL-FSINFO-002 a case of round 12**: FAT-VAL-FSINFO-002, a case of round 12 (image fat-val-fsinfo-002, moved to removed/si144-round-11/fat)
+  - Reason: merged: NOTE-13: the image holds sector 65535, so a reader that takes 0xFFFF for a sector number meets an FSInfo with wrong signatures, the form of FAT-VAL-BOOT-039
+  - Same as: FAT-VAL-BOOT-039
+  - Old name: FAT-VAL-FSINFO-002
+- **FAT12/16 root directory of 16 entries (one 512-byte sector): the smallest region** (valid): FAT12/16 root directory of 16 entries (one 512-byte sector): the smallest region BPB_RootEntCnt allows
+  - Reason: root of 16 entries; mistakes root-224 root-512 are BPB-007's fixed-root-size mistake at another RootEntCnt value
+  - Mistake of a careless reader: takes the root for 224 entries; takes the root for 512 entries (root-224: clusters 2847 for 2860; root-512: clusters 2829 for 2860)
+  - Same as: FAT-VAL-BOOT-018
+  - Old name: FAT-ROOT-013
+  - Where it comes from: linux:fs/fat/inode.c:1757 bogus number of directory entries
+- **FAT32 boot state byte (offset 65) with bit 0 set (0x01 dirty): linux warns at a** (valid): FAT32 boot state byte (offset 65) with bit 0 set (0x01 dirty): linux warns at a read-write mount and leaves the byte; fsck.fat -a clears it in the primary boot sector
+  - Reason: FAT32 twin of FAT-VAL-BOOT-044, same sentence dirty-refused. | round 11 (wrong merges): stays merged: another position of the same mistake (rule A.3, dirty-refused)
+  - Mistake of a careless reader: refuses a volume whose state byte says that it was left dirty (dirty-refused: no volume)
+  - Same as: FAT-VAL-BOOT-044
+  - Old name: FAT-STATE-003
+  - Where it comes from: linux:fs/fat/inode.c:716-748 fat_set_state
+- **FAT32 BPB_BkBootSec derived from a small reserved area: reserved minus 2 or reserved** (valid): FAT32 BPB_BkBootSec derived from a small reserved area: reserved minus 2 or reserved minus 1 (mkfs.fat when info sector 1 and reserved is 3-6), or reserved minus 1 (mformat when reserved is 6 or less); or 0, no backup (mkfs.fat with 2 reserved sectors)
+  - Reason: rule 1: BkBootSec is read only by fsck.fat (linux never reads it); the image's mistake reserved-is-32 is BPB-005's fixed-reserved mistake at another value
+  - Mistake of a careless reader: looks for the first FAT of a FAT32 volume at sector 32 (reserved-is-32: no volume)
+  - Old name: FAT-BPB-047
+  - Where it comes from: dosfstools:src/mkfs.fat.c:1155 reserved - 2 / reserved - 1
+- **FAT32 BPB_Reserved (12 bytes at offset 52) zero as written and nonzero (Windows or**: FAT32 BPB_Reserved (12 bytes at offset 52) zero as written, and nonzero (Windows or boot-code garbage); no reader branches on it
+  - Reason: rule E: r5: Reserved BPB bytes 52-63 are never read (inode.c:1428-1446). | r4: Reserved BPB bytes 52-63 that no reader reads. | r3: Reserved bytes; no reader acts on them and no mistake sentence exists.
+  - Mistake of a careless reader: no reader needs the field: one that takes something from it, or refuses the volume for it, is wrong
+  - Old name: FAT-BPB-051
+  - Where it comes from: dosfstools:src/mkfs.fat.c:1171 reserved2 zeroed
+- **FAT32 with BPB_RootEntCnt nonzero and BPB_RootClus nonzero: a separate root region is**: FAT32 with BPB_RootEntCnt nonzero and BPB_RootClus nonzero: a separate root region is declared and the root is a cluster chain too; linux counts the entries into the start of the data area
+  - Reason: rule B-none: r4: Nonzero RootEntCnt on FAT32 is a chosen field with no writer or cause; linux only shifts the data area, no hang or crash. | r3: No writer, no cause from a-e; fits no class.
+  - Mistake of a careless reader: Linux shifts the data area by the root size while a reader following fatgen does not.
+  - Old name: FAT-BPB-043
+  - Where it comes from: dosfstools:src/boot.c:496 both
+- **fat_boot_sector at sector 0 of the volume . BPB_BkBootSec = u16le 32**: fat_boot_sector at sector 0 of the volume . BPB_BkBootSec = u16le 32
+  - Reason: write-only; Only the backup number points outside the reserved area, and a reader does not open the backup while the first boot sector is good.; FAT-INV-BPB-015 break 1
+  - Same as: FAT-DMG-BOOT-056
+- **fat_boot_sector at sector 0 of the volume . BPB_BkBootSec = u16le 8**: fat_boot_sector at sector 0 of the volume . BPB_BkBootSec = u16le 8
+  - Reason: write-only; The sector named as the backup does not match the boot sector either, which only a checker compares.; FAT-DMG-BOOT-056 break 1
+  - Same as: FAT-DMG-BOOT-056
+- **fat_boot_sector at sector 0 of the volume . BS_BootSig = u8 0x80**: fat_boot_sector at sector 0 of the volume . BS_BootSig = u8 0x80
+  - Reason: same-mistake; 0x80 fails the same comparison with 0x28 and 0x29 as 0x00 does.; FAT-VAL-BOOT-031 break 1
+  - Same as: FAT-VAL-BOOT-031
+- **fat_boot_sector of sector 0 . sec_per_clus = u8 0**: fat_boot_sector of sector 0 . sec_per_clus = u8 0
+  - Reason: same-mistake; leaves by wave 7 in any event: writers or readers accept the form, so it is held as a case, not as a broken rule; A zero cluster size is the same unguarded divisor as a zero sector size.; FAT-GRD-BOOT-048 break 0
+  - Same as: FAT-GRD-BOOT-047
+- **fat_boot_sector of sector 0 . sec_per_clus = u8 129**: fat_boot_sector of sector 0 . sec_per_clus = u8 129
+  - Reason: same-mistake; 129 fails the same power-of-two test as 3.; FAT-GRD-BOOT-048 break 2
+  - Same as: FAT-GRD-BOOT-048
+- **fat_boot_sector of sector 0 . sector_size = u16le 8192 (00 20)**: fat_boot_sector of sector 0 . sector_size = u16le 8192 (00 20)
+  - Reason: same-mistake; leaves by wave 7 in any event: writers or readers accept the form, so it is held as a case, not as a broken rule; 8192 only makes this volume larger than its image.; FAT-GRD-BOOT-047 break 0
+  - Same as: FAT-DMG-BOOT-053
+- **fat_entry (the FAT entry of cluster 2 in FAT copy 0) . FAT entry of cluster 2 = u32le**: fat_entry (the FAT entry of cluster 2 in FAT copy 0) . FAT entry of cluster 2 = u32le 0x00000000; fat_entry (the FAT entry of cluster 2 in FAT copy 1) . FAT entry of cluster 2 = u32le 0x00000000
+  - Reason: same-mistake; A free entry in the root chain is what a root that starts at a free cluster gives.; FAT-GRD-DIR-025 break 1
+  - Same as: FAT-GRD-BOOT-055
+- **On a FAT12 or FAT16 volume BPB_FATSz16 (offset 22 2 bytes) is nonzero so bytes 36-61 are**: On a FAT12 or FAT16 volume BPB_FATSz16 (offset 22, 2 bytes) is nonzero, so bytes 36-61 are the FAT12/16 extended BPB (drive number, state, signature 0x29, serial, label, type) and not the FAT32 length, flags and root cluster
+  - Reason: rule B-none: r4: FATSz16 0 on a FAT16 volume turns it into a garbage FAT32 reading; one chosen field, readers refuse cleanly; guard (length-past) arguable but unsure. | r3: Torn guard zero-size vs out: the effect is type confusion, not a zero FAT.
+  - Mistake of a careless reader: Both readers take FAT32 when FATSz16 is 0 and read garbage FAT32 fields, so linux refuses.
+  - Old name: FAT-INV-BPB-014
+  - Where it comes from: linux:fs/fat/inode.c:1705 FAT32 selection
+- **On a FAT32 volume BPB_FATSz16 is 0 and the FAT size is in BPB_FATSz32; a nonzero**: On a FAT32 volume BPB_FATSz16 is 0 and the FAT size is in BPB_FATSz32; a nonzero BPB_FATSz16 marks a FAT12/16 volume whose bytes 36-39 are not a FAT size
+  - Reason: rule B-none: r5: linux takes FAT32 only when FATSz16 is 0 (inode.c:1704-1705), the same order as fatgen (FATSz16 first): no lenient reading, the refusal or empty FAT16 root follows the letter. | r4: FATSz16 set beside FATSz32 in both boot copies: chosen field, no cause; readers refuse or take the FA
+  - Mistake of a careless reader: Linux and fsck.fat read the FAT32 volume as FAT16 and refuse it (too many clusters).
+  - Old name: FAT-INV-BPB-010
+  - Where it comes from: linux:fs/fat/inode.c:1705 !sbi->fat_length \&\& fat32_length
+- **On a FAT32 volume BPB_FSInfo (offset 48) and BPB_BkBootSec (offset 50) are each a sector**: On a FAT32 volume BPB_FSInfo (offset 48) and BPB_BkBootSec (offset 50) are each a sector number below BPB_RsvdSecCnt (offset 14), so both sectors lie in the reserved area; the writer-made exceptions are BPB_BkBootSec 0 (FAT-BPB-047), BPB_BkBootSec 0xFFFF (FAT-VAL-FSINFO-002) and BPB_FSInfo 0 or 0xFFFF (FAT-VAL-FSINFO-002), and BPB_BkBootSec 6 above a smaller reserved count as FreeDOS SYS leaves it (it replaces a BPB_BkBootSec of 0 or above BPB_RsvdSecCnt by 6 without testing the reserved count)
+  - Reason: rule E: r5: FSInfo holds hints: linux reads sector 32, warns on the signature and ignores it (inode.c:1726-1732). | r4: FSInfo sector number pointing into the FAT: FSInfo holds hints only, linux warns and ignores it. | r3: Torn guard pointer-outside vs E: FSInfo holds hints only.
+  - Mistake of a careless reader: Linux warns 'Invalid FSINFO signature' and mounts; a reader that trusts it takes FAT entries as free counts.
+  - Old name: FAT-INV-BPB-015
+  - Where it comes from: linux:fs/fat/inode.c:1716 fsinfo_sector 0
+- **On a volume that has a BPB BPB_Media is 0xF0 or a value from 0xF8 to 0xFF; the**: On a volume that has a BPB, BPB_Media is 0xF0 or a value from 0xF8 to 0xFF; the writer-made exception is a value from 0xF1 to 0xF7 that FAT\[0\] holds too, as mformat -m writes it (FAT-CHK-BOOT-035)
+  - Reason: no disk was ever built (catalog hypothesis); candidate list
+  - Old name: FAT-INV-BPB-008
+  - Where it comes from: linux:fs/fat/inode.c:1466 invalid media value
+- **On a volume that has a BPB BPB_NumFATs (offset 16 1 byte) is at least 1 and the FAT area** (guard): On a volume that has a BPB, BPB_NumFATs (offset 16, 1 byte) is at least 1, and the FAT area holds that many copies
+  - Reason: rule B-none: r5: linux takes NumFATs as stored (inode.c:1689, 1755), the same as fatgen (any value >= 1); the garbage comes from a layout that does not match, not from a lenient reading. Valid 3-FAT volumes are FAT-VAL-CHAIN-013. | r4: NumFATs 3 over a two-copy layout: one chosen field with no writer or
+  - Mistake of a careless reader: A reader that accepts zero FATs reads the root directory region as the FAT and follows garbage chains.
+  - Same as: FAT-GRD-BOOT-054
+  - Old name: FAT-INV-BPB-004
+  - Where it comes from: linux:fs/fat/inode.c:1455-1459 bogus number of FAT structure
+- **On FAT12/16 the root region (BPB_RootEntCnt \* 32 bytes rounded up to whole sectors) ends**: On FAT12/16 the root region (BPB_RootEntCnt \* 32 bytes, rounded up to whole sectors) ends inside the volume: the first data sector, BPB_RsvdSecCnt + BPB_NumFATs \* FATSz + root sectors, is at most the total sector count
+  - Reason: same-mistake; A root region that ends past the volume gives the same negative data size as a total that is too small.; whole rule
+  - Same as: FAT-GRD-BOOT-051
+- **reserved_sector 0 = the image file is cut to 256 bytes**: reserved_sector 0 = the image file is cut to 256 bytes
+  - Reason: no-effect; No image can hold it: a disk is rounded up to whole sectors.; FAT-DMG-BOOT-053 break 1 (retired 2026-12-23, still in the record under this number)
+  - Same as: FAT-DMG-BOOT-053
+- **The extended boot signature BS_BootSig (byte 38 on FAT12/16 byte 66 on FAT32) is 0x29** (valid): The extended boot signature BS_BootSig (byte 38 on FAT12/16, byte 66 on FAT32) is 0x29, except for the value 0x28 (serial only, FAT-VAL-BOOT-007) and for a DOS 2.x/3.0 short BPB with no extended fields (FAT-VAL-BOOT-030)
+  - Reason: fatgen gives the signature its meaning (fields present only with 0x29); same mistake as the DOS 3.31 form FAT-VAL-BOOT-031. Torn valid vs out.
+  - Mistake of a careless reader: A reader that reads label and serial without testing the 0x29 signature shows the stale label OLD TEXT and serial of a boot sector without extended BPB.
+  - Same as: FAT-VAL-BOOT-031
+  - Old name: FAT-INV-BOOT-001
+  - Where it comes from: dosfstools:src/boot.c:541 extended_sig test
+- **With FAT mirroring active the clean-shutdown bit of FAT entry 1 is not clear in FAT copy**: With FAT mirroring active, the clean-shutdown bit of FAT entry 1 is not clear in FAT copy 0 while set in FAT copy 1
+  - Reason: rule B-none: r5: linux never reads the clean bit of FAT\[1\]; the dirty state comes from the boot sector (inode.c:1786-1788). | r4: Clean bit differs between FAT copies (cause d line 50 exists) but no reader shows anything different; no mistake sentence. | r3: Could be damage d (copy 1 older than copy
+  - Mistake of a careless reader: takes the clean bit of FAT\[1\] for the dirty state too (dirty-from-fat: dirty True for False)
+  - Old name: FAT-INV-STATE-001
+  - Where it comes from: dosfstools:src/fat.c:163-186 FATs differ
+
+### CHAIN: the FAT: entries, copies, and the cluster chains in it
+
+- **A cluster that a chain links to is allocated: the next-cluster entry of a chain does not** (guard): A cluster that a chain links to is allocated: the next-cluster entry of a chain does not point into a free cluster (an entry whose own value is 0) before the chain's end-of-chain mark
+  - Reason: Link value 0 (free) names cluster 0, outside the data area; no cause named. Torn guard vs out B-none.
+  - Mistake of a careless reader: A reader that follows a chain link without a range check reads sectors outside the data area or past the image and returns them as file data.
+  - Same as: FAT-GRD-CHAIN-026
+  - Old name: FAT-INV-CHAIN-008
+  - Where it comes from: linux:fs/fat/cache.c:264 fat_get_cluster FAT_ENT_FREE invalid cluster chain
+- **A FAT32 volume has at most 268435446 (0x0FFFFFF6) data clusters so its last cluster**: A FAT32 volume has at most 268435446 (0x0FFFFFF6) data clusters, so its last cluster number is at most 0x0FFFFFF7
+  - Reason: rule B-none: r4: Cluster count one past the FAT32 limit: chosen count, the FAT holds it, no cause; readers refuse, no hang. | r3: Not a guard (no hang, crash or unbounded allocation; image has other breaks), no named cause; torn with guard zero-size. No sentence of a reader mistake.
+  - Mistake of a careless reader: CHAIN.BIN is read without an error: 512 bytes given as the whole file, or 1500 bytes with zeros or other bytes after the first 512. 0x0FFFFFF8 is an end mark, so the chain is shorter than the size. Or the volume opens with other objects missing or wrong.
+  - Old name: FAT-INV-CHAIN-001
+  - Where it comes from: fatgen:fatgen103.txt:353 0x0FFFFFF7 not allocatable
+- **A next-cluster value in a chain entry that is not an end-of-chain mark is at least 2 (the**: A next-cluster value in a chain entry that is not an end-of-chain mark is at least 2 (the first data cluster); it is never 0 (free) or 1
+  - Reason: same-mistake; A chain link of 1 is what the break of FAT-GRD-CHAIN-026 makes.; whole rule
+  - Same as: FAT-GRD-CHAIN-026
+- **Every allocated cluster (a non-zero non-bad FAT entry) is part of the chain of some**: Every allocated cluster (a non-zero, non-bad FAT entry) is part of the chain of some directory entry or of the FAT32 root directory chain (BPB_RootClus)
+  - Reason: rule 1: r5: A lost chain: linux never reads it while listing or reading (only the free count, fatent.c:721-758). | A reader lists and reads nothing different; free-space bookkeeping only. No reader sentence.
+  - Mistake of a careless reader: counts as free every cluster that no file, no folder and no root holds, whatever its FAT entry says (free-from-chains: free 8126 for 8124)
+  - Old name: FAT-INV-CHAIN-005
+  - Where it comes from: dosfstools:src/fat.c:577 reclaim_file
+- **FAT-BPB-009 a case of an earlier round**: FAT-BPB-009, a case of an earlier round
+  - Reason: The survivor holds the 16-bit-only form with 32768 sectors on FAT16, so it also catches a signed 16-bit read; the small FAT32 volume of FAT-VAL-BOOT-026 has the 16-bit form too.
+  - Same as: FAT-VAL-CHAIN-003
+  - Old name: FAT-BPB-009
+- **FAT-BPB-013 a case of an earlier round**: FAT-BPB-013, a case of an earlier round
+  - Reason: A reader that accepts only F8 and above passes on BPB-014 but fails on the F0 floppy of FAT-VAL-CHAIN-019, so that is the right survivor.
+  - Same as: FAT-VAL-CHAIN-019
+  - Old name: FAT-BPB-013
+- **FAT-CHAIN-010 a case of an earlier round**: FAT-CHAIN-010, a case of an earlier round
+  - Reason: Every disk has free entries; a wrong count of them changes only the free space, which is not compared.
+  - Same as: FAT-VAL-CHAIN-012
+  - Old name: FAT-CHAIN-010
+- **FAT-CHAIN-011 a case of an earlier round**: FAT-CHAIN-011, a case of an earlier round
+  - Reason: Counting it as used changes only the free space, which is not compared.; kept: -
+  - Old name: FAT-CHAIN-011
+- **FAT-CHAIN-013 a case of an earlier round**: FAT-CHAIN-013, a case of an earlier round
+  - Reason: The kept case has the same link on the same disks for all three FAT types.
+  - Same as: FAT-VAL-CHAIN-006
+  - Old name: FAT-CHAIN-013
+- **FAT-CHAIN-014 a case of an earlier round**: FAT-CHAIN-014, a case of an earlier round
+  - Reason: Counting it as free changes only the free space, which is not compared.; kept: -
+  - Old name: FAT-CHAIN-014
+- **FAT-CHAIN-015 a case of an earlier round**: FAT-CHAIN-015, a case of an earlier round
+  - Reason: The entry belongs to no file; reading it wrongly changes only the free space, which is not compared.; kept: -
+  - Old name: FAT-CHAIN-015
+- **FAT-CHAIN-018 a case of an earlier round**: FAT-CHAIN-018, a case of an earlier round
+  - Reason: Every ordinary file of several clusters has this form.
+  - Same as: FAT-VAL-CHAIN-005
+  - Old name: FAT-CHAIN-018
+- **FAT-CHAIN-025 a case of an earlier round**: FAT-CHAIN-025, a case of an earlier round
+  - Reason: The kept case has both values on one FAT12 disk already.
+  - Same as: FAT-VAL-CHAIN-004
+  - Old name: FAT-CHAIN-025
+- **FAT-CHAIN-028 a case of an earlier round**: FAT-CHAIN-028, a case of an earlier round
+  - Reason: No name leads to the chain; it changes only the free space, which is not compared, and the damage is rule FAT-INV-CHAIN-005.; kept: -
+  - Old name: FAT-CHAIN-028
+- **FAT-CHAIN-031 a case of an earlier round**: FAT-CHAIN-031, a case of an earlier round
+  - Reason: Outside any file the mark changes only the free space, which is not compared; the same value inside a chain is in FAT-GRD-DIR-025. | NOTE-14 (2026-12-31): judged again after FAT-GRD-DIR-025 went: outside a file the mark changes only the free space (rule E), so it stays removed; the mark inside a chain is FAT-GRD-CHAIN-026
+  - Same as: FAT-GRD-CHAIN-026
+  - Old name: FAT-CHAIN-031
+- **FAT-CHAIN-034 a case of an earlier round**: FAT-CHAIN-034, a case of an earlier round
+  - Reason: FAT-DMG-CHAIN-011 also has two live entries on one chain, on the same FAT16 disk; a reader that refuses a shared chain fails there, and FAT types do not matter for it.
+  - Same as: FAT-DMG-CHAIN-033
+  - Old name: FAT-CHAIN-034
+- **FAT-DMG-CHAIN-011 a case of round 10**: FAT-DMG-CHAIN-011, a case of round 10 (image fat-dmg-chain-011, moved to removed/si144-round-11/fat)
+  - Reason: round 11: rebuilt as FAT-DMG-CHAIN-033
+  - Same as: FAT-DMG-CHAIN-033
+  - Old name: FAT-DMG-CHAIN-011
+- **FAT-DMG-CHAIN-034 a case of round 11**: FAT-DMG-CHAIN-034, a case of round 11 (image fat-dmg-chain-034, moved to removed/si144-round-11/fat)
+  - Reason: renamed, rule book line 36: the class change keeps the number of the case it came from; the number is not used again
+  - Same as: FAT-DMG-CHAIN-024
+- **FAT-FILE-008 a case of an earlier round**: FAT-FILE-008, a case of an earlier round
+  - Reason: Every ordinary file of several clusters has this form.
+  - Same as: FAT-VAL-CHAIN-005
+  - Old name: FAT-FILE-008
+- **FAT-FILE-009 a case of an earlier round**: FAT-FILE-009, a case of an earlier round
+  - Reason: The kept file has a gap and a backward step, so a reader that takes clusters in a row fails there.
+  - Same as: FAT-VAL-CHAIN-005
+  - Old name: FAT-FILE-009
+- **FAT-FILE-010 a case of an earlier round**: FAT-FILE-010, a case of an earlier round
+  - Reason: The kept file has a backward link too, so refusing one or taking clusters in a row fails there.
+  - Same as: FAT-VAL-CHAIN-005
+  - Old name: FAT-FILE-010
+- **FAT-FILE-011 a case of an earlier round**: FAT-FILE-011, a case of an earlier round
+  - Reason: The kept case has a file starting at the last cluster on the same disks.
+  - Same as: FAT-VAL-CHAIN-006
+  - Old name: FAT-FILE-011
+- **FAT-GRD-DIR-025 a case of round 13** (guard): FAT-GRD-DIR-025, a case of round 13 (image fat-grd-dir-025, moved to removed/si144-round-14/fat)
+  - Reason: guard out, NOTE-14 (2026-12-31): the same check as FAT-GRD-CHAIN-026 (a link past the last cluster), for the root; the check it shared stands in FAT-GRD-CHAIN-026
+  - Same as: FAT-GRD-CHAIN-026
+  - Old name: FAT-GRD-DIR-025
+- **FAT-TABLE-005 a case of an earlier round**: FAT-TABLE-005, a case of an earlier round
+  - Reason: Ordinary FAT12 and FAT16 volumes already have it, so a reader that wants a longer FAT fails on every plain disk.
+  - Same as: FAT-VAL-CHAIN-012
+  - Old name: FAT-TABLE-005
+- **FAT-TABLE-006 a case of an earlier round**: FAT-TABLE-006, a case of an earlier round
+  - Reason: Counting past the last cluster changes only the free space, which is not compared.; kept: -
+  - Old name: FAT-TABLE-006
+- **FAT-TABLE-008 a case of an earlier round**: FAT-TABLE-008, a case of an earlier round
+  - Reason: The unused entries at the end of the last sector change only the free space, which is not compared.; kept: -
+  - Old name: FAT-TABLE-008
+- **FAT-TABLE-009 a case of an earlier round**: FAT-TABLE-009, a case of an earlier round
+  - Reason: The kept plain FAT12 floppy has exactly this layout, and other reserved counts are kept in FAT-VAL-BOOT-016.
+  - Same as: FAT-VAL-CHAIN-012
+  - Old name: FAT-TABLE-009
+- **FAT-TABLE-010 a case of an earlier round**: FAT-TABLE-010, a case of an earlier round
+  - Reason: One sector per cluster is what the plain floppy has too, and the smaller FAT, 112 root entries and media byte are kept in FAT-VAL-BOOT-018 and FAT-VAL-BOOT-020.
+  - Same as: FAT-VAL-CHAIN-012
+  - Old name: FAT-TABLE-010
+- **FAT-TABLE-017 a case of an earlier round**: FAT-TABLE-017, a case of an earlier round
+  - Reason: Every plain hard-disk volume holds it; F0, the other values and a mismatch are kept in FAT-VAL-CHAIN-019, 019 and 028.
+  - Same as: FAT-VAL-CHAIN-008
+  - Old name: FAT-TABLE-017
+- **FAT-TABLE-020 a case of an earlier round**: FAT-TABLE-020, a case of an earlier round
+  - Reason: Every clean volume holds this value, and its two flags are not compared.
+  - Same as: FAT-VAL-CHAIN-008
+  - Old name: FAT-TABLE-020
+- **FAT-TABLE-021 a case of an earlier round**: FAT-TABLE-021, a case of an earlier round
+  - Reason: The kept range case has FAT32 files and folders that end with the first, a middle and the all-ones mark.
+  - Same as: FAT-VAL-CHAIN-004
+  - Old name: FAT-TABLE-021
+- **FAT-TABLE-027 a case of an earlier round**: FAT-TABLE-027, a case of an earlier round
+  - Reason: No writer leaves it and fsck.fat repairs it; the chain that runs into a free cluster is already the rule FAT-GRD-CHAIN-026, and a writer-made damaged first copy is the kept FAT-VAL-CHAIN-024.; kept: -
+  - Old name: FAT-TABLE-027
+- **FAT-TABLE-030 a case of an earlier round**: FAT-TABLE-030, a case of an earlier round
+  - Reason: Counting past the last cluster changes only the free space, which is not compared.; kept: -
+  - Old name: FAT-TABLE-030
+- **FAT-VAL-CHAIN-014 a case of round 10**: FAT-VAL-CHAIN-014, a case of round 10 (image fat-val-chain-014, moved to removed/si144-round-11/fat)
+  - Reason: merged: round 11 judges: the same sentence as FAT-VAL-CHAIN-007 (a FAT12 entry over a sector border), which has the plainer image
+  - Same as: FAT-VAL-CHAIN-007
+  - Old name: FAT-VAL-CHAIN-014
+- **FAT-VAL-CHAIN-020 a case of round 10**: FAT-VAL-CHAIN-020, a case of round 10 (image fat-val-chain-020, moved to removed/si144-round-11/fat)
+  - Reason: merged: round 11 reviewer DO: BPB_ExtFlags is one form with two answers; mirroring off with copy 0 active shows nothing (a reader of copy 0 reads it right) | r14: the case it was merged into, FAT-VAL-CHAIN-021, went too (NOTE-14): the same kind of change, judged again and left out
+  - Old name: FAT-VAL-CHAIN-020
+- **FAT-VAL-CHAIN-024 a case of round 10**: FAT-VAL-CHAIN-024, a case of round 10 (image fat-val-chain-024, moved to removed/si144-round-11/fat)
+  - Reason: round 11: class changed: FAT-DMG-CHAIN-024
+  - Same as: FAT-DMG-CHAIN-024
+  - Old name: FAT-VAL-CHAIN-024
+- **FAT32 BPB_ExtFlags with reserved bits (4-6 8-15) set**: FAT32 BPB_ExtFlags with reserved bits (4-6, 8-15) set
+  - Reason: rule E: r5: Reserved bits of BPB_ExtFlags are never read in fs/fat. | r4: Reserved bits of BPB_ExtFlags: no reader reads them and no writer sets them. | r3: Reserved bits that no reader acts on (rule E); the sentence only says no reader may use them.
+  - Mistake of a careless reader: no reader needs the field: one that takes something from it, or refuses the volume for it, is wrong
+  - Old name: FAT-TABLE-025
+  - Where it comes from: fatgen:fatgen103.txt:147 BPB_ExtFlags reserved bits
+- **FAT32 entry with nonzero high 4 bits (e.g. 0x30000005 0xF0000005): reader masks them off** (valid): FAT32 entry with nonzero high 4 bits (e.g. 0x30000005, 0xF0000005): reader masks them off, writer must preserve them
+  - Reason: fatgen says the top 4 bits are reserved and masked on read, giving meaning without a writer; between valid and out E (reserved bits). | set merge: Same mistake on the same image: not masking the top 4 bits of a FAT32 entry.
+  - Mistake of a careless reader: takes all 32 bits of a FAT32 entry for the cluster number (fat32-all-32-bits: RSVD32.BIN: error the chain is too short for None)
+  - Same as: FAT-VAL-CHAIN-009
+  - Old name: FAT-TABLE-016
+  - Where it comes from: linux:fs/fat/fatent.c:149 FAT32_MASK
+- **FAT32 root cluster's FAT entry is the FreeDOS bad mark 0x0FFFFFF0** (guard): FAT32 root cluster's FAT entry is the FreeDOS bad mark 0x0FFFFFF0
+  - Reason: r7 step 7: root chain next cluster past the last: the check next \<= max cluster covers the reserved 0x0FFFFFF0 and the first cluster past the end | NOTE-14 (2026-12-31): judged again after FAT-GRD-DIR-025 went: a bad mark or a link past the end in the root chain fails the same link check as FAT-GRD-CHAIN-026 (FAT-GRD-BOOT-055 break 4 is the bad mark in the root chain), so it stays merged, now into FAT-GRD-CHAIN-026
+  - Mistake of a careless reader: A reader that does not bound-check the root chain reads outside the volume and lists entries that are not there (OLDFILE.TXT).
+  - Same as: FAT-GRD-CHAIN-026
+  - Old name: FAT-ROOT-018
+  - Where it comes from: format:recordbc.c:357-371 mark 0x0ffffff0 over a used cluster
+- **FAT\[0\] holds the media byte in its low 8 bits and ones in every bit above bit 3: FAT12**: FAT\[0\] holds the media byte in its low 8 bits and ones in every bit above bit 3: FAT12 0xFxx, FAT16 0xFFxx, FAT32 0x0FFFFFxx
+  - Reason: rule B-none: r5: linux never reads FAT\[0\] (fat_valid_entry demands entry >= 2). r4 merge with FAT-DMG-CHAIN-023 for the checker refusal stands. | r4: FAT\[0\] media value changed: its refusal sentence is that of FAT-DMG-CHAIN-023, which holds the form with a named cause. | r3: A chosen value with no cause; it
+  - Mistake of a careless reader: takes the volume only when FAT\[0\] holds the media byte with ones above it (fat0-checked: no volume)
+  - Old name: FAT-INV-TABLE-002
+  - Where it comes from: dosfstools:src/fat.c:144 first_ok
+- **fat_boot_sector at sector 0 of the volume . BPB_RootClus = u32le 5; fat_entry (the FAT**: fat_boot_sector at sector 0 of the volume . BPB_RootClus = u32le 5; fat_entry (the FAT entry of cluster 5 in FAT copy 0) . FAT32 entry = u32le 0x0FFFFFF7; fat_entry (the FAT entry of cluster 5 in FAT copy 1) . FAT32 entry = u32le 0x0FFFFFF7
+  - Reason: same-mistake; The root chain meets a bad mark in both, so the same test of the FAT value in the root walk decides.; FAT-GRD-BOOT-055 break 4
+  - Same as: FAT-GRD-CHAIN-026
+- **fat_boot_sector at sector 0 of the volume . fat_length (BPB_FATSz16) = u16le 8; fat copy**: fat_boot_sector at sector 0 of the volume . fat_length (BPB_FATSz16) = u16le 8; fat copy 1 as placed by FATSz16 8 (first sector: sector 9 of the volume) . entries 0 and 1 = f0 ff ff; fat copy 1 as placed by FATSz16 8 (its second sector: sector 10, the first of copy 1 on th . former entries 0 and 1 = 00 00 00
+  - Reason: same-mistake; The smaller FAT size moves the root into the FAT in the same computation.; FAT-VAL-CHAIN-030 break 2
+  - Same as: FAT-VAL-CHAIN-030
+- **fat_entry (the FAT entry of cluster 2 in FAT copy 0) . FAT entry of cluster 2 = u32le (2)**: fat_entry (the FAT entry of cluster 2 in FAT copy 0) . FAT entry of cluster 2 = u32le 0x0FFFFFF7; fat_entry (the FAT entry of cluster 2 in FAT copy 1) . FAT entry of cluster 2 = u32le 0x0FFFFFF7
+  - Reason: same-mistake; It is the bad mark in the entry of root cluster 2, as in the kept element.; FAT-GRD-DIR-025 break 2
+  - Same as: FAT-GRD-CHAIN-026
+- **fat_entry of cluster c1 in FAT copy 0 . FAT value of c1 (link of the first cluster of**: fat_entry of cluster c1 in FAT copy 0 . FAT value of c1 (link of the first cluster of /D1) = u32le c3 (worked 5 on every type: FAT32 05 00 00 00, FAT16 05 00, FAT12 0x005); fat_entry of cluster c1 in FAT copy 1 . FAT value of c1 (link of the first cluster of /D1) = u32le c3 (same value as copy 0); fat_entry of cluster c3 in FAT copy 0 . FAT value of c3 (bad-cluster marker) = u32le 0x0FFFFFF7 (f7 ff ff 0f); FAT16 0xFFF7, FAT12 0xFF7; fat_entry of cluster c3 in FAT copy 1 . FAT value of c3 (bad-cluster marker) = u32le 0x0FFFFFF7 (same value as copy 0)
+  - Reason: same-mistake; A bad mark inside a directory chain is read as an end by the same walk as in the root.; FAT-GRD-DIR-024 break 1
+  - Same as: FAT-GRD-CHAIN-026
+- **fat_entry of the 2nd cluster of the chain of /HELLO.TXT in FAT copy 0 . entry =**: fat_entry of the 2nd cluster of the chain of /HELLO.TXT in FAT copy 0 . entry = 0x0FFFFFF7; fat_entry of the 2nd cluster of the chain of /HELLO.TXT in FAT copy 1 . entry = 0x0FFFFFF7
+  - Reason: same-mistake; The 32-bit bad mark is recognised by the same constant as in the FAT32 root chain.; FAT-GRD-CHAIN-026 break 2
+  - Same as: FAT-GRD-CHAIN-026
+- **fat_entry of the 2nd cluster of the chain of /HELLO.TXT in FAT copy 0 . entry = 0xFFF7;**: fat_entry of the 2nd cluster of the chain of /HELLO.TXT in FAT copy 0 . entry = 0xFFF7; fat_entry of the 2nd cluster of the chain of /HELLO.TXT in FAT copy 1 . entry = 0xFFF7
+  - Reason: same-mistake; It is the FAT16 bad mark in the middle of a file chain, as in the kept element.; FAT-GRD-CHAIN-026 break 1
+  - Same as: FAT-GRD-CHAIN-026
+- **No cluster of a file's a directory's or the FAT32 root directory's chain is a bad** (guard): No cluster of a file's, a directory's or the FAT32 root directory's chain is a bad cluster: none of their FAT entries is the bad-cluster mark (0xFF7, 0xFFF7, 0x0FFFFFF7)
+  - Reason: Bad mark in a chain, followed as a number it lies outside the volume; no cause named. Torn between guard (merged) and out B-none.
+  - Mistake of a careless reader: A reader that follows a chain link without a range check reads sectors outside the data area or past the image and returns them as file data.
+  - Same as: FAT-GRD-CHAIN-026
+  - Old name: FAT-INV-CHAIN-007
+  - Where it comes from: linux:fs/fat/fatent.c:151 fat32_ent_get bad mark read as EOF
+- **No cluster of a file's chain reached through a link from another cluster of the chain is** (guard): No cluster of a file's chain, reached through a link from another cluster of the chain, is itself marked bad in the FAT (FAT12 0xFF7, FAT16 0xFFF7, FAT32 0x0FFFFFF7): a bad cluster never holds file data
+  - Reason: Bad mark on the second link, as FAT-GRD-CHAIN-026; torn guard vs out B-none.
+  - Mistake of a careless reader: A reader that follows a chain link without a range check reads sectors outside the data area or past the image and returns them as file data.
+  - Same as: FAT-GRD-CHAIN-026
+  - Old name: FAT-INV-FILE-004
+  - Where it comes from: dosfstools:src/check.c:797 test_file
+- **No cluster's FAT entry names the cluster itself as its next cluster**: No cluster's FAT entry names the cluster itself as its next cluster
+  - Reason: same-mistake; A cluster that names itself is a loop of length one, stopped by the same limit as any loop.; whole rule
+  - Same as: FAT-GRD-CHAIN-027
+- **No FAT entry of a cluster in 2..count+1 holds the value 1: cluster numbers 0 and 1 are** (guard): No FAT entry of a cluster in 2..count+1 holds the value 1: cluster numbers 0 and 1 are reserved (FAT_START_ENT is 2), so a next-cluster value is 0, a cluster number in 2..count+1, a bad mark or an end-of-chain value
+  - Reason: Link to reserved cluster 1: below the range, another value of the FAT-chain pointer-outside kept as FAT-GRD-CHAIN-026.
+  - Mistake of a careless reader: A reader that follows a chain link without a range check reads sectors outside the data area or past the image and returns them as file data.
+  - Same as: FAT-GRD-CHAIN-026
+  - Old name: FAT-INV-CHAIN-006
+  - Where it comes from: linux:fs/fat/cache.c:265 invalid cluster chain
+- **No FAT entry of clusters 2 through CountofClusters+1 holds a value above** (guard): No FAT entry of clusters 2 through CountofClusters+1 holds a value above CountofClusters+1 and below the bad-cluster mark (the reserved range 0xFF0-0xFF6, 0xFFF0-0xFFF6, 0x0FFFFFF0-0x0FFFFFF6, or a number past the last cluster), whether or not a chain reaches the entry
+  - Reason: A reader that follows the chain to an end mark goes past the last cluster; nothing else changed. | set merge: Second pointer-outside guard on a FAT chain link; FAT-GRD-CHAIN-026 holds it.
+  - Mistake of a careless reader: follows a chain to its end mark before it reads a file (whole-chain-needed: C.TXT: error cluster number for None)
+  - Same as: FAT-GRD-CHAIN-026
+  - Old name: FAT-INV-TABLE-004
+  - Where it comes from: dosfstools:src/fat.c:247 read_fat
+- **The cluster chain of a directory ends in an end-of-chain value: no cluster of it points** (guard): The cluster chain of a directory ends in an end-of-chain value: no cluster of it points back to an earlier cluster of the same chain
+  - Reason: r7 step 7: a loop in a directory's FAT chain is caught by the same chain walk limit as a file's
+  - Mistake of a careless reader: A reader without a cycle check loops forever or allocates without bound while it walks the chain.
+  - Same as: FAT-GRD-CHAIN-027
+  - Old name: FAT-INV-DIR-005
+  - Where it comes from: linux:fs/fat/cache.c:253 fat_get_cluster
+- **The FAT entry of a file's first cluster is not free (0): the first cluster is allocated**: The FAT entry of a file's first cluster is not free (0): the first cluster is allocated, as every cluster of a chain is.
+  - Reason: same-mistake; A free entry in the chain of a file is the rule of FAT-GRD-CHAIN-026, here at the first cluster.; whole rule
+  - Same as: FAT-GRD-CHAIN-026
+
+### DIR: directory as a list of entries: end marker, dot entries, nesting; root directory
+
+- **A file entry whose size field is above 0 has a non-zero first cluster: a file that claims** (guard): A file entry whose size field is above 0 has a non-zero first cluster: a file that claims bytes owns a chain.
+  - Reason: r7 step 7: first cluster below 2: the one check 2 \<= cluster \<= max covers start 0 of a sized file and start 1 of a folder
+  - Mistake of a careless reader: A reader that does not range-check an entry's first cluster maps it outside the data area and returns FAT, root or past-image bytes as content.
+  - Same as: FAT-GRD-DIR-023
+  - Old name: FAT-INV-FILE-001
+  - Where it comes from: dosfstools:src/check.c:494 check_file
+- **data_cluster of the first cluster of path /D1 . DIR_FstClusLO of entry 1 ('..') = u16le 2**: data_cluster of the first cluster of path /D1 . DIR_FstClusLO of entry 1 ('..') = u16le 2
+  - Reason: same-mistake; A wrong '..' cluster of D1 is followed by the same code as that of SUB.; FAT-DMG-DIR-022 break 2
+  - Same as: FAT-DMG-DIR-022
+- **data_cluster of the first cluster of path /D1 . DIR_Name of entry 0 ('.') = "ONE TXT";**: data_cluster of the first cluster of path /D1 . DIR_Name of entry 0 ('.') = "ONE TXT"; data_cluster of the first cluster of path /D1 . DIR_Attr of entry 0 = u8 0x20; data_cluster of the first cluster of path /D1 . DIR_FstClusLO of entry 0 = u16le 0; data_cluster of the first cluster of path /D1 . DIR_Name of entry 1 ('..') = "TWO TXT"; data_cluster of the first cluster of path /D1 . DIR_Attr of entry 1 = u8 0x20; data_cluster of the first cluster of path /D1 . DIR_FstClusLO of entry 1 = u16le 0
+  - Reason: same-mistake; The same two files in the dot slots are lost by the same skip by position; only the free space of the cluster differs.; FAT-VAL-DIR-020, FAT-DMG-DIR-021 break 4
+  - Same as: FAT-VAL-DIR-027
+- **data_cluster of the first cluster of path /D1/SUB . DIR_FstClusLO of entry 0 ('.') =**: data_cluster of the first cluster of path /D1/SUB . DIR_FstClusLO of entry 0 ('.') = u16le 0
+  - Reason: same-mistake; A wrong '.' cluster is trusted by the same code that follows stored dot clusters instead of the path.; FAT-DMG-DIR-022 break 0
+  - Same as: FAT-DMG-DIR-022
+- **data_cluster of the first cluster of path /D1/SUB . DIR_Name of entry 0 = ".. ";**: data_cluster of the first cluster of path /D1/SUB . DIR_Name of entry 0 = ".. "; data_cluster of the first cluster of path /D1/SUB . DIR_FstClusLO of entry 0 = u16le 3; data_cluster of the first cluster of path /D1/SUB . DIR_Name of entry 1 = ". "; data_cluster of the first cluster of path /D1/SUB . DIR_FstClusLO of entry 1 = u16le 4
+  - Reason: same-mistake; Swapped dots are harmless to a reader that skips by name, and the mistake of trusting positions is the one element 1 shows.; FAT-VAL-DIR-020, FAT-DMG-DIR-021 break 2
+  - Same as: FAT-VAL-DIR-027
+- **data_cluster of the first cluster of path /D1/SUB . entries 0 and 1 = 00 x 64**: data_cluster of the first cluster of path /D1/SUB . entries 0 and 1 = 00 x 64
+  - Reason: same-mistake; The whole cluster is zero, so SUB shows as empty whether a reader skips two slots or not; only the missing dots of element 0 remain.; FAT-VAL-DIR-020, FAT-DMG-DIR-021 break 3
+  - Same as: FAT-VAL-DIR-027
+- **entries 0 and 1 of /D1/SUB = ONE.TXT and TWO.TXT no dot entries**: entries 0 and 1 of /D1/SUB = ONE.TXT and TWO.TXT, no dot entries
+  - Reason: no-effect; A reader that does not look for the dot entries lists every file right.; FAT-VAL-DIR-020, FAT-DMG-DIR-021 break 0 (retired 2026-12-23, still in the record under this number)
+  - Same as: FAT-VAL-DIR-027
+- **FAT-ATTR-017 a case of an earlier round**: FAT-ATTR-017, a case of an earlier round
+  - Reason: No listing or file depends on that byte of the dot entries; only the checker clears it.
+  - Same as: FAT-VAL-DIR-004
+  - Old name: FAT-ATTR-017
+- **FAT-BPB-033 a case of an earlier round**: FAT-BPB-033, a case of an earlier round
+  - Reason: Reversed pair: FAT-VAL-DIR-016 has the same disk and also a root at 70000, which catches a reader that keeps 16 bits.
+  - Same as: FAT-VAL-DIR-016
+  - Old name: FAT-BPB-033
+- **FAT-CHAIN-026 a case of an earlier round**: FAT-CHAIN-026, a case of an earlier round
+  - Reason: FAT-VAL-DIR-017 is the same root chain on the same disk, and its second cluster lies apart, so a reader that takes neighbours loses the same names; value to add: second root cluster not adjacent.
+  - Same as: FAT-VAL-DIR-017
+  - Old name: FAT-CHAIN-026
+- **FAT-CHAIN-027 a case of an earlier round**: FAT-CHAIN-027, a case of an earlier round
+  - Reason: The skip rests on the first name byte only; a reader that shows such an entry shows the deleted ones of DIR-003 too.
+  - Same as: FAT-VAL-DIR-003
+  - Old name: FAT-CHAIN-027
+- **FAT-CHAIN-032 a case of an earlier round**: FAT-CHAIN-032, a case of an earlier round
+  - Reason: Readers skip a deleted entry by its first byte, and one that does not shows the deleted entries of DIR-003 too.
+  - Same as: FAT-VAL-DIR-003
+  - Old name: FAT-CHAIN-032
+- **FAT-DIR-004 a case of an earlier round**: FAT-DIR-004, a case of an earlier round
+  - Reason: The first-byte test comes before the attribute, as for a deleted file.
+  - Same as: FAT-VAL-DIR-003
+  - Old name: FAT-DIR-004
+- **FAT-DIR-006 a case of an earlier round**: FAT-DIR-006, a case of an earlier round
+  - Reason: FAT-VAL-DIR-016 has folders under a FAT32 root whose parent entry holds 0; taking 0 literally, or demanding the root's number, fails at any folder of FAT-VAL-DIR-016; mapping it to 2 does not show in a listing. | r14: the case it was merged into, FAT-VAL-DIR-018, went too (NOTE-14): the same kind of change, judged again and left out
+  - Old name: FAT-DIR-006
+- **FAT-DIR-008 a case of an earlier round**: FAT-DIR-008, a case of an earlier round
+  - Reason: The folder of DIR-009 has size 0 as well, so a reader that uses the field finds it empty.
+  - Same as: FAT-VAL-DIR-006
+  - Old name: FAT-DIR-008
+- **FAT-DIR-012 a case of an earlier round**: FAT-DIR-012, a case of an earlier round
+  - Reason: DIR-005 itself is a folder in a folder with the parent's cluster in its .. entry.
+  - Same as: FAT-VAL-DIR-004
+  - Old name: FAT-DIR-012
+- **FAT-DIR-017 a case of an earlier round**: FAT-DIR-017, a case of an earlier round
+  - Reason: The times are equal, so taking the wrong ones shows nothing; DIR-007 has different ones.
+  - Same as: FAT-VAL-DIR-005
+  - Old name: FAT-DIR-017
+- **FAT-DIR-018 a case of an earlier round**: FAT-DIR-018, a case of an earlier round
+  - Reason: The count is not stored and not compared; its deleted folder is the deleted entry of DIR-003.
+  - Same as: FAT-VAL-DIR-003
+  - Old name: FAT-DIR-018
+- **FAT-DIR-023 a case of an earlier round**: FAT-DIR-023, a case of an earlier round
+  - Reason: Each level runs the same code; the format has no depth limit that this could stand at.
+  - Same as: FAT-VAL-DIR-004
+  - Old name: FAT-DIR-023
+- **FAT-DIR-024 a case of an earlier round**: FAT-DIR-024, a case of an earlier round
+  - Reason: FAT folders have no index or order, so no reader searches them by order.; kept: -
+  - Old name: FAT-DIR-024
+- **FAT-DIR-025 a case of an earlier round**: FAT-DIR-025, a case of an earlier round
+  - Reason: Every entry goes through the same skip; the end marker follows as usual.
+  - Same as: FAT-VAL-DIR-003
+  - Old name: FAT-DIR-025
+- **FAT-DIR-026 a case of an earlier round**: FAT-DIR-026, a case of an earlier round
+  - Reason: A reused slot is an ordinary live entry with nothing left of the old one.
+  - Same as: FAT-VAL-DIR-003
+  - Old name: FAT-DIR-026
+- **FAT-DIR-027 a case of an earlier round**: FAT-DIR-027, a case of an earlier round
+  - Reason: The skip is that of DIR-003, and the root that ends without a marker is FAT-VAL-DIR-014.
+  - Same as: FAT-VAL-DIR-003
+  - Old name: FAT-DIR-027
+- **FAT-DIR-028 a case of an earlier round**: FAT-DIR-028, a case of an earlier round
+  - Reason: The first cluster of file and folder entries comes from one function; the dot entries are not followed.
+  - Same as: FAT-VAL-DIR-008
+  - Old name: FAT-DIR-028
+- **FAT-FILE-013 a case of an earlier round**: FAT-FILE-013, a case of an earlier round
+  - Reason: FAT-VAL-DIR-008 is the same form (cluster 0x10002).
+  - Same as: FAT-VAL-DIR-008
+  - Old name: FAT-FILE-013
+- **FAT-FILE-022 a case of an earlier round**: FAT-FILE-022, a case of an earlier round
+  - Reason: The kept FAT32 folder of 4097 clusters crosses more than 30 FAT sector borders; the link of FAT-VAL-CHAIN-018 is not on its disk.
+  - Same as: FAT-DMG-DIR-011
+  - Old name: FAT-FILE-022
+- **FAT-FILE-027 a case of an earlier round**: FAT-FILE-027, a case of an earlier round
+  - Reason: The folder of DIR-009 has size 0 and two clusters, so a reader that uses the size field or stops after the first cluster loses names there; walking a folder is one code for all types.
+  - Same as: FAT-VAL-DIR-006
+  - Old name: FAT-FILE-027
+- **FAT-LABEL-018 a case of an earlier round**: FAT-LABEL-018, a case of an earlier round
+  - Reason: What is left is an ordinary deleted entry, so the mistake is to show deleted entries; with its attribute gone the label search of FAT-VAL-LABEL-009 does not meet it.
+  - Same as: FAT-VAL-DIR-003
+  - Old name: FAT-LABEL-018
+- **FAT-LFN-008 a case of an earlier round**: FAT-LFN-008, a case of an earlier round
+  - Reason: The short entry is skipped as in DIR-003, and deleted slots taken as live fail on FAT-VAL-LFN-014.
+  - Same as: FAT-VAL-DIR-003
+  - Old name: FAT-LFN-008
+- **FAT-LFN-013 a case of an earlier round**: FAT-LFN-013, a case of an earlier round
+  - Reason: Losing the last slot or reading past the region fails on the full root too.
+  - Same as: FAT-VAL-DIR-014
+  - Old name: FAT-LFN-013
+- **FAT-ROOT-009 a case of an earlier round**: FAT-ROOT-009, a case of an earlier round
+  - Reason: Reading the root as a cluster or chain loses most of the full root in FAT-VAL-DIR-014; a parent entry with 0 is in FAT-VAL-DIR-016.
+  - Same as: FAT-VAL-DIR-014
+  - Old name: FAT-ROOT-009
+- **FAT-ROOT-016 a case of an earlier round**: FAT-ROOT-016, a case of an earlier round
+  - Reason: Reading one root cluster fails on FAT-VAL-DIR-017; the clusters behind the end marker show nothing.
+  - Same as: FAT-VAL-DIR-017
+  - Old name: FAT-ROOT-016
+- **FAT-SFN-001 a case of an earlier round**: FAT-SFN-001, a case of an earlier round
+  - Reason: It is the same deleted entry.
+  - Same as: FAT-VAL-DIR-003
+  - Old name: FAT-SFN-001
+- **FAT-SFN-008 a case of an earlier round**: FAT-SFN-008, a case of an earlier round
+  - Reason: Every subfolder has these two names; showing them fails on DIR-005.
+  - Same as: FAT-VAL-DIR-004
+  - Old name: FAT-SFN-008
+- **FAT-SFN-009 a case of an earlier round**: FAT-SFN-009, a case of an earlier round
+  - Reason: It is the same deleted entry; the 0x05 form is SFN-002.
+  - Same as: FAT-VAL-DIR-003
+  - Old name: FAT-SFN-009
+- **FAT-TIME-017 a case of an earlier round**: FAT-TIME-017, a case of an earlier round
+  - Reason: DIR-007 is the same form.
+  - Same as: FAT-VAL-DIR-005
+  - Old name: FAT-TIME-017
+- **FAT-TIME-019 a case of an earlier round**: FAT-TIME-019, a case of an earlier round
+  - Reason: The entry is not listed, so its date is never shown.
+  - Same as: FAT-VAL-DIR-003
+  - Old name: FAT-TIME-019
+- **FAT12 floppy-default BPB_RootEntCnt (224 or 112) that does not fill whole logical sectors** (valid): FAT12 floppy-default BPB_RootEntCnt (224 or 112) that does not fill whole logical sectors because mkfs.fat was given a larger sector size with -S
+  - Reason: mkfs.fat -S writes it; same rounding mistake as FAT-VAL-DIR-019 (mtools rounds down).
+  - Mistake of a careless reader: A reader that rounds RootEntCnt\*32 down instead of up to whole sectors starts the data area too early and reads wrong file data.
+  - Same as: FAT-VAL-DIR-019
+  - Old name: FAT-ROOT-017
+  - Where it comes from: dosfstools:src/mkfs.fat.c:559-602 floppy defaults
+- **msdos_dir_entry of path /D1 . DIR_FstClusHI = u16le 0xF000**: msdos_dir_entry of path /D1 . DIR_FstClusHI = u16le 0xF000
+  - Reason: no-effect; Dropping bits 28 to 31 opens the right folder, keeping them finds nothing.; FAT-GRD-DIR-023 break 2 (retired 2026-12-23, still in the record under this number)
+  - Same as: FAT-GRD-DIR-023
+- **msdos_dir_entry of path /D1 . DIR_FstClusLO = u16le 0xFF7**: msdos_dir_entry of path /D1 . DIR_FstClusLO = u16le 0xFF7
+  - Reason: same-mistake; The bad mark as a start number is also just a number above the last cluster.; FAT-GRD-DIR-023 break 2
+  - Same as: FAT-GRD-DIR-023
+- **The '.' and '..' entries of a subdirectory carry the ATTR_DIR bit (0x10) in DIR_Attr (the**: The '.' and '..' entries of a subdirectory carry the ATTR_DIR bit (0x10) in DIR_Attr (the byte at offset 11)
+  - Reason: rule B-none: r5: linux does not accept it: the folder gives an error on access (fat_subdirs / dot handling); no meaning is given to attr 0 on . | r4: Attribute byte of . set to 0: one chosen byte, no cause writes it alone; no hang or crash. | r3: No cause, no guard kind; linux refuses the folder, a
+  - Mistake of a careless reader: refuses the folder SUB for the attribute of its '.' entry, as Linux does; or lists that entry as an empty file, because it tells the dot entries by their attribute and not by their name
+  - Old name: FAT-INV-DIR-009
+  - Where it comes from: dosfstools:src/check.c:382 handle_dot
+- **The root directory holds no '.' or '..' entry: those two entries exist only as the first**: The root directory holds no '.' or '..' entry: those two entries exist only as the first two entries of a subdirectory
+  - Reason: rule B-none: r4: A live entry named . in the root: one chosen name, no cause line leaves it; no hang or crash. | r3: One chosen field with no named cause; not guard or check.
+  - Mistake of a careless reader: A reader that lists stored entries shows a phantom '.' file in the root.
+  - Old name: FAT-INV-DIR-001
+  - Where it comes from: linux:fs/fat/dir.c:701 MSDOS_DOT
+
+### FILE: first cluster and size of a file
+
+- **A directory entry with ATTR_DIR outside the root other than '.' and '..'** (guard): A directory entry with ATTR_DIR outside the root, other than '.' and '..' (FAT-VAL-DIR-004), has a non-zero first cluster, which is not the FAT32 root cluster, and that cluster starts the directory's chain
+  - Reason: r7 step 7: directory-tree loop: one visited-set check covers start 0 (taken as root) and a start naming an ancestor; FAT-GRD-FILE-013 is the plain loop
+  - Mistake of a careless reader: A reader that walks the folder tree without a loop check recurses forever when a folder's start names an ancestor.
+  - Same as: FAT-GRD-FILE-013
+  - Old name: FAT-INV-DIR-006
+  - Where it comes from: linux:fs/fat/inode.c:498 fat_validate_dir
+- **A file entry whose size field is 0 has first cluster 0 (starthi 0 as well on FAT32): an**: A file entry whose size field is 0 has first cluster 0 (starthi 0 as well on FAT32): an empty file owns no cluster, except the clusters linux preallocates for it (fallocate with FALLOC_FL_KEEP_SIZE, the form of FAT-DMG-FILE-009) and has not yet released.
+  - Reason: no-effect; Run on linux: the file reads as 0 bytes, as its size says. linux writes the same bytes for a file with preallocated clusters. A reader that reads by the chain and not by the size goes wrong there too.; whole rule
+  - Same as: FAT-DMG-FILE-009
+- **A file's chain holds no more clusters than its size needs: ceil(size / cluster size)**: A file's chain holds no more clusters than its size needs: ceil(size / cluster size) clusters, no trailing cluster, except the clusters linux preallocates past the size (fallocate with FALLOC_FL_KEEP_SIZE) and has not yet released (the writer-made case FAT-DMG-FILE-009).
+  - Reason: no-effect; Run on linux: the file reads to its size and only a writer meets the surplus cluster. linux writes the same bytes for a file with preallocated clusters.; whole rule
+  - Same as: FAT-DMG-FILE-009
+- **FAT-CHAIN-012 a case of an earlier round**: FAT-CHAIN-012, a case of an earlier round
+  - Reason: Same lower bound, but tested on a link and not on a start cluster; as in FAT-VAL-CHAIN-006 both places belong in one case. Value to add: cluster 2 as the target of a link in a chain (FAT16, CHAIN2.BIN on fat-16-chains).
+  - Same as: FAT-VAL-FILE-004
+  - Old name: FAT-CHAIN-012
+- **FAT-CHAIN-017 a case of an earlier round**: FAT-CHAIN-017, a case of an earlier round
+  - Reason: The kept 100-byte file is the same form on the same disks.
+  - Same as: FAT-VAL-FILE-002
+  - Old name: FAT-CHAIN-017
+- **FAT-CHAIN-030 a case of an earlier round**: FAT-CHAIN-030, a case of an earlier round
+  - Reason: The result is an ordinary file with an exact size and a correct end mark; nothing leads to the old data.
+  - Same as: FAT-VAL-FILE-002
+  - Old name: FAT-CHAIN-030
+- **FAT-DIR-013 a case of an earlier round**: FAT-DIR-013, a case of an earlier round
+  - Reason: Reversed pair: FAT-VAL-FILE-006 has the same form on FAT12 and FAT16, so a reader that uses the word on either type fails there.
+  - Same as: FAT-VAL-FILE-006
+  - Old name: FAT-DIR-013
+- **FAT-FILE-002 a case of an earlier round**: FAT-FILE-002, a case of an earlier round
+  - Reason: Rounding the size down to zero clusters, or taking the chain for the size, also fails on the kept 100-byte file.
+  - Same as: FAT-VAL-FILE-002
+  - Old name: FAT-FILE-002
+- **FAT-FILE-004 a case of an earlier round**: FAT-FILE-004, a case of an earlier round
+  - Reason: Asking for one cluster too many at an exact multiple fails on the kept file of three clusters.
+  - Same as: FAT-VAL-FILE-003
+  - Old name: FAT-FILE-004
+- **FAT-FILE-005 a case of an earlier round**: FAT-FILE-005, a case of an earlier round
+  - Reason: Dropping a partly used last cluster fails on the kept 100-byte file, whose only cluster is partly used.
+  - Same as: FAT-VAL-FILE-002
+  - Old name: FAT-FILE-005
+- **FAT-FILE-007 a case of an earlier round**: FAT-FILE-007, a case of an earlier round
+  - Reason: Showing bytes past the size fails on the kept 100-byte file whatever those bytes are.
+  - Same as: FAT-VAL-FILE-002
+  - Old name: FAT-FILE-007
+- **FAT-FILE-017 a case of an earlier round**: FAT-FILE-017, a case of an earlier round
+  - Reason: A signed size, or a signed position past 2 GiB, also fails on the kept file of 4 GiB less one byte, whose bytes around 2 GiB are compared; the program under test fails alike on both.
+  - Same as: FAT-VAL-FILE-007
+  - Old name: FAT-FILE-017
+- **FAT-FILE-018 a case of an earlier round**: FAT-FILE-018, a case of an earlier round
+  - Reason: FAT has no holes, so no reader has code that looks at whether data is zero.
+  - Same as: FAT-VAL-FILE-002
+  - Old name: FAT-FILE-018
+- **FAT-FILE-019 a case of an earlier round**: FAT-FILE-019, a case of an earlier round
+  - Reason: It differs from any file with a partly used last cluster only in bytes that a reader never returns.
+  - Same as: FAT-VAL-FILE-002
+  - Old name: FAT-FILE-019
+- **FAT-FILE-024 a case of an earlier round**: FAT-FILE-024, a case of an earlier round
+  - Reason: One cluster too few fails on the kept 100-byte file and one too many on the exact multiple in FAT-VAL-FILE-003.
+  - Same as: FAT-VAL-FILE-002
+  - Old name: FAT-FILE-024
+- **FAT-FILE-025 a case of an earlier round**: FAT-FILE-025, a case of an earlier round
+  - Reason: The kept FAT16 file ends in the first of four sectors and FAT-VAL-FILE-003 reads all sectors of a cluster; a later end is the same loop.
+  - Same as: FAT-VAL-FILE-002
+  - Old name: FAT-FILE-025
+- **FAT-FILE-026 a case of an earlier round**: FAT-FILE-026, a case of an earlier round
+  - Reason: The kept file is one byte larger and sits at the limit; signed or overflowing sizes fail there too.
+  - Same as: FAT-VAL-FILE-007
+  - Old name: FAT-FILE-026
+- **FAT-FILE-028 a case of an earlier round**: FAT-FILE-028, a case of an earlier round
+  - Reason: The added part is stored as ordinary clusters, so it reads like any file.
+  - Same as: FAT-VAL-FILE-002
+  - Old name: FAT-FILE-028
+- **FAT-GRD-FILE-011 a case of round 10**: FAT-GRD-FILE-011, a case of round 10 (image fat-grd-file-011, moved to removed/si144-round-11/fat)
+  - Reason: round 11: class changed: FAT-DMG-FILE-011
+  - Same as: FAT-DMG-FILE-011
+  - Old name: FAT-GRD-FILE-011
+- **FAT-TIME-015 a case of an earlier round**: FAT-TIME-015, a case of an earlier round
+  - Reason: The values are valid times to a reader, and the high cluster word is in FAT-VAL-FILE-006.
+  - Same as: FAT-VAL-FILE-006
+  - Old name: FAT-TIME-015
+- **live entry with size 0 and first cluster 0 (empty file) vs size 0 and first cluster** (damage): live entry with size 0 and first cluster 0 (empty file) vs size 0 and first cluster non-zero \[also: Empty file (size 0, first cluster 0, attribute 0x20)\]
+  - Reason: rule B-none: r5: For EMPTIED.TXT linux reads size 0 and never reads the chain for data (inode.c:548-551; i_size from the size field): nothing a user sees depends on the start cluster. r4 point that edit and record differ (the edits are FAT-DIR-017 dates) still stands. | Edit and record describe diff
+  - Mistake of a careless reader: A reader that reads the chain to its end, or takes size 0 with a first cluster for damage, shows bytes or refuses a file linux shows empty.
+  - Same as: FAT-DMG-FILE-009
+  - Old name: FAT-DIR-015
+  - Where it comes from: linux:fs/fat/inode.c:548-551 fat_fill_inode file branch
+- **msdos_dir_entry of the directory entry of path /D1/SUB . attr = u8 0x20; msdos_dir_entry**: msdos_dir_entry of the directory entry of path /D1/SUB . attr = u8 0x20; msdos_dir_entry of the directory entry of path /D1/SUB . start = u16le 3
+  - Reason: same-mistake; SUB is a file of size 0 with a start cluster, which goes wrong only for a reader that reads by the chain.; FAT-GRD-FILE-013 break 1
+  - Same as: FAT-DMG-FILE-009
+- **msdos_dir_entry of the directory entry of path /HELLO.TXT . start = u16le 0xFFF7;**: msdos_dir_entry of the directory entry of path /HELLO.TXT . start = u16le 0xFFF7; fat_entry of the FAT entry of cluster 3 in FAT copy 0 . entry = u16le 0x0000; fat_entry of the FAT entry of cluster 3 in FAT copy 1 . entry = u16le 0x0000
+  - Reason: same-mistake; The bad mark as a start number is also just a number above the last cluster.; FAT-GRD-FILE-010 break 2
+  - Same as: FAT-GRD-FILE-010
+- **The cluster chain of a file that is not a directory holds exactly the clusters its size**: The cluster chain of a file that is not a directory holds exactly the clusters its size needs: ceil(size / cluster size) clusters, none for size 0
+  - Reason: same-mistake; Chain length against file size is what FAT-GRD-FILE-011, FAT-GRD-FILE-012 states for a chain that is too short; a chain that is too long is the case FAT-DMG-FILE-009.; whole rule
+  - Same as: FAT-DMG-FILE-011
+- **The first cluster of a file with a non-zero size is a cluster number in 2..count+1**: The first cluster of a file with a non-zero size is a cluster number in 2..count+1 (FAT_START_ENT \<= start \< max_cluster); 0 means no chain and belongs to an empty file
+  - Reason: same-mistake; The first cluster out of range is the rule of FAT-GRD-FILE-010 on the same field.; whole rule
+  - Same as: FAT-GRD-FILE-010
+
+### FSINFO: FSInfo sector: free count and next-free hint
+
+- **FAT-CHAIN-022 a case of an earlier round**: FAT-CHAIN-022, a case of an earlier round
+  - Reason: The kept plain case for the information sector is the same agreeing form.
+  - Same as: FAT-VAL-FSINFO-001
+  - Old name: FAT-CHAIN-022
+- **FAT-FSINFO-002 a case of an earlier round**: FAT-FSINFO-002, a case of an earlier round
+  - Reason: Returning the unknown marker changes only the free space, which is not compared.; kept: -
+  - Old name: FAT-FSINFO-002
+- **FAT-FSINFO-003 a case of an earlier round**: FAT-FSINFO-003, a case of an earlier round
+  - Reason: The stored count and the counted one are both accepted answers, so no result is a mistake.
+  - Same as: FAT-VAL-FSINFO-001
+  - Old name: FAT-FSINFO-003
+- **FAT-FSINFO-004 a case of an earlier round**: FAT-FSINFO-004, a case of an earlier round
+  - Reason: Only a writer uses the hint, and no plausible reader refuses a volume for it.
+  - Same as: FAT-VAL-FSINFO-001
+  - Old name: FAT-FSINFO-004
+- **FAT-FSINFO-005 a case of an earlier round**: FAT-FSINFO-005, a case of an earlier round
+  - Reason: Only a writer uses the hint, and on a fresh volume it names a used cluster too.
+  - Same as: FAT-VAL-FSINFO-001
+  - Old name: FAT-FSINFO-005
+- **FAT-FSINFO-006 a case of an earlier round**: FAT-FSINFO-006, a case of an earlier round
+  - Reason: No reader returns or needs the reserved bytes.
+  - Same as: FAT-VAL-FSINFO-001
+  - Old name: FAT-FSINFO-006
+- **FAT-FSINFO-010 a case of an earlier round**: FAT-FSINFO-010, a case of an earlier round
+  - Reason: A reader that takes the count from the backup already fails on the plain FAT32 image, whose copy is stale.
+  - Same as: FAT-VAL-FSINFO-001
+  - Old name: FAT-FSINFO-010
+- **FAT-FSINFO-011 a case of an earlier round**: FAT-FSINFO-011, a case of an earlier round
+  - Reason: Both hold the same numbers, so nothing can go wrong visibly.
+  - Same as: FAT-VAL-FSINFO-001
+  - Old name: FAT-FSINFO-011
+- **FAT-FSINFO-012 a case of an earlier round**: FAT-FSINFO-012, a case of an earlier round
+  - Reason: Only a writer uses the hint.
+  - Same as: FAT-VAL-FSINFO-001
+  - Old name: FAT-FSINFO-012
+- **FAT-FSINFO-013 a case of an earlier round**: FAT-FSINFO-013, a case of an earlier round
+  - Reason: No reader needs the copy.
+  - Same as: FAT-VAL-FSINFO-001
+  - Old name: FAT-FSINFO-013
+- **FAT-FSINFO-015 a case of an earlier round**: FAT-FSINFO-015, a case of an earlier round
+  - Reason: The survivor has three to six, and two is folded into it (image fat-32-reserved-2).; kept: FAT-BPB-047
+  - Old name: FAT-FSINFO-015
+- **FAT-FSINFO-017 a case of an earlier round**: FAT-FSINFO-017, a case of an earlier round
+  - Reason: The unknown count changes only the free space, which is not compared.; kept: -
+  - Old name: FAT-FSINFO-017
+- **On a FAT32 volume FSI_Free_Count (offset 488 4 bytes of the FSInfo sector) is 0xFFFFFFFF**: On a FAT32 volume FSI_Free_Count (offset 488, 4 bytes, of the FSInfo sector) is 0xFFFFFFFF (unknown) or at most the volume cluster count
+  - Reason: rule E: r5: Free count is a statistic; linux resets it to unknown (inode.c:1802-1803); only free space is affected. | r4: Free count above the cluster count is a statistic; only shown free space differs. | r3: Free count is statistics; a careless reader only shows wrong free space.
+  - Mistake of a careless reader: gives the free count of FSInfo, also one above the number of clusters (info-count-unchecked: free 80629 for 80584)
+  - Old name: FAT-INV-FSINFO-003
+  - Where it comes from: linux:fs/fat/inode.c:1801-1803 fat_fill_super
+- **On a FAT32 volume the first four bytes of the FSInfo sector (FSI_LeadSig offset 0) hold**: On a FAT32 volume the first four bytes of the FSInfo sector (FSI_LeadSig, offset 0) hold 0x41615252, stored as bytes 52 52 61 41, except where an older mkfs.fat with two reserved sectors writes the backup boot sector over the FSInfo sector (FAT-VAL-BOOT-039)
+  - Reason: rule E: r5: FSInfo signature and free count are hints; linux warns and recounts (inode.c:1726-1732). | r4: One signature bit and the free count changed: FSInfo holds hints, and the shape (one field) is no cause shape. | r3: FSInfo free count and hint are statistics; names and data unaffected.
+  - Mistake of a careless reader: looks at the second signature of FSInfo only (info-struct-only: free 12345 for 80584)
+  - Old name: FAT-INV-FSINFO-001
+  - Where it comes from: linux:fs/fat/inode.c:1706-1740 fat_fill_super FSINFO read
+
+### LABEL: volume label in the root and in the boot sector
+
+- **boot sector label 'NO NAME ' and a root label entry with a real name (DOS 5+ LABEL** (valid): boot sector label 'NO NAME ' and a root label entry with a real name (DOS 5+ LABEL updated only the root entry) | also: Label in the root directory only: an ATTR_VOLUME entry with the label, boot label still 'NO NAME '; DOS 5+ LABEL and Windows write it there first | also: Root label entry present while the boot sector label is 'NO NAME ', or a different string (DOS 5 LABEL updates only the root entry; mlabel updates the boot label only if the media byte is 0xF0 or above and the signature is 0x28/0x29)
+  - Reason: DOS/Windows LABEL and mlabel on low media bytes write root only; same boot-versus-root mistake as FAT-VAL-LABEL-003.
+  - Mistake of a careless reader: A reader that takes the label from the boot sector instead of the root entry shows the wrong label (a stale one, or none where the root holds one).
+  - Same as: FAT-VAL-LABEL-003
+  - Old name: FAT-LABEL-003
+  - Where it comes from: kernel:kernel/dsk.c:438-446 label/NO NAME
+- **Boot sector label of eleven spaces and a live root label entry (attribute 0x08) whose**: Boot sector label of eleven spaces and a live root label entry (attribute 0x08) whose eleven name bytes are spaces, as an older fatlabel/dosfslabel left an empty label
+  - Reason: rule B-none: r5: The kernel driver never reads the boot label and skips the label entry (dir.c:523-524). | r4: Blank label in both places: text grammar of a label, no reader shows anything wrong. | r3: Torn between out E and valid: what a blank label means is text grammar, not structure.
+  - Mistake of a careless reader: A reader that trims the label shows no label where an eleven-space label is stored.
+  - Old name: FAT-LABEL-029
+  - Where it comes from: dosfstools:tests/label-fat32_mkdosfs_label1_dosfslabel_empty.xxd:5 boot label
+- **boot sector label set and no root label entry (older tool wrote only the boot label) |** (valid): boot sector label set and no root label entry (older tool wrote only the boot label) | also: Label in the boot sector only: BS_VolLab a user label, root directory without a label entry (older DOS) | also: Boot sector label with the root label entry absent: mkfs.fat with 'NO NAME' writes no entry; Windows and DOS removing a label leave the boot label
+  - Reason: mlabel and old dosfslabel write it; same mistake as FAT-VAL-LABEL-003: trusting the boot label over the root entry.
+  - Mistake of a careless reader: A reader that takes the label from the boot sector instead of the root entry shows the wrong label (a stale one, or none where the root holds one).
+  - Same as: FAT-VAL-LABEL-003
+  - Old name: FAT-LABEL-004
+  - Where it comes from: kernel:kernel/dsk.c:438-446 label/NO NAME
+- **FAT-ATTR-009 a case of an earlier round**: FAT-ATTR-009, a case of an earlier round
+  - Reason: A reader that lists labels, or knows only the exact value 08, fails on the values 09 to 0E; value to add: 28, the byte the FreeDOS kernel writes. The dot that a label of nine letters gets is in FAT-VAL-LABEL-004 and LABEL-007.
+  - Same as: FAT-VAL-LABEL-008
+  - Old name: FAT-ATTR-009
+- **FAT-ATTR-012 a case of an earlier round**: FAT-ATTR-012, a case of an earlier round
+  - Reason: FAT-VAL-LABEL-008 has the volume bit with hidden and system (0x0E), so an exact 0x08 or 0x28 test lists that entry too.
+  - Same as: FAT-VAL-LABEL-008
+  - Old name: FAT-ATTR-012
+- **FAT-BOOT-025 a case of an earlier round**: FAT-BOOT-025, a case of an earlier round
+  - Reason: NO NAME is the survivor's form, and a real label is FAT-VAL-LABEL-002.
+  - Same as: FAT-VAL-LABEL-001
+  - Old name: FAT-BOOT-025
+- **FAT-LABEL-009 a case of an earlier round**: FAT-LABEL-009, a case of an earlier round
+  - Reason: Only a reader that falls back to the boot sector shows it, and that one gives a wrong label on the survivor.
+  - Same as: FAT-VAL-LABEL-003
+  - Old name: FAT-LABEL-009
+- **FAT-LABEL-012 a case of an earlier round**: FAT-LABEL-012, a case of an earlier round
+  - Reason: A test for the exact label attribute fails on the survivor, which also gets the archive mark (28) as a folded value.
+  - Same as: FAT-VAL-LABEL-008
+  - Old name: FAT-LABEL-012
+- **FAT-LABEL-015 a case of an earlier round**: FAT-LABEL-015, a case of an earlier round
+  - Reason: No reader returns the times of a label.
+  - Same as: FAT-VAL-LABEL-002
+  - Old name: FAT-LABEL-015
+- **FAT-LABEL-019 a case of an earlier round**: FAT-LABEL-019, a case of an earlier round
+  - Reason: A reader that looks only at the first entry fails on the survivor, where the label is the last entry.
+  - Same as: FAT-VAL-LABEL-007
+  - Old name: FAT-LABEL-019
+- **FAT-LABEL-022 a case of an earlier round**: FAT-LABEL-022, a case of an earlier round
+  - Reason: A reader that prefers the boot sector label fails on the survivor.
+  - Same as: FAT-VAL-LABEL-003
+  - Old name: FAT-LABEL-022
+- **FAT-LABEL-023 a case of an earlier round**: FAT-LABEL-023, a case of an earlier round
+  - Reason: The fallback to the boot sector fails on the survivor, and taking a deleted label fails on FAT-VAL-LABEL-009.
+  - Same as: FAT-VAL-LABEL-003
+  - Old name: FAT-LABEL-023
+- **FAT-LABEL-027 a case of an earlier round**: FAT-LABEL-027, a case of an earlier round
+  - Reason: A reader that takes a long-name entry for the label fails on the survivor.
+  - Same as: FAT-VAL-LABEL-014
+  - Old name: FAT-LABEL-027
+- **FAT-LABEL-028 a case of an earlier round**: FAT-LABEL-028, a case of an earlier round
+  - Reason: No reader returns the times; DiscUtils differs here only because this label has nine letters, which FAT-VAL-LABEL-004 catches.
+  - Same as: FAT-VAL-LABEL-002
+  - Old name: FAT-LABEL-028
+- **FAT-LABEL-031 a case of an earlier round**: FAT-LABEL-031, a case of an earlier round
+  - Reason: The mistake is to treat the label as a file name, which puts a dot into the survivor's label of eleven letters.
+  - Same as: FAT-VAL-LABEL-004
+  - Old name: FAT-LABEL-031
+- **FAT-ROOT-012 a case of an earlier round**: FAT-ROOT-012, a case of an earlier round
+  - Reason: The skip of the volume bit is one test for all types and shows in FAT-VAL-LABEL-008; FAT-VAL-LABEL-006 also has a label entry in a FAT32 root.
+  - Same as: FAT-VAL-LABEL-008
+  - Old name: FAT-ROOT-012
+- **FAT-TIME-020 a case of an earlier round**: FAT-TIME-020, a case of an earlier round
+  - Reason: The entry is not listed, so its times are never shown; a reader that lists it fails FAT-VAL-LABEL-008.
+  - Same as: FAT-VAL-LABEL-008
+  - Old name: FAT-TIME-020
+- **FAT-VAL-BOOT-046 a case of round 10**: FAT-VAL-BOOT-046, a case of round 10 (image fat-val-boot-046, moved to removed/si144-round-11/fat)
+  - Reason: merged: round 11 (third pass, r10 row 203): no mistake of its own (rule A.2): with signature 0x00 the serial has two allowed answers (none by fatgen103.txt BS_BootSig, FreeDOS dsk.c:431-437; the stored bytes, linux), and the state byte 0xFE reads clean either way; the one mistake left, a refusal of a signature other than 0x28/0x29, is shown by FAT-VAL-LABEL-019's image
+  - Same as: FAT-VAL-LABEL-003
+  - Old name: FAT-VAL-BOOT-046
+- **FAT-VAL-LABEL-009 a case of round 10**: FAT-VAL-LABEL-009, a case of round 10 (image fat-val-label-009, moved to removed/si144-round-11/fat)
+  - Reason: round 11: rebuilt as FAT-VAL-LABEL-018
+  - Same as: FAT-VAL-LABEL-018
+  - Old name: FAT-VAL-LABEL-009
+- **FAT-VAL-LABEL-010 a case of round 10**: FAT-VAL-LABEL-010, a case of round 10 (image fat-val-label-010, moved to removed/si144-round-11/fat)
+  - Reason: round 11: rebuilt as FAT-VAL-LABEL-019
+  - Same as: FAT-VAL-LABEL-003
+  - Old name: FAT-VAL-LABEL-010
+- **FAT-VAL-LABEL-013 a case of round 10**: FAT-VAL-LABEL-013, a case of round 10 (image fat-val-label-013, moved to removed/si144-round-11/fat)
+  - Reason: round 11: rebuilt as FAT-VAL-LABEL-020
+  - Same as: FAT-VAL-LABEL-020
+  - Old name: FAT-VAL-LABEL-013
+- **FAT-VAL-LABEL-019 a case of round 12**: FAT-VAL-LABEL-019, a case of round 12 (image fat-val-label-019, moved to removed/si144-round-11/fat)
+  - Reason: merged: NOTE-13: a reader that shows NOT A LABEL takes the boot sector's label though the root holds MYDISK, so it fails FAT-VAL-LABEL-003 already
+  - Same as: FAT-VAL-LABEL-003
+  - Old name: FAT-VAL-LABEL-019
+- **label with lowercase letters or spaces inside in boot label and in root entry**: label with lowercase letters or spaces inside, in boot label and in root entry
+  - Reason: rule B-none: r5: The kernel driver never reads the boot label and skips the label entry (dir.c:523-524). | r4: Lowercase label text: odd grammar in text metadata; no reader reads it differently. | r3: Torn between out E and valid: fatlabel can write it, but only text grammar differs.
+  - Mistake of a careless reader: A reader that upper-cases or rejects a lower-case label shows another text than stored.
+  - Old name: FAT-LABEL-007
+  - Where it comes from: dosfstools:src/common.c:324 validate_volume_label
+- **msdos_dir_entry of the volume label entry . DIR_Name = " TESTLABEL " (rule: The 11 bytes**: msdos_dir_entry of the volume label entry . DIR_Name = " TESTLABEL " (rule: The 11 bytes of a volume label (the root label entry's DIR_Name, and the boot sector label) hold no byte below...)
+  - Reason: same-mistake; leaves by wave 7 in any event: writers or readers accept the form, so it is held as FAT-VAL-LABEL-016, not as a broken rule; Trimming both ends goes wrong in both.; break of a removed rule
+  - Same as: FAT-VAL-LABEL-016
+- **msdos_dir_entry of the volume label entry . DIR_Name = "TEST\*LABEL " (rule: The 11 bytes**: msdos_dir_entry of the volume label entry . DIR_Name = "TEST\*LABEL " (rule: The 11 bytes of a volume label (the root label entry's DIR_Name, and the boot sector label) hold no byte below...)
+  - Reason: same-mistake; leaves in any event: mkfs.fat before 4.2 writes such a label (run with 3.0.17), so it is no broken rule; a reader copies the character as it copies 0x01.; break of a removed rule
+  - Same as: FAT-VAL-LABEL-004
+- **The 11 bytes of a volume label (the root label entry's DIR_Name and the boot sector**: The 11 bytes of a volume label (the root label entry's DIR_Name, and the boot sector label) hold no byte below 0x20 and none of " \* + , . / : ; \< = > ? \[ \\ \] |, and are not all spaces, except as writers leave them: eleven spaces from an older fatlabel (FAT-LABEL-029) or, in the boot sector label, from an older mkdosfs; ';' from mlabel and other characters of the list from an older mkfs.fat; a first byte 0x05 in the root label entry, which stands for 0xE5 (FAT-VAL-LABEL-005). A leading space, as mlabel and FreeDOS format write it (FAT-VAL-LABEL-016), is allowed
+  - Reason: no-effect; Run on linux: a reader shows the label bytes as stored, and nothing else changes; fsck.fat removes the label (fix-no-loss, as for the three cases). Odd bytes that writers leave are held as cases.; whole rule
+  - Same as: FAT-VAL-LABEL-016
+
+### LFN: long-name slots
+
+- **A live short entry stands where the second slot of a long-name set should be: slot 0x42**: A live short entry stands where the second slot of a long-name set should be: slot 0x42, then OTHER.TXT, then the set's short entry LONGFI\~1.TXT
+  - Reason: rule B-none: r5: A non-slot entry ends the set (dir.c:360-361) and is read as an ordinary entry, as the letter does. | r4: Live short entry in the place of a slot: no writer takes a live slot and no cause leaves it. | r3: Record says no writer leaves it; no cause named.
+  - Mistake of a careless reader: A reader that does not end a set at a short entry inside it attaches the leftover slots to the next entry and shows a wrong long name.
+  - Old name: FAT-LFN-044
+  - Where it comes from: linux:fs/fat/dir.c:360-361 PARSE_NOT_LONGNAME
+- **A slot (attribute 0x0F) never has the byte value 0x00 in its first byte: the id byte**: A slot (attribute 0x0F) never has the byte value 0x00 in its first byte: the id byte holds an ordinal of 1 to 20, because 0x00 in the first byte of any entry is the end-of-directory marker
+  - Reason: rule B-none: r5: 0x00 in the first byte ends the directory in linux (dir.c:143-157) exactly as the letter says; nothing read leniently. | r4: Ordinal byte of one slot set to 0x00: one chosen byte, no cause writes it alone (a zeroed sector would take the rest too). | r3: Readers quietly differ (linux
+  - Mistake of a careless reader: A reader that does not end the directory at a slot whose first byte is 0x00 lists LongFileName14 and later entries the end marker hides.
+  - Old name: FAT-INV-LFN-003
+  - Where it comes from: fatgen 9 LDIR_Ord
+- **Every slot of a long-name set has the attribute byte exactly 0x0F with no bit above it set**: Every slot of a long-name set has the attribute byte exactly 0x0F, with no bit above it set
+  - Reason: rule B-none: r5: attr 0x2F is not ATTR_EXT (dir.c:360) and the entries are skipped as volume entries; the long name is lost, not read with a meaning. | r4: Both slots retyped to 0x2F: two chosen bytes, no cause; entries are only hidden. | r3: Torn with valid: fatgen's 0x3F mask makes them label entr
+  - Mistake of a careless reader: A reader that tests attr \& 0x0F == 0x0F takes 0x2F entries as slots and shows a long name linux does not.
+  - Old name: FAT-INV-LFN-008
+  - Where it comes from: linux:fs/fat/dir.c:360-361 PARSE_NOT_LONGNAME
+- **FAT-ATTR-015 a case of an earlier round**: FAT-ATTR-015, a case of an earlier round
+  - Reason: Every long name has it, so a wrong slot test fails on the plain long name.
+  - Same as: FAT-VAL-LFN-001
+  - Old name: FAT-ATTR-015
+- **FAT-DIR-016 a case of an earlier round**: FAT-DIR-016, a case of an earlier round
+  - Reason: The set of FAT-VAL-LFN-018 crosses two cluster ends in a folder.
+  - Same as: FAT-VAL-LFN-018
+  - Old name: FAT-DIR-016
+- **FAT-DMG-LFN-030 a case of round 11**: FAT-DMG-LFN-030, a case of round 11 (image fat-dmg-lfn-030, moved to removed/si144-round-11/fat)
+  - Reason: renamed, rule book line 36: the class change keeps the number of the case it came from; the number is not used again
+  - Same as: FAT-DMG-LFN-013
+- **FAT-LFN-003 a case of an earlier round**: FAT-LFN-003, a case of an earlier round
+  - Reason: A reader that takes one slot, or joins slots in the wrong order, fails on the 20 slots of LFN-007; the end mark and filling are there and in LFN-001.
+  - Same as: FAT-VAL-LFN-003
+  - Old name: FAT-LFN-003
+- **FAT-LFN-004 a case of an earlier round**: FAT-LFN-004, a case of an earlier round
+  - Reason: The missing terminator is that of LFN-002, and joining slots is in LFN-007.
+  - Same as: FAT-VAL-LFN-002
+  - Old name: FAT-LFN-004
+- **FAT-LFN-005 a case of an earlier round**: FAT-LFN-005, a case of an earlier round
+  - Reason: Trimming the fill at the end instead of stopping at the first zero fails on FAT-VAL-LFN-019 too. Round 11, Windows Server 2025 (r11 windows-reads, fat-val-12-long-names /cases/FAT-LFN-005): fastfat drops both long names, Hello.txt (fill after the 0x0000 is 0x0000) and Filled.txt (fill 0x0020 0x0020), and lists the short names HELLO.TXT and FILLED.TXT. Reason: fatgen103.txt:643 pads a long name with 0xFFFF after its NUL 'in order to detect corruption of long name fields', and long entries found damaged are treated as orphans (fatgen103.txt:608-610), so the short entry stands alone. No case comes back: the short name (Windows) and the long name (linux 7.3, which stops at the NUL) are both sound readings, and keeping the fill as part of the name is FAT-VAL-LFN-019's mistake.
+  - Same as: FAT-VAL-LFN-019
+  - Old name: FAT-LFN-005
+- **FAT-LFN-006 a case of an earlier round**: FAT-LFN-006, a case of an earlier round
+  - Reason: 255 characters use the same 20 slots and are the limit, so number bits and length limits fail there.
+  - Same as: FAT-VAL-LFN-003
+  - Old name: FAT-LFN-006
+- **FAT-LFN-009 a case of an earlier round**: FAT-LFN-009, a case of an earlier round
+  - Reason: A wrong sum loses the long name of LFN-001 as well.
+  - Same as: FAT-VAL-LFN-001
+  - Old name: FAT-LFN-009
+- **FAT-LFN-010 a case of an earlier round**: FAT-LFN-010, a case of an earlier round
+  - Reason: The sum of HELLO TXT in LFN-001 also turns a low bit round and passes 255 (0xB4 + 0x4C), so the same slips fail there.
+  - Same as: FAT-VAL-LFN-001
+  - Old name: FAT-LFN-010
+- **FAT-LFN-012 a case of an earlier round**: FAT-LFN-012, a case of an earlier round
+  - Reason: The set of FAT-VAL-LFN-018 crosses two cluster ends of 512 bytes, so a reader that looks only in the entry's own sector or cluster fails there; FAT-VAL-LFN-018 also catches one that keeps two.
+  - Same as: FAT-VAL-LFN-018
+  - Old name: FAT-LFN-012
+- **FAT-LFN-014 a case of an earlier round**: FAT-LFN-014, a case of an earlier round
+  - Reason: It is the plain long name again.
+  - Same as: FAT-VAL-LFN-001
+  - Old name: FAT-LFN-014
+- **FAT-LFN-015 a case of an earlier round**: FAT-LFN-015, a case of an earlier round
+  - Reason: The byte is 0 in every long name, and a reader that uses it sees nothing special.
+  - Same as: FAT-VAL-LFN-001
+  - Old name: FAT-LFN-015
+- **FAT-LFN-016 a case of an earlier round**: FAT-LFN-016, a case of an earlier round
+  - Reason: The field is 0 in every long name; slots listed as files fail on LFN-001.
+  - Same as: FAT-VAL-LFN-001
+  - Old name: FAT-LFN-016
+- **FAT-LFN-018 a case of an earlier round**: FAT-LFN-018, a case of an earlier round
+  - Reason: A lost or swapped field spoils the full slot of LFN-002, and wrong byte order fails on FAT-VAL-LFN-005.
+  - Same as: FAT-VAL-LFN-002
+  - Old name: FAT-LFN-018
+- **FAT-LFN-023 a case of an earlier round**: FAT-LFN-023, a case of an earlier round
+  - Reason: It is the plain long name; LFN-007 has a short name with a tail and many slots.
+  - Same as: FAT-VAL-LFN-001
+  - Old name: FAT-LFN-023
+- **FAT-LFN-024 a case of an earlier round**: FAT-LFN-024, a case of an earlier round
+  - Reason: FAT-VAL-LFN-005 has such characters; the \_ in the short name is the writer's choice.
+  - Same as: FAT-VAL-LFN-005
+  - Old name: FAT-LFN-024
+- **FAT-LFN-025 a case of an earlier round**: FAT-LFN-025, a case of an earlier round
+  - Reason: The name is joined before the folder bit is looked at; no sane code gives only files their long name.
+  - Same as: FAT-VAL-LFN-001
+  - Old name: FAT-LFN-025
+- **FAT-LFN-028 a case of an earlier round**: FAT-LFN-028, a case of an earlier round
+  - Reason: It is the plain long name.
+  - Same as: FAT-VAL-LFN-001
+  - Old name: FAT-LFN-028
+- **FAT-LFN-030 a case of an earlier round**: FAT-LFN-030, a case of an earlier round
+  - Reason: Listing a file twice fails on LFN-001 and FAT-VAL-LFN-009, and either name gives the same text here.
+  - Same as: FAT-VAL-LFN-001
+  - Old name: FAT-LFN-030
+- **FAT-LFN-031 a case of an earlier round**: FAT-LFN-031, a case of an earlier round
+  - Reason: The bytes are an ordinary long name; only the mount type differs.
+  - Same as: FAT-VAL-LFN-001
+  - Old name: FAT-LFN-031
+- **FAT-LFN-034 a case of an earlier round**: FAT-LFN-034, a case of an earlier round
+  - Reason: Live slots without a live short entry are FAT-VAL-LFN-016, and one stale slot is FAT-VAL-LFN-020.
+  - Same as: FAT-VAL-LFN-016
+  - Old name: FAT-LFN-034
+- **FAT-LFN-039 a case of an earlier round**: FAT-LFN-039, a case of an earlier round
+  - Reason: A reader that sorts the slots by number instead of checking their order fails on FAT-VAL-LFN-015 (kept) in the same way.
+  - Same as: FAT-VAL-LFN-015
+  - Old name: FAT-LFN-039
+- **FAT-SFN-024 a case of an earlier round**: FAT-SFN-024, a case of an earlier round
+  - Reason: FAT-VAL-LFN-009 is the same form (Readme.txt over README.TXT).
+  - Same as: FAT-VAL-LFN-009
+  - Old name: FAT-SFN-024
+- **FAT-SFN-025 a case of an earlier round**: FAT-SFN-025, a case of an earlier round
+  - Reason: No reader parses the tail; the pair of long and short name is in every long-name case.
+  - Same as: FAT-VAL-LFN-001
+  - Old name: FAT-SFN-025
+- **FAT-SFN-026 a case of an earlier round**: FAT-SFN-026, a case of an earlier round
+  - Reason: No reader parses the tail; the short name is 11 bytes under the checksum.
+  - Same as: FAT-VAL-LFN-001
+  - Old name: FAT-SFN-026
+- **FAT-SFN-027 a case of an earlier round**: FAT-SFN-027, a case of an earlier round
+  - Reason: No reader parses the hash; the short name is 11 bytes under the checksum.
+  - Same as: FAT-VAL-LFN-001
+  - Old name: FAT-SFN-027
+- **FAT-SFN-028 a case of an earlier round**: FAT-SFN-028, a case of an earlier round
+  - Reason: The reader's part is the dotted long name of FAT-VAL-LFN-008; making the short name is the writer's.
+  - Same as: FAT-VAL-LFN-008
+  - Old name: FAT-SFN-028
+- **FAT-SFN-041 a case of an earlier round**: FAT-SFN-041, a case of an earlier round
+  - Reason: The short name of LFN-001 (HELLO.TXT) has no tail either, so a reader that wants a \~ fails there.
+  - Same as: FAT-VAL-LFN-001
+  - Old name: FAT-SFN-041
+- **FAT-TIME-018 a case of an earlier round**: FAT-TIME-018, a case of an earlier round
+  - Reason: It is the middle name field, which the full slot of LFN-002 needs.
+  - Same as: FAT-VAL-LFN-002
+  - Old name: FAT-TIME-018
+- **FAT-VAL-LFN-013 a case of round 10**: FAT-VAL-LFN-013, a case of round 10 (image fat-val-lfn-013, moved to removed/si144-round-11/fat)
+  - Reason: round 11: class changed: FAT-DMG-LFN-013
+  - Same as: FAT-DMG-LFN-013
+  - Old name: FAT-VAL-LFN-013
+- **FAT-VAL-LFN-014 a case of round 12**: FAT-VAL-LFN-014, a case of round 12 (its disk stays, it holds other cases)
+  - Reason: merged: NOTE-13: a reader that joins deleted slots and does not compare their checksum compares no checksum, and fails FAT-VAL-LFN-012 on the same disk
+  - Same as: FAT-VAL-LFN-012
+  - Old name: FAT-VAL-LFN-014
+- **LFN slot set whose first-stored slot lacks the 0x40 bit (ids 0x02 0x01) before a live**: LFN slot set whose first-stored slot lacks the 0x40 bit (ids 0x02, 0x01) before a live short entry
+  - Reason: rule B-none: r5: A first slot without 0x40 is PARSE_INVALID (dir.c:335-336): the long name is refused. | r4: First slot without the 0x40 bit: one chosen bit, no cause writes it alone; long name dropped. | r3: Format forbids, nobody leaves it, no hang or crash: fits no class.
+  - Mistake of a careless reader: A reader that does not require bit 0x40 on the first-stored slot shows a long name that linux and mtools drop.
+  - Old name: FAT-LFN-040
+  - Where it comes from: linux:fs/fat/dir.c:335-336 fat_parse_long
+- **msdos_dir_slot (the LFN slot 1 before the directory entry of path /LongFileName14) . id =**: msdos_dir_slot (the LFN slot 1 before the directory entry of path /LongFileName14) . id = u8 0x00
+  - Reason: same-mistake; A 0 byte in the middle of a set ends the directory at the same point of the name collection.; FAT-INV-LFN-003 break 1
+  - Same as: FAT-DMG-LFN-026
+- **msdos_dir_slot (the LFN slot 2 before the directory entry of path /LongFileName14) . id =**: msdos_dir_slot (the LFN slot 2 before the directory entry of path /LongFileName14) . id = u8 0x56
+  - Reason: same-mistake; A count of 22 overruns the same 20-slot buffer as 21.; FAT-GRD-LFN-025 break 1
+  - Same as: FAT-GRD-LFN-023
+- **msdos_dir_slot (the LFN slot 2 before the directory entry of path /LongFileName14) . id = (2)**: msdos_dir_slot (the LFN slot 2 before the directory entry of path /LongFileName14) . id = u8 0x5F
+  - Reason: same-mistake; A count of 31 overruns the same 20-slot buffer as 21.; FAT-GRD-LFN-025 break 2
+  - Same as: FAT-GRD-LFN-023
+- **No other entry lies between the slot with ordinal 1 and the short entry of its set: the**: No other entry lies between the slot with ordinal 1 and the short entry of its set: the short entry is the very next entry after the last slot
+  - Reason: rule B-none: r5: The orphaned long name is dropped (dir.c:367-368) as fatgen says for orphans; the short entry reads normally. No leniency. | r4: Slots, a deleted entry, then a live copy of the short entry: no cause line leaves this order; no hang or crash. | r3: Format forbids, no writer or cause,
+  - Mistake of a careless reader: A reader that skips deleted entries while collecting a set gives LONGFI\~1 its long name across the gap.
+  - Same as: FAT-VAL-LFN-012
+  - Old name: FAT-INV-LFN-006
+  - Where it comes from: linux:fs/fat/dir.c:340 fat_parse_long
+- **The LDIR_FstClusLO word (offset 26 2 bytes) of every long-name slot is 0; every writer**: The LDIR_FstClusLO word (offset 26, 2 bytes) of every long-name slot is 0; every writer writes 0 there
+  - Reason: no-effect; The cluster word of a slot is unused like the type byte.; whole rule
+  - Same as: FAT-CHK-LFN-027
+- **The slot with ordinal 1 of a long-name set is followed by the short entry of that set** (valid): The slot with ordinal 1 of a long-name set is followed by the short entry of that set, never by the first slot of another set: the set before a second set always has its own short entry
+  - Reason: A non-LFN delete then an LFN create reusing the freed entries leaves exactly this (chain freed). Same mistake as FAT-VAL-LFN-020.
+  - Mistake of a careless reader: A reader that does not restart at a new first slot (0x40) joins the old slots to the new set and shows a wrong long name instead of Second.Txt.
+  - Same as: FAT-VAL-LFN-020
+  - Old name: FAT-INV-LFN-005
+  - Where it comes from: linux:fs/fat/dir.c:340 fat_parse_long
+- **The slots of one long-name set are contiguous and carry one checksum value and no slot of**: The slots of one long-name set are contiguous and carry one checksum value, and no slot of another set is stored between them
+  - Reason: rule B-none: r5: Interleaved slots restart the parse (dir.c:362-365) and both long names are dropped: the program refuses the long names. | r4: Slots of two files reordered: no cause line leaves interleaved slots; long names quietly lost, no hang. | r3: No cause, no hang: both long names quietly los
+  - Mistake of a careless reader: A reader that does not restart at a slot with another checksum builds one name from two interleaved sets.
+  - Old name: FAT-INV-LFN-009
+  - Where it comes from: mtools:vfat.c:419 new chain on checksum
+- **The two slots of one long-name set carry different checksum bytes (0x38 and 0xF7) so the**: The two slots of one long-name set carry different checksum bytes (0x38 and 0xF7), so the set is abandoned by linux and accepted by fsck.fat without a change
+  - Reason: rule B-none: r5: Mixed checksums restart the parse (dir.c:364-365) and the long name is refused. | r4: Mixed checksums within one set: no cause line leaves it (a cut create leaves 0x00 or deleted entries, not live slots of another set). | r3: Reader-only, no cause can be named; no hang or crash.
+  - Mistake of a careless reader: A reader that checks only the first slot's checksum shows a long name built from slots of mixed sets.
+  - Old name: FAT-LFN-043
+  - Where it comes from: linux:fs/fat/dir.c:364-365
+- **Two-slot LFN set whose first-stored slot claims 3 slots (ids 0x43 0x01): ordinal gap**: Two-slot LFN set whose first-stored slot claims 3 slots (ids 0x43, 0x01): ordinal gap
+  - Reason: rule B-none: r5: Wrong next ordinal restarts the parse and drops the long name (dir.c:362, 335-336): the program refuses the long name. | r4: Ordinal 0x43 over two slots: one chosen byte, no cause; long name dropped, nothing read outside the directory. | r3: Torn with guard length-past: count 3 with
+  - Mistake of a careless reader: A reader that does not check the slot ordinals shows a garbled long name where LONGFI\~1 belongs.
+  - Old name: FAT-LFN-037
+  - Where it comes from: linux:fs/fat/dir.c:362 fat_parse_long ordinal check
+- **Two-slot LFN set with a repeated ordinal (ids 0x42 0x02)**: Two-slot LFN set with a repeated ordinal (ids 0x42, 0x02)
+  - Reason: rule B-none: r5: Same: ordinal 2 where 1 is due restarts the parse (dir.c:362) and the long name is refused. | r4: Wrong second ordinal is the same ordinal-check mistake as FAT-LFN-037. | r3: Same ordinal-check mistake as FAT-LFN-037; no cause can be named. (group of FAT-LFN-037)
+  - Mistake of a careless reader: A reader that does not check the slot ordinals shows a garbled long name where LONGFI\~1 belongs.
+  - Old name: FAT-LFN-038
+  - Where it comes from: linux:fs/fat/dir.c:362 fat_parse_long ordinal check
+
+### SFN: 8.3 short name: bytes, case flags, code page
+
+- **A live short name holds no 0x7F (DEL) byte in its 11 name bytes**: A live short name holds no 0x7F (DEL) byte in its 11 name bytes
+  - Reason: same-mistake; 0x7F is one more byte that a short name may not hold.; whole rule
+  - Same as: FAT-VAL-SFN-020
+- **Case bit 0x08 set on an entry that also has a long name (the long name decides; the bits**: Case bit 0x08 set on an entry that also has a long name (the long name decides; the bits are ignored) | also: Case bits on a name with an LFN set: case bits ignored, LFN wins
+  - Reason: rule B-none: r5: The long name decides the listing (dir.c:663-672); the case bits only touch the short half of VFAT_IOCTL_READDIR_BOTH. Not another way of writing a value. | r4: NT case bits beside an LFN set: no known writer makes it (Windows unobserved) and fatgen only reserves the byte. | r3: Tor | NOTE-14 (2026-12-31): back as FAT-VAL-SFN-023 (r13-rules/list.tsv, approved)
+  - Mistake of a careless reader: lowers a long name by the case bits (case-bits-over-long: no Long File Name.txt)
+  - Same as: FAT-VAL-SFN-023
+  - Old name: FAT-SFN-022
+  - Where it comes from: linux:fs/fat/dir.c:423 fat_parse_short
+- **DIR_NTRes with bits other than 0x08 0x10 and 0x20 set (0x01 0x02 0x04 0x40 0x80) on a**: DIR_NTRes with bits other than 0x08, 0x10 and 0x20 set (0x01, 0x02, 0x04, 0x40, 0x80) on a short entry, alone or together with the case bits 0x08 and 0x10: the other bits are reserved, a reader and fsck.fat ignore them, and the case bits still count
+  - Reason: rule E: r5: Only bits 0x08 and 0x10 of byte 12 are read (dir.c:423, 459); 0xC7 and 0x19 add only bits that are never looked at. | r4: Reserved bits of byte 12 (0xC7, 0x19): no writer sets them. | r3: Reserved bits of a reserved byte (rule E); the case-byte-as-value mistake is real but tests reserved | NOTE-14 (2026-12-31): back as FAT-VAL-SFN-024 (r13-rules/list.tsv, approved)
+  - Mistake of a careless reader: shows a short name in lower case when byte 12 is not 0, whatever bit it is; takes byte 12 for the case bits only when it is exactly 0x08, 0x10 or 0x18 (ntres-nonzero-lower: no README.TXT; case-byte-as-value: shows README2.TXT)
+  - Same as: FAT-VAL-SFN-024
+  - Old name: FAT-SFN-023
+  - Where it comes from: linux:fs/fat/dir.c:423 fat_parse_short
+- **Double-byte lead byte followed inside the field by a byte that makes no assigned pair** (valid): Double-byte lead byte followed inside the field by a byte that makes no assigned pair (cp932 82 41): the lead alone reads as '?' and the next byte is read as its own character
+  - Reason: r5 valid: A reader that consumes both bytes of the bad pair shows ?B1.TXT, where linux shows ?AB1.TXT. | Different sentence from FAT-VAL-SFN-010 (field boundary), so not merged. | r4 out: r4: Unmapped cp932 pair: text grammar of a name, no writer or defining line. | r3: Between out E (wrong grammar in t | round 11 (wrong merges): stays out (NOTE-11g rule 4): Windows Server 2025 with cp932 shows the case's own mistake (・B1.TXT, the file does not open), and no defining line gives the bad pair a meaning
+  - Mistake of a careless reader: takes a lead byte together with the byte behind it also where the code page has no such pair (codepage-pair-unchecked: no ?AB1.TXT)
+  - Same as: FAT-VAL-SFN-010
+  - Old name: FAT-SFN-042
+  - Where it comes from: linux:fs/nls/nls_cp932.c:7899-7907 char2uni
+- **Double-byte short name in cp936 cp949 or cp950: the double-byte class with other lead and** (valid): Double-byte short name in cp936, cp949 or cp950: the double-byte class with other lead and trail ranges; the same bytes `B0 A1 B0 A2` are read as different characters under each
+  - Reason: cp936 pairs are valid Chinese Windows output, but both mistakes (codepage-437, codepage-single-byte) are FAT-VAL-SFN-009 sentences.
+  - Mistake of a careless reader: reads short names with code page 437; takes each byte of a double-byte code page for a character (codepage-437: shows ░í░ó1.TXT; codepage-single-byte: shows ????1.TXT)
+  - Same as: FAT-VAL-SFN-009
+  - Old name: FAT-SFN-015
+  - Where it comes from: linux:fs/nls/nls_cp936.c:11089 cp936
+- **FAT-DIR-019 a case of an earlier round**: FAT-DIR-019, a case of an earlier round
+  - Reason: Both end the folder at a slot whose other bytes are not zero; a reader that wants an all-zero slot lists what follows in both.
+  - Same as: FAT-VAL-SFN-007
+  - Old name: FAT-DIR-019
+- **FAT-LFN-029 a case of an earlier round**: FAT-LFN-029, a case of an earlier round
+  - Reason: Slot characters pass one UCS-2 decoder with no filter; a shared DOS character filter or bad search pattern fails on FAT-VAL-SFN-006.
+  - Same as: FAT-VAL-SFN-006
+  - Old name: FAT-LFN-029
+- **FAT-SFN-010 a case of an earlier round**: FAT-SFN-010, a case of an earlier round
+  - Reason: No reader searches the whole name for 0xE5; wrong decoding of high bytes fails on FAT-VAL-SFN-008, where DiscUtils fails in the same way.
+  - Same as: FAT-VAL-SFN-008
+  - Old name: FAT-SFN-010
+- **FAT-SFN-013 a case of an earlier round**: FAT-SFN-013, a case of an earlier round
+  - Reason: Both are a lookup without result where the reader must still list the file; the text for it is open to the reader by the record.
+  - Same as: FAT-VAL-SFN-010
+  - Old name: FAT-SFN-013
+- **FAT-SFN-020 a case of an earlier round**: FAT-SFN-020, a case of an earlier round
+  - Reason: README2.TXT in SFN-023 has both bits (0x19), so an exact test or an else-branch fails there; the plain bits are FAT-VAL-SFN-011 and FAT-VAL-SFN-012.; kept: FAT-SFN-023 | NOTE-14 (2026-12-31): back as FAT-VAL-SFN-022 (r13-rules/list.tsv, approved)
+  - Same as: FAT-VAL-SFN-022
+  - Old name: FAT-SFN-020
+- **FAT-SFN-021 a case of an earlier round**: FAT-SFN-021, a case of an earlier round
+  - Reason: Adding 0x20 without a letter test also spoils the digit and the padding of README2.TXT with both case bits in SFN-023.; kept: FAT-SFN-023 | NOTE-14 (2026-12-31): back as FAT-VAL-SFN-022 (r13-rules/list.tsv, approved)
+  - Same as: FAT-VAL-SFN-022
+  - Old name: FAT-SFN-021
+- **FAT-SFN-029 a case of an earlier round**: FAT-SFN-029, a case of an earlier round
+  - Reason: It has the same two bits as README2.TXT in SFN-023; who wrote them is not visible.; kept: FAT-SFN-023 | NOTE-14 (2026-12-31): back as FAT-VAL-SFN-022 (r13-rules/list.tsv, approved)
+  - Same as: FAT-VAL-SFN-022
+  - Old name: FAT-SFN-029
+- **FAT-SFN-030 a case of an earlier round**: FAT-SFN-030, a case of an earlier round
+  - Reason: FAT-VAL-SFN-008 has the same class of bytes; the output set is a mount choice.
+  - Same as: FAT-VAL-SFN-008
+  - Old name: FAT-SFN-030
+- **FAT-SFN-031 a case of an earlier round**: FAT-SFN-031, a case of an earlier round
+  - Reason: A reader decides by the slots, not by the look of the name; \~ as a character is in FAT-VAL-SFN-006.
+  - Same as: FAT-VAL-SFN-006
+  - Old name: FAT-SFN-031
+- **FAT-SFN-033 a case of an earlier round**: FAT-SFN-033, a case of an earlier round
+  - Reason: It is a full 8.3 name of letters and digits.
+  - Same as: FAT-VAL-SFN-002
+  - Old name: FAT-SFN-033
+- **FAT-SFN-034 a case of an earlier round**: FAT-SFN-034, a case of an earlier round
+  - Reason: The bytes are an ordinary upper-case name; lower case comes from the option only.
+  - Same as: FAT-VAL-SFN-002
+  - Old name: FAT-SFN-034
+- **FAT-SFN-040 a case of an earlier round**: FAT-SFN-040, a case of an earlier round
+  - Reason: Taking every high byte as a lead swallows the next one in FAT-VAL-SFN-016 (rescued) too; the character for the byte itself is open by the record.
+  - Same as: FAT-VAL-SFN-016
+  - Old name: FAT-SFN-040
+- **FAT-SFN-043 a case of an earlier round**: FAT-SFN-043, a case of an earlier round
+  - Reason: A strict character check that refuses control bytes fails on the dummy name of FAT-VAL-SFN-013 (rescued) too.
+  - Same as: FAT-VAL-SFN-013
+  - Old name: FAT-SFN-043
+- **FAT-VAL-LFN-029 a case of round 10**: FAT-VAL-LFN-029, a case of round 10 (image fat-val-lfn-029, moved to removed/si144-round-11/fat)
+  - Reason: merged: round 11 (NOTE-11e 3, r10 row 374): a backslash in a long name is the second-separator form of the one guard per format for names that lead out of the folder, FAT-GRD-SFN-021; the other forms stay out
+  - Same as: FAT-GRD-SFN-021
+  - Old name: FAT-VAL-LFN-029
+- **FAT-VAL-SFN-012 a case of round 12**: FAT-VAL-SFN-012, a case of round 12 (its disk stays, it holds other cases)
+  - Reason: merged: NOTE-13: the same case bits with the other bit; each wrong reader named fails on both files of fat-val-16-short-names
+  - Same as: FAT-VAL-SFN-011
+  - Old name: FAT-VAL-SFN-012
+- **msdos_dir_entry of path /ABCDEFGH.TXT (the directory entry of path P) .**: msdos_dir_entry of path /ABCDEFGH.TXT (the directory entry of path P) . msdos_dir_entry.name = u8 0x01
+  - Reason: same-mistake; A control byte at the start is copied into the name by the same code as any forbidden byte.; FAT-VAL-SFN-020 break 1
+  - Same as: FAT-VAL-SFN-020
+- **msdos_dir_entry of path /ABCDEFGH.TXT (the directory entry of path P) . (2)**: msdos_dir_entry of path /ABCDEFGH.TXT (the directory entry of path P) . msdos_dir_entry.name = bytes 20 20 20 20 20 20 20 20
+  - Reason: same-mistake; Run on linux: linux and fsck.fat do the same as for a leading space in a name that is not blank, and trimming the padding already gives '.TXT'.; FAT-VAL-SFN-020 break 1
+  - Same as: FAT-VAL-SFN-020
+- **msdos_dir_entry of path /ABCDEFGH.TXT (the directory entry of path P) . (3)**: msdos_dir_entry of path /ABCDEFGH.TXT (the directory entry of path P) . msdos_dir_entry.name = u8 0x2B
+  - Reason: same-mistake; leaves by wave 7 in any event: writers or readers accept the form, so it is held as a case, not as a broken rule; '+' is copied like '\*'.; FAT-VAL-SFN-020, FAT-GRD-SFN-021 break 1
+  - Same as: FAT-VAL-SFN-020
+- **msdos_dir_slot (the LFN slot 1 before the directory entry of path /Hello.txt) . name0_4**: msdos_dir_slot (the LFN slot 1 before the directory entry of path /Hello.txt) . name0_4 unit 1 = 2A 00
+  - Reason: same-mistake; Run on linux: 'H\*llo.txt' is listed and read. A reader that passes a wildcard on to its host does so with the short name too.; FAT-VAL-LFN-029 break 1
+  - Same as: FAT-VAL-SFN-020
+- **Name whose first byte 0xE5 (a possible cp932 lead byte) is stored as 0x05: the 0x05** (valid): Name whose first byte 0xE5 (a possible cp932 lead byte) is stored as 0x05: the 0x05 escape is undone before the name is decoded (here 05 41 42 43, read under codepage=932)
+  - Reason: 0x05 for a 0xE5 kanji lead is the spec example, valid; its mistakes (kanji-05-kept, codepage-single-byte) are those of FAT-VAL-SFN-001 and FAT-VAL-SFN-009. Pair rule borderline.
+  - Mistake of a careless reader: shows the first byte 05 as it is; takes each byte of a double-byte code page for a character (kanji-05-kept: shows ABC.TXT; codepage-single-byte: shows ?ABC.TXT)
+  - Same as: FAT-VAL-SFN-001
+  - Old name: FAT-SFN-017
+  - Where it comes from: linux:fs/fat/dir.c:410-414 0x05 comment and substitution
+- **Short name holding bytes that FreeDOS path parsing rejects but that sit in an on-disk 8.3** (valid): Short name holding bytes that FreeDOS path parsing rejects but that sit in an on-disk 8.3 entry and that linux and fsck.fat accept (\[ \] + = ; ,): linux lists the name, FreeDOS cannot open it by path
+  - Reason: + , ; = \[ \] are written by linux msdos, valid; same sentence short-special-replaced as FAT-VAL-SFN-006.
+  - Mistake of a careless reader: shows \_ for every character of a short name but letters and digits (short-special-replaced: FAT-VAL-SFN-006: short FAA45E_8 for FAA45E\~8)
+  - Same as: FAT-VAL-SFN-006
+  - Old name: FAT-SFN-037
+  - Where it comes from: linux:fs/fat/dir.c:388 fat_parse_short no character validation
+- **The 11 name bytes of a live short entry (not deleted not a volume label) are not all**: The 11 name bytes of a live short entry (not deleted, not a volume label) are not all spaces: at least one of the base and extension bytes is not 0x20
+  - Reason: rule B-none: r4: All-space short name: chosen field, no cause or writer; entry hidden, no hang. | r3: Chosen field, no damage cause, no guard kind; fits no class.
+  - Mistake of a careless reader: lists a name with a slash, or one without a character, all spaces too (name-any-character: shows /)
+  - Old name: FAT-INV-SFN-003
+  - Where it comes from: fatgen 8 DIR_Name
+
+### TIME: dates and times of a directory entry
+
+- **Date with day 0 but month nonzero; and month 0 with day nonzero** (valid): Date with day 0 but month nonzero; and month 0 with day nonzero
+  - Reason: r5 valid: A reader that refuses day 0 or month 0 shows no time where linux shows day 1 or January. | Same clamp as FAT-VAL-TIME-002. | r4 out: r4: Day 0 and month 0 are the same clamped-date mistake as FAT-VAL-TIME-002. | r3: No writer, no cause; same sentence month-0-is-none as FAT-VAL-TIME-002.
+  - Mistake of a careless reader: gives no time for month 0 or day 0 (month-0-is-none: DAY0.TXT: mtime None for 1433162096000000000)
+  - Same as: FAT-VAL-TIME-002
+  - Old name: FAT-TIME-013
+  - Where it comes from: linux:fs/fat/misc.c:217-218
+- **FAT-DIR-021 a case of an earlier round**: FAT-DIR-021, a case of an earlier round
+  - Reason: Access date 0 beside a set write date is in FAT-VAL-TIME-007 and FAT-VAL-TIME-008; equal creation and write times are ordinary values.
+  - Same as: FAT-VAL-TIME-007
+  - Old name: FAT-DIR-021
+- **FAT-TIME-006 a case of an earlier round**: FAT-TIME-006, a case of an earlier round
+  - Reason: Reading the field as seconds fails on FAT-VAL-TIME-009; 58 seconds is in FAT-VAL-TIME-003 and the odd second in FAT-VAL-TIME-006.
+  - Same as: FAT-VAL-TIME-009
+  - Old name: FAT-TIME-006
+- **FAT-TIME-008 a case of an earlier round**: FAT-TIME-008, a case of an earlier round
+  - Reason: FAT-VAL-TIME-008 has the same empty creation fields beside a set write date.
+  - Same as: FAT-VAL-TIME-008
+  - Old name: FAT-TIME-008
+- **FAT-TIME-011 a case of an earlier round**: FAT-TIME-011, a case of an earlier round
+  - Reason: One function decodes all dates, and FAT-VAL-TIME-003 has the same date value; a separate access field is in FAT-VAL-TIME-007.
+  - Same as: FAT-VAL-TIME-003
+  - Old name: FAT-TIME-011
+- **FAT-TIME-014 a case of an earlier round**: FAT-TIME-014, a case of an earlier round
+  - Reason: FAT-VAL-TIME-001 has a valid date with time 0, so a reader that takes time 0 for no time fails there; 23:59:58 is in FAT-VAL-TIME-003 on the same disk.
+  - Same as: FAT-VAL-TIME-001
+  - Old name: FAT-TIME-014
+- **FAT-TIME-016 a case of an earlier round**: FAT-TIME-016, a case of an earlier round
+  - Reason: The fields hold ordinary values; taking the write date for the access date is in FAT-VAL-TIME-007.
+  - Same as: FAT-VAL-TIME-007
+  - Old name: FAT-TIME-016
+
+### Other
+
+- **A volume whose type is FAT16 (a non-zero FATSz16 and a count above 4084) has at most**: A volume whose type is FAT16 (a non-zero FATSz16 and a count above 4084) has at most 65524 data clusters, so cluster numbers stay below the reserved and bad values from 0xFFF7
+  - Reason: same-mistake; The rule is the FAT16 cluster limit of FAT-INV-BPB-011 on the same field.; kept: FAT-INV-BPB-011; whole rule
+- **Bit 0x20 of DIR_NTRes (byte 12) is clear in a live short entry that has no long name and**: Bit 0x20 of DIR_NTRes (byte 12) is clear in a live short entry that has no long name and is not a volume label, except in the '.' and '..' entries
+  - Reason: no-effect; Run on linux: name, size and data are the same; bit 0x20 of byte 12 is reserved and only fsck.fat reacts.; kept: FAT-INV-DIR-004; whole rule
+- **BPB_Media (boot sector offset 21 one byte) is 0xF0 or one of 0xF8 to 0xFF**: BPB_Media (boot sector offset 21, one byte) is 0xF0 or one of 0xF8 to 0xFF
+  - Reason: no-effect; The media values are what FAT-INV-BPB-008 states for the same byte.; kept: FAT-INV-BPB-008; whole rule
+- **BPB_Media = u8 0xF7**: BPB_Media = u8 0xF7
+  - Reason: no-effect; A reader that does not look at the media byte shows everything right.; kept: the rule, for the reader test; FAT-INV-BPB-008 break 0 (retired 2026-12-23, still in the record under this number)
+- **BPB_RsvdSecCnt is greater than BPB_FSInfo and BPB_BkBootSec on FAT32.**: BPB_RsvdSecCnt is greater than BPB_FSInfo and BPB_BkBootSec on FAT32.
+  - Reason: same-mistake; Its one break, a reserved count of 1, is break 1 of the rule on the same two sector numbers.; kept: FAT-INV-BPB-015; whole rule
+- **Every allocated cluster that no directory entry reaches belongs to a chain that ends in**: Every allocated cluster that no directory entry reaches belongs to a chain that ends in an end-of-chain mark: the entries of unowned clusters do not form a cycle
+  - Reason: write-only; The loop is in a chain that no name reaches, so only a checker walks it.; kept: FAT-INV-CHAIN-005; whole rule
+- **Every FAT entry of the clusters 2..count+1 whether a file owns the cluster or not is 0 a**: Every FAT entry of the clusters 2..count+1, whether a file owns the cluster or not, is 0, a cluster number in 2..count+1, the bad mark, or an end-of-chain value: not 1, and not a value from count+2 up to the bad mark
+  - Reason: write-only; The wrong FAT values are in clusters that no file owns, so a reader never follows them.; kept: FAT-INV-CHAIN-005; whole rule
+- **fat FAT copy 0 . FAT entry 1 = u16le 0x7FFF**: fat FAT copy 0 . FAT entry 1 = u16le 0x7FFF
+  - Reason: no-effect; The FAT16 bit has the same meaning as the FAT32 bit and changes nothing that a reader shows of files.; kept: FAT-INV-STATE-001 break 0; FAT-INV-STATE-001 break 1
+- **fat FAT copy 0 . FAT\[0\] high byte = u8 0x00**: fat FAT copy 0 . FAT\[0\] high byte = u8 0x00
+  - Reason: no-effect; The high byte of FAT\[0\] in one copy is as unused as in both.; kept: FAT-INV-TABLE-002 break 0; FAT-INV-TABLE-002 break 1
+- **fat FAT copy 0 . FAT\[0\] high byte = u8 0x00 (2)**: fat FAT copy 0 . FAT\[0\] high byte = u8 0x00
+  - Reason: no-effect; The high byte of FAT\[0\] is as unused with one FAT copy as with two.; kept: FAT-INV-TABLE-002 break 0; FAT-INV-TABLE-002 break 2
+- **fat the FAT entry of cluster N in FAT copy 0 N = the 3rd cluster of the chain from the fi**: fat the FAT entry of cluster N in FAT copy 0, N = the 3rd cluster of the chain from the fi . FAT entry = u32le 2 = bytes 02 00 00 00: BPB_RootClus, the root directory's cluster; fat the FAT entry of cluster N in FAT copy 1, N = the 3rd cluster of the chain from the fi . FAT entry = u32le 2 = bytes 02 00 00 00: BPB_RootClus, the root directory's cluster
+  - Reason: same-mistake; A cluster with two owners, one of them the root here: a reader without an owner check returns the shared cluster in both.; FAT-DMG-CHAIN-028, FAT-DMG-CHAIN-029 break 1
+  - Same as: FAT-DMG-CHAIN-028 a case of round 10
+- **fat_boot_fsinfo of the FSInfo sector (sector 1) . FSI_Free_Count = u32le 4294967294**: fat_boot_fsinfo of the FSInfo sector (sector 1) . FSI_Free_Count = u32le 4294967294
+  - Reason: same-mistake; 0xFFFFFFFE is above the cluster count too and fails the same bound.; kept: FAT-INV-FSINFO-003 break 0; FAT-INV-FSINFO-003 break 1
+- **fat_boot_sector at sector 0 of the volume . BPB_BytsPerSec = u16le 512**: fat_boot_sector at sector 0 of the volume . BPB_BytsPerSec = u16le 512
+  - Reason: no-effect; Run on linux: refused; a reader that skips the check still reads the floppy right. Replaced by a device of the wrong size.; kept: FAT-INV-BPB-016; FAT-INV-BPB-016 break 0
+- **fat_boot_sector at sector 0 of the volume . BPB_Media = u8 0xF8**: fat_boot_sector at sector 0 of the volume . BPB_Media = u8 0xF8
+  - Reason: no-effect; Run on linux: refused; a reader that skips the check still reads the floppy right. Replaced by a device of the wrong size.; kept: FAT-INV-BPB-016; FAT-INV-BPB-016 break 1
+- **fat_boot_sector of sector 0 . dir_entries = u16le 17 (11 00)**: fat_boot_sector of sector 0 . dir_entries = u16le 17 (11 00)
+  - Reason: same-mistake; 17 entries also fill no whole number of sectors, so the same rounding goes wrong.; FAT-GRD-BOOT-050 break 1
+  - Same as: FAT-GRD-BOOT-050 a case of round 10
+- **fat_boot_sector of sector 0 . reserved = u16le 6 (06 00) (rule: On FAT32 BPB_RsvdSecCnt**: fat_boot_sector of sector 0 . reserved = u16le 6 (06 00) (rule: On FAT32, BPB_RsvdSecCnt (offset 14, 2 bytes) is greater than BPB_FSInfo (offset 48) and than BPB_BkBootSec (o...)
+  - Reason: same-mistake; A reserved count of 6 moves the FAT start in the same computation as 1.; kept: FAT-INV-BPB-015 break 1; break of a removed rule
+- **fat_entry of cluster 100 in FAT copy 0 . FAT16 entry = u16le 0x8000; fat_entry of cluster**: fat_entry of cluster 100 in FAT copy 0 . FAT16 entry = u16le 0x8000; fat_entry of cluster 100 in FAT copy 1 . FAT16 entry = u16le 0x8000
+  - Reason: write-only; The out-of-range value is in an entry that no file owns, so only a count of free clusters meets it.; kept: FAT-INV-CHAIN-005 break 0; FAT-GRD-CHAIN-026 break 1
+- **fat_entry of cluster 100 in FAT copy 0 . FAT16 entry = u16le 0xFFF0; fat_entry of cluster**: fat_entry of cluster 100 in FAT copy 0 . FAT16 entry = u16le 0xFFF0; fat_entry of cluster 100 in FAT copy 1 . FAT16 entry = u16le 0xFFF0
+  - Reason: write-only; The reserved value is in an entry that no file owns, so only a count of free clusters meets it.; kept: FAT-INV-CHAIN-005 break 0; FAT-GRD-CHAIN-026 break 0
+- **msdos_dir_entry of path /SUBDIR . attr = u8 0x1f**: msdos_dir_entry of path /SUBDIR . attr = u8 0x1f
+  - Reason: same-mistake; A reader with a loose mask takes 0x1F for a long-name slot as it takes 0x2F, and the volume and directory bits meet the same bit order as 0x18.; kept: FAT-INV-ATTR-002 break 0; FAT-INV-ATTR-002 break 2
+- **msdos_dir_entry of path /SUBDIR . attr = u8 0x3f**: msdos_dir_entry of path /SUBDIR . attr = u8 0x3f
+  - Reason: same-mistake; The byte has the volume and directory bits, so the order in which a reader tests those two bits decides, as with 0x18.; kept: FAT-INV-ATTR-001 break 0; FAT-INV-ATTR-002 break 0
+- **msdos_dir_entry of the '..' entry entry 1 of the first cluster of path /D1/SUB (the attri**: msdos_dir_entry of the '..' entry, entry 1 of the first cluster of path /D1/SUB (the attri . attr = u8 0x00 (clears ATTR_DIR 0x10; byte 10 -> 00)
+  - Reason: same-mistake; '..' without the directory bit passes the same test as '.'.; kept: FAT-INV-DIR-009; FAT-INV-DIR-009 break 1
+- **msdos_dir_entry of the volume label entry . DIR_Name = 20 x 11 (rule: The 11 bytes of a**: msdos_dir_entry of the volume label entry . DIR_Name = 20 x 11 (rule: The 11 bytes of a volume label (the root label entry's DIR_Name, and the boot sector label) hold no byte below...)
+  - Reason: same-mistake; leaves in any event: fatlabel before 4.2 writes this label (run with 3.0.17), so it is held as FAT-LABEL-029, not as a broken rule.; kept: FAT-LABEL-029; break of a removed rule
+- **On a FAT32 volume the four bytes at offset 484 of the FSInfo sector (FSI_StrucSig) hold**: On a FAT32 volume the four bytes at offset 484 of the FSInfo sector (FSI_StrucSig) hold 0x61417272, stored as bytes 72 72 41 61
+  - Reason: same-mistake; The second signature guards the same free count, and a reader tests the signatures in one place.; kept: FAT-INV-FSINFO-001; whole rule
+- **On a FAT32 volume the four bytes at offset 508 of the FSInfo sector (FSI_TrailSig) hold**: On a FAT32 volume the four bytes at offset 508 of the FSInfo sector (FSI_TrailSig) hold 0xAA550000, stored as bytes 00 00 55 AA
+  - Reason: same-mistake; The trail signature guards the same free count, and linux does not test it.; kept: FAT-INV-FSINFO-001; whole rule
+- **On FAT12/16 BPB_RootEntCnt (offset 17 2 bytes) is a multiple of the entries per sector**: On FAT12/16 BPB_RootEntCnt (offset 17, 2 bytes) is a multiple of the entries per sector (bytes per sector / 32, 16 on 512-byte sectors), so the root region fills a whole number of sectors; the writer-made exceptions, on volumes of 8192 sectors or less or, for -r, at any size with -a, are mkfs.fat -r N with N not a multiple of the entries per sector, and the mkfs.fat floppy defaults with a larger s
+  - Reason: same-mistake; It is the whole-sector rule for RootEntCnt that FAT-GRD-BOOT-050 states.; whole rule
+  - Same as: FAT-GRD-BOOT-050 a case of round 10
+- **On FAT12/16 BPB_RootEntCnt (offset 17 2 bytes) is non-zero: the root directory is a fixed**: On FAT12/16 BPB_RootEntCnt (offset 17, 2 bytes) is non-zero: the root directory is a fixed region of at least one sector (zero is the FAT32 value, where the root is a cluster chain)
+  - Reason: same-mistake; It is the nonzero rule for RootEntCnt that FAT-GRD-BOOT-050 states.; whole rule
+  - Same as: FAT-GRD-BOOT-050 a case of round 10
+- **root_directory_region . DIR_Name of entry 1 = ".. "; root_directory_region . DIR_Attr of**: root_directory_region . DIR_Name of entry 1 = ".. "; root_directory_region . DIR_Attr of entry 1 = u8 0x20
+  - Reason: same-mistake; '..' in the root meets the same test for dot names as '.'.; kept: FAT-INV-DIR-001 break 0; FAT-INV-DIR-001 break 1

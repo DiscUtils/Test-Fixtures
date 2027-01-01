@@ -1,0 +1,166 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "fat-val-chain-009",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-val-chain-009-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 50331648,
+      "sha256": "618003fda9159a5c7c22f6e2f3d2d405d48638b42ea5198a0244c2f1ba37706b",
+      "published": {
+        "path": "fat-3/fat-val-chain-009-img0.vhdx.zst",
+        "bytes": 576194,
+        "sha256": "26e8402deaadfbffeba2fa96457523052754acfd6c4d6c90c8e7036a16aca3a5"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-val-chain-009.view.jsonl",
+      "bytes": 20103,
+      "sha256": "dd3878770501fd70cbb427c828df0e389e3465804e070d10a4c40ae85494211b",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-3/fat-val-chain-009.view.jsonl.zst",
+        "bytes": 2062,
+        "sha256": "5a482f773474044daf3306a9a9806cf674430d42e75a67bdb207fc350aa187f4"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-val-chain-009.dump.txt",
+      "bytes": 4657,
+      "sha256": "6306f1f36f0cd1daf7a770fc441011e91a9634ccf76e799b617d05b8495090db",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-3/fat-val-chain-009.dump.txt.zst",
+        "bytes": 950,
+        "sha256": "bb71e69d028c82339465ff0c2b6f02bf5ac4da5aca51d657dc17d61fac61330d"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-val-chain-009.tally.json",
+      "bytes": 49916,
+      "sha256": "130b9407aabe06c3080351a9683eb3eff9aeaa178958eb4e9775f98243e72ba2",
+      "published": {
+        "path": "fat-3/fat-val-chain-009.tally.json.zst",
+        "bytes": 3291,
+        "sha256": "1b4e320ae23af65d01e00c61ad10070a0f6501f8534f22bd6ec4b21b641f8447"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-VAL-CHAIN-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/FAT-CHAIN-016"
+        ],
+        "holds": "fat:layout.fat_bits=12 & fat:chain.mark=ff8 | fat:layout.fat_bits=12 & fat:chain.mark=ffe | fat:layout.fat_bits=16 & fat:chain.mark=fff8 | fat:layout.fat_bits=16 & fat:chain.mark=fffe | fat:layout.fat_bits=32 & fat:chain.mark=ffffff8 | fat:layout.fat_bits=32 & fat:chain.mark=ffffffe",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes only one value (0xFFF/0xFFFF/0x0FFFFFFF) as end of chain follows 0xFF8..0xFFE as a cluster number: reads past the file or errors.",
+        "proven": true
+      },
+      {
+        "id": "FAT-VAL-CHAIN-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/FAT-CHAIN-019"
+        ],
+        "holds": "fat:entry.type=file & fat:chain.runs>=3 & fat:chain.backward & fat:chain.clusters=4",
+        "result": "reads-as-valid",
+        "basis": "agreed",
+        "mistake": "A reader that assumes a file's clusters ascend or are contiguous reads the clusters of PIECES.BIN in the wrong order (chain 9, 7, 5, 12 on FAT12; 9, 8, 6, 12 on FAT32) and returns scrambled file data.",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "FAT-VAL-CHAIN-006",
+        "class": "VAL",
+        "paths": [
+          "/cases/FAT-CHAIN-013"
+        ],
+        "holds": "fat:chain.last_cluster & fat:chain.clusters=1 & fat:entry.type=file | fat:chain.last_cluster & fat:chain.clusters=2 & fat:entry.type=file",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader whose upper bound is the cluster count, not count+1, refuses or misreads the volume's last data cluster: a needless error on a sound file.",
+        "proven": true
+      },
+      {
+        "id": "FAT-VAL-CHAIN-009",
+        "class": "VAL",
+        "paths": [
+          "/cases/FAT-CHAIN-029",
+          "/cases/FAT-TABLE-016"
+        ],
+        "holds": "fat:layout.fat_bits=32 & fat:chain.high & fat:chain.mark=fffffff8",
+        "result": "reads-as-valid",
+        "basis": "agreed",
+        "mistake": "A reader that does not mask the top 4 bits of a FAT32 entry follows 0xFFFFFFF8 as a cluster number instead of ending the chain (old FreeDOS boot32.asm).",
+        "proven": true
+      }
+    ]
+  }
+}

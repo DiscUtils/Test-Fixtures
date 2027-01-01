@@ -1,0 +1,166 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "fat-val-boot-028",
+  "catalog": "fat",
+  "built_as": "fat-12-one-cluster",
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2 (git 697f7692c951)",
+      "role": "format-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50 (git sha256:7f078)",
+      "role": "format-tool"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-23T07:02:49.246Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$WORK/source"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:02:49.247Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:02:49.367Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$WORK/source/ONLY.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/ONLY.TXT",
+        "--size",
+        "512",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:02:49.418Z",
+      "cases_introduced": [
+        "FAT-BPB-023"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:02:49.523Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "1440K",
+        "$WORK/fat-12-one-cluster-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:02:49.524Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:02:49.589Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkfs.fat",
+        "--invariant",
+        "-i",
+        "1234abcd",
+        "-F",
+        "12",
+        "$WORK/fat-12-one-cluster-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:02:49.594Z",
+      "cases_introduced": [
+        "FAT-BPB-023"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:02:49.701Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-23T07:02:49.764Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "mount: -o ro,codepage=437,iocharset=iso8859-1,utf8,shortname=mixed,tz=UTC"
+    },
+    {
+      "timestamp": "2026-12-23T07:02:49.838Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: 1deeeed09226845f0a33d54752c9da9e8fe42723bc8b92ddcc6741452ce94f52, content seed fat: the steps above ran once for every design on this base; the disks are copies of its disks"
+    },
+    {
+      "timestamp": "2026-12-23T07:02:49.944Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mcopy",
+        "-i",
+        "$WORK/fat-12-one-cluster-img0.dd",
+        "$WORK/source/ONLY.TXT",
+        "::"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:02:49.945Z",
+      "cases_introduced": [
+        "FAT-BPB-023"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:02:50.056Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-12-one-cluster-img0.dd",
+        "clusters",
+        "1"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:02:50.123Z",
+      "cases_introduced": [
+        "FAT-BPB-023"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T07:02:50.230Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-12-one-cluster-img0.dd",
+        "set",
+        "bpb+hidden",
+        "0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T07:02:50.299Z"
+    },
+    {
+      "timestamp": "2026-12-23T07:02:50.403Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: mcopy -i $WORK/fat-12-one-cluster-img0.dd $WORK/source/ONLY.TXT ::; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-12-one-cluster-img0.dd clusters 1; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-12-one-cluster-img0.dd set bpb+hidden 0",
+      "cases_introduced": [
+        "FAT-BPB-023"
+      ]
+    }
+  ],
+  "design": "73bc945fc79d033b0f5dff5cd6b0216d8af77d2ca3b928c0ce13699b031bfe2a"
+}

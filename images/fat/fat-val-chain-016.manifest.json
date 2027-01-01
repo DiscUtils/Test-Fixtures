@@ -1,0 +1,128 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "fat-val-chain-016",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-val-chain-016-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "be1786553c37420b6fccb9d1d9a88118f433129cb89e42d704ae6fd5a8a4b554",
+      "published": {
+        "path": "fat-3/fat-val-chain-016-img0.vhdx.zst",
+        "bytes": 1534,
+        "sha256": "f3f4ba16ad4aef7af3f020309c971f88e7aab94faf65993f25d897fecaf1f088"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-val-chain-016.view.jsonl",
+      "bytes": 3040,
+      "sha256": "c997c5633b9a060d662d51d2421d8c6d2f4d7bd1d1601e5f55b393eaa0b4dbaf",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-3/fat-val-chain-016.view.jsonl.zst",
+        "bytes": 856,
+        "sha256": "842ba0454b6f5e2cbed66911f86eb90893330046aa6f4c84e121cd19215d622a"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-val-chain-016.dump.txt",
+      "bytes": 1458,
+      "sha256": "4ade4b89e80ae16105d4636286ea2995e795b99d9fe1913c7f038cfd24a51576",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-3/fat-val-chain-016.dump.txt.zst",
+        "bytes": 633,
+        "sha256": "c86db8f037e0b29c36b0965c0e5337146f3bf9a48a13b0ae46a0b0af0ae02cfb"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-val-chain-016.tally.json",
+      "bytes": 8971,
+      "sha256": "d21b736321e116aa4ba609bd20f801e7b734c0ff93d788e09c3103106537f055",
+      "published": {
+        "path": "fat-3/fat-val-chain-016.tally.json.zst",
+        "bytes": 1647,
+        "sha256": "fd1afbb1a763d942741001c19ce8258d2b360750632976d195d9ad8b907a8c71"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-VAL-CHAIN-016",
+        "class": "VAL",
+        "paths": [
+          "/cases/FAT-TABLE-013"
+        ],
+        "holds": "fat:layout.fat_bits=12 & fat:chain.last_cluster & fat:chain.clusters=3",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that counts 341 FAT12 entries to each 512-byte FAT sector (3410 for 10 sectors), or drops the entry in the last two bytes, takes the links 3410 -> 3412 -> 3411 as outside the FAT, so TAIL.BIN gives an error or is cut short.",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,224 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "fat-val-16-attributes",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-val-16-attributes-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "a9a301f341125683221d3748d6129d29b2ee8f00ec52830a7f2962e0e050d9e5",
+      "published": {
+        "path": "fat-3/fat-val-16-attributes-img0.vhdx.zst",
+        "bytes": 3201,
+        "sha256": "f6e54de996af9cc0a4e10cd92af26fbce70382416e1a2b244b659f3e610839f8"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-val-16-attributes.view.jsonl",
+      "bytes": 29621,
+      "sha256": "17e057b8f7282a9f46ea72c1b12be73b93c5415055d73744bb93faff524b9e1d",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-3/fat-val-16-attributes.view.jsonl.zst",
+        "bytes": 2762,
+        "sha256": "12afa5f58328fc09d1697256d8ca47cbb9e9345c1638e8aaf52a002f720435ca"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-val-16-attributes.dump.txt",
+      "bytes": 6372,
+      "sha256": "bbef035c07435823e08966188c5ead1e6b541d8c7e47644274627e9bb8825c4e",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-3/fat-val-16-attributes.dump.txt.zst",
+        "bytes": 1090,
+        "sha256": "c32367fce1883b49ce533ad07cf9fd5761544efc879f6a1e7fc026f6bfd515f9"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-val-16-attributes.tally.json",
+      "bytes": 72127,
+      "sha256": "4ba9ad13e1bf8bd23bb49017c3f487d3e0151ae6b80be2022e0781580ecf38fa",
+      "published": {
+        "path": "fat-3/fat-val-16-attributes.tally.json.zst",
+        "bytes": 3837,
+        "sha256": "307218d76ffef86e2497a08937b5c5adad510eaecb90ea422ae0169fbfb7213e"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "no_case": [
+      {
+        "path": "/cases/FAT-ATTR-010",
+        "was": "FAT-ATTR-010"
+      },
+      {
+        "path": "/cases/FAT-ATTR-013",
+        "was": "FAT-ATTR-013"
+      },
+      {
+        "path": "/cases/FAT-ATTR-016",
+        "was": "FAT-ATTR-016"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-VAL-ATTR-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/FAT-ATTR-001"
+        ],
+        "holds": "fat:entry.type=file & fat:entry.attr=0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that requires the archive bit or treats attribute 0x00 as no file drops HELLO.TXT from the listing.",
+        "proven": true
+      },
+      {
+        "id": "FAT-VAL-ATTR-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/FAT-ATTR-002"
+        ],
+        "holds": "fat:entry.type=file & fat:entry.attr=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that ignores ATTR_READ_ONLY reports HELLO.TXT as writable.",
+        "proven": true
+      },
+      {
+        "id": "FAT-VAL-ATTR-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/FAT-ATTR-003",
+          "/cases/FAT-ATTR-004",
+          "/cases/FAT-ATTR-007"
+        ],
+        "holds": "fat:entry.type=file & fat:entry.attr=2",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that drops hidden or system entries, or does not report those bits, loses HELLO.TXT (hidden in /cases/FAT-ATTR-003, system in /cases/FAT-ATTR-004) or shows wrong attributes.",
+        "proven": true
+      },
+      {
+        "id": "FAT-VAL-ATTR-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/FAT-ATTR-005"
+        ],
+        "holds": "fat:entry.type=file & fat:entry.attr=32",
+        "result": "reads-as-valid",
+        "also": [
+          [
+            {
+              "path": "/cases/FAT-ATTR-010/FILE60.TXT",
+              "field": "errors",
+              "value": {
+                "open": "EACCES"
+              }
+            },
+            {
+              "path": "/cases/FAT-ATTR-010/FILEE0.TXT",
+              "field": "errors",
+              "value": {
+                "open": "EACCES"
+              }
+            }
+          ]
+        ],
+        "basis": "written",
+        "mistake": "gives the attribute byte without its archive bit (attr-low-5-bits: HELLO.TXT: attr 0 for 32)",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "FAT-VAL-ATTR-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/FAT-ATTR-006",
+          "/cases/FAT-ATTR-008"
+        ],
+        "holds": "fat:entry.attr=16 | fat:entry.attr=48",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes an entry for a folder only when its attribute byte is exactly 0x10 shows ARCHIVE (0x30) as a file, and IN ARCHIVE.TXT inside it cannot be reached.",
+        "proven": true
+      },
+      {
+        "id": "FAT-VAL-ATTR-006",
+        "class": "VAL",
+        "paths": [
+          "/cases/FAT-ATTR-011"
+        ],
+        "holds": "fat:dir.deleted=6 & fat:dir.files=1",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that tests the attribute byte before the 0xE5 marker lists the deleted entries F1.TXT to F6.TXT of /cases/FAT-ATTR-011 beside LIVE.TXT.",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,149 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "fat-val-12-4084-clusters",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-val-12-4084-clusters-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "b79505c03c3d996ccfc057948244ed06c3abfebb2a7ebe5988fb55195cd0c0f2",
+      "published": {
+        "path": "fat-3/fat-val-12-4084-clusters-img0.vhdx.zst",
+        "bytes": 2673,
+        "sha256": "044ae2d85cd571b9c955b7e625782757f95325e4e63e94f2fdf70f645e74ec67"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-val-12-4084-clusters.view.jsonl",
+      "bytes": 8689,
+      "sha256": "5eb6e488acd076a0fe11c0d3bb8d365d67b082cb2b0940b4759859a13c103609",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-3/fat-val-12-4084-clusters.view.jsonl.zst",
+        "bytes": 1470,
+        "sha256": "248841ad5e875b937c0c6e733ded0122db060fcbd267b808a140ddb0d6cea9a2"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-val-12-4084-clusters.dump.txt",
+      "bytes": 2052,
+      "sha256": "3c2bc7f9a09e1e8a67d5ac2d88369fdb9128c13181dde9dacc7e03b0bd846060",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-3/fat-val-12-4084-clusters.dump.txt.zst",
+        "bytes": 797,
+        "sha256": "ae2703ed5d203ea11dc245df113e5f43d8252a29dd0fbf4160dc9e99a2388b9f"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-val-12-4084-clusters.tally.json",
+      "bytes": 19786,
+      "sha256": "4bac8b331ed4e21d957c6daaf11180efbadd27e9ded3ef0317450f8081b70636",
+      "published": {
+        "path": "fat-3/fat-val-12-4084-clusters.tally.json.zst",
+        "bytes": 2343,
+        "sha256": "3527d040472390260593c6e256d6da495545a36d0bc452db25cf53d841dc1dc9"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-VAL-BOOT-024",
+        "class": "VAL",
+        "volume": true,
+        "holds": "fat:layout.clusters=4084 & fat:layout.fat_bits=12",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader with an off-by-one FAT12/FAT16 boundary reads a 4084-cluster volume as FAT16 and returns wrong data.",
+        "proven": true
+      },
+      {
+        "id": "FAT-VAL-FILE-008",
+        "class": "VAL",
+        "paths": [
+          "/README.TXT"
+        ],
+        "holds": "fat:chain.last_cluster & fat:entry.type=file",
+        "result": "reads-as-valid",
+        "also": [
+          [
+            {
+              "path": "/README.TXT",
+              "field": "errors",
+              "value": {
+                "read": "EIO"
+              }
+            }
+          ]
+        ],
+        "basis": "written",
+        "mistake": "A reader that treats FAT12 values 0xFF0-0xFF6 as reserved ends the chain at the link to cluster 0xFF5 and cuts the file.",
+        "proven": true
+      }
+    ]
+  }
+}

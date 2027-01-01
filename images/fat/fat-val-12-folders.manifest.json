@@ -1,0 +1,212 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "fat-val-12-folders",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-val-12-folders-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "7b479268260eb788ba9ddd483fbba252c06e2f77853327035db5da810309d349",
+      "published": {
+        "path": "fat-3/fat-val-12-folders-img0.vhdx.zst",
+        "bytes": 3186,
+        "sha256": "1fa189ee8bba9b5293b46cb6c19732becd744b6f895ca79c0a607d5a9398c0c8"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-val-12-folders.view.jsonl",
+      "bytes": 82271,
+      "sha256": "207ef419ca6155d8b2b57c3ed23a3d5e234dec9b804c7e31e694ae944fb1295d",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-3/fat-val-12-folders.view.jsonl.zst",
+        "bytes": 2784,
+        "sha256": "a8a6bb7dd84f952c278eeffff61cac52b081777b988a5444b1948845657998c9"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-val-12-folders.dump.txt",
+      "bytes": 15768,
+      "sha256": "217774fe7f05b007113c2dc21c2bd6953f5234b4ded9b6e50f3bf535482902ee",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-3/fat-val-12-folders.dump.txt.zst",
+        "bytes": 1291,
+        "sha256": "dc10d4102a73c98cc5981c44de2b5f918f3256c4efbf859e005f8dad3ea86e30"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-val-12-folders.tally.json",
+      "bytes": 176515,
+      "sha256": "ccbbee7bd1577e5e575fab9a8d2015190867b32c6e6175b346d5a1ba60064a78",
+      "published": {
+        "path": "fat-3/fat-val-12-folders.tally.json.zst",
+        "bytes": 5145,
+        "sha256": "acf6a4271f8e5ff71138ee78baefc577ae7b48f36675a73567e4fae2836c1c94"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "no_case": [
+      {
+        "path": "/cases/FAT-DIR-024",
+        "was": "FAT-DIR-024"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-VAL-DIR-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/FAT-DIR-002"
+        ],
+        "holds": "fat:dir.slots=16 & !fat:dir.end",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that requires a 0x00 end marker reports an error for D1 or drops its last entry F14.TXT, though the folder ends with its chain.",
+        "proven": true
+      },
+      {
+        "id": "FAT-VAL-DIR-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/FAT-DIR-003",
+          "/cases/FAT-DIR-018",
+          "/cases/FAT-DIR-025"
+        ],
+        "holds": "fat:dir.deleted=2 & fat:dir.files=1 & fat:dir.deleted_first",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "ends a folder at a deleted entry; shows deleted entries (deleted-is-end: no B.TXT; deleted-shown: shows σ.TXT)",
+        "proven": true
+      },
+      {
+        "id": "FAT-VAL-DIR-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/FAT-DIR-005",
+          "/cases/FAT-DIR-012",
+          "/cases/FAT-DIR-023"
+        ],
+        "holds": "fat:dir.level=3 & fat:dir.dot & fat:dir.dotdot_right & fat:dir.dotdot_start>=2",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "shows . and .. as folders (dots-shown: shows .)",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "FAT-VAL-DIR-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/FAT-DIR-007"
+        ],
+        "holds": "fat:dir.dot & !fat:dir.dots_like_entry & fat:dir.dot_date=20513",
+        "result": "reads-as-valid",
+        "basis": "agreed",
+        "mistake": "A reader that takes a folder's times from its '.' entry shows times other than those in the parent's entry.",
+        "proven": true
+      },
+      {
+        "id": "FAT-VAL-DIR-006",
+        "class": "VAL",
+        "paths": [
+          "/cases/FAT-DIR-009",
+          "/cases/FAT-DIR-008"
+        ],
+        "holds": "fat:chain.clusters=2 & fat:dir.files=15",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "reads the first cluster of a folder only (no-chain-behind-first: D1: size 512 for 1024)",
+        "proven": true
+      },
+      {
+        "id": "FAT-VAL-DIR-009",
+        "class": "VAL",
+        "paths": [
+          "/cases/FAT-DIR-022"
+        ],
+        "holds": "fat:entry.type=dir & fat:chain.clusters=2 & fat:chain.runs=2",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes a folder's clusters as consecutive reads cluster 42 (data of X.BIN) as the second cluster of /cases/FAT-DIR-022/D1, so F15.TXT is missing or garbage names are listed.",
+        "proven": true
+      },
+      {
+        "id": "FAT-VAL-DIR-010",
+        "class": "VAL",
+        "paths": [
+          "/cases/FAT-DIR-029"
+        ],
+        "holds": "fat:dir.live_behind_end=1 & fat:dir.used=15 & fat:chain.clusters=2",
+        "result": "reads-as-valid",
+        "basis": "agreed",
+        "mistake": "A reader that stops at a 0x00 slot only within a cluster goes on in the next cluster and lists F15.TXT, which the format says is free.",
+        "proven": true
+      }
+    ]
+  }
+}

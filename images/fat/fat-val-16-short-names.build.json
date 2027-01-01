@@ -1,0 +1,2284 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "fat-val-16-short-names",
+  "catalog": "fat",
+  "built_as": "fat-16-short-names",
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2 (git 697f7692c951)",
+      "role": "format-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50 (git sha256:7f078)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-24T12:11:47.579Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "16M",
+        "$WORK/fat-16-short-names-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:11:47.580Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:11:47.684Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkfs.fat",
+        "--invariant",
+        "-i",
+        "1234abcd",
+        "-F",
+        "16",
+        "-s",
+        "4",
+        "$WORK/fat-16-short-names-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:11:47.690Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:11:47.797Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-24T12:11:47.859Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/fat-16-short-names-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "fat",
+        "steps",
+        "--opts",
+        "codepage=437,iocharset=iso8859-1,shortname=mixed,tz=UTC,utf8",
+        "--seed",
+        "fat",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:28.580Z",
+      "cases_introduced": [
+        "FAT-SFN-002",
+        "FAT-SFN-003",
+        "FAT-SFN-004",
+        "FAT-SFN-005",
+        "FAT-SFN-006",
+        "FAT-SFN-007",
+        "FAT-SFN-011",
+        "FAT-SFN-012",
+        "FAT-SFN-018",
+        "FAT-SFN-019",
+        "FAT-SFN-022",
+        "FAT-SFN-023",
+        "FAT-SFN-032",
+        "FAT-SFN-037",
+        "FAT-SFN-039",
+        "FAT-SFN-045"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:11:50.770Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T12:11:50.947Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "vfat",
+        "-o",
+        "codepage=437,iocharset=iso8859-1,shortname=mixed,tz=UTC,utf8",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:11:50.999Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:11:51.199Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:11:51.210Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:11:51.422Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-SFN-001"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:11:51.427Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:11:51.678Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-001/A.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-001/A.TXT",
+        "--size",
+        "611",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:11:51.915Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:11:52.123Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-001/BEHIND.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-001/BEHIND.TXT",
+        "--size",
+        "612",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:11:52.299Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:11:52.478Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:11:52.484Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:11:52.681Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "rm",
+        "$MOUNT/cases/FAT-SFN-001/A.TXT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:11:52.687Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:11:52.876Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-SFN-002"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:11:52.882Z",
+      "cases_introduced": [
+        "FAT-SFN-002"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:11:53.091Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-002/SUBJECT.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-002/SUBJECT.TXT",
+        "--size",
+        "602",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:11:53.286Z",
+      "cases_introduced": [
+        "FAT-SFN-002"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:11:53.516Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-002/SECOND.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-002/SECOND.TXT",
+        "--size",
+        "302",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:11:53.769Z",
+      "cases_introduced": [
+        "FAT-SFN-002"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:11:54.110Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-SFN-003"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:11:54.122Z",
+      "cases_introduced": [
+        "FAT-SFN-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:11:54.435Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-003/ABCDEFGH.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-003/ABCDEFGH.TXT",
+        "--size",
+        "603",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:11:54.726Z",
+      "cases_introduced": [
+        "FAT-SFN-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:11:55.077Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-SFN-004"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:11:55.087Z",
+      "cases_introduced": [
+        "FAT-SFN-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:11:55.339Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-004/README",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-004/README",
+        "--size",
+        "604",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:11:55.559Z",
+      "cases_introduced": [
+        "FAT-SFN-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:11:55.767Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-SFN-005"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:11:55.773Z",
+      "cases_introduced": [
+        "FAT-SFN-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:11:55.959Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-005/A.B",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-005/A.B",
+        "--size",
+        "605",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:11:56.164Z",
+      "cases_introduced": [
+        "FAT-SFN-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:11:56.447Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-SFN-006"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:11:56.455Z",
+      "cases_introduced": [
+        "FAT-SFN-006"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:11:56.663Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-006/BASE.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-006/BASE.TXT",
+        "--size",
+        "620",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:11:56.855Z",
+      "cases_introduced": [
+        "FAT-SFN-006"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:11:57.060Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-006/EXT.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-006/EXT.TXT",
+        "--size",
+        "621",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:11:57.252Z",
+      "cases_introduced": [
+        "FAT-SFN-006"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:11:57.464Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-SFN-007"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:11:57.471Z",
+      "cases_introduced": [
+        "FAT-SFN-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:11:57.663Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-007/T0.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-007/T0.TXT",
+        "--size",
+        "625",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:11:57.853Z",
+      "cases_introduced": [
+        "FAT-SFN-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:11:58.081Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-007/T1.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-007/T1.TXT",
+        "--size",
+        "626",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:11:58.271Z",
+      "cases_introduced": [
+        "FAT-SFN-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:11:58.514Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-SFN-008"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:11:58.524Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:11:58.783Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-SFN-008/D"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:11:58.790Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:11:58.993Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-008/D/INSIDE.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-008/D/INSIDE.TXT",
+        "--size",
+        "608",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:11:59.161Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:11:59.338Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-SFN-009"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:11:59.343Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:11:59.536Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-009/FILE1.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-009/FILE1.TXT",
+        "--size",
+        "609",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:11:59.707Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:11:59.873Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-009/FILE2.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-009/FILE2.TXT",
+        "--size",
+        "610",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:00.040Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:00.217Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:00.226Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:00.406Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "rm",
+        "$MOUNT/cases/FAT-SFN-009/FILE1.TXT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:00.410Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:00.609Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-SFN-010"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:00.617Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:00.846Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-010/SUBJECT.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-010/SUBJECT.TXT",
+        "--size",
+        "610",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:01.039Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:01.232Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-010/SECOND.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-010/SECOND.TXT",
+        "--size",
+        "310",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:01.420Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:01.609Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-SFN-011"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:01.617Z",
+      "cases_introduced": [
+        "FAT-SFN-011"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:01.814Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-011/FILE0.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-011/FILE0.TXT",
+        "--size",
+        "640",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:01.986Z",
+      "cases_introduced": [
+        "FAT-SFN-011"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:02.164Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-011/FILE1.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-011/FILE1.TXT",
+        "--size",
+        "641",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:02.322Z",
+      "cases_introduced": [
+        "FAT-SFN-011"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:02.604Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-011/FILE2.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-011/FILE2.TXT",
+        "--size",
+        "642",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:02.828Z",
+      "cases_introduced": [
+        "FAT-SFN-011"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:03.244Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-SFN-012"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:03.252Z",
+      "cases_introduced": [
+        "FAT-SFN-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:03.615Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-012/SUBJECT.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-012/SUBJECT.TXT",
+        "--size",
+        "612",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:03.813Z",
+      "cases_introduced": [
+        "FAT-SFN-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:04.012Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-012/SECOND.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-012/SECOND.TXT",
+        "--size",
+        "312",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:04.219Z",
+      "cases_introduced": [
+        "FAT-SFN-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:04.449Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-012/ABC.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-012/ABC.TXT",
+        "--size",
+        "712",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:04.658Z",
+      "cases_introduced": [
+        "FAT-SFN-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:04.905Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-012/HIDDEN.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-012/HIDDEN.TXT",
+        "--size",
+        "812",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:05.209Z",
+      "cases_introduced": [
+        "FAT-SFN-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:05.592Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-SFN-018"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:05.611Z",
+      "cases_introduced": [
+        "FAT-SFN-018"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:06.144Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-018/README.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-018/README.TXT",
+        "--size",
+        "658",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:06.496Z",
+      "cases_introduced": [
+        "FAT-SFN-018"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:06.806Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-018/OTHER.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-018/OTHER.TXT",
+        "--size",
+        "358",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:06.999Z",
+      "cases_introduced": [
+        "FAT-SFN-018"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:07.208Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-SFN-019"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:07.214Z",
+      "cases_introduced": [
+        "FAT-SFN-019"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:07.424Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-019/README.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-019/README.TXT",
+        "--size",
+        "659",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:07.692Z",
+      "cases_introduced": [
+        "FAT-SFN-019"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:08.023Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-019/OTHER.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-019/OTHER.TXT",
+        "--size",
+        "359",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:08.377Z",
+      "cases_introduced": [
+        "FAT-SFN-019"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:08.822Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-SFN-020"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:08.838Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:09.296Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-020/README.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-020/README.TXT",
+        "--size",
+        "660",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:09.712Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:10.353Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-020/OTHER.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-020/OTHER.TXT",
+        "--size",
+        "360",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:10.873Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:11.344Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-SFN-021"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:11.353Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:11.705Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-021/12345678.123",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-021/12345678.123",
+        "--size",
+        "661",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:12.000Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:12.219Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-021/README",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-021/README",
+        "--size",
+        "662",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:12.433Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:12.800Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-SFN-022"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:12.808Z",
+      "cases_introduced": [
+        "FAT-SFN-022"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:13.097Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-022/Long File Name.txt",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-022/Long File Name.txt",
+        "--size",
+        "662",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:13.290Z",
+      "cases_introduced": [
+        "FAT-SFN-022"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:13.513Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-SFN-023"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:13.519Z",
+      "cases_introduced": [
+        "FAT-SFN-023"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:13.776Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-023/README.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-023/README.TXT",
+        "--size",
+        "663",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:13.997Z",
+      "cases_introduced": [
+        "FAT-SFN-023"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:14.279Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-023/README2.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-023/README2.TXT",
+        "--size",
+        "763",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:14.548Z",
+      "cases_introduced": [
+        "FAT-SFN-023"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:14.836Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-SFN-024"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:14.868Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:15.196Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-024/Foo.txt",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-024/Foo.txt",
+        "--size",
+        "664",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:15.412Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:15.657Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-SFN-025"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:15.666Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:15.931Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-025/LongNameFileA.txt",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-025/LongNameFileA.txt",
+        "--size",
+        "725",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:16.232Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:16.577Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-025/LongNameFileB.txt",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-025/LongNameFileB.txt",
+        "--size",
+        "726",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:16.821Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:17.062Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-025/LongNameFileC.txt",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-025/LongNameFileC.txt",
+        "--size",
+        "727",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:17.260Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:17.494Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-SFN-026"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:17.504Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:17.714Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-026/LongNameFileA.txt",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-026/LongNameFileA.txt",
+        "--size",
+        "666",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:17.924Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:18.336Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-026/LongNameFileB.txt",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-026/LongNameFileB.txt",
+        "--size",
+        "667",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:18.758Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:19.121Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-SFN-027"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:19.130Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:19.518Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-027/longfile_10.txt",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-027/longfile_10.txt",
+        "--size",
+        "667",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:19.970Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:20.408Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-SFN-028"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:20.424Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:20.896Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-028/.config.backup.html",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-028/.config.backup.html",
+        "--size",
+        "668",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:21.289Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:21.697Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-SFN-031"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:21.708Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:22.038Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-031/A~1.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-031/A~1.TXT",
+        "--size",
+        "671",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:22.370Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:22.644Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-SFN-032"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:22.653Z",
+      "cases_introduced": [
+        "FAT-SFN-032"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:22.881Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-032/longfile_10.txt",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-032/longfile_10.txt",
+        "--size",
+        "672",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:23.064Z",
+      "cases_introduced": [
+        "FAT-SFN-032"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:23.384Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-SFN-033"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:23.400Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:23.856Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-033/TEST.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-033/TEST.TXT",
+        "--size",
+        "673",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:24.194Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:24.631Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-SFN-037"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:24.647Z",
+      "cases_introduced": [
+        "FAT-SFN-037"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:25.128Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-037/SUBJECT.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-037/SUBJECT.TXT",
+        "--size",
+        "677",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:25.659Z",
+      "cases_introduced": [
+        "FAT-SFN-037"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:26.002Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-SFN-039"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:26.008Z",
+      "cases_introduced": [
+        "FAT-SFN-039"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:26.251Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-039/README.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-039/README.TXT",
+        "--size",
+        "679",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:26.464Z",
+      "cases_introduced": [
+        "FAT-SFN-039"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:26.828Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/FAT-SFN-045"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:26.846Z",
+      "cases_introduced": [
+        "FAT-SFN-045"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:27.133Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-045/AUX.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-045/AUX.TXT",
+        "--size",
+        "685",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:27.345Z",
+      "cases_introduced": [
+        "FAT-SFN-045"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:27.643Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-045/CON",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-045/CON",
+        "--size",
+        "686",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:27.861Z",
+      "cases_introduced": [
+        "FAT-SFN-045"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:28.104Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/FAT-SFN-045/BEHIND.TXT",
+        "--seed",
+        "fat",
+        "--identity",
+        "/cases/FAT-SFN-045/BEHIND.TXT",
+        "--size",
+        "687",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:28.330Z",
+      "cases_introduced": [
+        "FAT-SFN-045"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:28.561Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:28.578Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:28.831Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:28.842Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:28.852Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 fat warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:28.959Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: 48048ad67e2b1a8adab8917d20b063182ecd9174618a97fee585a3a2967090ef, content seed fat: the steps above ran once for every design on this base; the disks are copies of its disks"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:29.106Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-short-names-img0.dd",
+        "name",
+        "/cases/FAT-SFN-002/SUBJECT.TXT",
+        "hex:05454c4c4f202020545854"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:29.219Z",
+      "cases_introduced": [
+        "FAT-SFN-002"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:29.316Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-short-names-img0.dd",
+        "name",
+        "/cases/FAT-SFN-006/BASE.TXT",
+        "MY FILE TXT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:29.417Z",
+      "cases_introduced": [
+        "FAT-SFN-006"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:29.537Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-short-names-img0.dd",
+        "name",
+        "/cases/FAT-SFN-006/EXT.TXT",
+        "A       T X"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:29.651Z",
+      "cases_introduced": [
+        "FAT-SFN-006"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:29.752Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-short-names-img0.dd",
+        "name",
+        "/cases/FAT-SFN-007/T0.TXT",
+        "!#$%&'().-@^"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:29.854Z",
+      "cases_introduced": [
+        "FAT-SFN-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:29.962Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-short-names-img0.dd",
+        "name",
+        "/cases/FAT-SFN-007/T1.TXT",
+        "_`{}~123.456"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:30.073Z",
+      "cases_introduced": [
+        "FAT-SFN-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:30.186Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-short-names-img0.dd",
+        "name",
+        "/cases/FAT-SFN-010/SUBJECT.TXT",
+        "hex:41e5424331202020545854"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:30.312Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:30.391Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-short-names-img0.dd",
+        "fat",
+        "clus:/cases/FAT-SFN-011/FILE1.TXT:0",
+        "0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:30.491Z",
+      "cases_introduced": [
+        "FAT-SFN-011"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:30.598Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-short-names-img0.dd",
+        "fat",
+        "clus:/cases/FAT-SFN-011/FILE2.TXT:0",
+        "0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:30.702Z",
+      "cases_introduced": [
+        "FAT-SFN-011"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:30.824Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-short-names-img0.dd",
+        "put",
+        "entry:/cases/FAT-SFN-011/FILE1.TXT+20",
+        "0000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:30.918Z",
+      "cases_introduced": [
+        "FAT-SFN-011"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:31.025Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-short-names-img0.dd",
+        "put",
+        "entry:/cases/FAT-SFN-011/FILE1.TXT+26",
+        "000000000000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:31.125Z",
+      "cases_introduced": [
+        "FAT-SFN-011"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:31.261Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-short-names-img0.dd",
+        "put",
+        "entry:/cases/FAT-SFN-011/FILE2.TXT+26",
+        "000000000000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:31.360Z",
+      "cases_introduced": [
+        "FAT-SFN-011"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:31.463Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-short-names-img0.dd",
+        "put",
+        "entry:/cases/FAT-SFN-011/FILE1.TXT+0",
+        "00"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:31.564Z",
+      "cases_introduced": [
+        "FAT-SFN-011"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:31.684Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-short-names-img0.dd",
+        "name",
+        "/cases/FAT-SFN-012/SUBJECT.TXT",
+        "hex:8081828331202020545854"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:31.820Z",
+      "cases_introduced": [
+        "FAT-SFN-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:31.967Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-short-names-img0.dd",
+        "name",
+        "/cases/FAT-SFN-012/HIDDEN.TXT",
+        "hex:414243ff20202020545854"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:32.093Z",
+      "cases_introduced": [
+        "FAT-SFN-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:32.236Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-short-names-img0.dd",
+        "set",
+        "entry:/cases/FAT-SFN-018/README.TXT+ntres",
+        "0x8"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:32.366Z",
+      "cases_introduced": [
+        "FAT-SFN-018"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:32.493Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-short-names-img0.dd",
+        "set",
+        "entry:/cases/FAT-SFN-019/README.TXT+ntres",
+        "0x10"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:32.605Z",
+      "cases_introduced": [
+        "FAT-SFN-019"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:32.734Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-short-names-img0.dd",
+        "set",
+        "entry:/cases/FAT-SFN-020/README.TXT+ntres",
+        "0x18"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:32.883Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:33.032Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-short-names-img0.dd",
+        "set",
+        "entry:/cases/FAT-SFN-021/12345678.123+ntres",
+        "0x18"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:33.127Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:33.218Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-short-names-img0.dd",
+        "set",
+        "entry:/cases/FAT-SFN-021/README+ntres",
+        "0x10"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:33.317Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:33.437Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-short-names-img0.dd",
+        "set",
+        "entry:/cases/FAT-SFN-022/Long File Name.txt+ntres",
+        "8"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:33.537Z",
+      "cases_introduced": [
+        "FAT-SFN-022"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:33.653Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-short-names-img0.dd",
+        "set",
+        "entry:/cases/FAT-SFN-023/README.TXT+ntres",
+        "0xC7"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:33.755Z",
+      "cases_introduced": [
+        "FAT-SFN-023"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:33.867Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-short-names-img0.dd",
+        "set",
+        "entry:/cases/FAT-SFN-023/README2.TXT+ntres",
+        "0x19"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:33.978Z",
+      "cases_introduced": [
+        "FAT-SFN-023"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:34.111Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-short-names-img0.dd",
+        "name",
+        "/cases/FAT-SFN-026/LongNameFileA.txt",
+        "LONGN~10TXT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:34.230Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:34.366Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-short-names-img0.dd",
+        "name",
+        "/cases/FAT-SFN-026/LongNameFileB.txt",
+        "L~999999TXT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:34.489Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:34.636Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-short-names-img0.dd",
+        "name",
+        "/cases/FAT-SFN-027/longfile_10.txt",
+        "LO1A2B~3TXT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:34.758Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:34.913Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-short-names-img0.dd",
+        "set",
+        "entry:/cases/FAT-SFN-032/longfile_10.txt+ntres",
+        "0x20"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:35.044Z",
+      "cases_introduced": [
+        "FAT-SFN-032"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:35.200Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-short-names-img0.dd",
+        "name",
+        "/cases/FAT-SFN-032/longfile_10.txt",
+        "hex:202f8d13f1a702c41b9e35"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:35.329Z",
+      "cases_introduced": [
+        "FAT-SFN-032"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:35.483Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-short-names-img0.dd",
+        "name",
+        "/cases/FAT-SFN-033/TEST.TXT",
+        "FSCK0000000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:35.605Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:12:35.736Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-short-names-img0.dd",
+        "name",
+        "/cases/FAT-SFN-037/SUBJECT.TXT",
+        "A[B]+=;,TXT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:35.847Z",
+      "cases_introduced": [
+        "FAT-SFN-037"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:35.953Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-fat/scripts/fatedit.py",
+        "$WORK/fat-16-short-names-img0.dd",
+        "name",
+        "/cases/FAT-SFN-039/README.TXT",
+        "readme  txt"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:12:36.053Z",
+      "cases_introduced": [
+        "FAT-SFN-039"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:12:36.152Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-short-names-img0.dd name /cases/FAT-SFN-002/SUBJECT.TXT hex:05454c4c4f202020545854; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-short-names-img0.dd name /cases/FAT-SFN-006/BASE.TXT MY FILE TXT; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-short-names-img0.dd name /cases/FAT-SFN-006/EXT.TXT A       T X; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-short-names-img0.dd name /cases/FAT-SFN-007/T0.TXT !#$%&'().-@^; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-short-names-img0.dd name /cases/FAT-SFN-007/T1.TXT _`{}~123.456; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-short-names-img0.dd name /cases/FAT-SFN-010/SUBJECT.TXT hex:41e5424331202020545854; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-short-names-img0.dd fat clus:/cases/FAT-SFN-011/FILE1.TXT:0 0; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-short-names-img0.dd fat clus:/cases/FAT-SFN-011/FILE2.TXT:0 0; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-short-names-img0.dd put entry:/cases/FAT-SFN-011/FILE1.TXT+20 0000; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-short-names-img0.dd put entry:/cases/FAT-SFN-011/FILE1.TXT+26 000000000000; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-short-names-img0.dd put entry:/cases/FAT-SFN-011/FILE2.TXT+26 000000000000; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-short-names-img0.dd put entry:/cases/FAT-SFN-011/FILE1.TXT+0 00; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-short-names-img0.dd name /cases/FAT-SFN-012/SUBJECT.TXT hex:8081828331202020545854; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-short-names-img0.dd name /cases/FAT-SFN-012/HIDDEN.TXT hex:414243ff20202020545854; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-short-names-img0.dd set entry:/cases/FAT-SFN-018/README.TXT+ntres 0x8; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-short-names-img0.dd set entry:/cases/FAT-SFN-019/README.TXT+ntres 0x10; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-short-names-img0.dd set entry:/cases/FAT-SFN-020/README.TXT+ntres 0x18; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-short-names-img0.dd set entry:/cases/FAT-SFN-021/12345678.123+ntres 0x18; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-short-names-img0.dd set entry:/cases/FAT-SFN-021/README+ntres 0x10; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-short-names-img0.dd set entry:/cases/FAT-SFN-022/Long File Name.txt+ntres 8; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-short-names-img0.dd set entry:/cases/FAT-SFN-023/README.TXT+ntres 0xC7; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-short-names-img0.dd set entry:/cases/FAT-SFN-023/README2.TXT+ntres 0x19; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-short-names-img0.dd name /cases/FAT-SFN-026/LongNameFileA.txt LONGN~10TXT; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-short-names-img0.dd name /cases/FAT-SFN-026/LongNameFileB.txt L~999999TXT; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-short-names-img0.dd name /cases/FAT-SFN-027/longfile_10.txt LO1A2B~3TXT; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-short-names-img0.dd set entry:/cases/FAT-SFN-032/longfile_10.txt+ntres 0x20; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-short-names-img0.dd name /cases/FAT-SFN-032/longfile_10.txt hex:202f8d13f1a702c41b9e35; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-short-names-img0.dd name /cases/FAT-SFN-033/TEST.TXT FSCK0000000; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-short-names-img0.dd name /cases/FAT-SFN-037/SUBJECT.TXT A[B]+=;,TXT; python3 $REPO/.claude/skills/corpus-fat/scripts/fatedit.py $WORK/fat-16-short-names-img0.dd name /cases/FAT-SFN-039/README.TXT readme  txt",
+      "cases_introduced": [
+        "FAT-SFN-002",
+        "FAT-SFN-006",
+        "FAT-SFN-007",
+        "FAT-SFN-011",
+        "FAT-SFN-012",
+        "FAT-SFN-018",
+        "FAT-SFN-019",
+        "FAT-SFN-022",
+        "FAT-SFN-023",
+        "FAT-SFN-032",
+        "FAT-SFN-037",
+        "FAT-SFN-039"
+      ]
+    }
+  ],
+  "design": "67d1281d0aa50580e70ecf3e3fee433e18949ce6e23bd4c7a1dac3832aa139fa",
+  "cases_dropped": [
+    "FAT-VAL-SFN-012"
+  ],
+  "cases_added": [
+    "FAT-VAL-SFN-022"
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "fat-val-32-root-at-70000",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-val-32-root-at-70000-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "04a09cc4ca23d46b30e5c766a0ba7fc855bbc936c90bc66e3008bcfdb0ad204f",
+      "published": {
+        "path": "fat-3/fat-val-32-root-at-70000-img0.vhdx.zst",
+        "bytes": 2814,
+        "sha256": "5ad8eca7646c4807dac8cac7d9aaa8397090645a59d074f3ef60ab4e3a432dd5"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-val-32-root-at-70000.view.jsonl",
+      "bytes": 8692,
+      "sha256": "487e2ee62cdf130c3f5f458bdf0edca4524b216299c86302c580ddd54b06ae67",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-3/fat-val-32-root-at-70000.view.jsonl.zst",
+        "bytes": 1484,
+        "sha256": "5e3fd9ca4c81de3dcfacd88ca923afc74d1021eb0b623b0c2d59a67c1bb137d5"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-val-32-root-at-70000.dump.txt",
+      "bytes": 2066,
+      "sha256": "b359db84899b2bc086e2dbb9b5d61cc92077ac03188abc8d0c1d3b11a7f8b853",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-3/fat-val-32-root-at-70000.dump.txt.zst",
+        "bytes": 837,
+        "sha256": "0ec96e946bdf8e321ca3ccce9e2e75208065c0d288a19380d7b1c316916f360c"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-val-32-root-at-70000.tally.json",
+      "bytes": 20488,
+      "sha256": "1cf307f05757766b5fd6ee9bd2cbbeb54e7406ef7140fe6cab72a6283243ade4",
+      "published": {
+        "path": "fat-3/fat-val-32-root-at-70000.tally.json.zst",
+        "bytes": 2537,
+        "sha256": "98ea1763454e5846657edde1b86603471259b20fa32aa967efc2906d1895d139"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-VAL-DIR-016",
+        "class": "VAL",
+        "volume": true,
+        "holds": "fat:bpb.root_cluster>=3 & fat:layout.fat_bits=32",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that assumes the FAT32 root at cluster 2 reads the filler text there and lists junk or nothing in place of cases, README.TXT and the rest; one that keeps 16 bits of 70000 reads free cluster 4464 and lists an empty root.",
+        "proven": true
+      }
+    ]
+  }
+}

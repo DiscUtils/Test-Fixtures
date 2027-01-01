@@ -1,0 +1,134 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "fat-chk-lfn-027",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-chk-lfn-027-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "4a531772cccdd4753d7263fa98bc2224ef4d8d415738638953a91e83bff32530",
+      "published": {
+        "path": "fat-3/fat-chk-lfn-027-img0.vhdx.zst",
+        "bytes": 2814,
+        "sha256": "a0ae2594ca75b6aa40b3f82cfc22a3ab18fdbd448af383ea35939bf0ec2d4498"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-chk-lfn-027.view.jsonl",
+      "bytes": 11537,
+      "sha256": "6d08c705bc549566c6b3382387405837ecea5e0014a24e1306d019c43c0ff0f4",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-3/fat-chk-lfn-027.view.jsonl.zst",
+        "bytes": 1749,
+        "sha256": "11e60a592de88f871ad8d1a9cf43f3c25ac2b21441e12cb87bce6366796f96fd"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-chk-lfn-027.dump.txt",
+      "bytes": 2525,
+      "sha256": "ff855bb72335be40f16af230d2a1283e0df120df5c4f9442e4c1afde167f1f3d",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-3/fat-chk-lfn-027.dump.txt.zst",
+        "bytes": 965,
+        "sha256": "d1a2c4cdb99eee27496d862565dae4b44b361454e53e57434d9787bff6e71a8b"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-chk-lfn-027.tally.json",
+      "bytes": 25364,
+      "sha256": "82823e7cdc389aadf2e43bf30c22a9f3cd85faf4b955d38cd3a99e3958718f77",
+      "published": {
+        "path": "fat-3/fat-chk-lfn-027.tally.json.zst",
+        "bytes": 2684,
+        "sha256": "ff4a421ab8ddcf7431cbcee221ff85d6d28f0e1e41411f2aa5a37e7e88a6f7b3"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-CHK-LFN-027",
+        "class": "CHK",
+        "paths": [
+          "/cases/FAT-INV-LFN-007"
+        ],
+        "edit": "put slot:/cases/FAT-INV-LFN-007/LongFileName.txt:1+12 01",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "fails": "none",
+        "still_reads": "everything: the linux listing of 16 entries has no error and every file reads",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "takes a slot whose byte 12 is not 0 for a damaged entry and fails the file or the volume, or drops only that slot and shows the rest of the long name (\"txt\")",
+        "proven": true
+      }
+    ]
+  }
+}

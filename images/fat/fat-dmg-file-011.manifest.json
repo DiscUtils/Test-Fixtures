@@ -1,0 +1,156 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "fat-dmg-file-011",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-dmg-file-011-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "9c4c409af2f30e8d7a67203d050b98358e51e08d3e52a074618d2725e3b26a85",
+      "published": {
+        "path": "fat-3/fat-dmg-file-011-img0.vhdx.zst",
+        "bytes": 4619,
+        "sha256": "5d7e5db1888de639f8427c202cc59879155ddda011474e94e79af5357c48273e"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-dmg-file-011.view.jsonl",
+      "bytes": 9922,
+      "sha256": "168da42519c0106056aad1d08e709c9687967ebfc61b7b3618e00fc1d361f826",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-3/fat-dmg-file-011.view.jsonl.zst",
+        "bytes": 1570,
+        "sha256": "ed74d1f82ef65441c1e9dc1dc94a40c39bee9a293c3cc8f29af28f68dcdd1f8f"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-dmg-file-011.dump.txt",
+      "bytes": 2467,
+      "sha256": "6d65895afde82ece71fdb37e46635058c49cdcad8226111795dbfb0b195d92d8",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-3/fat-dmg-file-011.dump.txt.zst",
+        "bytes": 918,
+        "sha256": "483acbf011a12446b301b1f2dba4a1a8247c1a75e6d949c5796aac9d296d5eba"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-dmg-file-011.tally.json",
+      "bytes": 22987,
+      "sha256": "243178279473e5a708f98cbb454d33d254f8da987576117f2dc550f608fe0ed3",
+      "published": {
+        "path": "fat-3/fat-dmg-file-011.tally.json.zst",
+        "bytes": 2522,
+        "sha256": "9a68dd3fb367f40fe7114ff42f89f961cda7cf4d943a0fb13be1f7c47aaf17b1"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "FAT-DMG-FILE-011",
+        "path": "/cases/FAT-INV-FILE-003/HELLO.TXT",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      },
+      {
+        "case": "FAT-DMG-FILE-011",
+        "path": "/cases/FAT-INV-FILE-003/HELLO.TXT",
+        "field": "content",
+        "value": null
+      }
+    ],
+    "not_compared": [
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      {
+        "case": "FAT-DMG-FILE-011",
+        "path": "/cases/FAT-INV-FILE-003/HELLO.TXT",
+        "field": "fat:blocks"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-DMG-FILE-011",
+        "class": "DMG",
+        "paths": [
+          "/cases/FAT-INV-FILE-003/HELLO.TXT"
+        ],
+        "edit": "set entry:/cases/FAT-INV-FILE-003/HELLO.TXT+size 4096",
+        "result": "error-on-access",
+        "basis": "defined",
+        "fails": "/cases/FAT-INV-FILE-003/HELLO.TXT (read gives EIO)",
+        "still_reads": "every other entry of the listing (13 of 14), with its content",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "fills the file up to its size with zeros, or reads clusters that are not in its chain, and says nothing",
+        "proven": false,
+        "unproven": "gate"
+      }
+    ]
+  }
+}

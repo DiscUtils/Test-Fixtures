@@ -1,0 +1,156 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "fat-grd-file-012",
+  "catalog": "fat",
+  "images": [
+    {
+      "file": "fat-grd-file-012-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "b5dc83c7d001d7ba9573ccef9cba0970d1eacad3f3fd1ac6a3d982ef63fa3221",
+      "published": {
+        "path": "fat-3/fat-grd-file-012-img0.vhdx.zst",
+        "bytes": 4626,
+        "sha256": "0f5d844f3e9a5a568d781abfbee72a02e128fd84f18d7ef1de21d6d28e2a9fc9"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "fat-grd-file-012.view.jsonl",
+      "bytes": 9811,
+      "sha256": "8391e66f847194a1f4cb2659247d11e06d48cec2d8d87362ecf2caa0ada5d0bb",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "codepage=437",
+        "iocharset=iso8859-1",
+        "utf8",
+        "shortname=mixed",
+        "tz=UTC"
+      ],
+      "published": {
+        "path": "fat-3/fat-grd-file-012.view.jsonl.zst",
+        "bytes": 1555,
+        "sha256": "84c20843f093444be4614ec2332b488b533196196a0ee81bce6197d07e5d6cbf"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "fat-grd-file-012.dump.txt",
+      "bytes": 2478,
+      "sha256": "9ce9849531963119002dc80bc9ffc19c3ac24ac19fa5f7298057da96db9e7f6f",
+      "tool": "dosfstools",
+      "published": {
+        "path": "fat-3/fat-grd-file-012.dump.txt.zst",
+        "bytes": 953,
+        "sha256": "3a0658d5466a88cd20e70c06b40b41ebfb7beffb91b0854deeb13461fc3827f4"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "fat-grd-file-012.tally.json",
+      "bytes": 23059,
+      "sha256": "6288607962b13c6a65d520d56759ee59837e30f08576414e5284c78af231f96e",
+      "published": {
+        "path": "fat-3/fat-grd-file-012.tally.json.zst",
+        "bytes": 2547,
+        "sha256": "32698aacdc6ad5c44515e4f5ee33dad9e86e7e96ea16af3f473024fde7c5792f"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "dosfstools",
+      "version": "4.2",
+      "pin": "v4.2",
+      "role": "dump-tool"
+    },
+    {
+      "name": "mtools",
+      "version": "4.0.50",
+      "pin": "v4.0.50",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "FAT-GRD-FILE-012",
+        "path": "/cases/FAT-INV-FILE-003/HELLO.TXT",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      },
+      {
+        "case": "FAT-GRD-FILE-012",
+        "path": "/cases/FAT-INV-FILE-003/HELLO.TXT",
+        "field": "content",
+        "value": null
+      }
+    ],
+    "not_compared": [
+      "fat:statfs_ffree",
+      "fat:statfs_namemax",
+      "fat:statfs_flags",
+      "fat:mount_options",
+      "ctime",
+      "mode_octal",
+      "owner",
+      "nlink",
+      {
+        "path": "/",
+        "field": "mtime"
+      },
+      {
+        "path": "/",
+        "field": "atime"
+      },
+      {
+        "path": "/",
+        "field": "btime"
+      },
+      {
+        "field": "size",
+        "type": "dir"
+      },
+      {
+        "case": "FAT-GRD-FILE-012",
+        "path": "/cases/FAT-INV-FILE-003/HELLO.TXT",
+        "field": "fat:blocks"
+      }
+    ],
+    "cases": [
+      {
+        "id": "FAT-GRD-FILE-012",
+        "class": "GRD",
+        "paths": [
+          "/cases/FAT-INV-FILE-003/HELLO.TXT"
+        ],
+        "edit": "set entry:/cases/FAT-INV-FILE-003/HELLO.TXT+size 0xFFFFFFFF",
+        "result": "error-on-access",
+        "basis": "defined",
+        "fails": "/cases/FAT-INV-FILE-003/HELLO.TXT (read gives EIO)",
+        "still_reads": "every other entry of the listing (13 of 14), with its content",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "takes the size of a file for a signed number (a negative size, or no content without an error); fills the file up to its size with zeros, or reads clusters that are not in its chain, and says nothing",
+        "proven": false,
+        "unproven": "gate"
+      }
+    ]
+  }
+}

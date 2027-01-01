@@ -1,0 +1,5 @@
+# fat-val-boot-057
+
+**Facts** (generated from the build log and the tally): a 1440 KiB image.
+
+Both sector counts are given, and the 32-bit one is another.
