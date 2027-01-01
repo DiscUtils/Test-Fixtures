@@ -1,0 +1,257 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "btrfs-dmg-xattr-012",
+  "catalog": "btrfs",
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3 (git afdc3a65e33f)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-31T13:46:52.594Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "128M",
+        "$WORK/btrfs-dmg-xattr-012-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:46:52.595Z"
+    },
+    {
+      "timestamp": "2026-12-31T13:46:52.706Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkfs.btrfs",
+        "-q",
+        "-U",
+        "64fc7425-1e5f-4ef5-af37-f720d9cd4edb",
+        "--device-uuid",
+        "d3071882-4c21-4408-88ce-1b5008c0dd73",
+        "$WORK/btrfs-dmg-xattr-012-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:46:52.801Z"
+    },
+    {
+      "timestamp": "2026-12-31T13:46:52.922Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-31T13:46:53.021Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$REPO/.claude/skills/corpus-base-setup/scripts/vm/vm-run.sh",
+        "--kernel",
+        "7.3-btrfs",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/btrfs-dmg-xattr-012-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "btrfs",
+        "steps",
+        "--opts",
+        "noatime,nodiscard,commit=300",
+        "--seed",
+        "btrfs",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:46:59.923Z"
+    },
+    {
+      "timestamp": "2026-12-31T13:46:55.387Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-31T13:46:55.575Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "btrfs",
+        "-o",
+        "noatime,nodiscard,commit=300",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:46:55.620Z"
+    },
+    {
+      "timestamp": "2026-12-31T13:46:55.808Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:46:55.813Z"
+    },
+    {
+      "timestamp": "2026-12-31T13:46:55.998Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "rmdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:46:56.005Z"
+    },
+    {
+      "timestamp": "2026-12-31T13:46:56.279Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/n",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/n",
+        "--size",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:46:56.454Z"
+    },
+    {
+      "timestamp": "2026-12-31T13:46:56.633Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "setfattr",
+        "-n",
+        "user.€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€n",
+        "-v",
+        "ascii",
+        "$MOUNT/n"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:46:56.637Z"
+    },
+    {
+      "timestamp": "2026-12-31T13:46:56.819Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "setfattr",
+        "-n",
+        "user.ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+        "-v",
+        "utf8",
+        "$MOUNT/n"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:46:56.822Z"
+    },
+    {
+      "timestamp": "2026-12-31T13:46:57.034Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:46:57.050Z"
+    },
+    {
+      "timestamp": "2026-12-31T13:46:57.891Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:46:57.923Z"
+    },
+    {
+      "timestamp": "2026-12-31T13:47:00.201Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 btrfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-31T13:47:00.313Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: e037b5bb7b3d879645e0169e02f79b88ca2c9bec69113ed071988099139bd178, content seed btrfs: the steps above ran once for every design on this base; the disks are copies of its disks"
+    },
+    {
+      "timestamp": "2026-12-31T13:47:00.463Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-dmg-xattr-012-img0.dd",
+        "--",
+        "xattr user.€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€n of path /n",
+        "name_len@27",
+        "u16 257",
+        "xattr user.€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€n of path /n",
+        "data_len@25",
+        "u16 3",
+        "xattr user.€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€n of path /n",
+        "name@284",
+        "e282ac",
+        "header of (258, 24, 0x72bade2) of tree 5",
+        "offset@9",
+        "u64 0x5f5f4cb2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:47:00.668Z",
+      "cases_introduced": [
+        "BTRFS-DMG-XATTR-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:47:00.774Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-dmg-xattr-012-img0.dd -- xattr user.€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€n of path /n name_len@27 u16 257 xattr user.€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€n of path /n data_len@25 u16 3 xattr user.€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€n of path /n name@284 e282ac header of (258, 24, 0x72bade2) of tree 5 offset@9 u64 0x5f5f4cb2",
+      "cases_introduced": [
+        "BTRFS-DMG-XATTR-012"
+      ]
+    }
+  ],
+  "design": "a56b84d383369c9bb82bc400be7b54b6e0d1655cd1892d8a5fa00ff0dcce2bd9"
+}

@@ -1,0 +1,155 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "btrfs-val-subvolumes-edited",
+  "catalog": "btrfs",
+  "images": [
+    {
+      "file": "btrfs-val-subvolumes-edited-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "7fd3f5dc84002edf30cae7de71d485f3d3f47401b14b2e2478ac768a5b8e93da",
+      "published": {
+        "path": "btrfs-3/btrfs-val-subvolumes-edited-img0.vhdx.zst",
+        "bytes": 14004,
+        "sha256": "c5cf1ff91b5866f3008f4aed1866bf8ed982c5c5b6ce501fa89ef3e5b5a7af1e"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "btrfs-val-subvolumes-edited.view.jsonl",
+      "bytes": 16983,
+      "sha256": "e93709b4110cb2c1891a4bf1b1dcbc1a8d991d67306287999081f071121d0bc7",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rescue=nologreplay",
+        "subvolid=5"
+      ],
+      "published": {
+        "path": "btrfs-3/btrfs-val-subvolumes-edited.view.jsonl.zst",
+        "bytes": 1727,
+        "sha256": "dde27700a97560e167ad31a15d6710fd3379c0f5c14af3863d1e7c852ffd9479"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "btrfs-val-subvolumes-edited.dump.txt",
+      "bytes": 48712,
+      "sha256": "ec29bce0b799bd189498af9735a056a5666277f8ca65d7bab13abc2e3fd8d9dd",
+      "tool": "btrfs-progs",
+      "published": {
+        "path": "btrfs-3/btrfs-val-subvolumes-edited.dump.txt.zst",
+        "bytes": 5766,
+        "sha256": "13d261fa89fba62238f543375fff5e73fac60a63870ab9d3308284efed7329bc"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "btrfs-val-subvolumes-edited.tally.json",
+      "bytes": 20995,
+      "sha256": "3b31abb4f2e487df75258623d8cbd3532d722c2484b2c86ea39fed40f5d12064",
+      "published": {
+        "path": "btrfs-3/btrfs-val-subvolumes-edited.tally.json.zst",
+        "bytes": 2074,
+        "sha256": "9b4084d23a2ce4879d086dc9f13e445f86acff60343eec39a63c5fc571f1b196"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "btrfs:statfs_bfree",
+      "btrfs:statfs_bavail",
+      "btrfs:statfs_files",
+      "btrfs:statfs_ffree",
+      "btrfs:statfs_frsize",
+      "btrfs:statfs_namemax",
+      "btrfs:statfs_flags",
+      "btrfs:mount_options",
+      "btrfs:blksize",
+      "btrfs:fiemap",
+      "btrfs:fsx_extsize",
+      "btrfs:fsx_cowextsize",
+      "btrfs:fsx_nextents",
+      "btrfs:projid",
+      "btrfs:statx_attributes",
+      "uuid"
+    ],
+    "no_case": [
+      {
+        "path": "/cases/BTRFS-SUBVOL-011",
+        "was": "BTRFS-SUBVOL-011"
+      },
+      {
+        "path": "/cases/BTRFS-SUBVOL-013",
+        "was": "BTRFS-SUBVOL-013"
+      }
+    ],
+    "cases": [
+      {
+        "id": "BTRFS-VAL-INODE-014",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-INODE-014"
+        ],
+        "holds": "btrfs:vol.orphan_inodes>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Finds files by their inode items and shows one that was deleted, or refuses the orphan item. Right: `here` alone.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-SUBVOL-012",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-SUBVOL-012"
+        ],
+        "holds": "btrfs:sub.short",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "requires 439 bytes and fails to open the subvolume, or reads past the item and returns neighbouring bytes as UUIDs and times.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-SUBVOL-017",
+        "class": "VAL",
+        "volume": true,
+        "holds": "btrfs:roots.no_default",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "fails to open the volume because the entry is missing.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-SUBVOL-018",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-SUBVOL-018"
+        ],
+        "holds": "btrfs:roots.deleted>=1 & btrfs:roots.orphans>=1 & btrfs:sub.dead_flag & !btrfs:sub.no_init",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "lists the deleted subvolume from its root item or walks its partly freed tree and returns extra files or errors, or treats the DEAD flag as deleted and hides a subvolume with its files.",
+        "proven": true
+      }
+    ]
+  }
+}

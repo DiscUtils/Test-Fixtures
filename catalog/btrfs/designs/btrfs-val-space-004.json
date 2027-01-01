@@ -1,0 +1,197 @@
+{
+ "slug": "btrfs-val-space-004",
+ "purpose": "quotas with groups of two levels, a limit that is reached",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "256M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "ac4ca61f-a8f9-4cf0-b759-a69574ee6a0a",
+   "--device-uuid",
+   "36dafd94-d2e4-40c3-bee4-6a097adfeb70",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-SPACE-004"
+   ],
+   "case": [
+    "BTRFS-VAL-SPACE-004"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "subvolume",
+    "create",
+    "$MOUNT/cases/BTRFS-SPACE-004/s1"
+   ],
+   "case": [
+    "BTRFS-VAL-SPACE-004"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "subvolume",
+    "create",
+    "$MOUNT/cases/BTRFS-SPACE-004/s2"
+   ],
+   "case": [
+    "BTRFS-VAL-SPACE-004"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-SPACE-004/s1/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-SPACE-004/s1/a",
+    "--size",
+    "1048576"
+   ],
+   "case": [
+    "BTRFS-VAL-SPACE-004"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-VAL-SPACE-004"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "subvolume",
+    "snapshot",
+    "$MOUNT/cases/BTRFS-SPACE-004/s1",
+    "$MOUNT/cases/BTRFS-SPACE-004/s1snap"
+   ],
+   "case": [
+    "BTRFS-VAL-SPACE-004"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "quota",
+    "enable",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-VAL-SPACE-004"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "quota",
+    "rescan",
+    "-w",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-VAL-SPACE-004"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "qgroup",
+    "create",
+    "1/100",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-VAL-SPACE-004"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "qgroup",
+    "assign",
+    "0/257",
+    "1/100",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-VAL-SPACE-004"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-SPACE-004/s2/b",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-SPACE-004/s2/b",
+    "--size",
+    "1032192"
+   ],
+   "case": [
+    "BTRFS-VAL-SPACE-004"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-VAL-SPACE-004"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "qgroup",
+    "limit",
+    "1M",
+    "0/257",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-VAL-SPACE-004"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-VAL-SPACE-004": "Refuses the volume for the quota tree, or shows the limit or the use as the size of a volume. Right: every file; 256 MiB."
+ },
+ "content": {
+  "/cases/BTRFS-SPACE-004/s1snap/a": [
+   {
+    "offset": 0,
+    "length": 1048576,
+    "kind": "content",
+    "stream": 2,
+    "seed": "btrfs",
+    "identity": "/cases/BTRFS-SPACE-004/s1/a"
+   }
+  ]
+ }
+}

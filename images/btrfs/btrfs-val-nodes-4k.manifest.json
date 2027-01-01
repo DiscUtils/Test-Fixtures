@@ -1,0 +1,145 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "btrfs-val-nodes-4k",
+  "catalog": "btrfs",
+  "images": [
+    {
+      "file": "btrfs-val-nodes-4k-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 31457280,
+      "sha256": "e74b5e33416537067174215cccf89ea26c060642c2633877df6a9c8260488be3",
+      "published": {
+        "path": "btrfs-3/btrfs-val-nodes-4k-img0.vhdx.zst",
+        "bytes": 462190,
+        "sha256": "0f96d5ed683c393265915dc46f84f6d5e2fd660cd2dd225001ad752e2faf5fd1"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "btrfs-val-nodes-4k.view.jsonl",
+      "bytes": 1721417,
+      "sha256": "e2d5d0ded9a07f75d0a39111efa007c8155642f276063e41040bd9880f43b05c",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rescue=nologreplay",
+        "subvolid=5"
+      ],
+      "published": {
+        "path": "btrfs-3/btrfs-val-nodes-4k.view.jsonl.zst",
+        "bytes": 10914,
+        "sha256": "8b74f6da78c4538a380267549445dbd308442ae2e1e6c7f681850bbb280e105d"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "btrfs-val-nodes-4k.dump.txt",
+      "bytes": 2763029,
+      "sha256": "b0a6c0d949895c653764aeeb0d0460b54e179d1ea81e660e5cd7ec6ed1fed003",
+      "tool": "btrfs-progs",
+      "published": {
+        "path": "btrfs-3/btrfs-val-nodes-4k.dump.txt.zst",
+        "bytes": 74375,
+        "sha256": "6970100ade7afa81a3fbc9c198ec23cf12e3e6b79b10506af3f643f2f1fcfe84"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "btrfs-val-nodes-4k.tally.json",
+      "bytes": 1490439,
+      "sha256": "de5dc4ee1d869e4fd19dca264e50c5e32eec3824997828ef7a4878a73e1488a1",
+      "published": {
+        "path": "btrfs-3/btrfs-val-nodes-4k.tally.json.zst",
+        "bytes": 10290,
+        "sha256": "e260f5ca4937e76dfa9005ecd7a79d3e707ebd505658baeb730dc8edcfe1e8d4"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "btrfs:statfs_bfree",
+      "btrfs:statfs_bavail",
+      "btrfs:statfs_files",
+      "btrfs:statfs_ffree",
+      "btrfs:statfs_frsize",
+      "btrfs:statfs_namemax",
+      "btrfs:statfs_flags",
+      "btrfs:mount_options",
+      "btrfs:blksize",
+      "btrfs:fiemap",
+      "btrfs:fsx_extsize",
+      "btrfs:fsx_cowextsize",
+      "btrfs:fsx_nextents",
+      "btrfs:projid",
+      "btrfs:statx_attributes",
+      "uuid"
+    ],
+    "cases": [
+      {
+        "id": "BTRFS-VAL-CSUM-007",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-CSUM-007"
+        ],
+        "holds": "btrfs:sum.split>=2 & btrfs:sum.split_leaves",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Reads all checksums from the first item, over its end, or reports them missing. Right: 8 MiB.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-TREE-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-TREE-005"
+        ],
+        "holds": "btrfs:dir.leaves>=100 & btrfs:dir.nodes>=2",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Stops at the end of a leaf or of a node, or reads the next block on the disk: a part of the names. Right: 1600.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-TREE-006",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-TREE-006"
+        ],
+        "holds": "btrfs:ext.next_leaf>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Lands on the next leaf when it looks for an offset inside an extent whose item is the last of its leaf: zeros or an error. Right: 8 KiB at each multiple of 16 KiB.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-TREE-015",
+        "class": "VAL",
+        "volume": true,
+        "holds": "btrfs:tree.levels.fs>=2",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Descends one level below the root node only and reads the key pointers of the level-1 nodes as items: names are missing or garbage. Right: all 1600 names of d and every file of the volume.",
+        "proven": true
+      }
+    ]
+  }
+}

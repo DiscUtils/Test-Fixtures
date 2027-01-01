@@ -1,0 +1,1507 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "btrfs-val-forms-edited",
+  "catalog": "btrfs",
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3 (git afdc3a65e33f)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-31T13:48:17.442Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "256M",
+        "$WORK/btrfs-val-forms-edited-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:17.442Z"
+    },
+    {
+      "timestamp": "2026-12-31T13:48:17.565Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkfs.btrfs",
+        "-q",
+        "-U",
+        "f210092f-82ac-4bac-ba71-9b30af5ba000",
+        "--device-uuid",
+        "3aaa726c-d5e1-4de4-988b-86b56ecbc97c",
+        "$WORK/btrfs-val-forms-edited-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:17.659Z"
+    },
+    {
+      "timestamp": "2026-12-31T13:48:17.786Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-31T13:48:17.881Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$REPO/.claude/skills/corpus-base-setup/scripts/vm/vm-run.sh",
+        "--kernel",
+        "7.3-btrfs",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/btrfs-val-forms-edited-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "btrfs",
+        "steps",
+        "--opts",
+        "noatime,nodiscard,commit=300",
+        "--seed",
+        "btrfs",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:30.509Z",
+      "cases_introduced": [
+        "BTRFS-VAL-COMPRESS-007",
+        "BTRFS-VAL-DIR-007",
+        "BTRFS-VAL-DIR-012",
+        "BTRFS-VAL-EXTENT-003",
+        "BTRFS-VAL-EXTENT-012",
+        "BTRFS-VAL-INODE-007",
+        "BTRFS-VAL-INODE-008",
+        "BTRFS-VAL-INODE-009",
+        "BTRFS-VAL-INODE-012",
+        "BTRFS-VAL-SYMLINK-004",
+        "BTRFS-VAL-TREE-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:20.077Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-31T13:48:20.259Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "btrfs",
+        "-o",
+        "noatime,nodiscard,commit=300",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:20.316Z"
+    },
+    {
+      "timestamp": "2026-12-31T13:48:20.491Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:20.495Z"
+    },
+    {
+      "timestamp": "2026-12-31T13:48:20.661Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-COMP-007"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:20.666Z",
+      "cases_introduced": [
+        "BTRFS-VAL-COMPRESS-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:20.834Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-o",
+        "remount,compress-force=zlib",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:20.845Z",
+      "cases_introduced": [
+        "BTRFS-VAL-COMPRESS-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:21.020Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/ops.py",
+        "zeros",
+        "$MOUNT/cases/BTRFS-COMP-007/g",
+        "0:16384"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:21.139Z",
+      "cases_introduced": [
+        "BTRFS-VAL-COMPRESS-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:21.307Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-COMP-007/g",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-COMP-007/g",
+        "--ranges",
+        "0:2048,4096:2048,8192:2048,12288:2048",
+        "--stream",
+        "1"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:21.458Z",
+      "cases_introduced": [
+        "BTRFS-VAL-COMPRESS-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:21.630Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/ops.py",
+        "zeros",
+        "$MOUNT/cases/BTRFS-COMP-007/h",
+        "0:16384"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:21.738Z",
+      "cases_introduced": [
+        "BTRFS-VAL-COMPRESS-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:21.908Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-COMP-007/h",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-COMP-007/h",
+        "--ranges",
+        "0:2048,4096:2048,8192:2048,12288:2048",
+        "--stream",
+        "1"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:22.065Z",
+      "cases_introduced": [
+        "BTRFS-VAL-COMPRESS-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:22.235Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:22.249Z",
+      "cases_introduced": [
+        "BTRFS-VAL-COMPRESS-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:22.412Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-FILE-003"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:22.416Z",
+      "cases_introduced": [
+        "BTRFS-VAL-EXTENT-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:22.581Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-FILE-003/i",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-FILE-003/i",
+        "--size",
+        "4000",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:22.727Z",
+      "cases_introduced": [
+        "BTRFS-VAL-EXTENT-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:22.891Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:22.905Z",
+      "cases_introduced": [
+        "BTRFS-VAL-EXTENT-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:23.072Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-o",
+        "remount,compress=no",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:23.078Z",
+      "cases_introduced": [
+        "BTRFS-VAL-EXTENT-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:23.240Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-FILE-003/s",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-FILE-003/s",
+        "--size",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:23.391Z",
+      "cases_introduced": [
+        "BTRFS-VAL-EXTENT-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:23.556Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-FILE-003/t",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-FILE-003/t",
+        "--size",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:23.705Z",
+      "cases_introduced": [
+        "BTRFS-VAL-EXTENT-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:23.870Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-DIR-007"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:23.875Z",
+      "cases_introduced": [
+        "BTRFS-VAL-DIR-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:24.042Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-DIR-007/file",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-DIR-007/file",
+        "--size",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:24.191Z",
+      "cases_introduced": [
+        "BTRFS-VAL-DIR-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:24.361Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-DIR-007/dir"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:24.365Z",
+      "cases_introduced": [
+        "BTRFS-VAL-DIR-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:24.525Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-DIR-007/dir/inner",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-DIR-007/dir/inner",
+        "--size",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:24.682Z",
+      "cases_introduced": [
+        "BTRFS-VAL-DIR-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:24.842Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-DIR-012"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:24.847Z",
+      "cases_introduced": [
+        "BTRFS-VAL-DIR-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:25.009Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-DIR-012/d"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:25.013Z",
+      "cases_introduced": [
+        "BTRFS-VAL-DIR-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:25.174Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-DIR-012/d/a",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-DIR-012/d/a",
+        "--size",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:25.318Z",
+      "cases_introduced": [
+        "BTRFS-VAL-DIR-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:25.486Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-DIR-012/d/b",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-DIR-012/d/b",
+        "--size",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:25.629Z",
+      "cases_introduced": [
+        "BTRFS-VAL-DIR-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:25.793Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-DIR-012/d/c",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-DIR-012/d/c",
+        "--size",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:25.937Z",
+      "cases_introduced": [
+        "BTRFS-VAL-DIR-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:26.116Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-FILE-012"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:26.121Z",
+      "cases_introduced": [
+        "BTRFS-VAL-EXTENT-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:26.290Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-FILE-012/t",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-FILE-012/t",
+        "--size",
+        "65536",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:26.449Z",
+      "cases_introduced": [
+        "BTRFS-VAL-EXTENT-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:26.616Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:26.632Z",
+      "cases_introduced": [
+        "BTRFS-VAL-EXTENT-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:26.803Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "16384",
+        "$MOUNT/cases/BTRFS-FILE-012/t"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:26.808Z",
+      "cases_introduced": [
+        "BTRFS-VAL-EXTENT-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:27.022Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-INODE-007"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:27.028Z",
+      "cases_introduced": [
+        "BTRFS-VAL-INODE-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:27.199Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-INODE-007/old",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-INODE-007/old",
+        "--size",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:27.351Z",
+      "cases_introduced": [
+        "BTRFS-VAL-INODE-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:27.512Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-INODE-008"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:27.516Z",
+      "cases_introduced": [
+        "BTRFS-VAL-INODE-008"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:27.675Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-INODE-008/f",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-INODE-008/f",
+        "--size",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:27.821Z",
+      "cases_introduced": [
+        "BTRFS-VAL-INODE-008"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:27.985Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-INODE-012"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:27.990Z",
+      "cases_introduced": [
+        "BTRFS-VAL-INODE-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:28.155Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-INODE-012/f",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-INODE-012/f",
+        "--size",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:28.304Z",
+      "cases_introduced": [
+        "BTRFS-VAL-INODE-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:28.470Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-SYMLINK-004"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:28.477Z",
+      "cases_introduced": [
+        "BTRFS-VAL-SYMLINK-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:28.659Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "-s",
+        "abcdefgh-symlink01",
+        "$MOUNT/cases/BTRFS-SYMLINK-004/l"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:28.664Z",
+      "cases_introduced": [
+        "BTRFS-VAL-SYMLINK-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:28.833Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-TREE-009"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:28.838Z",
+      "cases_introduced": [
+        "BTRFS-VAL-TREE-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:29.008Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "btrfs",
+        "subvolume",
+        "create",
+        "$MOUNT/cases/BTRFS-TREE-009/s"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:29.021Z",
+      "cases_introduced": [
+        "BTRFS-VAL-TREE-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:29.191Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-TREE-009/s/f",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-TREE-009/s/f",
+        "--size",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:29.345Z",
+      "cases_introduced": [
+        "BTRFS-VAL-TREE-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:29.513Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-INODE-009"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:29.518Z",
+      "cases_introduced": [
+        "BTRFS-VAL-INODE-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:29.690Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-INODE-009/a",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-INODE-009/a",
+        "--size",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:29.846Z",
+      "cases_introduced": [
+        "BTRFS-VAL-INODE-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:30.025Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-INODE-009/b",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-INODE-009/b",
+        "--size",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:30.185Z",
+      "cases_introduced": [
+        "BTRFS-VAL-INODE-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:30.366Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-INODE-009/c",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-INODE-009/c",
+        "--size",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:30.524Z",
+      "cases_introduced": [
+        "BTRFS-VAL-INODE-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:30.703Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:30.717Z"
+    },
+    {
+      "timestamp": "2026-12-31T13:48:30.886Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:30.890Z"
+    },
+    {
+      "timestamp": "2026-12-31T13:48:31.059Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:31.066Z"
+    },
+    {
+      "timestamp": "2026-12-31T13:48:30.740Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 btrfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-31T13:48:31.134Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: 153fa71f2a4cc0f6783724a1aeb741b4985034b980bf26c8016105c0f3516e2d, content seed btrfs: the steps above ran once for every design on this base; the disks are copies of its disks"
+    },
+    {
+      "timestamp": "2026-12-31T13:48:31.264Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-val-forms-edited-img0.dd",
+        "--",
+        "extent at 0 of path /cases/BTRFS-COMP-007/g",
+        "ram_bytes@8",
+        "u64 20480",
+        "extent at 0 of path /cases/BTRFS-COMP-007/g",
+        "num_bytes@45",
+        "u64 20480"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:31.439Z",
+      "cases_introduced": [
+        "BTRFS-VAL-COMPRESS-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:31.535Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-val-forms-edited-img0.dd",
+        "--",
+        "inode of path /cases/BTRFS-COMP-007/g",
+        "size@16",
+        "u64 20480",
+        "inode of path /cases/BTRFS-COMP-007/g",
+        "nbytes@24",
+        "u64 20480"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:31.706Z",
+      "cases_introduced": [
+        "BTRFS-VAL-COMPRESS-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:31.797Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-val-forms-edited-img0.dd",
+        "--",
+        "extent at 0 of path /cases/BTRFS-COMP-007/h",
+        "ram_bytes@8",
+        "u64 1099511627776"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:31.970Z",
+      "cases_introduced": [
+        "BTRFS-VAL-COMPRESS-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:32.064Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-val-forms-edited-img0.dd",
+        "--",
+        "inode of path /cases/BTRFS-FILE-003/s",
+        "size@16",
+        "u64 10000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:32.233Z",
+      "cases_introduced": [
+        "BTRFS-VAL-EXTENT-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:32.323Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-val-forms-edited-img0.dd",
+        "--",
+        "inode of path /cases/BTRFS-FILE-003/t",
+        "size@16",
+        "u64 200"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:32.485Z",
+      "cases_introduced": [
+        "BTRFS-VAL-EXTENT-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:32.595Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-val-forms-edited-img0.dd",
+        "--",
+        "inode of path /cases/BTRFS-FILE-003/i",
+        "size@16",
+        "u64 10000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:32.759Z",
+      "cases_introduced": [
+        "BTRFS-VAL-EXTENT-003"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:32.855Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-val-forms-edited-img0.dd",
+        "--",
+        "super",
+        "csum@4",
+        "a5 x 28",
+        "--stale",
+        "super"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:33.022Z",
+      "cases_introduced": [
+        "BTRFS-VAL-CSUM-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:33.120Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-val-forms-edited-img0.dd",
+        "--",
+        "root block of tree 5",
+        "csum@4",
+        "a5 x 28",
+        "--stale",
+        "root block of tree 5"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:33.287Z",
+      "cases_introduced": [
+        "BTRFS-VAL-CSUM-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:33.383Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-val-forms-edited-img0.dd",
+        "--",
+        "root block of tree 7",
+        "csum@4",
+        "a5 x 28",
+        "--stale",
+        "root block of tree 7"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:33.548Z",
+      "cases_introduced": [
+        "BTRFS-VAL-CSUM-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:33.650Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-val-forms-edited-img0.dd",
+        "--",
+        "dir item of path /cases/BTRFS-DIR-007/file",
+        "type@29",
+        "u8 129"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:33.817Z",
+      "cases_introduced": [
+        "BTRFS-VAL-DIR-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:33.918Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-val-forms-edited-img0.dd",
+        "--",
+        "dir index of path /cases/BTRFS-DIR-007/file",
+        "type@29",
+        "u8 129"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:34.105Z",
+      "cases_introduced": [
+        "BTRFS-VAL-DIR-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:34.238Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-val-forms-edited-img0.dd",
+        "--",
+        "dir item of path /cases/BTRFS-DIR-007/dir",
+        "type@29",
+        "u8 130"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:34.428Z",
+      "cases_introduced": [
+        "BTRFS-VAL-DIR-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:34.555Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-val-forms-edited-img0.dd",
+        "--",
+        "dir index of path /cases/BTRFS-DIR-007/dir",
+        "type@29",
+        "u8 130"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:34.738Z",
+      "cases_introduced": [
+        "BTRFS-VAL-DIR-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:34.868Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-val-forms-edited-img0.dd",
+        "--",
+        "ref of path /cases/BTRFS-DIR-012/d/c",
+        "index@0",
+        "u64 4294967298"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:35.056Z",
+      "cases_introduced": [
+        "BTRFS-VAL-DIR-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:35.183Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-val-forms-edited-img0.dd",
+        "--",
+        "header of dir index of path /cases/BTRFS-DIR-012/d/c",
+        "key.offset@9",
+        "u64 4294967298"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:35.368Z",
+      "cases_introduced": [
+        "BTRFS-VAL-DIR-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:35.499Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-val-forms-edited-img0.dd",
+        "--",
+        "extent at 0 of path /cases/BTRFS-FILE-012/t",
+        "ram_bytes@8",
+        "u64 16384"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:35.681Z",
+      "cases_introduced": [
+        "BTRFS-VAL-EXTENT-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:35.816Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-val-forms-edited-img0.dd",
+        "--",
+        "inode of path /cases/BTRFS-INODE-007/old",
+        "atime.sec@112",
+        "u64 1844043255370",
+        "inode of path /cases/BTRFS-INODE-007/old",
+        "atime.nsec@120",
+        "u32 955161600",
+        "inode of path /cases/BTRFS-INODE-007/old",
+        "ctime.sec@124",
+        "u64 1844516640970",
+        "inode of path /cases/BTRFS-INODE-007/old",
+        "ctime.nsec@132",
+        "u32 955161600",
+        "inode of path /cases/BTRFS-INODE-007/old",
+        "mtime.sec@136",
+        "u64 1844358788170",
+        "inode of path /cases/BTRFS-INODE-007/old",
+        "mtime.nsec@144",
+        "u32 955161600",
+        "inode of path /cases/BTRFS-INODE-007/old",
+        "otime.sec@148",
+        "u64 1844201021770",
+        "inode of path /cases/BTRFS-INODE-007/old",
+        "otime.nsec@156",
+        "u32 955161600"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:36.003Z",
+      "cases_introduced": [
+        "BTRFS-VAL-INODE-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:36.131Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-val-forms-edited-img0.dd",
+        "--",
+        "inode of path /cases/BTRFS-INODE-008/f",
+        "atime.nsec@120",
+        "u32 4294967295",
+        "inode of path /cases/BTRFS-INODE-008/f",
+        "ctime.nsec@132",
+        "u32 1500000000",
+        "inode of path /cases/BTRFS-INODE-008/f",
+        "mtime.nsec@144",
+        "u32 1000000000",
+        "inode of path /cases/BTRFS-INODE-008/f",
+        "otime.nsec@156",
+        "u32 1999999999"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:36.319Z",
+      "cases_introduced": [
+        "BTRFS-VAL-INODE-008"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:36.451Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-val-forms-edited-img0.dd",
+        "--",
+        "inode of path /cases/BTRFS-INODE-012/f",
+        "flags@64",
+        "u64 8589934592"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:36.633Z",
+      "cases_introduced": [
+        "BTRFS-VAL-INODE-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:36.773Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-val-forms-edited-img0.dd",
+        "--",
+        "extent at 0 of path /cases/BTRFS-SYMLINK-004/l",
+        "ram_bytes@8",
+        "u64 128",
+        "extent at 0 of path /cases/BTRFS-SYMLINK-004/l",
+        "compression@16",
+        "01",
+        "extent at 0 of path /cases/BTRFS-SYMLINK-004/l",
+        "inline data@21",
+        "78da2b492c4a4f2dd12f19280a008b7b31a2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:36.954Z",
+      "cases_introduced": [
+        "BTRFS-VAL-SYMLINK-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:37.072Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-val-forms-edited-img0.dd",
+        "--",
+        "inode of path /cases/BTRFS-SYMLINK-004/l",
+        "size@16",
+        "u64 128",
+        "inode of path /cases/BTRFS-SYMLINK-004/l",
+        "nbytes@24",
+        "u64 128"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:37.249Z",
+      "cases_introduced": [
+        "BTRFS-VAL-SYMLINK-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:37.344Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-val-forms-edited-img0.dd",
+        "--",
+        "header of (6, 12, 6) of the root tree",
+        "key.type@8",
+        "32"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:37.536Z",
+      "cases_introduced": [
+        "BTRFS-VAL-TREE-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:37.659Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-val-forms-edited-img0.dd",
+        "--",
+        "header of inode of path /cases/BTRFS-INODE-009/c",
+        "key.objectid@0",
+        "u64 18446744073709551359",
+        "header of ref of path /cases/BTRFS-INODE-009/c",
+        "key.objectid@0",
+        "u64 18446744073709551359",
+        "header of extent at 0 of path /cases/BTRFS-INODE-009/c",
+        "key.objectid@0",
+        "u64 18446744073709551359",
+        "dir item of path /cases/BTRFS-INODE-009/c",
+        "location.objectid@0",
+        "u64 18446744073709551359",
+        "dir index of path /cases/BTRFS-INODE-009/c",
+        "location.objectid@0",
+        "u64 18446744073709551359"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:37.841Z",
+      "cases_introduced": [
+        "BTRFS-VAL-INODE-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:37.975Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-val-forms-edited-img0.dd",
+        "--",
+        "header of inode of path /cases/BTRFS-INODE-009/b",
+        "key.objectid@0",
+        "u64 4294967553",
+        "header of ref of path /cases/BTRFS-INODE-009/b",
+        "key.objectid@0",
+        "u64 4294967553",
+        "header of extent at 0 of path /cases/BTRFS-INODE-009/b",
+        "key.objectid@0",
+        "u64 4294967553",
+        "dir item of path /cases/BTRFS-INODE-009/b",
+        "location.objectid@0",
+        "u64 4294967553",
+        "dir index of path /cases/BTRFS-INODE-009/b",
+        "location.objectid@0",
+        "u64 4294967553"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:48:38.154Z",
+      "cases_introduced": [
+        "BTRFS-VAL-INODE-009"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:48:38.289Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-val-forms-edited-img0.dd -- extent at 0 of path /cases/BTRFS-COMP-007/g ram_bytes@8 u64 20480 extent at 0 of path /cases/BTRFS-COMP-007/g num_bytes@45 u64 20480; python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-val-forms-edited-img0.dd -- inode of path /cases/BTRFS-COMP-007/g size@16 u64 20480 inode of path /cases/BTRFS-COMP-007/g nbytes@24 u64 20480; python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-val-forms-edited-img0.dd -- extent at 0 of path /cases/BTRFS-COMP-007/h ram_bytes@8 u64 1099511627776; python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-val-forms-edited-img0.dd -- inode of path /cases/BTRFS-FILE-003/s size@16 u64 10000; python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-val-forms-edited-img0.dd -- inode of path /cases/BTRFS-FILE-003/t size@16 u64 200; python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-val-forms-edited-img0.dd -- inode of path /cases/BTRFS-FILE-003/i size@16 u64 10000; python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-val-forms-edited-img0.dd -- super csum@4 a5 x 28 --stale super; python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-val-forms-edited-img0.dd -- root block of tree 5 csum@4 a5 x 28 --stale root block of tree 5; python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-val-forms-edited-img0.dd -- root block of tree 7 csum@4 a5 x 28 --stale root block of tree 7; python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-val-forms-edited-img0.dd -- dir item of path /cases/BTRFS-DIR-007/file type@29 u8 129; python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-val-forms-edited-img0.dd -- dir index of path /cases/BTRFS-DIR-007/file type@29 u8 129; python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-val-forms-edited-img0.dd -- dir item of path /cases/BTRFS-DIR-007/dir type@29 u8 130; python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-val-forms-edited-img0.dd -- dir index of path /cases/BTRFS-DIR-007/dir type@29 u8 130; python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-val-forms-edited-img0.dd -- ref of path /cases/BTRFS-DIR-012/d/c index@0 u64 4294967298; python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-val-forms-edited-img0.dd -- header of dir index of path /cases/BTRFS-DIR-012/d/c key.offset@9 u64 4294967298; python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-val-forms-edited-img0.dd -- extent at 0 of path /cases/BTRFS-FILE-012/t ram_bytes@8 u64 16384; python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-val-forms-edited-img0.dd -- inode of path /cases/BTRFS-INODE-007/old atime.sec@112 u64 1844043255370 inode of path /cases/BTRFS-INODE-007/old atime.nsec@120 u32 955161600 inode of path /cases/BTRFS-INODE-007/old ctime.sec@124 u64 1844516640970 inode of path /cases/BTRFS-INODE-007/old ctime.nsec@132 u32 955161600 inode of path /cases/BTRFS-INODE-007/old mtime.sec@136 u64 1844358788170 inode of path /cases/BTRFS-INODE-007/old mtime.nsec@144 u32 955161600 inode of path /cases/BTRFS-INODE-007/old otime.sec@148 u64 1844201021770 inode of path /cases/BTRFS-INODE-007/old otime.nsec@156 u32 955161600; python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-val-forms-edited-img0.dd -- inode of path /cases/BTRFS-INODE-008/f atime.nsec@120 u32 4294967295 inode of path /cases/BTRFS-INODE-008/f ctime.nsec@132 u32 1500000000 inode of path /cases/BTRFS-INODE-008/f mtime.nsec@144 u32 1000000000 inode of path /cases/BTRFS-INODE-008/f otime.nsec@156 u32 1999999999; python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-val-forms-edited-img0.dd -- inode of path /cases/BTRFS-INODE-012/f flags@64 u64 8589934592; python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-val-forms-edited-img0.dd -- extent at 0 of path /cases/BTRFS-SYMLINK-004/l ram_bytes@8 u64 128 extent at 0 of path /cases/BTRFS-SYMLINK-004/l compression@16 01 extent at 0 of path /cases/BTRFS-SYMLINK-004/l inline data@21 78da2b492c4a4f2dd12f19280a008b7b31a2; python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-val-forms-edited-img0.dd -- inode of path /cases/BTRFS-SYMLINK-004/l size@16 u64 128 inode of path /cases/BTRFS-SYMLINK-004/l nbytes@24 u64 128; python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-val-forms-edited-img0.dd -- header of (6, 12, 6) of the root tree key.type@8 32; python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-val-forms-edited-img0.dd -- header of inode of path /cases/BTRFS-INODE-009/c key.objectid@0 u64 18446744073709551359 header of ref of path /cases/BTRFS-INODE-009/c key.objectid@0 u64 18446744073709551359 header of extent at 0 of path /cases/BTRFS-INODE-009/c key.objectid@0 u64 18446744073709551359 dir item of path /cases/BTRFS-INODE-009/c location.objectid@0 u64 18446744073709551359 dir index of path /cases/BTRFS-INODE-009/c location.objectid@0 u64 18446744073709551359; python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-val-forms-edited-img0.dd -- header of inode of path /cases/BTRFS-INODE-009/b key.objectid@0 u64 4294967553 header of ref of path /cases/BTRFS-INODE-009/b key.objectid@0 u64 4294967553 header of extent at 0 of path /cases/BTRFS-INODE-009/b key.objectid@0 u64 4294967553 dir item of path /cases/BTRFS-INODE-009/b location.objectid@0 u64 4294967553 dir index of path /cases/BTRFS-INODE-009/b location.objectid@0 u64 4294967553",
+      "cases_introduced": [
+        "BTRFS-VAL-COMPRESS-007",
+        "BTRFS-VAL-CSUM-005",
+        "BTRFS-VAL-DIR-007",
+        "BTRFS-VAL-DIR-012",
+        "BTRFS-VAL-EXTENT-003",
+        "BTRFS-VAL-EXTENT-012",
+        "BTRFS-VAL-INODE-007",
+        "BTRFS-VAL-INODE-008",
+        "BTRFS-VAL-INODE-009",
+        "BTRFS-VAL-INODE-012",
+        "BTRFS-VAL-SYMLINK-004",
+        "BTRFS-VAL-TREE-009"
+      ]
+    }
+  ],
+  "design": "0024ea05880aac003aecae1b4488feabfd62b9facd33140a73833a7a790aa960"
+}

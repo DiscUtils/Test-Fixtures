@@ -1,0 +1,78 @@
+{
+ "slug": "btrfs-chk-csum-012",
+ "purpose": "Every tree block has, in each copy, in its first csum_size bytes the checksum (of the super block's csum_type) of bytes 32 to the end of the node: broken",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "16b82e90-9c2e-45e0-87e5-1270a5f486b8",
+   "--device-uuid",
+   "27ce371b-f439-4129-a155-5c7255b3562f",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/data.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/data.bin",
+    "--size",
+    "65536"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/small.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/small.txt",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "root block of tree 5",
+    "csum@0",
+    "flip",
+    "--stale",
+    "root block of tree 5"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-CHK-CSUM-012"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-CHK-CSUM-012": "Leaves the block out and shows an empty root as sound. Right: the volume does not open, or everything reads."
+ },
+ "refuses": true
+}

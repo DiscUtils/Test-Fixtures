@@ -1,0 +1,151 @@
+{
+ "slug": "btrfs-dmg-device-021",
+ "purpose": "the image of a disk whose last part is missing, with a file in that part",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "256M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "42350894-72c8-4b76-ac20-92db09e36730",
+   "--device-uuid",
+   "429a08cc-4ad9-45ca-a662-228e10b301d2",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.txt",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "BTRFS-DMG-DEVICE-021"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/big",
+    "--size",
+    "1048576"
+   ],
+   "case": [
+    "BTRFS-DMG-DEVICE-021"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-DMG-DEVICE-021"
+   ]
+  },
+  {
+   "argv": [
+    "fallocate",
+    "-l",
+    "120M",
+    "$MOUNT/fill"
+   ],
+   "case": [
+    "BTRFS-DMG-DEVICE-021"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-DMG-DEVICE-021"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/late",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/late",
+    "--size",
+    "65536"
+   ],
+   "case": [
+    "BTRFS-DMG-DEVICE-021"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-DMG-DEVICE-021"
+   ]
+  },
+  {
+   "argv": [
+    "rm",
+    "$MOUNT/fill"
+   ],
+   "case": [
+    "BTRFS-DMG-DEVICE-021"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-DMG-DEVICE-021"
+   ]
+  },
+  {
+   "argv": [
+    "truncate",
+    "--size",
+    "160M",
+    "$IMG"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-DMG-DEVICE-021"
+   ],
+   "cut": true
+  }
+ ],
+ "shows": {
+  "BTRFS-DMG-DEVICE-021": "Gives zeros for `late`, whose bytes lay behind the end of the image. Right: refused, or an error for `late` alone."
+ },
+ "refuses": true
+}

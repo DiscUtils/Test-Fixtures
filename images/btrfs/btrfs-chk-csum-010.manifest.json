@@ -1,0 +1,132 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "btrfs-chk-csum-010",
+  "catalog": "btrfs",
+  "images": [
+    {
+      "file": "btrfs-chk-csum-010-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "dbb4f914ead62cf4d7eb59257ab734749ceb2ff57731a870bf07dc40e690cf8b",
+      "published": {
+        "path": "btrfs-3/btrfs-chk-csum-010-img0.vhdx.zst",
+        "bytes": 9199,
+        "sha256": "dd893736a59d635982d681a1a670475ec784c8cfb84b0d13c434d184b0e017e4"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "btrfs-chk-csum-010.view.jsonl",
+      "bytes": 3408,
+      "sha256": "8b682b4f46571827938ea6cc9e25df624f0411731d9bdba25070de9b70d6923e",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rescue=nologreplay",
+        "subvolid=5"
+      ],
+      "published": {
+        "path": "btrfs-3/btrfs-chk-csum-010.view.jsonl.zst",
+        "bytes": 1094,
+        "sha256": "20abb891e4f21f37ad12e4e5e8662c4200b35e58dee7ae04c7d680e6281c3cd7"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "btrfs-chk-csum-010.dump.txt",
+      "bytes": 23852,
+      "sha256": "f6399f6af92864fedd1a011ad9d67fb8edb905484171baeaaecd2fc54a107490",
+      "tool": "btrfs-progs",
+      "published": {
+        "path": "btrfs-3/btrfs-chk-csum-010.dump.txt.zst",
+        "bytes": 3563,
+        "sha256": "1babdafbe283ace926d6b34e7587eea51fe85829fcef9b65a18a59bdd3326e48"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "btrfs-chk-csum-010.tally.json",
+      "bytes": 6207,
+      "sha256": "99b121dcb0dc6af0b94271a2f4391f8e3fba6450d22a4ae6cc55f5b66df14a00",
+      "published": {
+        "path": "btrfs-3/btrfs-chk-csum-010.tally.json.zst",
+        "bytes": 1457,
+        "sha256": "d1d14ebbbd3de1401ed490187b09321c2997c31b49673daf9bad6486633d7e49"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "btrfs:statfs_bfree",
+      "btrfs:statfs_bavail",
+      "btrfs:statfs_files",
+      "btrfs:statfs_ffree",
+      "btrfs:statfs_frsize",
+      "btrfs:statfs_namemax",
+      "btrfs:statfs_flags",
+      "btrfs:mount_options",
+      "btrfs:blksize",
+      "btrfs:fiemap",
+      "btrfs:fsx_extsize",
+      "btrfs:fsx_cowextsize",
+      "btrfs:fsx_nextents",
+      "btrfs:projid",
+      "btrfs:statx_attributes",
+      "uuid"
+    ],
+    "cases": [
+      {
+        "id": "BTRFS-CHK-CSUM-010",
+        "class": "CHK",
+        "paths": [
+          "/data.bin"
+        ],
+        "edit": "sum at 0 of path /data.bin csum@0 flip",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/data.bin",
+            "field": "content",
+            "value": {
+              "sha256": "e07e6a8afcbcb2232b5525ac5ad75a067beb38a45040898030aad31b61db9543",
+              "holes": []
+            }
+          },
+          {
+            "path": "/data.bin",
+            "field": "errors",
+            "value": null
+          }
+        ],
+        "basis": "defined",
+        "fails": "reads of the first 4 KiB of /data.bin (EIO)",
+        "still_reads": "the rest of /data.bin and every other file",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "Gives zeros for the sector whose checksum is wrong, without an error.",
+        "proven": true
+      }
+    ]
+  }
+}

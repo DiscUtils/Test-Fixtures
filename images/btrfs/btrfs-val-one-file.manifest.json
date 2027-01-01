@@ -1,0 +1,121 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "btrfs-val-one-file",
+  "catalog": "btrfs",
+  "images": [
+    {
+      "file": "btrfs-val-one-file-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 16777216,
+      "sha256": "d8e2b939ca1268e7019143d66808d4f74c10a39308a96df71f917dad33c74fa9",
+      "published": {
+        "path": "btrfs-3/btrfs-val-one-file-img0.vhdx.zst",
+        "bytes": 5266,
+        "sha256": "8bb1a0876ac0f6336d271f454726c17a9553049aa94abcaab010d7a87c776f87"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "btrfs-val-one-file.view.jsonl",
+      "bytes": 3907,
+      "sha256": "fd37b214aa06dc81ca9f23dbdc59c3377907196cb3cbb90a66ad6bd6f7ec96b3",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rescue=nologreplay",
+        "subvolid=5"
+      ],
+      "published": {
+        "path": "btrfs-3/btrfs-val-one-file.view.jsonl.zst",
+        "bytes": 1008,
+        "sha256": "78e6739edae4d747f3f9b38ae053343625ed510be8413dca8d4625b4106fd0ef"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "btrfs-val-one-file.dump.txt",
+      "bytes": 23877,
+      "sha256": "ff3fc2c71542b520b8d867f7c236cba8a2a29a45d613d85e072725b217e8f096",
+      "tool": "btrfs-progs",
+      "published": {
+        "path": "btrfs-3/btrfs-val-one-file.dump.txt.zst",
+        "bytes": 3454,
+        "sha256": "414ded6cb7e3d5dd788cdb5934b477d4b4729d8c2d6edbe315c338b259e78b3a"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "btrfs-val-one-file.tally.json",
+      "bytes": 5894,
+      "sha256": "ec67e2a094c3ec180931aed50609525e02a751a894e80144635e8f8517f6e7b3",
+      "published": {
+        "path": "btrfs-3/btrfs-val-one-file.tally.json.zst",
+        "bytes": 1244,
+        "sha256": "f6d827e54b4fbb2ebb08acb1988d3632dc73b32dfaefa5860ca1e49cb447a4c3"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "btrfs:statfs_bfree",
+      "btrfs:statfs_bavail",
+      "btrfs:statfs_files",
+      "btrfs:statfs_ffree",
+      "btrfs:statfs_frsize",
+      "btrfs:statfs_namemax",
+      "btrfs:statfs_flags",
+      "btrfs:mount_options",
+      "btrfs:blksize",
+      "btrfs:fiemap",
+      "btrfs:fsx_extsize",
+      "btrfs:fsx_cowextsize",
+      "btrfs:fsx_nextents",
+      "btrfs:projid",
+      "btrfs:statx_attributes",
+      "uuid"
+    ],
+    "cases": [
+      {
+        "id": "BTRFS-VAL-TREE-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-TREE-002"
+        ],
+        "holds": "btrfs:tree.levels.fs=0 & btrfs:ext.inline & btrfs:inode.size=5",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Takes an item's data offset from the start of the block and not from the end of its header: every item is read 101 bytes off, and names, sizes and contents are wrong. Right: one file `a` of 5 bytes.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-TREE-003",
+        "class": "VAL",
+        "volume": true,
+        "holds": "btrfs:tree.stale_space>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "scans until zeros or to the block's capacity instead of nritems and returns deleted entries or follows freed pointers (on the field-edit image 'a' appears twice).",
+        "proven": true
+      }
+    ]
+  }
+}

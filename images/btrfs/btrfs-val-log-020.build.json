@@ -1,0 +1,350 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "btrfs-val-log-020",
+  "catalog": "btrfs",
+  "built_as": "btrfs-log-hashed",
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3 (git afdc3a65e33f)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-28T16:17:14.620Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "256M",
+        "$WORK/btrfs-log-hashed-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:17:14.622Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:17:14.767Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkfs.btrfs",
+        "-q",
+        "-U",
+        "54f595d4-0b38-4c09-9aab-d8e4c326f212",
+        "--device-uuid",
+        "d90d6e4d-e3c7-416d-b400-b1bc2459c782",
+        "-O",
+        "^block-group-tree",
+        "$WORK/btrfs-log-hashed-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:17:15.206Z",
+      "cases_introduced": [
+        "BTRFS-LOG-020"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:17:15.340Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-28T16:17:15.477Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-btrfs",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/btrfs-log-hashed-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "btrfs",
+        "steps",
+        "--opts",
+        "noatime,nodiscard,commit=300,commit=300",
+        "--seed",
+        "btrfs",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:17:25.093Z",
+      "cases_introduced": [
+        "BTRFS-LOG-020"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:17:22.300Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-28T16:17:23.080Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "btrfs",
+        "-o",
+        "noatime,nodiscard,commit=300,commit=300",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:17:23.227Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:17:23.964Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:17:23.986Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:17:24.653Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-LOG-020"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:17:24.678Z",
+      "cases_introduced": [
+        "BTRFS-LOG-020"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:17:25.219Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:17:25.271Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:17:25.402Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 btrfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-28T16:17:25.497Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "5.10-btrfs",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/btrfs-log-hashed-img0.dd",
+        "--crash",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "btrfs",
+        "steps",
+        "--opts",
+        "noatime,nodiscard,commit=300,commit=300",
+        "--seed",
+        "btrfs",
+        "--file",
+        "$WORK/steps-1.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:17:40.601Z",
+      "cases_introduced": [
+        "BTRFS-LOG-020"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:17:25.693Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:17:25.713Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:17:33.382Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-28T16:17:33.860Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "btrfs",
+        "-o",
+        "noatime,nodiscard,commit=300,commit=300",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:17:33.939Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:17:34.453Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-LOG-020/d"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:17:34.483Z",
+      "cases_introduced": [
+        "BTRFS-LOG-020"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:17:34.980Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "touch",
+        "$MOUNT/cases/BTRFS-LOG-020/d/a",
+        "$MOUNT/cases/BTRFS-LOG-020/d/b",
+        "$MOUNT/cases/BTRFS-LOG-020/d/c"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:17:35.001Z",
+      "cases_introduced": [
+        "BTRFS-LOG-020"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:17:35.638Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:17:35.712Z",
+      "cases_introduced": [
+        "BTRFS-LOG-020"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:17:36.327Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "rm",
+        "$MOUNT/cases/BTRFS-LOG-020/d/b"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:17:36.366Z",
+      "cases_introduced": [
+        "BTRFS-LOG-020"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:17:36.781Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "touch",
+        "$MOUNT/cases/BTRFS-LOG-020/d/e"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:17:36.791Z",
+      "cases_introduced": [
+        "BTRFS-LOG-020"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:17:37.217Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/ops.py",
+        "fsync",
+        "$MOUNT/cases/BTRFS-LOG-020/d"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:17:37.507Z",
+      "cases_introduced": [
+        "BTRFS-LOG-020"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:17:37.991Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "crash",
+        "poweroff",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:17:38.542Z",
+      "cases_introduced": [
+        "BTRFS-LOG-020"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:17:40.887Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 1): linux 5.10.0 (the steps' own kernel 5.10-btrfs: env.tsv 5.10-btrfs git:2c85ebc57b3e1817b6ce1a6b703928e113a90442); 0 btrfs warning or error line(s) in its kernel log; the boot ended by the crash step (poweroff) with the volume mounted, no sync, no unmount: vm-run.sh exit 0 with --crash, no exit file from the VM, the image left as a power cut leaves it",
+      "cases_introduced": [
+        "BTRFS-LOG-020"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:17:40.983Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: 853ae58677d2f76715d7ec6f27b8e3debc53dff619ef3e0327e1b5c27d07f97a, content seed btrfs: the steps above ran once for every design on this base; the disks are copies of its disks"
+    }
+  ],
+  "design": "7372d49ecee885ecc4a796de0260e65f2d225649f679e0f70fb19a1841f6144e"
+}

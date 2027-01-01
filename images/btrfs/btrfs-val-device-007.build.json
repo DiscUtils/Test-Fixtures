@@ -1,0 +1,433 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "btrfs-val-device-007",
+  "catalog": "btrfs",
+  "built_as": "btrfs-stray-device",
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3 (git afdc3a65e33f)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-28T16:21:36.554Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "256M",
+        "$WORK/btrfs-stray-device-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:21:36.556Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:21:36.686Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "--size",
+        "256M",
+        "$WORK/btrfs-stray-device-img1.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:21:36.688Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:21:36.795Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "--size",
+        "256M",
+        "$WORK/btrfs-stray-device-img2.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:21:36.797Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:21:36.895Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkfs.btrfs",
+        "-q",
+        "-U",
+        "8f063f23-0ed0-4abd-ae98-24a9e2c85ae0",
+        "-m",
+        "raid1",
+        "-d",
+        "raid1",
+        "$WORK/btrfs-stray-device-img1.dd",
+        "$WORK/btrfs-stray-device-img2.dd",
+        "$WORK/btrfs-stray-device-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:21:37.577Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:21:37.678Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "devices: btrfs-stray-device-img1.dd device, btrfs-stray-device-img2.dd device"
+    },
+    {
+      "timestamp": "2026-12-28T16:21:37.768Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-28T16:21:37.870Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-btrfs",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/btrfs-stray-device-img0.dd",
+        "--disk",
+        "$WORK/btrfs-stray-device-img1.dd",
+        "--disk",
+        "$WORK/btrfs-stray-device-img2.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "btrfs",
+        "steps",
+        "--opts",
+        "noatime,nodiscard,commit=300",
+        "--seed",
+        "btrfs",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:21:57.584Z",
+      "cases_introduced": [
+        "BTRFS-DEV-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:21:41.182Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 3 command(s)"
+    },
+    {
+      "timestamp": "2026-12-28T16:21:41.527Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "btrfs",
+        "device",
+        "scan",
+        "--forget"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:21:41.552Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:21:42.039Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "btrfs",
+        "device",
+        "scan"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:21:42.192Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:21:42.721Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "btrfs",
+        "-o",
+        "noatime,nodiscard,commit=300",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:21:42.748Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:21:43.214Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:21:43.227Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:21:45.220Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-DEV-007"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:21:45.288Z",
+      "cases_introduced": [
+        "BTRFS-DEV-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:21:47.710Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-DEV-007/inline.txt",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-DEV-007/inline.txt",
+        "--size",
+        "1000",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:21:48.653Z",
+      "cases_introduced": [
+        "BTRFS-DEV-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:21:49.631Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-DEV-007/big",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-DEV-007/big",
+        "--size",
+        "1048576",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:21:50.145Z",
+      "cases_introduced": [
+        "BTRFS-DEV-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:21:50.493Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-DEV-007/d"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:21:50.506Z",
+      "cases_introduced": [
+        "BTRFS-DEV-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:21:50.846Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-DEV-007/d/nested",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-DEV-007/d/nested",
+        "--size",
+        "102400",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:21:51.152Z",
+      "cases_introduced": [
+        "BTRFS-DEV-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:21:51.676Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:21:51.739Z",
+      "cases_introduced": [
+        "BTRFS-DEV-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:21:52.161Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "btrfs",
+        "device",
+        "scan",
+        "--forget"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:21:52.171Z",
+      "cases_introduced": [
+        "BTRFS-DEV-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:21:52.493Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "btrfs",
+        "device",
+        "scan",
+        "/dev/vdc"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:21:52.532Z",
+      "cases_introduced": [
+        "BTRFS-DEV-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:21:52.850Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "btrfs",
+        "-o",
+        "noatime,nodiscard,commit=300,degraded",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:21:52.867Z",
+      "cases_introduced": [
+        "BTRFS-DEV-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:21:53.358Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "btrfs",
+        "device",
+        "remove",
+        "missing",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:21:53.739Z",
+      "cases_introduced": [
+        "BTRFS-DEV-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:21:54.113Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-DEV-007/later",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-DEV-007/later",
+        "--size",
+        "1048576",
+        "--stream",
+        "1"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:21:54.557Z",
+      "cases_introduced": [
+        "BTRFS-DEV-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:21:55.032Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:21:55.083Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:21:55.463Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:21:55.480Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:21:57.896Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 1 btrfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-28T16:21:58.061Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: 7b28f86e985337cfdedc80165cb655cbdeb5545cbed34b2adbcc62dedf53193a, content seed btrfs: the steps above ran once for every design on this base; the disks are copies of its disks"
+    }
+  ],
+  "design": "cac43d5c095e3e46a01e5fce6e6a9d97abe650c73810456c3953c18fad40efc9"
+}

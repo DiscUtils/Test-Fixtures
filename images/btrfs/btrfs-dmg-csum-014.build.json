@@ -1,0 +1,244 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "btrfs-dmg-csum-014",
+  "catalog": "btrfs",
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3 (git afdc3a65e33f)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-31T13:45:51.458Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "128M",
+        "$WORK/btrfs-dmg-csum-014-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:45:51.459Z"
+    },
+    {
+      "timestamp": "2026-12-31T13:45:51.573Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkfs.btrfs",
+        "-q",
+        "-U",
+        "16b82e90-9c2e-45e0-87e5-1270a5f486b8",
+        "--device-uuid",
+        "27ce371b-f439-4129-a155-5c7255b3562f",
+        "$WORK/btrfs-dmg-csum-014-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:45:51.666Z"
+    },
+    {
+      "timestamp": "2026-12-31T13:45:51.780Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-31T13:45:51.866Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$REPO/.claude/skills/corpus-base-setup/scripts/vm/vm-run.sh",
+        "--kernel",
+        "7.3-btrfs",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/btrfs-dmg-csum-014-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "btrfs",
+        "steps",
+        "--opts",
+        "noatime,nodiscard,commit=300",
+        "--seed",
+        "btrfs",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:45:55.638Z"
+    },
+    {
+      "timestamp": "2026-12-31T13:45:54.080Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-31T13:45:54.266Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "btrfs",
+        "-o",
+        "noatime,nodiscard,commit=300",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:45:54.301Z"
+    },
+    {
+      "timestamp": "2026-12-31T13:45:54.472Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:45:54.477Z"
+    },
+    {
+      "timestamp": "2026-12-31T13:45:54.644Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "rmdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:45:54.649Z"
+    },
+    {
+      "timestamp": "2026-12-31T13:45:54.833Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/data.bin",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/data.bin",
+        "--size",
+        "65536",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:45:54.989Z"
+    },
+    {
+      "timestamp": "2026-12-31T13:45:55.163Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/small.txt",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/small.txt",
+        "--size",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:45:55.321Z"
+    },
+    {
+      "timestamp": "2026-12-31T13:45:55.490Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:45:55.506Z"
+    },
+    {
+      "timestamp": "2026-12-31T13:45:55.683Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:45:55.689Z"
+    },
+    {
+      "timestamp": "2026-12-31T13:45:55.874Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 btrfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-31T13:46:32.672Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: bd0d0ef9c1ad92987ce0fea8da3488f4b60f2f6a4aaa50c9c42ef040eca132d3, content seed btrfs: the steps above ran once for every design on this base; the disks are copies of its disks"
+    },
+    {
+      "timestamp": "2026-12-31T13:46:32.807Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-dmg-csum-014-img0.dd",
+        "--",
+        "insert (-13, 248, 1) of the root tree",
+        "",
+        "super",
+        "flags@56",
+        "u64 +0x8000000000",
+        "super copy 1",
+        "flags@56",
+        "u64 +0x8000000000"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T13:46:32.983Z",
+      "cases_introduced": [
+        "BTRFS-DMG-CSUM-014"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T13:46:33.122Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-dmg-csum-014-img0.dd -- insert (-13, 248, 1) of the root tree  super flags@56 u64 +0x8000000000 super copy 1 flags@56 u64 +0x8000000000",
+      "cases_introduced": [
+        "BTRFS-DMG-CSUM-014"
+      ]
+    }
+  ],
+  "design": "c88aa075f1993863acf2f4cc9acc196a53d553cf619ed5951f482cda21e6d5dd"
+}

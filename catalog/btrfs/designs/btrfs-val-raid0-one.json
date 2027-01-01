@@ -1,0 +1,101 @@
+{
+ "slug": "btrfs-val-raid0-one",
+ "purpose": "RAID0 of one stripe, and a system chunk whose sub_stripes is 0",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "256M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "60a71776-4290-4250-bdc0-ed14a7b44bf6",
+   "--device-uuid",
+   "119795b8-ae74-4ad1-8942-4f466f485407",
+   "-m",
+   "single",
+   "-d",
+   "raid0",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-RAID-004"
+   ],
+   "case": [
+    "BTRFS-VAL-RAID-004"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-RAID-004/inline.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-RAID-004/inline.txt",
+    "--size",
+    "1000"
+   ],
+   "case": [
+    "BTRFS-VAL-RAID-004",
+    "BTRFS-VAL-CHUNK-008"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-RAID-004/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-RAID-004/big",
+    "--size",
+    "1048576"
+   ],
+   "case": [
+    "BTRFS-VAL-RAID-004"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-RAID-004/d"
+   ],
+   "case": [
+    "BTRFS-VAL-RAID-004"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-RAID-004/d/nested",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-RAID-004/d/nested",
+    "--size",
+    "102400"
+   ],
+   "case": [
+    "BTRFS-VAL-RAID-004"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-VAL-CHUNK-008": "Divides by the sub_stripes of a chunk item, or refuses 0: the chunk that holds the chunk tree has it, so the volume does not open. Right: the field counts for RAID10 only.",
+  "BTRFS-VAL-RAID-004": "Asks for two stripes at least and refuses the volume. Right: 1000 bytes in the leaf, 1 MiB and 100 KiB, each line with its own offset."
+ }
+}

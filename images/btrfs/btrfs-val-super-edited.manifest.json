@@ -1,0 +1,168 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "btrfs-val-super-edited",
+  "catalog": "btrfs",
+  "images": [
+    {
+      "file": "btrfs-val-super-edited-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 18874368,
+      "sha256": "e6cec9fad09347bce76a879e96a5786cf6cab4665ac50ee068b44ba4797b3f4a",
+      "published": {
+        "path": "btrfs-3/btrfs-val-super-edited-img0.vhdx.zst",
+        "bytes": 46887,
+        "sha256": "266fe0b1a0a16148bf465b880bae2bf5b080377f712f6d93f7055b8ede205832"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "btrfs-val-super-edited.view.jsonl",
+      "bytes": 6636,
+      "sha256": "1fbe9ce93fda14042e1eb6baf00e4f85199381f56d02bae1887f85429d6e1745",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rescue=nologreplay",
+        "subvolid=5"
+      ],
+      "published": {
+        "path": "btrfs-3/btrfs-val-super-edited.view.jsonl.zst",
+        "bytes": 1269,
+        "sha256": "317721e57147d47590add80ca80d57816274f2c49e0441a78d48eb95f91ac93d"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "btrfs-val-super-edited.dump.txt",
+      "bytes": 28348,
+      "sha256": "0e9fa5df0c23f9f07a3e405e8f1a0ed5c35b01844c67a42b35eae631c64ba277",
+      "tool": "btrfs-progs",
+      "published": {
+        "path": "btrfs-3/btrfs-val-super-edited.dump.txt.zst",
+        "bytes": 4135,
+        "sha256": "e280c41a8d898c7d1e52221c42f06543fbd99171baa4ba6ec9a32c32fd1dccf6"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "btrfs-val-super-edited.tally.json",
+      "bytes": 9624,
+      "sha256": "0afbff33825e29542921e454ab4d2fcafbd2867a3f59cf595f70ed133407efe3",
+      "published": {
+        "path": "btrfs-3/btrfs-val-super-edited.tally.json.zst",
+        "bytes": 1591,
+        "sha256": "5921983201bb4769b22f3d5e173fc6158be4d68383d54810f8e2cfc4e749b382"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "BTRFS-VAL-SUPER-004",
+        "path": "volume",
+        "field": "bytes",
+        "value": 209714688
+      }
+    ],
+    "not_compared": [
+      "btrfs:statfs_bfree",
+      "btrfs:statfs_bavail",
+      "btrfs:statfs_files",
+      "btrfs:statfs_ffree",
+      "btrfs:statfs_frsize",
+      "btrfs:statfs_namemax",
+      "btrfs:statfs_flags",
+      "btrfs:mount_options",
+      "btrfs:blksize",
+      "btrfs:fiemap",
+      "btrfs:fsx_extsize",
+      "btrfs:fsx_cowextsize",
+      "btrfs:fsx_nextents",
+      "btrfs:projid",
+      "btrfs:statx_attributes",
+      "uuid"
+    ],
+    "cases": [
+      {
+        "id": "BTRFS-VAL-SUPER-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-SB-004"
+        ],
+        "holds": "btrfs:dev.smaller>=1",
+        "result": "reads-as-valid",
+        "also": [
+          [
+            {
+              "path": "volume",
+              "field": "bytes",
+              "value": 209711104
+            }
+          ]
+        ],
+        "basis": "written",
+        "mistake": "Shows the disk's length as the volume's. Right: 200 MiB less 512 bytes.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-SUPER-006",
+        "class": "VAL",
+        "volume": true,
+        "holds": "btrfs:super.compat_ro~bit63",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "refuses a volume that is valid to read because of a compat_ro or compat bit it does not know.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-SUPER-007",
+        "class": "VAL",
+        "volume": true,
+        "holds": "btrfs:super.flags~error & btrfs:super.flags~metadump_v2",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "requires flags to equal the value of a fresh volume and refuses to open one that Linux reads.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-SUPER-010",
+        "class": "VAL",
+        "volume": true,
+        "holds": "btrfs:super.unaligned_total",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Demands an aligned size and refuses the volume, or rounds the size up to 209715200 or down to 209711104.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-SUPER-011",
+        "class": "VAL",
+        "volume": true,
+        "holds": "btrfs:super.boot_code",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "sees 55 aa in sector 0 and takes the disk for a partitioned one with no partitions, or for an unknown boot sector, and never looks at byte 65536: no volume and no files.",
+        "proven": true
+      }
+    ]
+  }
+}

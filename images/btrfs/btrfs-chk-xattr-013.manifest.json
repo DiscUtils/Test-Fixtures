@@ -1,0 +1,134 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "btrfs-chk-xattr-013",
+  "catalog": "btrfs",
+  "images": [
+    {
+      "file": "btrfs-chk-xattr-013-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 16777216,
+      "sha256": "b949ffb587c423b749284a1e21f698b2c27d199b65a947d562a7e101f4060857",
+      "published": {
+        "path": "btrfs-3/btrfs-chk-xattr-013-img0.vhdx.zst",
+        "bytes": 5303,
+        "sha256": "44684d4ff01578424513a47bdbc59630758b525f01ad92c6338e605502373aa2"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "btrfs-chk-xattr-013.view.jsonl",
+      "bytes": 3543,
+      "sha256": "d8d0e61f8c6a3c1a473b3f36b5d5aa041c3b8df93b4381ed1cd5dcad188434bd",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rescue=nologreplay",
+        "subvolid=5"
+      ],
+      "published": {
+        "path": "btrfs-3/btrfs-chk-xattr-013.view.jsonl.zst",
+        "bytes": 1083,
+        "sha256": "c02a1863005141877ba495ea15ddf9de34b47382248f587eeab0c11165436ecc"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "btrfs-chk-xattr-013.dump.txt",
+      "bytes": 23648,
+      "sha256": "0aaece5090ea22d5f4f25689df9d2f95180edc4b9623c723a60a940dcd7ce938",
+      "tool": "btrfs-progs",
+      "published": {
+        "path": "btrfs-3/btrfs-chk-xattr-013.dump.txt.zst",
+        "bytes": 3499,
+        "sha256": "60fe30e6571783e63683159ad87cb6b63aaa26d85fea56d79c75d4b4f0dee929"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "btrfs-chk-xattr-013.tally.json",
+      "bytes": 5887,
+      "sha256": "96ef53895aaac00e0f8901614908df3bd1626ce4e4aa9e0656ce549390cff632",
+      "published": {
+        "path": "btrfs-3/btrfs-chk-xattr-013.tally.json.zst",
+        "bytes": 1428,
+        "sha256": "9cb3652155996232e481fbe0d00261cf7bbb3207a6402bdd08be2d03e8972b55"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "btrfs:statfs_bfree",
+      "btrfs:statfs_bavail",
+      "btrfs:statfs_files",
+      "btrfs:statfs_ffree",
+      "btrfs:statfs_frsize",
+      "btrfs:statfs_namemax",
+      "btrfs:statfs_flags",
+      "btrfs:mount_options",
+      "btrfs:blksize",
+      "btrfs:fiemap",
+      "btrfs:fsx_extsize",
+      "btrfs:fsx_cowextsize",
+      "btrfs:fsx_nextents",
+      "btrfs:projid",
+      "btrfs:statx_attributes",
+      "uuid"
+    ],
+    "cases": [
+      {
+        "id": "BTRFS-CHK-XATTR-013",
+        "class": "CHK",
+        "paths": [
+          "/f"
+        ],
+        "edit": "xattr system.posix_acl_access of path /f value@57 u16 64",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/f",
+            "field": "xattrs",
+            "value": {
+              "system.posix_acl_access": {
+                "bytes": 52,
+                "sha256": "9c73186bbf0e1d38e75dcc2c8485aca0a5ae8fd0d3fa12d8ee50cc2eb22f2118"
+              }
+            }
+          },
+          {
+            "path": "/f",
+            "field": "errors",
+            "value": null
+          }
+        ],
+        "basis": "defined",
+        "fails": "getxattr of system.posix_acl_access of /f (EINVAL)",
+        "still_reads": "the listing, the content of /f and every other file",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "Passes over the entry that it does not know and gives the ACL of /f without its owner entry.",
+        "proven": true
+      }
+    ]
+  }
+}

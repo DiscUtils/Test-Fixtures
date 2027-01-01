@@ -1,0 +1,221 @@
+{
+ "slug": "btrfs-val-device-019",
+ "purpose": "a device number given again: the disk of the removed third device lies beside the new third",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "256M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "f99b123c-5e52-4422-a07b-f7951bc907e7",
+   "-m",
+   "raid1",
+   "-d",
+   "raid1",
+   "$IMG",
+   "$IMG1",
+   "$IMG2"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true,
+  "devices": [
+   {
+    "role": "device",
+    "size": "256M"
+   },
+   {
+    "role": "device",
+    "size": "256M"
+   },
+   {
+    "role": "device",
+    "size": "256M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-DEV-019"
+   ],
+   "case": [
+    "BTRFS-VAL-DEVICE-019"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-019/inline.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-019/inline.txt",
+    "--size",
+    "1000"
+   ],
+   "case": [
+    "BTRFS-VAL-DEVICE-019"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-019/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-019/big",
+    "--size",
+    "1048576"
+   ],
+   "case": [
+    "BTRFS-VAL-DEVICE-019"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-DEV-019/d"
+   ],
+   "case": [
+    "BTRFS-VAL-DEVICE-019"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-019/d/nested",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-019/d/nested",
+    "--size",
+    "102400"
+   ],
+   "case": [
+    "BTRFS-VAL-DEVICE-019"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-VAL-DEVICE-019"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "device",
+    "scan",
+    "--forget"
+   ],
+   "case": [
+    "BTRFS-VAL-DEVICE-019"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "device",
+    "scan",
+    "$DEV1"
+   ],
+   "case": [
+    "BTRFS-VAL-DEVICE-019"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "btrfs",
+    "-o",
+    "noatime,nodiscard,commit=300,degraded",
+    "$DEV",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-VAL-DEVICE-019"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "device",
+    "remove",
+    "missing",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-VAL-DEVICE-019"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "device",
+    "add",
+    "$DEV3",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-VAL-DEVICE-019"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-DEV-019/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-DEV-019/big#2",
+    "--size",
+    "1048576"
+   ],
+   "case": [
+    "BTRFS-VAL-DEVICE-019"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-VAL-DEVICE-019"
+   ]
+  },
+  {
+   "argv": [
+    "btrfs",
+    "balance",
+    "start",
+    "-dconvert=single",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-VAL-DEVICE-019"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-VAL-DEVICE-019": "Finds members by their number alone and reads the disk that belongs no longer: `big` with its old bytes, or an error. Right: number and UUID together."
+ },
+ "kernel_warnings_expected": true
+}

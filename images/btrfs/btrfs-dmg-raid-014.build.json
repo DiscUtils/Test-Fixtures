@@ -1,0 +1,397 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "btrfs-dmg-raid-014",
+  "catalog": "btrfs",
+  "built_as": "btrfs-raid5-damaged",
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3 (git afdc3a65e33f)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-28T16:20:08.258Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "256M",
+        "$WORK/btrfs-raid5-damaged-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:20:08.259Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:20:08.387Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "--size",
+        "256M",
+        "$WORK/btrfs-raid5-damaged-img1.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:20:08.389Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:20:08.542Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "--size",
+        "256M",
+        "$WORK/btrfs-raid5-damaged-img2.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:20:08.543Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:20:08.663Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "--size",
+        "256M",
+        "$WORK/btrfs-raid5-damaged-img3.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:20:08.665Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:20:08.743Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkfs.btrfs",
+        "-q",
+        "-U",
+        "489967df-eb9e-44e6-8e25-113bcbcc1f90",
+        "-m",
+        "raid5",
+        "-d",
+        "raid5",
+        "$WORK/btrfs-raid5-damaged-img0.dd",
+        "$WORK/btrfs-raid5-damaged-img1.dd",
+        "$WORK/btrfs-raid5-damaged-img2.dd",
+        "$WORK/btrfs-raid5-damaged-img3.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:20:10.261Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:20:10.375Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "devices: btrfs-raid5-damaged-img1.dd device, btrfs-raid5-damaged-img2.dd device, btrfs-raid5-damaged-img3.dd device"
+    },
+    {
+      "timestamp": "2026-12-28T16:20:10.435Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-28T16:20:10.519Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-btrfs",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/btrfs-raid5-damaged-img0.dd",
+        "--disk",
+        "$WORK/btrfs-raid5-damaged-img1.dd",
+        "--disk",
+        "$WORK/btrfs-raid5-damaged-img2.dd",
+        "--disk",
+        "$WORK/btrfs-raid5-damaged-img3.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "btrfs",
+        "steps",
+        "--opts",
+        "noatime,nodiscard,commit=300",
+        "--seed",
+        "btrfs",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:20:20.815Z",
+      "cases_introduced": [
+        "BTRFS-RAID-016"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:20:14.286Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 3 command(s)"
+    },
+    {
+      "timestamp": "2026-12-28T16:20:14.647Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "btrfs",
+        "device",
+        "scan",
+        "--forget"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:20:14.675Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:20:15.087Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "btrfs",
+        "device",
+        "scan"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:20:15.199Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:20:15.702Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "btrfs",
+        "-o",
+        "noatime,nodiscard,commit=300",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:20:15.734Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:20:16.266Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:20:16.296Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:20:17.185Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-RAID-016"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:20:17.201Z",
+      "cases_introduced": [
+        "BTRFS-RAID-016"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:20:17.891Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-RAID-016/big",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-RAID-016/big",
+        "--size",
+        "1048576",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:20:18.619Z",
+      "cases_introduced": [
+        "BTRFS-RAID-016"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:20:19.405Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:20:19.467Z",
+      "cases_introduced": [
+        "BTRFS-RAID-016"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:20:19.765Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-RAID-016/inline.txt",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-RAID-016/inline.txt",
+        "--size",
+        "1000",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:20:20.047Z",
+      "cases_introduced": [
+        "BTRFS-RAID-016"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:20:20.442Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-RAID-016/d"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:20:20.451Z",
+      "cases_introduced": [
+        "BTRFS-RAID-016"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:20:20.772Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-RAID-016/d/nested",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-RAID-016/d/nested",
+        "--size",
+        "102400",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:20:21.006Z",
+      "cases_introduced": [
+        "BTRFS-RAID-016"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:20:21.280Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:20:21.321Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:20:21.636Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:20:21.650Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:20:21.040Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 btrfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-28T16:20:21.690Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: 371b740766f45603b4c51e3cba48237d0f21eff61ac7b9105e43ea534e5fdf49, content seed btrfs: the steps above ran once for every design on this base; the disks are copies of its disks"
+    },
+    {
+      "timestamp": "2026-12-28T16:20:21.852Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-raid5-damaged-img0.dd",
+        "$WORK/btrfs-raid5-damaged-img1.dd",
+        "$WORK/btrfs-raid5-damaged-img2.dd",
+        "$WORK/btrfs-raid5-damaged-img3.dd",
+        "--",
+        "bytes at 0 of path /cases/BTRFS-RAID-016/big",
+        "data@0",
+        "a5 x 4096",
+        "bytes at 69632 of path /cases/BTRFS-RAID-016/big",
+        "data@0",
+        "a5 x 4096",
+        "root block of tree 5 copy 1",
+        "items@101",
+        "a5 x 32",
+        "--stale",
+        "root block of tree 5"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:20:22.006Z",
+      "cases_introduced": [
+        "BTRFS-RAID-016"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:20:22.119Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-raid5-damaged-img0.dd $WORK/btrfs-raid5-damaged-img1.dd $WORK/btrfs-raid5-damaged-img2.dd $WORK/btrfs-raid5-damaged-img3.dd -- bytes at 0 of path /cases/BTRFS-RAID-016/big data@0 a5 x 4096 bytes at 69632 of path /cases/BTRFS-RAID-016/big data@0 a5 x 4096 root block of tree 5 copy 1 items@101 a5 x 32 --stale root block of tree 5",
+      "cases_introduced": [
+        "BTRFS-RAID-016"
+      ]
+    }
+  ],
+  "design": "82c5ae11f4236899693b33b7bc1dc18aac631432252498bd703d11c8b5f3ea87"
+}

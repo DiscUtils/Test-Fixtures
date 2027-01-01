@@ -1,0 +1,133 @@
+{
+ "slug": "btrfs-val-raid-017",
+ "purpose": "RAID10 without devices 1 and 4: one of each pair",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "256M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "76c88012-70cd-4c8b-9550-eaa7d2a2f505",
+   "-m",
+   "raid10",
+   "-d",
+   "raid10",
+   "$IMG2",
+   "$IMG",
+   "$IMG1",
+   "$IMG3"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true,
+  "devices": [
+   {
+    "role": "device",
+    "size": "256M"
+   },
+   {
+    "role": "device",
+    "size": "256M",
+    "missing": true
+   },
+   {
+    "role": "device",
+    "size": "256M",
+    "missing": true
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-RAID-019"
+   ],
+   "case": [
+    "BTRFS-VAL-RAID-017"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-RAID-019/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-RAID-019/big",
+    "--size",
+    "1048576"
+   ],
+   "case": [
+    "BTRFS-VAL-RAID-017"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-VAL-RAID-017"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-RAID-019/inline.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-RAID-019/inline.txt",
+    "--size",
+    "1000"
+   ],
+   "case": [
+    "BTRFS-VAL-RAID-017"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-RAID-019/d"
+   ],
+   "case": [
+    "BTRFS-VAL-RAID-017"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-RAID-019/d/nested",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-RAID-019/d/nested",
+    "--size",
+    "102400"
+   ],
+   "case": [
+    "BTRFS-VAL-RAID-017"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-VAL-RAID-017": "Allows one missing device and refuses the volume, or reads from the missing half. Right: every file."
+ },
+ "kernel_warnings_expected": true,
+ "accepted": [
+  {
+   "text": "reader word of BTRFS-VAL-RAID-017: warn-continue",
+   "reason": "the reader run opens every volume read only, so it cannot show that a read-write open is refused; a read-write open by hand was"
+  }
+ ]
+}

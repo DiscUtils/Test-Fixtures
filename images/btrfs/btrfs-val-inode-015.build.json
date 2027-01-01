@@ -1,0 +1,245 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "btrfs-val-inode-015",
+  "catalog": "btrfs",
+  "built_as": "btrfs-inode-cache",
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3 (git afdc3a65e33f)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-28T16:28:24.660Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "128M",
+        "$WORK/btrfs-inode-cache-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:28:24.661Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:28:24.765Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkfs.btrfs",
+        "-q",
+        "-U",
+        "b4869b16-3a7e-4e96-9c83-1953a642a71a",
+        "--device-uuid",
+        "fc1336cc-5367-40d5-bb08-b317b55fa909",
+        "$WORK/btrfs-inode-cache-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:28:24.983Z",
+      "cases_introduced": [
+        "BTRFS-INODE-015"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:28:25.092Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-28T16:28:25.177Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-btrfs",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/btrfs-inode-cache-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "btrfs",
+        "steps",
+        "--opts",
+        "noatime,nodiscard,commit=300",
+        "--seed",
+        "btrfs",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:28:32.466Z",
+      "cases_introduced": [
+        "BTRFS-INODE-015"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:28:28.562Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-28T16:28:28.942Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "btrfs",
+        "-o",
+        "noatime,nodiscard,commit=300",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:28:29.006Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:28:29.542Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:28:29.578Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:28:30.025Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-INODE-015"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:28:30.042Z",
+      "cases_introduced": [
+        "BTRFS-INODE-015"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:28:30.478Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-INODE-015/here",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-INODE-015/here",
+        "--size",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:28:30.819Z",
+      "cases_introduced": [
+        "BTRFS-INODE-015"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:28:31.340Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:28:31.386Z",
+      "cases_introduced": [
+        "BTRFS-INODE-015"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:28:31.954Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:28:31.998Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:28:32.525Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:28:32.584Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:28:34.994Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 btrfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-28T16:28:35.098Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: 039deab2334561e54a419f5cd565c8220206aba408baf0f637bc199bd4561a79, content seed btrfs: the steps above ran once for every design on this base; the disks are copies of its disks"
+    },
+    {
+      "timestamp": "2026-12-28T16:28:35.281Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-inode-cache-img0.dd",
+        "--",
+        "insert (-12, 1, 0) of tree 5",
+        "u64 0 u64 5 00 x 24 u32 1 00 x 8 u32 33152 00 x 8 u64 24 00 x 88"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:28:35.405Z",
+      "cases_introduced": [
+        "BTRFS-INODE-015"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:28:35.535Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-inode-cache-img0.dd -- insert (-12, 1, 0) of tree 5 u64 0 u64 5 00 x 24 u32 1 00 x 8 u32 33152 00 x 8 u64 24 00 x 88",
+      "cases_introduced": [
+        "BTRFS-INODE-015"
+      ]
+    }
+  ],
+  "design": "03a2d1d7ebb6563084516726083b43afccfec2acb4da87e73a74479f3bea18f4"
+}

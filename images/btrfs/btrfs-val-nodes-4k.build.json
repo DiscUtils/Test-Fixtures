@@ -1,0 +1,334 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "btrfs-val-nodes-4k",
+  "catalog": "btrfs",
+  "built_as": "btrfs-nodes-4k",
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3 (git afdc3a65e33f)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-28T15:48:59.406Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "256M",
+        "$WORK/btrfs-nodes-4k-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:48:59.407Z"
+    },
+    {
+      "timestamp": "2026-12-28T15:48:59.492Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkfs.btrfs",
+        "-q",
+        "-U",
+        "20ee5c46-cc96-416e-a7d5-acff58d25649",
+        "--device-uuid",
+        "2b12d277-69fc-4afc-ab25-8d1ad4e5d0b8",
+        "-n",
+        "4096",
+        "$WORK/btrfs-nodes-4k-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:48:59.597Z",
+      "cases_introduced": [
+        "BTRFS-CSUM-007",
+        "BTRFS-TREE-005",
+        "BTRFS-TREE-006"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T15:48:59.701Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-28T15:48:59.757Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-btrfs",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/btrfs-nodes-4k-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "btrfs",
+        "steps",
+        "--opts",
+        "noatime,nodiscard,commit=300",
+        "--seed",
+        "btrfs",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:49:09.654Z",
+      "cases_introduced": [
+        "BTRFS-CSUM-007",
+        "BTRFS-TREE-005",
+        "BTRFS-TREE-006"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T15:49:03.172Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-28T15:49:03.561Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "btrfs",
+        "-o",
+        "noatime,nodiscard,commit=300",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:49:03.622Z"
+    },
+    {
+      "timestamp": "2026-12-28T15:49:03.914Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:49:03.922Z"
+    },
+    {
+      "timestamp": "2026-12-28T15:49:04.200Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-CSUM-007"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:49:04.209Z",
+      "cases_introduced": [
+        "BTRFS-CSUM-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T15:49:04.466Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-CSUM-007/big.bin",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-CSUM-007/big.bin",
+        "--size",
+        "8388608",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:49:04.756Z",
+      "cases_introduced": [
+        "BTRFS-CSUM-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T15:49:04.974Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:49:04.996Z",
+      "cases_introduced": [
+        "BTRFS-CSUM-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T15:49:05.298Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-TREE-005"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:49:05.310Z",
+      "cases_introduced": [
+        "BTRFS-TREE-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T15:49:05.632Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-TREE-005/d"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:49:05.648Z",
+      "cases_introduced": [
+        "BTRFS-TREE-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T15:49:05.939Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "fill",
+        "$MOUNT/cases/BTRFS-TREE-005/d",
+        "--count",
+        "1600",
+        "--name-len",
+        "250",
+        "--seed",
+        "btrfs",
+        "--identity-root",
+        "/d",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:49:06.290Z",
+      "cases_introduced": [
+        "BTRFS-TREE-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T15:49:06.802Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-TREE-006"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:49:06.820Z",
+      "cases_introduced": [
+        "BTRFS-TREE-006"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T15:49:07.413Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-TREE-006/big",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-TREE-006/big",
+        "--ranges",
+        "0:8192,16384:8192,32768:8192,49152:8192,65536:8192,81920:8192,98304:8192,114688:8192,131072:8192,147456:8192,163840:8192,180224:8192,196608:8192,212992:8192,229376:8192,245760:8192,262144:8192,278528:8192,294912:8192,311296:8192,327680:8192,344064:8192,360448:8192,376832:8192,393216:8192,409600:8192,425984:8192,442368:8192,458752:8192,475136:8192,491520:8192,507904:8192,524288:8192,540672:8192,557056:8192,573440:8192,589824:8192,606208:8192,622592:8192,638976:8192,655360:8192,671744:8192,688128:8192,704512:8192,720896:8192,737280:8192,753664:8192,770048:8192,786432:8192,802816:8192,819200:8192,835584:8192,851968:8192,868352:8192,884736:8192,901120:8192,917504:8192,933888:8192,950272:8192,966656:8192,983040:8192,999424:8192,1015808:8192,1032192:8192,1048576:8192,1064960:8192,1081344:8192,1097728:8192,1114112:8192,1130496:8192,1146880:8192,1163264:8192,1179648:8192,1196032:8192,1212416:8192,1228800:8192,1245184:8192,1261568:8192,1277952:8192,1294336:8192,1310720:8192,1327104:8192,1343488:8192,1359872:8192,1376256:8192,1392640:8192,1409024:8192,1425408:8192,1441792:8192,1458176:8192,1474560:8192,1490944:8192,1507328:8192,1523712:8192,1540096:8192,1556480:8192,1572864:8192,1589248:8192,1605632:8192,1622016:8192,1638400:8192,1654784:8192,1671168:8192,1687552:8192,1703936:8192,1720320:8192,1736704:8192,1753088:8192,1769472:8192,1785856:8192,1802240:8192,1818624:8192,1835008:8192,1851392:8192,1867776:8192,1884160:8192,1900544:8192,1916928:8192,1933312:8192,1949696:8192,1966080:8192,1982464:8192,1998848:8192,2015232:8192,2031616:8192,2048000:8192,2064384:8192,2080768:8192,2097152:8192,2113536:8192,2129920:8192,2146304:8192,2162688:8192,2179072:8192,2195456:8192,2211840:8192,2228224:8192,2244608:8192,2260992:8192,2277376:8192,2293760:8192,2310144:8192,2326528:8192,2342912:8192,2359296:8192,2375680:8192,2392064:8192,2408448:8192,2424832:8192,2441216:8192",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:49:08.057Z",
+      "cases_introduced": [
+        "BTRFS-TREE-006"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T15:49:08.623Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:49:08.665Z",
+      "cases_introduced": [
+        "BTRFS-TREE-006"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T15:49:09.311Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:49:09.335Z"
+    },
+    {
+      "timestamp": "2026-12-28T15:49:09.909Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:49:09.945Z"
+    },
+    {
+      "timestamp": "2026-12-28T15:49:09.991Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 btrfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-28T15:49:10.097Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: f3c2c0cbd4fe6f8de97c7561c5e891c36f84ed028049488da41adbb6c6c528a1, content seed btrfs: the steps above ran once for every design on this base; the disks are copies of its disks"
+    }
+  ],
+  "cases_added": [
+    "BTRFS-VAL-TREE-015"
+  ],
+  "design": "e66904b89e986184bafa71d935c733889652e40345713196e2c554ed0a6e088c"
+}

@@ -1,0 +1,123 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "btrfs-val-verity-files",
+  "catalog": "btrfs",
+  "images": [
+    {
+      "file": "btrfs-val-verity-files-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 18874368,
+      "sha256": "285f471475dcff558c3a72198418f156b8bb40615c57f3b42c99348b3f3512b4",
+      "published": {
+        "path": "btrfs-3/btrfs-val-verity-files-img0.vhdx.zst",
+        "bytes": 112813,
+        "sha256": "216e5ea0bd62315245bc290d07078dd75c1d61fbb3907c2f8d9e3b0d9b78c0ce"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "btrfs-val-verity-files.view.jsonl",
+      "bytes": 5634,
+      "sha256": "1fbff49028d25e546d425b7cfa7037e9547e0113b15fd73ea689b2befe52f39a",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rescue=nologreplay",
+        "subvolid=5"
+      ],
+      "published": {
+        "path": "btrfs-3/btrfs-val-verity-files.view.jsonl.zst",
+        "bytes": 1139,
+        "sha256": "2b66fb17ae0cea20b07a2e95af26dd306b913d123dd25b046b29eb9c8aea3275"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "btrfs-val-verity-files.dump.txt",
+      "bytes": 28656,
+      "sha256": "73c0677c0468783bcac4d76b59c9861130b5b7efb88fdd6d897e2110b1d7b482",
+      "tool": "btrfs-progs",
+      "published": {
+        "path": "btrfs-3/btrfs-val-verity-files.dump.txt.zst",
+        "bytes": 4226,
+        "sha256": "9a4260821447e6850d38b0992e1102bcee343fec570aaa133645af215c2edec9"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "btrfs-val-verity-files.tally.json",
+      "bytes": 8792,
+      "sha256": "285aef202370200e95a703c47b54cc8413b03364dca8250a124ed9951ec02aa5",
+      "published": {
+        "path": "btrfs-3/btrfs-val-verity-files.tally.json.zst",
+        "bytes": 1497,
+        "sha256": "de6427953e25a533c61f8f0b7c82444a875bb1a8e97e30d3c5dae80de6833e45"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "btrfs:statfs_bfree",
+      "btrfs:statfs_bavail",
+      "btrfs:statfs_files",
+      "btrfs:statfs_ffree",
+      "btrfs:statfs_frsize",
+      "btrfs:statfs_namemax",
+      "btrfs:statfs_flags",
+      "btrfs:mount_options",
+      "btrfs:blksize",
+      "btrfs:fiemap",
+      "btrfs:fsx_extsize",
+      "btrfs:fsx_cowextsize",
+      "btrfs:fsx_nextents",
+      "btrfs:projid",
+      "btrfs:statx_attributes",
+      "uuid"
+    ],
+    "cases": [
+      {
+        "id": "BTRFS-VAL-VERITY-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-VERITY-001"
+        ],
+        "holds": "btrfs:verity.flag & btrfs:verity.items>=3",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Refuses the unknown items or the feature bit, or adds the hash tree to the contents. Right: 1 MiB.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-VERITY-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-VERITY-002"
+        ],
+        "holds": "btrfs:verity.items>=1 & !btrfs:verity.flag & btrfs:verity.orphan",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "decides verity by the presence of items, verifies against a half-built tree and reports the good file as corrupt.",
+        "proven": true
+      }
+    ]
+  }
+}

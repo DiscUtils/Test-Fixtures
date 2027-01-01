@@ -1,0 +1,150 @@
+{
+ "slug": "btrfs-val-raid-006",
+ "purpose": "RAID1 over three devices, whose chunks lie on different pairs",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "256M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "8714459c-5a01-43ad-840b-42adf4c0bd60",
+   "-m",
+   "raid1",
+   "-d",
+   "raid1",
+   "$IMG",
+   "$IMG1",
+   "$IMG2"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true,
+  "devices": [
+   {
+    "role": "device",
+    "size": "256M"
+   },
+   {
+    "role": "device",
+    "size": "256M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-RAID-006"
+   ],
+   "case": [
+    "BTRFS-VAL-RAID-006"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-RAID-006/inline.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-RAID-006/inline.txt",
+    "--size",
+    "1000"
+   ],
+   "case": [
+    "BTRFS-VAL-RAID-006"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-RAID-006/sub",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-RAID-006/sub",
+    "--size",
+    "8192"
+   ],
+   "case": [
+    "BTRFS-VAL-RAID-006"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-VAL-RAID-006"
+   ]
+  },
+  {
+   "argv": [
+    "fallocate",
+    "-l",
+    "80M",
+    "$MOUNT/cases/BTRFS-RAID-006/fill"
+   ],
+   "case": [
+    "BTRFS-VAL-RAID-006"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-VAL-RAID-006"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-RAID-006/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-RAID-006/big",
+    "--size",
+    "1048576"
+   ],
+   "case": [
+    "BTRFS-VAL-RAID-006"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-VAL-RAID-006"
+   ]
+  },
+  {
+   "argv": [
+    "rm",
+    "$MOUNT/cases/BTRFS-RAID-006/fill"
+   ],
+   "case": [
+    "BTRFS-VAL-RAID-006"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-VAL-RAID-006": "Takes stripe n for device n: another device, wrong bytes. Right: each chunk names its own two devices."
+ }
+}

@@ -1,0 +1,116 @@
+{
+ "slug": "btrfs-val-raid-016",
+ "purpose": "RAID1 without its first device, which has the first copy of everything",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "256M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "64b04e5f-f28d-4afa-b24d-1cd42c823cf0",
+   "-m",
+   "raid1",
+   "-d",
+   "raid1",
+   "$IMG1",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true,
+  "devices": [
+   {
+    "role": "device",
+    "size": "256M",
+    "missing": true
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-RAID-018"
+   ],
+   "case": [
+    "BTRFS-VAL-RAID-016"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-RAID-018/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-RAID-018/big",
+    "--size",
+    "1048576"
+   ],
+   "case": [
+    "BTRFS-VAL-RAID-016"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-VAL-RAID-016"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-RAID-018/inline.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-RAID-018/inline.txt",
+    "--size",
+    "1000"
+   ],
+   "case": [
+    "BTRFS-VAL-RAID-016"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-RAID-018/d"
+   ],
+   "case": [
+    "BTRFS-VAL-RAID-016"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-RAID-018/d/nested",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-RAID-018/d/nested",
+    "--size",
+    "102400"
+   ],
+   "case": [
+    "BTRFS-VAL-RAID-016"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-VAL-RAID-016": "Reads the first copy, which is not there, or asks for all devices. Right: every file."
+ },
+ "kernel_warnings_expected": true
+}

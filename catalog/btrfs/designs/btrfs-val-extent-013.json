@@ -1,0 +1,119 @@
+{
+ "slug": "btrfs-val-extent-013",
+ "purpose": "an ext4 volume that btrfs-convert changed: the old volume is one sparse file of its size",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "7G",
+  "exact_size": true,
+  "format": [
+   "mkfs.ext4",
+   "-q",
+   "-U",
+   "06430aac-db62-48e2-a078-8158204331c3",
+   "-E",
+   "hash_seed=c55c0187-c5a9-4de3-8201-4160e140beae",
+   "-b",
+   "4096",
+   "-d",
+   "$SRC",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": false,
+  "read_only": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "btrfs-convert",
+    "$IMG"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-VAL-EXTENT-013"
+   ]
+  }
+ ],
+ "source": [
+  {
+   "argv": [
+    "mkdir",
+    "$SRC/cases"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/inline.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/inline.txt",
+    "--size",
+    "1000"
+   ],
+   "case": [
+    "BTRFS-VAL-EXTENT-013"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/big",
+    "--size",
+    "1048576"
+   ],
+   "case": [
+    "BTRFS-VAL-EXTENT-013"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$SRC/d"
+   ],
+   "case": [
+    "BTRFS-VAL-EXTENT-013"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$SRC/d/nested",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/d/nested",
+    "--size",
+    "102400"
+   ],
+   "case": [
+    "BTRFS-VAL-EXTENT-013"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-VAL-EXTENT-013": "Cuts offsets to 32 bits, reads holes as data, or takes the file for a plain copy of the device: a short file, or the new super block at 65536. Right: the old volume, byte for byte."
+ },
+ "content": {
+  "/ext2_saved/image": [
+   {
+    "offset": 0,
+    "length": 7516192768,
+    "kind": "undefined",
+    "why": "the ext4 volume before the conversion: mkfs.ext4 put the time of the build into it"
+   }
+  ]
+ }
+}

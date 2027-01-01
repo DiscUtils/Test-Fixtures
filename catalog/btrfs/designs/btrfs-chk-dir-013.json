@@ -1,0 +1,87 @@
+{
+ "slug": "btrfs-chk-dir-013",
+ "purpose": "The key offset of a DIR_ITEM equals crc32c (initial value 0xFFFFFFFE, no final XOR) of the name of every record in the item: broken",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "658bb46e-22a7-4978-98c8-eea5c65b7084",
+   "--device-uuid",
+   "118caf44-312b-4fd4-b593-82c781539227",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "rmdir",
+    "$MOUNT/cases"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/keep",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/keep",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/d"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/d/zebra"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/d/apple"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/d/mango"
+   ]
+  },
+  {
+   "argv": [
+    "$BTRFSEDIT",
+    "$IMG",
+    "--",
+    "header of (*, 84, 0x5225aa39) of tree 5",
+    "offset@9",
+    "u64 0x5225aa3a"
+   ],
+   "where": "host",
+   "case": [
+    "BTRFS-CHK-DIR-013"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-CHK-DIR-013": "Lists apple by its index and does not find it by its name. Right: refused, as the leaf also holds the top folder, or apple lists and opens."
+ },
+ "refuses": true
+}

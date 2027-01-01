@@ -1,0 +1,567 @@
+{
+ "change_points": [
+  {
+   "id": "BTRFS-CP-001",
+   "change_key": "root item: INODE_ROOT_ITEM_INIT marks flags and byte_limit as initialised",
+   "kind": "new-meaning",
+   "what": "Before v2.6.39 a new subvolume's root item had uninitialised flags and byte_limit and no INODE_ROOT_ITEM_INIT bit.",
+   "past_cases": [
+    "BTRFS-VAL-SUBVOL-011"
+   ],
+   "current_cases": [],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "v2.6.39"
+   ],
+   "older_form": [
+    {
+     "from": "v2.6.31",
+     "to": "v2.6.38",
+     "writer": "btrfs driver"
+    }
+   ],
+   "notes": "Commit 08fe4db170b4 (cc stable, so stable releases are not surveyed)."
+  },
+  {
+   "id": "BTRFS-CP-002",
+   "change_key": "root item: extended from 239 to 439 bytes (generation_v2, UUIDs, transids, times)",
+   "kind": "new-layout",
+   "what": "Up to v3.5 root items are 239 bytes; a later old kernel rewriting a long item leaves generation_v2 stale.",
+   "past_cases": [
+    "BTRFS-VAL-SUBVOL-012",
+    "BTRFS-VAL-SUBVOL-013"
+   ],
+   "current_cases": [],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "v3.6"
+   ],
+   "older_form": [
+    {
+     "from": "v2.6.31",
+     "to": "v3.5",
+     "writer": "btrfs driver"
+    }
+   ],
+   "notes": "Commit 8ea05e3a4262."
+  },
+  {
+   "id": "BTRFS-CP-003",
+   "change_key": "mkfs: chunks may start inside the reserved first 1 MiB",
+   "kind": "new-meaning",
+   "what": "mkfs.btrfs before v4.15 could place a stripe below 1 MiB.",
+   "past_cases": [
+    "BTRFS-VAL-CHUNK-005"
+   ],
+   "current_cases": [],
+   "other_cases": [],
+   "candidates": [
+    "5e850f3f"
+   ],
+   "at": [
+    "btrfs-progs-v4.15"
+   ],
+   "older_form": [
+    {
+     "from": "btrfs-progs-v0.19",
+     "to": "btrfs-progs-v4.14.1",
+     "writer": "mkfs.btrfs"
+    }
+   ],
+   "notes": "Commit 997f9977 (v4.15)."
+  },
+  {
+   "id": "BTRFS-CP-004",
+   "change_key": "chunk item: sub_stripes 0 on non-RAID10 chunks",
+   "kind": "new-meaning",
+   "what": "mkfs.btrfs up to v5.3 wrote sub_stripes 0 for profiles other than RAID10; 1 from v5.4.",
+   "past_cases": [
+    "BTRFS-VAL-CHUNK-008"
+   ],
+   "current_cases": [],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "btrfs-progs-v5.4"
+   ],
+   "older_form": [
+    {
+     "from": "btrfs-progs-v0.19",
+     "to": "btrfs-progs-v5.3.1",
+     "writer": "mkfs.btrfs"
+    }
+   ],
+   "notes": "v7.3 mkfs still writes 0 in the temporary SYSTEM chunk of a single-metadata volume (BTRFS-VAL-CHUNK-008 has a latest route)."
+  },
+  {
+   "id": "BTRFS-CP-005",
+   "change_key": "inode number cache (mount -o inode_cache) removed",
+   "kind": "removed-form",
+   "what": "Kernels v3.0..v5.10 could store a cache inode under objectid -12 in subvolume trees.",
+   "past_cases": [
+    "BTRFS-VAL-INODE-015"
+   ],
+   "current_cases": [],
+   "other_cases": [],
+   "candidates": [
+    "7039563a"
+   ],
+   "at": [
+    "v5.11"
+   ],
+   "older_form": [
+    {
+     "from": "v3.0",
+     "to": "v5.10",
+     "writer": "btrfs driver"
+    }
+   ],
+   "notes": "Commit 5297199a8bca."
+  },
+  {
+   "id": "BTRFS-CP-006",
+   "change_key": "log tree: directories logged with DIR_ITEM copies and DIR_LOG_ITEM ranges",
+   "kind": "removed-form",
+   "what": "Up to v5.16 a logged directory also held DIR_ITEM keys and type 60 ranges; only DIR_INDEX from v5.17.",
+   "past_cases": [
+    "BTRFS-VAL-LOG-020"
+   ],
+   "current_cases": [
+    "BTRFS-VAL-LOG-005"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "4f72247c"
+   ],
+   "at": [
+    "v5.17"
+   ],
+   "older_form": [
+    {
+     "from": "v2.6.31",
+     "to": "v5.16",
+     "writer": "btrfs driver"
+    }
+   ],
+   "notes": "Commits 339d035424849 and ccae4a19c9140. BTRFS-VAL-LOG-020 names era v5.15, inside the range."
+  },
+  {
+   "id": "BTRFS-CP-007",
+   "change_key": "orphan item left for a linked inode by truncate",
+   "kind": "removed-form",
+   "what": "Before v4.18 truncate added an orphan item for an inode that keeps its name.",
+   "past_cases": [],
+   "current_cases": [
+    "BTRFS-VAL-VERITY-002"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "390e8375"
+   ],
+   "at": [
+    "v4.18"
+   ],
+   "older_form": [
+    {
+     "from": "v2.6.31",
+     "to": "v4.17",
+     "writer": "btrfs driver"
+    }
+   ],
+   "notes": "Commit f7e9e8fc792f. v3.12 changed truncate to update i_size in step with the extents; before it the item can mean extents beyond i_size. BTRFS-VAL-VERITY-002 stays live through interrupted verity enabling."
+  },
+  {
+   "id": "BTRFS-CP-008",
+   "change_key": "file extent item: ram_bytes smaller than disk_num_bytes on an uncompressed extent",
+   "kind": "new-meaning",
+   "what": "Up to v6.10 a truncated ordered extent stored ram_bytes = num_bytes, below disk_num_bytes; readers ignore the field.",
+   "past_cases": [],
+   "current_cases": [
+    "BTRFS-VAL-EXTENT-012"
+   ],
+   "other_cases": [],
+   "candidates": [
+    "689d1357"
+   ],
+   "at": [
+    "v6.11"
+   ],
+   "older_form": [
+    {
+     "from": "v2.6.31",
+     "to": "v6.10",
+     "writer": "btrfs driver"
+    }
+   ],
+   "notes": "Writer fix 896c8b92dda6, reader 88e2e6d72423 (both v6.11). BTRFS-VAL-EXTENT-012 is a field edit; an old driver can write it (truncate or invalidation during writeback). The first release that did so is not traced; range starts at the cut-off. A route through btrfs check is not considered."
+  },
+  {
+   "id": "BTRFS-CP-009",
+   "change_key": "inode item: otime (creation time) filled in",
+   "kind": "new-meaning",
+   "what": "Kernels before v4.0 did not set the inode's otime.",
+   "past_cases": [],
+   "current_cases": [
+    "BTRFS-VAL-INODE-004"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "v4.0"
+   ],
+   "older_form": [
+    {
+     "from": "v2.6.31",
+     "to": "v3.19",
+     "writer": "btrfs driver"
+    }
+   ],
+   "notes": "Commit 9cc97d646216. What an older kernel left in the field (zero or other) is not read."
+  },
+  {
+   "id": "BTRFS-CP-010",
+   "change_key": "driver default: max_inline 2048",
+   "kind": "new-default",
+   "what": "The default max_inline was 8 KiB or more (capped by the sector size) up to v4.5, so inline extents above 2048 bytes are written by default.",
+   "past_cases": [],
+   "current_cases": [
+    "BTRFS-VAL-EXTENT-002"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "v4.6"
+   ],
+   "older_form": [
+    {
+     "from": "v2.6.31",
+     "to": "v4.5",
+     "writer": "btrfs driver"
+    }
+   ],
+   "notes": "Commit f7e98a7fff86. -o max_inline still writes the older form."
+  },
+  {
+   "id": "BTRFS-CP-011",
+   "change_key": "mkfs default: node size 16 KiB",
+   "kind": "new-default",
+   "what": "mkfs.btrfs used the page size (4 KiB) as node and leaf size before v3.12.",
+   "past_cases": [],
+   "current_cases": [
+    "BTRFS-VAL-XATTR-005"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "btrfs-progs-v3.12"
+   ],
+   "older_form": [
+    {
+     "from": "btrfs-progs-v0.19",
+     "to": "btrfs-progs-v0.19",
+     "writer": "mkfs.btrfs"
+    }
+   ],
+   "notes": "DEFAULT_MKFS_LEAF_SIZE at v3.12; -n 4096 still writes it."
+  },
+  {
+   "id": "BTRFS-CP-012",
+   "change_key": "mkfs default: extended inode refs (extref)",
+   "kind": "new-default",
+   "what": "EXTENDED_IREF is on by default from v3.12.",
+   "past_cases": [],
+   "current_cases": [
+    "BTRFS-VAL-LINK-004"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "btrfs-progs-v3.12"
+   ],
+   "older_form": [
+    {
+     "from": "btrfs-progs-v0.19",
+     "to": "btrfs-progs-v0.19",
+     "writer": "mkfs.btrfs"
+    }
+   ],
+   "notes": "-O ^extref still writes the older form."
+  },
+  {
+   "id": "BTRFS-CP-013",
+   "change_key": "mkfs default: skinny metadata",
+   "kind": "new-default",
+   "what": "Skinny metadata items are on by default from v3.18.",
+   "past_cases": [],
+   "current_cases": [
+    "BTRFS-VAL-SPACE-001"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "btrfs-progs-v3.18"
+   ],
+   "older_form": [
+    {
+     "from": "btrfs-progs-v0.19",
+     "to": "btrfs-progs-v3.17.3",
+     "writer": "mkfs.btrfs"
+    }
+   ],
+   "notes": "-O ^skinny-metadata. Extent tree only."
+  },
+  {
+   "id": "BTRFS-CP-014",
+   "change_key": "mkfs default: no forced mixed block groups on small volumes",
+   "kind": "new-default",
+   "what": "mkfs.btrfs from v0.20-rc1 to v4.2.3 forced mixed block groups on volumes of 1 GiB or less.",
+   "past_cases": [],
+   "current_cases": [
+    "BTRFS-VAL-CHUNK-006"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "btrfs-progs-v4.3"
+   ],
+   "older_form": [
+    {
+     "from": "btrfs-progs-v3.12",
+     "to": "btrfs-progs-v4.2.3",
+     "writer": "mkfs.btrfs"
+    }
+   ],
+   "notes": "Commit c11e36a2; added by b8802ae3 (in v0.20-rc1, a tag the survey excludes; first release tag v3.12). --mixed still writes it."
+  },
+  {
+   "id": "BTRFS-CP-015",
+   "change_key": "mkfs: empty single chunks left on multi-device volumes",
+   "kind": "removed-form",
+   "what": "mkfs.btrfs before v4.2 left empty single chunks beside the requested profile.",
+   "past_cases": [],
+   "current_cases": [
+    "BTRFS-VAL-CHUNK-007"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "btrfs-progs-v4.2"
+   ],
+   "older_form": [
+    {
+     "from": "btrfs-progs-v0.19",
+     "to": "btrfs-progs-v4.1.2",
+     "writer": "mkfs.btrfs"
+    }
+   ],
+   "notes": "CHANGES, btrfs-progs-4.2. Balance can remove them."
+  },
+  {
+   "id": "BTRFS-CP-016",
+   "change_key": "btrfs-convert: tree blocks across a 64 KiB stripe boundary",
+   "kind": "removed-form",
+   "what": "btrfs-convert before v4.2 could allocate tree blocks not aligned to the node size.",
+   "past_cases": [],
+   "current_cases": [
+    "BTRFS-VAL-TREE-010"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "btrfs-progs-v4.2"
+   ],
+   "older_form": [
+    {
+     "from": "btrfs-progs-v0.19",
+     "to": "btrfs-progs-v4.1.2",
+     "writer": "btrfs-convert"
+    }
+   ],
+   "notes": "rules.md section 7: changes nothing in single and DUP chunks; rule BTRFS-VAL-TREE-010 covers striped. The range start is the earliest tag surveyed, not traced."
+  },
+  {
+   "id": "BTRFS-CP-017",
+   "change_key": "mkfs: UUID tree created at format time",
+   "kind": "new-default",
+   "what": "mkfs.btrfs before v4.16 did not create the UUID tree; a volume never mounted by v3.12 or later has none.",
+   "past_cases": [],
+   "current_cases": [
+    "BTRFS-VAL-SUBVOL-019"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "btrfs-progs-v4.16"
+   ],
+   "older_form": [
+    {
+     "from": "btrfs-progs-v0.19",
+     "to": "btrfs-progs-v4.15.1",
+     "writer": "mkfs.btrfs"
+    }
+   ],
+   "notes": "CHANGES 4.16 'pre-create the UUID tree'. A newer kernel creates it on a writable mount."
+  },
+  {
+   "id": "BTRFS-CP-018",
+   "change_key": "mkfs default: NO_HOLES",
+   "kind": "new-default",
+   "what": "Before v5.15 mkfs.btrfs left NO_HOLES off: holes are explicit extent items.",
+   "past_cases": [],
+   "current_cases": [
+    "BTRFS-VAL-EXTENT-009"
+   ],
+   "other_cases": [
+    "BTRFS-VAL-EXTENT-010"
+   ],
+   "candidates": [
+    "71dfd1f3",
+    "5c9042f5"
+   ],
+   "at": [
+    "btrfs-progs-v5.14.91"
+   ],
+   "older_form": [
+    {
+     "from": "btrfs-progs-v0.19",
+     "to": "btrfs-progs-v5.14.2",
+     "writer": "mkfs.btrfs"
+    }
+   ],
+   "notes": "-O ^no-holes still writes it. v5.14.91 is the 5.15 preview tag."
+  },
+  {
+   "id": "BTRFS-CP-019",
+   "change_key": "mkfs default: free space tree",
+   "kind": "new-default",
+   "what": "Before v5.15 new volumes used the v1 free space cache (file inodes in the root tree).",
+   "past_cases": [],
+   "current_cases": [
+    "BTRFS-VAL-SPACE-002"
+   ],
+   "other_cases": [
+    "BTRFS-VAL-SPACE-003"
+   ],
+   "candidates": [],
+   "at": [
+    "btrfs-progs-v5.14.91"
+   ],
+   "older_form": [
+    {
+     "from": "btrfs-progs-v0.19",
+     "to": "btrfs-progs-v5.14.2",
+     "writer": "mkfs.btrfs"
+    }
+   ],
+   "notes": "-O ^free-space-tree still writes it.",
+   "areas": [
+    "BTRFS-SPACE"
+   ],
+   "area_reason": "one feature"
+  },
+  {
+   "id": "BTRFS-CP-020",
+   "change_key": "mkfs default: DUP metadata on a single non-rotational device",
+   "kind": "new-default",
+   "what": "Before v5.15 mkfs.btrfs chose single metadata on an SSD.",
+   "past_cases": [],
+   "current_cases": [
+    "BTRFS-VAL-RAID-002"
+   ],
+   "other_cases": [
+    "BTRFS-VAL-RAID-001"
+   ],
+   "candidates": [],
+   "at": [
+    "btrfs-progs-v5.14.91"
+   ],
+   "older_form": [
+    {
+     "from": "btrfs-progs-v0.19",
+     "to": "btrfs-progs-v5.14.2",
+     "writer": "mkfs.btrfs"
+    }
+   ],
+   "notes": "-m single still writes it. CHANGES 5.15 'DUP for metadata unconditionally'."
+  },
+  {
+   "id": "BTRFS-CP-021",
+   "change_key": "mkfs default: 4 KiB sector size regardless of page size",
+   "kind": "new-default",
+   "what": "Before v6.7 the default sector size was the page size.",
+   "past_cases": [],
+   "current_cases": [
+    "BTRFS-VAL-SUPER-003"
+   ],
+   "other_cases": [],
+   "candidates": [],
+   "at": [
+    "btrfs-progs-v6.7"
+   ],
+   "older_form": [
+    {
+     "from": "btrfs-progs-v0.19",
+     "to": "btrfs-progs-v6.6.3",
+     "writer": "mkfs.btrfs"
+    }
+   ],
+   "notes": "Differs only on hosts with pages above 4 KiB; -s still writes it."
+  },
+  {
+   "id": "BTRFS-CP-022",
+   "change_key": "mkfs default: block group tree",
+   "kind": "new-default",
+   "what": "Before v6.19 block group items are in the extent tree.",
+   "past_cases": [],
+   "current_cases": [
+    "BTRFS-VAL-SPACE-001"
+   ],
+   "other_cases": [
+    "BTRFS-VAL-SUPER-006"
+   ],
+   "candidates": [
+    "d5dc6da4",
+    "033b4b5d"
+   ],
+   "at": [
+    "btrfs-progs-v6.19"
+   ],
+   "older_form": [
+    {
+     "from": "btrfs-progs-v0.19",
+     "to": "btrfs-progs-v6.17.1",
+     "writer": "mkfs.btrfs"
+    }
+   ],
+   "notes": "-O ^block-group-tree still writes it.",
+   "areas": [
+    "BTRFS-SPACE",
+    "BTRFS-SB"
+   ],
+   "area_reason": "the default changes both the block group items and the compat_ro bit"
+  }
+ ],
+ "not_change_points": [
+  {
+   "candidates": [
+    "d2d3c0a1"
+   ],
+   "reason": "seed mount behaviour (v6.17); no form on disk changed"
+  },
+  {
+   "candidates": [
+    "7217fee3"
+   ],
+   "reason": "nlink 0 inode items are still logged (unlinked while open), so the form is live; only the reason to write it for tmpfiles changed"
+  },
+  {
+   "candidates": [
+    "42b7bc03"
+   ],
+   "reason": "mount option fallback; an existing v1 cache is still written"
+  }
+ ],
+ "rejected": []
+}

@@ -1,0 +1,330 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "btrfs-val-raid-007",
+  "catalog": "btrfs",
+  "built_as": "btrfs-raid1c3-files",
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3 (git afdc3a65e33f)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-28T15:42:45.715Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "256M",
+        "$WORK/btrfs-raid1c3-files-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:42:45.716Z"
+    },
+    {
+      "timestamp": "2026-12-28T15:42:45.776Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "--size",
+        "256M",
+        "$WORK/btrfs-raid1c3-files-img1.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:42:45.778Z"
+    },
+    {
+      "timestamp": "2026-12-28T15:42:45.853Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "--size",
+        "256M",
+        "$WORK/btrfs-raid1c3-files-img2.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:42:45.854Z"
+    },
+    {
+      "timestamp": "2026-12-28T15:42:45.974Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "--size",
+        "256M",
+        "$WORK/btrfs-raid1c3-files-img3.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:42:45.975Z"
+    },
+    {
+      "timestamp": "2026-12-28T15:42:46.083Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkfs.btrfs",
+        "-q",
+        "-U",
+        "b04a53af-1f67-4cfa-9b4d-ad1b8e41e338",
+        "-m",
+        "raid1c4",
+        "-d",
+        "raid1c3",
+        "$WORK/btrfs-raid1c3-files-img0.dd",
+        "$WORK/btrfs-raid1c3-files-img1.dd",
+        "$WORK/btrfs-raid1c3-files-img2.dd",
+        "$WORK/btrfs-raid1c3-files-img3.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:42:46.426Z"
+    },
+    {
+      "timestamp": "2026-12-28T15:42:46.494Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "devices: btrfs-raid1c3-files-img1.dd device, btrfs-raid1c3-files-img2.dd device, btrfs-raid1c3-files-img3.dd device"
+    },
+    {
+      "timestamp": "2026-12-28T15:42:46.563Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-28T15:42:46.635Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-btrfs",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/btrfs-raid1c3-files-img0.dd",
+        "--disk",
+        "$WORK/btrfs-raid1c3-files-img1.dd",
+        "--disk",
+        "$WORK/btrfs-raid1c3-files-img2.dd",
+        "--disk",
+        "$WORK/btrfs-raid1c3-files-img3.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "btrfs",
+        "steps",
+        "--opts",
+        "noatime,nodiscard,commit=300",
+        "--seed",
+        "btrfs",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:42:53.195Z",
+      "cases_introduced": [
+        "BTRFS-RAID-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T15:42:49.567Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 2 command(s)"
+    },
+    {
+      "timestamp": "2026-12-28T15:42:49.792Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "btrfs",
+        "device",
+        "scan"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:42:49.866Z"
+    },
+    {
+      "timestamp": "2026-12-28T15:42:50.107Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "btrfs",
+        "-o",
+        "noatime,nodiscard,commit=300",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:42:50.122Z"
+    },
+    {
+      "timestamp": "2026-12-28T15:42:50.337Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:42:50.343Z"
+    },
+    {
+      "timestamp": "2026-12-28T15:42:50.566Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-RAID-007"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:42:50.571Z",
+      "cases_introduced": [
+        "BTRFS-RAID-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T15:42:50.813Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-RAID-007/inline.txt",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-RAID-007/inline.txt",
+        "--size",
+        "1000",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:42:51.058Z",
+      "cases_introduced": [
+        "BTRFS-RAID-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T15:42:51.325Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-RAID-007/big",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-RAID-007/big",
+        "--size",
+        "1048576",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:42:51.575Z",
+      "cases_introduced": [
+        "BTRFS-RAID-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T15:42:51.980Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-RAID-007/d"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:42:52.000Z",
+      "cases_introduced": [
+        "BTRFS-RAID-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T15:42:52.429Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-RAID-007/d/nested",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-RAID-007/d/nested",
+        "--size",
+        "102400",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:42:52.743Z",
+      "cases_introduced": [
+        "BTRFS-RAID-007"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T15:42:53.121Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:42:53.149Z"
+    },
+    {
+      "timestamp": "2026-12-28T15:42:53.458Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T15:42:53.474Z"
+    },
+    {
+      "timestamp": "2026-12-28T15:42:53.451Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 btrfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-28T15:42:53.589Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: a055f69f64ed8a85fa72c0d8e486a47f043ddc83034b27be9a043e8747764326, content seed btrfs: the steps above ran once for every design on this base; the disks are copies of its disks"
+    }
+  ],
+  "design": "b783979a4de56156979379671e986364eafc3cbfdb98929ad74a795c713e784a"
+}

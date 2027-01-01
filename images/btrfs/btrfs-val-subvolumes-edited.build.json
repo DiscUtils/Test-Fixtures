@@ -1,0 +1,712 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "btrfs-val-subvolumes-edited",
+  "catalog": "btrfs",
+  "built_as": "btrfs-subvolumes-edited",
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3 (git afdc3a65e33f)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-28T16:22:38.694Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "256M",
+        "$WORK/btrfs-subvolumes-edited-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:22:38.695Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:22:38.757Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkfs.btrfs",
+        "-q",
+        "-U",
+        "dda1e321-af50-480e-ac7a-65c4cfa2088f",
+        "--device-uuid",
+        "4622bcd4-4dfe-4278-a13d-55c128b4184e",
+        "$WORK/btrfs-subvolumes-edited-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:22:39.060Z",
+      "cases_introduced": [
+        "BTRFS-INODE-014"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:22:39.158Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-28T16:22:39.250Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-btrfs",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/btrfs-subvolumes-edited-img0.dd",
+        "--crash",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "btrfs",
+        "steps",
+        "--opts",
+        "noatime,nodiscard,commit=300",
+        "--seed",
+        "btrfs",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:23:04.234Z",
+      "cases_introduced": [
+        "BTRFS-INODE-014",
+        "BTRFS-SUBVOL-011",
+        "BTRFS-SUBVOL-012",
+        "BTRFS-SUBVOL-013",
+        "BTRFS-SUBVOL-018"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:22:45.846Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-28T16:22:47.498Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "btrfs",
+        "-o",
+        "noatime,nodiscard,commit=300",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:22:47.542Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:22:47.924Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:22:47.933Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:22:48.298Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-SUBVOL-011"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:22:48.326Z",
+      "cases_introduced": [
+        "BTRFS-SUBVOL-011"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:22:48.707Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "btrfs",
+        "subvolume",
+        "create",
+        "$MOUNT/cases/BTRFS-SUBVOL-011/s"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:22:48.730Z",
+      "cases_introduced": [
+        "BTRFS-SUBVOL-011"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:22:49.039Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-SUBVOL-011/s/f",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-SUBVOL-011/s/f",
+        "--size",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:22:49.423Z",
+      "cases_introduced": [
+        "BTRFS-SUBVOL-011"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:22:49.822Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-SUBVOL-012"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:22:49.833Z",
+      "cases_introduced": [
+        "BTRFS-SUBVOL-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:22:50.248Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "btrfs",
+        "subvolume",
+        "create",
+        "$MOUNT/cases/BTRFS-SUBVOL-012/s"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:22:50.263Z",
+      "cases_introduced": [
+        "BTRFS-SUBVOL-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:22:50.684Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "btrfs",
+        "subvolume",
+        "create",
+        "$MOUNT/cases/BTRFS-SUBVOL-012/t"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:22:50.700Z",
+      "cases_introduced": [
+        "BTRFS-SUBVOL-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:22:51.195Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-SUBVOL-012/s/f",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-SUBVOL-012/s/f",
+        "--size",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:22:51.652Z",
+      "cases_introduced": [
+        "BTRFS-SUBVOL-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:22:52.079Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-SUBVOL-012/t/f",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-SUBVOL-012/t/f",
+        "--size",
+        "5000",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:22:52.433Z",
+      "cases_introduced": [
+        "BTRFS-SUBVOL-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:22:52.975Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-SUBVOL-013"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:22:52.981Z",
+      "cases_introduced": [
+        "BTRFS-SUBVOL-013"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:22:53.402Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "btrfs",
+        "subvolume",
+        "create",
+        "$MOUNT/cases/BTRFS-SUBVOL-013/s"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:22:53.419Z",
+      "cases_introduced": [
+        "BTRFS-SUBVOL-013"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:22:53.932Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-SUBVOL-013/s/f",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-SUBVOL-013/s/f",
+        "--size",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:22:54.375Z",
+      "cases_introduced": [
+        "BTRFS-SUBVOL-013"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:22:54.830Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "btrfs",
+        "subvolume",
+        "snapshot",
+        "$MOUNT/cases/BTRFS-SUBVOL-013/s",
+        "$MOUNT/cases/BTRFS-SUBVOL-013/snap"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:22:54.873Z",
+      "cases_introduced": [
+        "BTRFS-SUBVOL-013"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:22:55.422Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-SUBVOL-018"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:22:55.443Z",
+      "cases_introduced": [
+        "BTRFS-SUBVOL-018"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:22:55.934Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "btrfs",
+        "subvolume",
+        "create",
+        "$MOUNT/cases/BTRFS-SUBVOL-018/kept"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:22:55.943Z",
+      "cases_introduced": [
+        "BTRFS-SUBVOL-018"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:22:56.367Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "btrfs",
+        "subvolume",
+        "create",
+        "$MOUNT/cases/BTRFS-SUBVOL-018/gone"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:22:56.378Z",
+      "cases_introduced": [
+        "BTRFS-SUBVOL-018"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:22:56.805Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-SUBVOL-018/kept/k",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-SUBVOL-018/kept/k",
+        "--size",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:22:57.404Z",
+      "cases_introduced": [
+        "BTRFS-SUBVOL-018"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:22:57.949Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "hold-unlinked",
+        "$MOUNT/cases/BTRFS-SUBVOL-018/gone",
+        "--count",
+        "1",
+        "--size",
+        "9000",
+        "--seed",
+        "btrfs",
+        "--identity-root",
+        "/gone",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:22:58.530Z",
+      "cases_introduced": [
+        "BTRFS-SUBVOL-018"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:22:58.909Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "btrfs",
+        "subvolume",
+        "delete",
+        "$MOUNT/cases/BTRFS-SUBVOL-018/gone"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:22:58.921Z",
+      "cases_introduced": [
+        "BTRFS-SUBVOL-018"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:22:59.560Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/BTRFS-INODE-014"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:22:59.575Z",
+      "cases_introduced": [
+        "BTRFS-INODE-014"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:23:00.184Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/BTRFS-INODE-014/here",
+        "--seed",
+        "btrfs",
+        "--identity",
+        "/cases/BTRFS-INODE-014/here",
+        "--size",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:23:00.741Z",
+      "cases_introduced": [
+        "BTRFS-INODE-014"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:23:01.322Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "hold-unlinked",
+        "$MOUNT/cases/BTRFS-INODE-014",
+        "--count",
+        "1",
+        "--size",
+        "9000",
+        "--seed",
+        "btrfs",
+        "--identity-root",
+        "/",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:23:01.865Z",
+      "cases_introduced": [
+        "BTRFS-INODE-014"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:23:02.423Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:23:02.474Z"
+    },
+    {
+      "timestamp": "2026-12-28T16:23:02.972Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "crash",
+        "poweroff",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:23:03.335Z",
+      "cases_introduced": [
+        "BTRFS-SUBVOL-018"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:23:04.584Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 btrfs warning or error line(s) in its kernel log; the boot ended by the crash step (poweroff) with the volume mounted, no sync, no unmount: vm-run.sh exit 0 with --crash, no exit file from the VM, the image left as a power cut leaves it",
+      "cases_introduced": [
+        "BTRFS-INODE-014",
+        "BTRFS-SUBVOL-011",
+        "BTRFS-SUBVOL-012",
+        "BTRFS-SUBVOL-013",
+        "BTRFS-SUBVOL-018"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:23:04.686Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: 3456eb06d7a8f7be71e36b4f88ea2d001e28e380bfd008a6bf4396bc16b5358f, content seed btrfs: the steps above ran once for every design on this base; the disks are copies of its disks"
+    },
+    {
+      "timestamp": "2026-12-28T16:23:04.864Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-subvolumes-edited-img0.dd",
+        "--",
+        "root item of tree 256",
+        "inode.flags@64",
+        "u64 0",
+        "root item of tree 256",
+        "byte_limit@184",
+        "u64 4096",
+        "root item of tree 256",
+        "flags@208",
+        "u64 1"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:23:05.061Z",
+      "cases_introduced": [
+        "BTRFS-SUBVOL-011"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:23:05.217Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-subvolumes-edited-img0.dd",
+        "--",
+        "root item of tree 260",
+        "generation_v2@239",
+        "u64 1"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:23:05.423Z",
+      "cases_introduced": [
+        "BTRFS-SUBVOL-013"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:23:05.578Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-subvolumes-edited-img0.dd",
+        "--",
+        "root item of tree 261",
+        "flags@208",
+        "u64 281474976710656"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:23:05.806Z",
+      "cases_introduced": [
+        "BTRFS-SUBVOL-018"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:23:05.941Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-subvolumes-edited-img0.dd",
+        "--",
+        "header of (6, 84, *) of the root tree",
+        "key.offset@9",
+        "u64 3237743874",
+        "data of (6, 84, *) of the root tree",
+        "name byte 6@36",
+        "78"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:23:06.142Z",
+      "cases_introduced": [
+        "BTRFS-SUBVOL-017"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:23:06.252Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-subvolumes-edited-img0.dd",
+        "--",
+        "replace (257, 132, 0) of the root tree",
+        "from root item of tree 257 @0:239"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:23:06.477Z",
+      "cases_introduced": [
+        "BTRFS-SUBVOL-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:23:06.625Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py",
+        "$WORK/btrfs-subvolumes-edited-img0.dd",
+        "--",
+        "replace (258, 132, 0) of the root tree",
+        "from root item of tree 258 @0:239"
+      ],
+      "exit": 0,
+      "ended": "2026-12-28T16:23:06.883Z",
+      "cases_introduced": [
+        "BTRFS-SUBVOL-012"
+      ]
+    },
+    {
+      "timestamp": "2026-12-28T16:23:06.976Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-subvolumes-edited-img0.dd -- root item of tree 256 inode.flags@64 u64 0 root item of tree 256 byte_limit@184 u64 4096 root item of tree 256 flags@208 u64 1; python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-subvolumes-edited-img0.dd -- root item of tree 260 generation_v2@239 u64 1; python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-subvolumes-edited-img0.dd -- root item of tree 261 flags@208 u64 281474976710656; python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-subvolumes-edited-img0.dd -- header of (6, 84, *) of the root tree key.offset@9 u64 3237743874 data of (6, 84, *) of the root tree name byte 6@36 78; python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-subvolumes-edited-img0.dd -- replace (257, 132, 0) of the root tree from root item of tree 257 @0:239; python3 $REPO/.claude/skills/corpus-btrfs/scripts/btrfsedit.py $WORK/btrfs-subvolumes-edited-img0.dd -- replace (258, 132, 0) of the root tree from root item of tree 258 @0:239",
+      "cases_introduced": [
+        "BTRFS-SUBVOL-011",
+        "BTRFS-SUBVOL-012",
+        "BTRFS-SUBVOL-013",
+        "BTRFS-SUBVOL-017",
+        "BTRFS-SUBVOL-018"
+      ]
+    }
+  ],
+  "design": "6bed8e581fecb1cb6fd4971cde2960cd8526a6d0f3b56b46376ac49bf82c2a1d"
+}

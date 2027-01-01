@@ -1,0 +1,82 @@
+{
+ "slug": "btrfs-val-csum-002",
+ "purpose": "checksums of the type xxhash",
+ "seed": "btrfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkfs.btrfs",
+   "-q",
+   "-U",
+   "651059e8-4631-44d8-a9b3-8d4f446d717e",
+   "--device-uuid",
+   "1ebb283a-6695-4504-bd05-bd9eaa2fe42e",
+   "--csum",
+   "xxhash",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "nodiscard",
+   "commit=300"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/BTRFS-CSUM-002"
+   ],
+   "case": [
+    "BTRFS-VAL-CSUM-002"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-CSUM-002/data.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-CSUM-002/data.bin",
+    "--size",
+    "1048576"
+   ],
+   "case": [
+    "BTRFS-VAL-CSUM-002"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/BTRFS-CSUM-002/small.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/BTRFS-CSUM-002/small.txt",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "BTRFS-VAL-CSUM-002"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "BTRFS-VAL-CSUM-002"
+   ]
+  }
+ ],
+ "shows": {
+  "BTRFS-VAL-CSUM-002": "Takes 4 bytes for each checksum, or CRC-32C, and refuses the volume or sound data. Right: both files read."
+ }
+}

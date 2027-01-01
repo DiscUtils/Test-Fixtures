@@ -1,0 +1,214 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "btrfs-val-log-files",
+  "catalog": "btrfs",
+  "images": [
+    {
+      "file": "btrfs-val-log-files-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "0e80a3ed7d0dbe84edfacb90eb1771d37ffbd8657383bd2799c488e2540dfd78",
+      "published": {
+        "path": "btrfs-3/btrfs-val-log-files-img0.vhdx.zst",
+        "bytes": 24429,
+        "sha256": "3c26c7414b6a46e44db8e4aa24f8e362f515931ab4174deaa6521b01b8fb21e2"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "btrfs-val-log-files.view.jsonl",
+      "bytes": 21493,
+      "sha256": "30997e2de2095d6a904dc22b4717902e642ae9f4b6c378a605368be9c5f4234b",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "subvolid=5"
+      ],
+      "published": {
+        "path": "btrfs-3/btrfs-val-log-files.view.jsonl.zst",
+        "bytes": 2456,
+        "sha256": "665ff3b103be56736e83a216cb9a2c106d7eef1ced48c7eb2e7eb9ed099a99ab"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "btrfs-val-log-files.dump.txt",
+      "bytes": 49617,
+      "sha256": "a676f530efeab71d1091a4acaf8c79deab39e2e6edf2e6c343964c2ffae6e905",
+      "tool": "btrfs-progs",
+      "published": {
+        "path": "btrfs-3/btrfs-val-log-files.dump.txt.zst",
+        "bytes": 5935,
+        "sha256": "89ae46b36946cb189d143a1df5283b5fdf226b978d3e09afb794643b97c85cda"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "btrfs-val-log-files.tally.json",
+      "bytes": 25693,
+      "sha256": "e158972ddcbee27b822cd39053e91e6aa3d882873cdb21f01ba87c9b53a6c36a",
+      "published": {
+        "path": "btrfs-3/btrfs-val-log-files.tally.json.zst",
+        "bytes": 2222,
+        "sha256": "b674696fc1d36788ca9cbe20e3b0a1272e588e24f9b44864728df4a7010364cd"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "BTRFS-VAL-LOG-014",
+        "path": "/cases/BTRFS-LOG-014/g",
+        "field": "xattrs",
+        "value": null
+      }
+    ],
+    "not_compared": [
+      "btrfs:statfs_bfree",
+      "btrfs:statfs_bavail",
+      "btrfs:statfs_files",
+      "btrfs:statfs_ffree",
+      "btrfs:statfs_frsize",
+      "btrfs:statfs_namemax",
+      "btrfs:statfs_flags",
+      "btrfs:mount_options",
+      "btrfs:blksize",
+      "btrfs:fiemap",
+      "btrfs:fsx_extsize",
+      "btrfs:fsx_cowextsize",
+      "btrfs:fsx_nextents",
+      "btrfs:projid",
+      "btrfs:statx_attributes",
+      "uuid"
+    ],
+    "cases": [
+      {
+        "id": "BTRFS-VAL-LOG-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-LOG-001"
+        ],
+        "holds": "btrfs:logs.level=0 & btrfs:log.new & btrfs:log.extents>=1 & btrfs:log.sums>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Ignores the log: the synced file is missing. Right: `new` with 64 KiB.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-LOG-009",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-LOG-009"
+        ],
+        "holds": "btrfs:log.overlap>=1 & btrfs:log.sums>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Returns the old bytes, or puts the logged extent in place of the whole committed one. Right: only the second sector is new.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-LOG-010",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-LOG-010"
+        ],
+        "holds": "btrfs:log.shrunk & btrfs:log.size_inside",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Keeps the committed size or extents. Right: 10000 bytes.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-LOG-011",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-LOG-011"
+        ],
+        "holds": "btrfs:log.hole>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Lays over only items that carry data, and returns the old bytes for a range that was punched. Right: zeros from 4096 to 12287.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-LOG-012",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-LOG-012"
+        ],
+        "holds": "btrfs:log.meta",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Returns the committed mode, owner, times or flags. Right: mode 0600, owner 1000:1000, 2001-02-03, noatime.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-LOG-013",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-LOG-013"
+        ],
+        "holds": "btrfs:log.xattr_shared>=1 & btrfs:log.xattr_new>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Returns an old value, or keeps only one of the names that share an item. Right: four attributes.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-LOG-014",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-LOG-014"
+        ],
+        "holds": "btrfs:log.xattr_gone>=1 & btrfs:log.xattr_none",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Still lists an attribute that the log no longer has. Right: user.b alone on f, none on g.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-LOG-022",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-LOG-022"
+        ],
+        "holds": "btrfs:log.old_sums>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Looks for checksums in the log only and reports an error for a clone of old data. Right: f and g read the same.",
+        "proven": true
+      },
+      {
+        "id": "BTRFS-VAL-LOG-023",
+        "class": "VAL",
+        "paths": [
+          "/cases/BTRFS-LOG-023"
+        ],
+        "holds": "btrfs:log.inline_over>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Reads a logged inline item with the layout of a regular one. Right: f has 200 new bytes, n 100.",
+        "proven": true
+      }
+    ]
+  }
+}

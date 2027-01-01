@@ -1,0 +1,133 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "btrfs-dmg-raid-020",
+  "catalog": "btrfs",
+  "images": [
+    {
+      "file": "btrfs-dmg-raid-020-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 16777216,
+      "sha256": "343b6c31e2583956492b56f7deffe7ab658567afd151f05761dfe14f732e4d85",
+      "published": {
+        "path": "btrfs-3/btrfs-dmg-raid-020-img0.vhdx.zst",
+        "bytes": 24912,
+        "sha256": "b6cbd8f99129e6500b3ea06bde0d18259a278bdbe800b5b30e0d7b8de495bcdd"
+      }
+    }
+  ],
+  "missing_devices": [
+    {
+      "device": 1,
+      "role": "device"
+    }
+  ],
+  "views": [
+    {
+      "file": "btrfs-dmg-raid-020.view.jsonl",
+      "bytes": 6477,
+      "sha256": "ababbb16aea17dcfb2492611684e9c33549d8e60ef1e9f1536cc4c807ddb70bf",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rescue=nologreplay",
+        "subvolid=5",
+        "degraded"
+      ],
+      "published": {
+        "path": "btrfs-3/btrfs-dmg-raid-020.view.jsonl.zst",
+        "bytes": 1301,
+        "sha256": "90244317453f188d8a560f888cb337901fef0d9b107156e4c0721abfea129c75"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "btrfs-dmg-raid-020.dump.txt",
+      "bytes": 29654,
+      "sha256": "44efa28d7e115d42d2e3bc3893a1819abc5827e60d3c8a43540a7d056b67cd34",
+      "tool": "btrfs-progs",
+      "published": {
+        "path": "btrfs-3/btrfs-dmg-raid-020.dump.txt.zst",
+        "bytes": 4319,
+        "sha256": "065d04f4aaaf7f896b88ce944c8f82ef0b80a0e46ed52d807c52ef268deb366d"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "btrfs-dmg-raid-020.tally.json",
+      "bytes": 9531,
+      "sha256": "2a0489ec804bf070a27b0a79d31b3cd2072276ce5836f6ec3ce7a4408cde13f7",
+      "published": {
+        "path": "btrfs-3/btrfs-dmg-raid-020.tally.json.zst",
+        "bytes": 1585,
+        "sha256": "faf25774d9a57d797cdcbe4ad2d0f6aeba61509376d14c7f2b3f4bdcceea28cd"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "BTRFS-DMG-RAID-020",
+        "path": "volume",
+        "field": "bytes",
+        "value": 536870912
+      }
+    ],
+    "not_compared": [
+      "btrfs:statfs_bfree",
+      "btrfs:statfs_bavail",
+      "btrfs:statfs_files",
+      "btrfs:statfs_ffree",
+      "btrfs:statfs_frsize",
+      "btrfs:statfs_namemax",
+      "btrfs:statfs_flags",
+      "btrfs:mount_options",
+      "btrfs:blksize",
+      "btrfs:fiemap",
+      "btrfs:fsx_extsize",
+      "btrfs:fsx_cowextsize",
+      "btrfs:fsx_nextents",
+      "btrfs:projid",
+      "btrfs:statx_attributes",
+      "uuid"
+    ],
+    "cases": [
+      {
+        "id": "BTRFS-DMG-RAID-020",
+        "class": "DMG",
+        "paths": [
+          "/cases/BTRFS-RAID-022/big",
+          "/cases/BTRFS-RAID-022/d/nested"
+        ],
+        "edit": "the disk of device 2 is left out",
+        "result": "error-on-access",
+        "basis": "written",
+        "fails": "reads of big and d/nested (EIO) in the 64 KiB units on the absent device",
+        "still_reads": "every name, inline.txt, and the units on the present device",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "Gives zeros for what is lost. Right: the names, `inline.txt`, and an error for `big` and `d/nested`.",
+        "proven": true
+      }
+    ]
+  }
+}

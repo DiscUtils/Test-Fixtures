@@ -1,0 +1,115 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "btrfs-dmg-xattr-012",
+  "catalog": "btrfs",
+  "images": [
+    {
+      "file": "btrfs-dmg-xattr-012-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 16777216,
+      "sha256": "efa4083beff02d2c77c60a1b012ddb44db14a0a69cd4ac0de2268a7837a69890",
+      "published": {
+        "path": "btrfs-3/btrfs-dmg-xattr-012-img0.vhdx.zst",
+        "bytes": 5198,
+        "sha256": "5c1f6530a234fbb5c741a2af2add95f5883e4a3c2f5232e5c3914b5251e433a0"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "btrfs-dmg-xattr-012.view.jsonl",
+      "bytes": 135,
+      "sha256": "5cfd80ba33930123e1001cf5348fcf7cf4afbae5f1eb9714f3fc8cfd722f51a0",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rescue=nologreplay",
+        "subvolid=5"
+      ],
+      "published": {
+        "path": "btrfs-3/btrfs-dmg-xattr-012.view.jsonl.zst",
+        "bytes": 146,
+        "sha256": "e44d3f24d7368fc009a8c1e81ce4b5cc409d6a2b49dbf650f964e5bdcd6e9ee3"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "btrfs-dmg-xattr-012.dump.txt",
+      "bytes": 24651,
+      "sha256": "e4c4271291d7240b1bc54fdba981a147f1536a2e087cdb50a71db157dfdd006f",
+      "tool": "btrfs-progs",
+      "published": {
+        "path": "btrfs-3/btrfs-dmg-xattr-012.dump.txt.zst",
+        "bytes": 3367,
+        "sha256": "6026cc38bb8bde4c8d347d7ecf2b82fe9490a646084ef772b0495717bde578f7"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "btrfs-dmg-xattr-012.tally.json",
+      "bytes": 5388,
+      "sha256": "007108151501adc43831954e61d01da6bdc607b895a0c8ea43cd275a6f5fbe29",
+      "published": {
+        "path": "btrfs-3/btrfs-dmg-xattr-012.tally.json.zst",
+        "bytes": 1364,
+        "sha256": "ec57f62b98dfbebb3d454a83f3716338a967e3f0882eb52aad7e0daa291ebb24"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "refuses",
+    "not_compared": [
+      "btrfs:statfs_bfree",
+      "btrfs:statfs_bavail",
+      "btrfs:statfs_files",
+      "btrfs:statfs_ffree",
+      "btrfs:statfs_frsize",
+      "btrfs:statfs_namemax",
+      "btrfs:statfs_flags",
+      "btrfs:mount_options",
+      "btrfs:blksize",
+      "btrfs:fiemap",
+      "btrfs:fsx_extsize",
+      "btrfs:fsx_cowextsize",
+      "btrfs:fsx_nextents",
+      "btrfs:projid",
+      "btrfs:statx_attributes",
+      "uuid"
+    ],
+    "cases": [
+      {
+        "id": "BTRFS-DMG-XATTR-012",
+        "class": "DMG",
+        "volume": true,
+        "edit": "name_len of the attribute user. + 83 times U+20AC + n of /n goes from 255 to 257 and data_len from 5 to 3; the n and two bytes of the value become a further U+20AC, and the key has the hash of the longer name",
+        "result": "refuses",
+        "basis": "defined",
+        "fails": "the volume",
+        "still_reads": "nothing: the mount is refused, so no file or folder can be read",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "Keeps the length of the name in one byte or its bytes in a buffer of 255, and returns a cut name or overruns.",
+        "proven": true
+      }
+    ]
+  }
+}

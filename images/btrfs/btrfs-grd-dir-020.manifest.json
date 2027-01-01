@@ -1,0 +1,137 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "btrfs-grd-dir-020",
+  "catalog": "btrfs",
+  "images": [
+    {
+      "file": "btrfs-grd-dir-020-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 16777216,
+      "sha256": "bad612355a7d4f28b104eb1d5c11edd9e0df9efa37492421400c75e5f67ba0e4",
+      "published": {
+        "path": "btrfs-3/btrfs-grd-dir-020-img0.vhdx.zst",
+        "bytes": 5475,
+        "sha256": "fc9680a25cb71007567397cbf0a635126de128db57fd8b127551a92319248c3e"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "btrfs-grd-dir-020.view.jsonl",
+      "bytes": 4737,
+      "sha256": "c64f4ab576db591c3c2e262ff261b0267def1d0c0f9b63ca48f64f17e9481feb",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rescue=nologreplay",
+        "subvolid=5"
+      ],
+      "published": {
+        "path": "btrfs-3/btrfs-grd-dir-020.view.jsonl.zst",
+        "bytes": 1062,
+        "sha256": "8d08095788e2d395a2a73bc485bf21e20c79c3431cfab1fc755dd888801ebb78"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "btrfs-grd-dir-020.dump.txt",
+      "bytes": 25418,
+      "sha256": "b58ffa2b7ecc55cca6131cbfb2676f1613f6ee1c6c836bdca865e9b389641f76",
+      "tool": "btrfs-progs",
+      "published": {
+        "path": "btrfs-3/btrfs-grd-dir-020.dump.txt.zst",
+        "bytes": 3612,
+        "sha256": "7e5c6be478c5fb10d826323acc488c924142fd823bc0e4c4189887b81f6a9492"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "btrfs-grd-dir-020.tally.json",
+      "bytes": 7636,
+      "sha256": "f1501d7e9debcfd96341a1ba9f775f45ff9ba4b6801800cbb67eaf79e2aca89a",
+      "published": {
+        "path": "btrfs-3/btrfs-grd-dir-020.tally.json.zst",
+        "bytes": 1458,
+        "sha256": "756f4bdab2d6a3260b45651ff97671dc53af9041342508a83fdc888a45586cd8"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "btrfs-progs",
+      "version": "7.3",
+      "pin": "v7.3",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-btrfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "btrfs:statfs_bfree",
+      "btrfs:statfs_bavail",
+      "btrfs:statfs_files",
+      "btrfs:statfs_ffree",
+      "btrfs:statfs_frsize",
+      "btrfs:statfs_namemax",
+      "btrfs:statfs_flags",
+      "btrfs:mount_options",
+      "btrfs:blksize",
+      "btrfs:fiemap",
+      "btrfs:fsx_extsize",
+      "btrfs:fsx_cowextsize",
+      "btrfs:fsx_nextents",
+      "btrfs:projid",
+      "btrfs:statx_attributes",
+      "uuid"
+    ],
+    "cases": [
+      {
+        "id": "BTRFS-GRD-DIR-020",
+        "class": "GRD",
+        "volume": true,
+        "edit": "dir index of path /d/ab name@30 a \"..\"; ref of path /d/ab name@10 a \"..\"; insert (259, 84, 447303723) of tree 5 from dir item of path /d/ab @0:30 a \"..\"; delete (259, 84, 251612862) of tree 5",
+        "result": "reads-as-valid",
+        "also": [
+          [
+            {
+              "path": "/d/..",
+              "line": {
+                "type": "other",
+                "errors": {
+                  "lstat": "EIO"
+                }
+              }
+            }
+          ],
+          [
+            {
+              "path": "/d",
+              "field": "errors",
+              "value": {
+                "readdir": "EIO"
+              }
+            }
+          ]
+        ],
+        "basis": "defined",
+        "fails": "none: the file named .. is stored but no lookup by that name reaches it",
+        "still_reads": "every file, and d lists zebra and mango",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "Hands out the stored entry .. of d as an ordinary file name, so that a program that unpacks d writes to d/.., outside d, or a path through it leads to the parent folder",
+        "proven": true
+      }
+    ]
+  }
+}
