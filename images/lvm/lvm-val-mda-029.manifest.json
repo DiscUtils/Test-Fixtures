@@ -1,0 +1,111 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "lvm-val-mda-029",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-val-mda-029-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "ec123ccc2aebd0877281f37831a8f61a0b93916454c9bfb3ecfedc87eec95126",
+      "published": {
+        "path": "lvm-5/lvm-val-mda-029-img0.vhdx.zst",
+        "bytes": 33267,
+        "sha256": "f3716f53896861b76a95b23a225b2bb9f73d89910d8e5bd380827f6eb9dbe4f5"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-val-mda-029.view.jsonl",
+      "bytes": 14900,
+      "sha256": "c15f5b92f24ca6338206de022e9c4209cbcafd4edf7171210d92ee3077eee4b6",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-5/lvm-val-mda-029.view.jsonl.zst",
+        "bytes": 1791,
+        "sha256": "7ec4bf3f97e301d615ffd8829ef95b547e8212ba71319e26221b40237aae0d92"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-val-mda-029.dump.txt",
+      "bytes": 4703,
+      "sha256": "7b28750f9f14e67e8085be91a652c4bcdaab7db136af851686abf524af3ce059",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-5/lvm-val-mda-029.dump.txt.zst",
+        "bytes": 1314,
+        "sha256": "55eb80015ac70272d567d5338de59edf163a7b7311f47723a4c5924c8a19e68d"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-val-mda-029.tally.json",
+      "bytes": 11972,
+      "sha256": "72a2f626097cd35ebb7cef65073085769b4e9cf3f1a4cccdfe3941ba073fef36",
+      "published": {
+        "path": "lvm-5/lvm-val-mda-029.tally.json.zst",
+        "bytes": 2322,
+        "sha256": "2a51e924dd7de45e5297333dab6bf51ea7cec086cc23ef20143236e48e1e952e"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-VAL-MDA-029",
+        "class": "VAL",
+        "volume": true,
+        "edit": "mda_header 0 of PV P: size = le64:n, where n = (offset of the newest text in the area) + floor(text length / 1024) * 512, smaller than the size in the pv_header's list; the text's bytes from n on are moved to byte 512 of the area and their old place is zeroed; checksum_xl recomputed. The newest text is seqno 6, the second area keeps seqno 5.",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "The metadata area's header gives it a smaller size than the label does, and the newest text goes on at the area's beginning behind that. Goes by the label's size: the text is not whole, and it takes the older one of the second area, in which the volumes a and b have each other's extents. The driver goes by the header's.",
+        "proven": true
+      }
+    ]
+  }
+}

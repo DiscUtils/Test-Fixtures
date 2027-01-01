@@ -1,0 +1,189 @@
+{
+ "slug": "lvm-dmg-raid-054",
+ "purpose": "A takeover of a raid4 cut between two commits: the images are renamed and the metadata LVs stand alone; lvm2 refuses the text.",
+ "size_note": "raid4 needs three PVs",
+ "accepted": [
+  {
+   "text": "disagreement: {\"path\": \"/raid-287",
+   "reason": "lvm2 refuses the text of the group; lvmdisk.py lists what it says"
+  }
+ ],
+ "refuses": true,
+ "configuration": {
+  "size": "200M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "200M"
+   },
+   {
+    "role": "pv",
+    "size": "200M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "LVM-DMG-RAID-054"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-054"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-054"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "$DEV2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-054"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "raid-287",
+    "$DEV",
+    "$DEV1",
+    "$DEV2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-054"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid4",
+    "-i",
+    "2",
+    "-I",
+    "64k",
+    "-n",
+    "raid-287",
+    "raid-287"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-054"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "raid-287/raid-287"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-054"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "raid-287/raid-287",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/raid-287/raid-287"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-054"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "--",
+    "text:raid-287/logical_volumes/raid-287/segment1: \"raid-287_rmeta_0\", \"raid-287_rimage_0\" => \"raid-287_rimage__0\"",
+    "text:raid-287/logical_volumes/raid-287/segment1: \"raid-287_rmeta_1\", \"raid-287_rimage_1\" => \"raid-287_rimage__1\"",
+    "text:raid-287/logical_volumes/raid-287/segment1: \"raid-287_rmeta_2\", \"raid-287_rimage_2\" => \"raid-287_rimage__2\""
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-054"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "--",
+    "text:raid-287/logical_volumes/raid-287_rmeta_0: status = [\"READ\", \"WRITE\"] => status = [\"READ\", \"WRITE\", \"VISIBLE\"]",
+    "text:raid-287/logical_volumes/raid-287_rmeta_1: status = [\"READ\", \"WRITE\"] => status = [\"READ\", \"WRITE\", \"VISIBLE\"]",
+    "text:raid-287/logical_volumes/raid-287_rmeta_2: status = [\"READ\", \"WRITE\"] => status = [\"READ\", \"WRITE\", \"VISIBLE\"]"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-054"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "--",
+    "text:raid-287/logical_volumes: raid-287_rimage_0 { => raid-287_rimage__0 {",
+    "text:raid-287/logical_volumes: raid-287_rimage_1 { => raid-287_rimage__1 {",
+    "text:raid-287/logical_volumes: raid-287_rimage_2 { => raid-287_rimage__2 {",
+    "text:raid-287/logical_volumes: raid-287_rmeta_0 { => raid-287_rmeta__0_extracted {",
+    "text:raid-287/logical_volumes: raid-287_rmeta_1 { => raid-287_rmeta__1_extracted {",
+    "text:raid-287/logical_volumes: raid-287_rmeta_2 { => raid-287_rmeta__2_extracted {"
+   ]
+  }
+ ],
+ "content": {
+  "/raid-287/raid-287": null
+ },
+ "shows": {
+  "LVM-DMG-RAID-054": "Assembles the renamed images and returns data for a group that lvm2 refuses."
+ }
+}

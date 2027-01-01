@@ -1,0 +1,27 @@
+purpose: RAID sets whose parity, recovery offset or text is not what a clean set has, all whole for a reader that knows where the data is.
+accept: active with 2 out of 3 devices => the leg of LVM-VAL-RAID-034 that is recovered in part (linux:drivers/md/raid5.c raid5_run)
+accept: active with 1 out of 2 mirrors => the first leg of raid-036.new waits for its rebuild: the case (linux:drivers/md/raid1.c raid1_run)
+accept: reader word of LVM-VAL-RAID-034: warn-continue => the kernel says that the array starts without that leg, and reads as the record says (linux:drivers/md/raid5.c raid5_run)
+accept: "path": "/main/raid-307", "fact": "content" => lvmdisk.py does not calculate from parity; the ranges of the view say whose bytes the driver returns
+disks: 5*100M
+size: raid6 with three data chunks needs five PVs
+group main 0-4 -s 64k
+@ -RAID-306
+raid -L 768K --type raid6 -i 3 -I 64k
+raid %.q -L 768K --type raid6 -i 3 -I 64k
+edit lv:^_rimage_0:+0=xor8:0xff ;; lv:^.q_rimage_1:+0=xor8:0xff
+@ -RAID-307
+raid -L 1M --type raid5 -i 2 -I 64k
+fill % 1M
+edit rsb:^_rmeta_1:disk_recovery_offset=le64:512 ;; lv:^_rimage_1:+262144=old:262144*$SEED*/old/raid-307
+@ LVM-VAL-RAID-064
+raid -L 1M --type raid1 -m 1
+edit text:main/logical_volumes/%/segment1: type = "raid1" => type = "raid5_n"\nstripe_size = 128
+@ LVM-VAL-RAID-027
+raid %.new -L 1M --type raid1 -m 1
+edit text:main/logical_volumes/%.new_rimage_0: status = ["READ", "WRITE"] => status = ["READ", "WRITE", "REBUILD"] ;; text:main/logical_volumes/%.new_rmeta_0: status = ["READ", "WRITE"] => status = ["READ", "WRITE", "REBUILD"] ;; lv:main/%.new_rmeta_0:+0=zero:65536 ;; lv:main/%.new_rimage_0:+0=old:262144*$SEED*/old/raid-036.new
+@ LVM-VAL-RAID-042
+mk %.10 -L 1M --type raid10 -i 2 -m 1 -I 64k
+sync %.10
+fill %.10 1M
+edit rsb:^.10_rmeta_0:array_position=le32:2 ;; rsb:^.10_rmeta_1:array_position=le32:3 ;; rsb:^.10_rmeta_2:array_position=le32:0 ;; rsb:^.10_rmeta_3:array_position=le32:1

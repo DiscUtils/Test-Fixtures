@@ -1,0 +1,71 @@
+{
+ "slug": "lvm-val-text-020",
+ "purpose": "lvm2_text_metadata of VG vg: the status list of the PV section pv0 has a # comment before its closing bracket; lvm2 skips the comment inside the list",
+ "configuration": {
+  "size": "64M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "lv0",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv0",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-TEXT-020"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "text:vg/physical_volumes/pv0: status = [\"ALLOCATABLE\"] => status = [\"ALLOCATABLE\" # a note\n]"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VAL-TEXT-020": "A reader that takes # for the start of a word inside a list, or does not skip comments there, refuses the list: its user sees the group missing."
+ }
+}

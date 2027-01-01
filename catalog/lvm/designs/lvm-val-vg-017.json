@@ -1,0 +1,187 @@
+{
+ "slug": "lvm-val-vg-017",
+ "purpose": "Two local groups with one name and different ids.",
+ "accepted": [
+  {
+   "text": "\"path\": \"/vg-100/vg-100.b\", \"fact\": \"listed\", \"view\": \"lv\", \"dump\": null",
+   "reason": "the dump (lvmdisk.py) names a group by its name and keeps one of the two; lvm2 keeps both by their ids"
+  }
+ ],
+ "configuration": {
+  "size": "100M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "100M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "vg-100",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-017"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "vg-100.a",
+    "vg-100"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-017"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "vg-100/vg-100.a",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg-100/vg-100.a"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "vg-100b",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-017"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "vg-100.b",
+    "vg-100b"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-017"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "vg-100b/vg-100.b",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg-100b/vg-100.b"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-017"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "text:vg-100b/: vg-100b { => vg-100 {"
+   ]
+  }
+ ],
+ "content": {
+  "/vg-100/vg-100.a": [
+   {
+    "offset": 0,
+    "length": 262144,
+    "kind": "content",
+    "identity": "/vg-100/vg-100.a",
+    "at": 0
+   },
+   {
+    "offset": 262144,
+    "length": 196608,
+    "kind": "zero"
+   },
+   {
+    "offset": 458752,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/vg-100/vg-100.a",
+    "at": 458752
+   }
+  ],
+  "/vg-100/vg-100.b": [
+   {
+    "offset": 0,
+    "length": 262144,
+    "kind": "content",
+    "identity": "/vg-100b/vg-100.b",
+    "at": 0
+   },
+   {
+    "offset": 262144,
+    "length": 196608,
+    "kind": "zero"
+   },
+   {
+    "offset": 458752,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/vg-100b/vg-100.b",
+    "at": 458752
+   }
+  ]
+ },
+ "shows": {
+  "LVM-VAL-VG-017": "A reader that keys groups by name merges the two or keeps one, and loses a volume."
+ }
+}

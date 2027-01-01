@@ -1,0 +1,145 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "lvm-chk-vdo-047",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-chk-vdo-047-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 28311552,
+      "sha256": "2b4d21b781793e3176edd0716a2d89c495f6b35827471944e049ab277b45dcb5",
+      "published": {
+        "path": "lvm-5/lvm-chk-vdo-047-img0.vhdx.zst",
+        "bytes": 459059,
+        "sha256": "07a1bbfc9542cafdef8a222d68861c429659644b35864b4591354b21528b4407"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-chk-vdo-047.view.jsonl",
+      "bytes": 14109,
+      "sha256": "0f730123a90694d611408e55a579c265fcd15df3ad8dcf29268034cf68a3468f",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-5/lvm-chk-vdo-047.view.jsonl.zst",
+        "bytes": 1615,
+        "sha256": "da02ec41f70b7eb1afab0db3d08233420573b0c9086337a747269712f7f9d557"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-chk-vdo-047.dump.txt",
+      "bytes": 4732,
+      "sha256": "118d281ac821aa103b0ac638a7a254de8a3fcbe1950b20e2c298801f18001d78",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-5/lvm-chk-vdo-047.dump.txt.zst",
+        "bytes": 1732,
+        "sha256": "43d5e03f4d40ab0215f2baf74b9d9b54420b0ee2033ece4801b7c97398efa5bb"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-chk-vdo-047.tally.json",
+      "bytes": 14152,
+      "sha256": "57641cc6c64bfc5f2f4840b85aa3e6a8b9957515b0e62b7a3b58921575928a28",
+      "published": {
+        "path": "lvm-5/lvm-chk-vdo-047.tally.json.zst",
+        "bytes": 2729,
+        "sha256": "42a4d5d5282ef40d2496ff66c88d6ce1dcde28d1a195297b97826f19b182e7e0"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "LVM-CHK-VDO-047",
+        "path": "/vg/vdov",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      }
+    ],
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-CHK-VDO-047",
+        "class": "CHK",
+        "paths": [
+          "/vg/vdov"
+        ],
+        "edit": "geo:vg/vpool_vdata:magic=hex:646d76646f303032",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/vg/vdov",
+            "field": "errors",
+            "value": null
+          },
+          {
+            "path": "/vg/vdov",
+            "field": "content",
+            "value": {
+              "sha256": "8ab5b9c6239b9d47376708e6de7537eba0e8f2bfc3888a7c693c7fa35ad272d8",
+              "holes": []
+            }
+          }
+        ],
+        "basis": "defined",
+        "fails": "the content of /vg/vdov",
+        "still_reads": "none: the view of the disk gives content for no other volume",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "Takes a block without the magic for an unformatted one and gives zeros for /vg/vdov without an error (vdo.c:542).",
+        "proven": false,
+        "unproven": "empty-answer"
+      }
+    ]
+  }
+}

@@ -1,0 +1,170 @@
+{
+ "slug": "lvm-dmg-pvheader-017",
+ "purpose": "Takes the PV without metadata areas for free, though its header says it is in use.",
+ "configuration": {
+  "size": "100M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "2560K"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "LVM-DMG-PVHEADER-017"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000004",
+    "$DEV3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-PVHEADER-017"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000005",
+    "$DEV4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-PVHEADER-017"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "pvhdr-115",
+    "$DEV3",
+    "$DEV4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-PVHEADER-017"
+   ],
+   "argv": [
+    "vgreduce",
+    "-qq",
+    "-y",
+    "pvhdr-115",
+    "$DEV4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-PVHEADER-017"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000005",
+    "--pvmetadatacopies",
+    "0",
+    "$DEV4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-PVHEADER-017"
+   ],
+   "argv": [
+    "vgextend",
+    "-qq",
+    "-y",
+    "pvhdr-115",
+    "$DEV4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-PVHEADER-017"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "pvhdr-115",
+    "pvhdr-115",
+    "$DEV4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-PVHEADER-017"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "pvhdr-115/pvhdr-115",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/pvhdr-115/pvhdr-115"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-PVHEADER-017"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "$IMG5",
+    "--",
+    "disk:3:+0=zero:104857600"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-DMG-PVHEADER-017": "Takes the PV without metadata areas for free, though its header says it is in use."
+ },
+ "size_note": "each case needs a PV and a group of its own, and a disk takes 8 MiB in the store before its data",
+ "content": {
+  "/pvhdr-115/pvhdr-115": null
+ }
+}

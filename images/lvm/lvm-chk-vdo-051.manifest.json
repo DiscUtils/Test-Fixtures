@@ -1,0 +1,144 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "lvm-chk-vdo-051",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-chk-vdo-051-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 28311552,
+      "sha256": "77a6d76429ddaed7c808625733dbf2dc3e6024c472eccac2fe1498601b9e23f6",
+      "published": {
+        "path": "lvm-5/lvm-chk-vdo-051-img0.vhdx.zst",
+        "bytes": 458887,
+        "sha256": "4a09107ab2f2438a48a5b85cc98b889da0c498c7aed1a8344de33eb00c5cb00b"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-chk-vdo-051.view.jsonl",
+      "bytes": 14109,
+      "sha256": "1ddb1c7aacfadb4b12e619c5ec49abb8c662c61b388a7b6c6bf44239d8a38dd1",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-5/lvm-chk-vdo-051.view.jsonl.zst",
+        "bytes": 1608,
+        "sha256": "f0c8fada559c014850a7df422fd802671327fc5fbe3785e3d2d0bc88156e3762"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-chk-vdo-051.dump.txt",
+      "bytes": 4734,
+      "sha256": "455272da2d05fd12f1f0dff83c363e30ed9b85dac5a6cd345e49b8aca5a27769",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-5/lvm-chk-vdo-051.dump.txt.zst",
+        "bytes": 1733,
+        "sha256": "adfa06c5b7d93379e15308776928513201e2b45dbd4e1999852ddbcb67104980"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-chk-vdo-051.tally.json",
+      "bytes": 18625,
+      "sha256": "f3f9d62cd18c53b590b3773b7a30aab3882d478c9c345a20daa4a02a29c0099b",
+      "published": {
+        "path": "lvm-5/lvm-chk-vdo-051.tally.json.zst",
+        "bytes": 3579,
+        "sha256": "3909f2521d3e54d8f9f671ac89b2755000808121b296bacab148290690d2c110"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "LVM-CHK-VDO-051",
+        "path": "/vg/vdov",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      }
+    ],
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-CHK-VDO-051",
+        "class": "CHK",
+        "paths": [
+          "/vg/vdov"
+        ],
+        "edit": "packed_vdo_component_41_0 of the super block of the vdo volume (super block bytes 40:68): state = le32:0; packed_vdo_component_41_0 of the super block of the vdo volume (super block bytes 40:68): complete_recoveries = le64:7",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/vg/vdov",
+            "field": "errors",
+            "value": null
+          },
+          {
+            "path": "/vg/vdov",
+            "field": "content",
+            "value": {
+              "sha256": "f780ce3999e0351484ecc6adcee85ddc35b03b26e9b3c7ef61a49e36d1c63da1",
+              "holes": []
+            }
+          }
+        ],
+        "basis": "defined",
+        "fails": "the content of /vg/vdov",
+        "still_reads": "none: the view of the disk gives content for no other volume",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "Finds the super block's checksum wrong, does not go by the number of recoveries in it and replays the recovery journal, without an error: the first 4 MiB are newer than what the super block's own fields give. The driver refuses the volume.",
+        "proven": true
+      }
+    ]
+  }
+}

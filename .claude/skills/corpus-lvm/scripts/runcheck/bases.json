@@ -1,0 +1,1107 @@
+{
+ "linear": {
+  "case": "LVM-VAL-SEGMENT-001",
+  "disks": [
+   "64M"
+  ],
+  "lv": "vg/lv0",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1; $L/vgcreate -qq vg $D1",
+   "$L/lvcreate -qq -y -L 8M -n lv0 vg",
+   "fill /dev/vg/lv0 8",
+   "$L/vgchange -qq -an"
+  ]
+ },
+ "label3": {
+  "case": "LVM-VAL-LABEL-002",
+  "disks": [
+   "64M"
+  ],
+  "lv": "vg/lv0",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y --labelsector 3 $D1; $L/vgcreate -qq vg $D1",
+   "$L/lvcreate -qq -y -L 8M -n lv0 vg",
+   "fill /dev/vg/lv0 8",
+   "$L/vgchange -qq -an"
+  ]
+ },
+ "striped": {
+  "case": "LVM-VAL-SEGMENT-003",
+  "disks": [
+   "64M",
+   "64M"
+  ],
+  "lv": "vg/lv0",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1 $D2; $L/vgcreate -qq vg $D1 $D2",
+   "$L/lvcreate -qq -y -i 2 -I 64k -L 8M -n lv0 vg",
+   "fill /dev/vg/lv0 8",
+   "$L/vgchange -qq -an"
+  ]
+ },
+ "thin": {
+  "case": "LVM-VAL-THIN-010",
+  "disks": [
+   "128M"
+  ],
+  "lv": "vg/thin",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1; $L/vgcreate -qq vg $D1",
+   "$L/lvcreate -qq -y --type thin-pool -L 16M -n pool vg",
+   "$L/lvcreate -qq -y -V 24M --thinpool vg/pool -n thin",
+   "fill /dev/vg/thin 4",
+   "$L/vgchange -qq -an"
+  ]
+ },
+ "raid1": {
+  "case": "LVM-VAL-RAID-001",
+  "disks": [
+   "64M",
+   "64M"
+  ],
+  "lv": "vg/r",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1 $D2; $L/vgcreate -qq vg $D1 $D2",
+   "$L/lvcreate -qq -y --type raid1 -m 1 --regionsize 512k -L 8M -n r vg",
+   "for i in $(seq 1 120); do [ \"$($L/lvs --noheadings -o sync_percent vg/r | tr -d ' ')\" = 100.00 ] && break; sleep 1; done",
+   "fill /dev/vg/r 8",
+   "for i in $(seq 1 120); do [ \"$($L/lvs --noheadings -o sync_percent vg/r | tr -d ' ')\" = 100.00 ] && break; sleep 1; done",
+   "$L/vgchange -qq -an"
+  ]
+ },
+ "cache": {
+  "case": "LVM-VAL-CACHE-003",
+  "disks": [
+   "128M",
+   "128M"
+  ],
+  "lv": "vg/origin",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1 $D2; $L/vgcreate -qq vg $D1 $D2",
+   "$L/lvcreate -qq -y -L 32M -n origin vg $D1",
+   "$L/lvcreate -qq -y --type cache-pool -L 16M -n cpool vg $D2",
+   "$L/lvconvert -qq -y --type cache --cachepool vg/cpool --cachemode writethrough vg/origin",
+   "fill /dev/vg/origin 8",
+   "dd if=/dev/vg/origin of=/dev/null bs=1M iflag=direct status=none",
+   "$L/vgchange -qq -an"
+  ]
+ },
+ "writecache": {
+  "case": "LVM-VAL-WRITECACHE-001",
+  "disks": [
+   "256M"
+  ],
+  "lv": "vg/lv0",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1; $L/vgcreate -qq vg $D1",
+   "$L/lvcreate -qq -y -L 32M -n lv0 vg",
+   "fill /dev/vg/lv0 8",
+   "$L/vgchange -qq -an vg",
+   "$L/lvcreate -qq -y -L 32M -n fast -an vg",
+   "$L/lvconvert -qq -y --type writecache --cachevol fast vg/lv0", "$L/vgchange -qq -ay vg; sync",
+   "$L/vgchange -qq -an"
+  ]
+ },
+ "integrity": {
+  "case": "LVM-VAL-INTEGRITY-003",
+  "disks": [
+   "128M",
+   "128M"
+  ],
+  "lv": "vg/r",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1 $D2; $L/vgcreate -qq vg $D1 $D2",
+   "$L/lvcreate -qq -y --type raid1 -m 1 --raidintegrity y -L 8M -n r vg",
+   "for i in $(seq 1 120); do [ \"$($L/lvs --noheadings -o sync_percent vg/r | tr -d ' ')\" = 100.00 ] && break; sleep 1; done",
+   "fill /dev/vg/r 8",
+   "for i in $(seq 1 120); do [ \"$($L/lvs --noheadings -o sync_percent vg/r | tr -d ' ')\" = 100.00 ] && break; sleep 1; done",
+   "$L/vgchange -qq -an"
+  ]
+ },
+ "snapshot": {
+  "case": "LVM-VAL-SNAPSHOT-001",
+  "disks": [
+   "64M"
+  ],
+  "lv": "vg/snap1",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1; $L/vgcreate -qq vg $D1",
+   "$L/lvcreate -qq -y -L 8M -n origin vg",
+   "fill /dev/vg/origin 8",
+   "$L/lvcreate -qq -y -s -c 4k -L 8M -n snap1 vg/origin",
+   "dd if=/dev/zero of=/dev/vg/origin bs=4k count=4 oflag=direct status=none",
+   "$L/vgchange -qq -an"
+  ]
+ },
+ "mirror": {
+  "case": "LVM-VAL-MIRROR-001",
+  "disks": [
+   "64M",
+   "64M"
+  ],
+  "lv": "vg/lv0",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1 $D2; $L/vgcreate -qq vg $D1 $D2",
+   "$L/lvcreate -qq -y --type mirror -m 1 --mirrorlog disk --regionsize 512k -L 8M -n lv0 vg",
+   "for i in $(seq 1 120); do [ \"$($L/lvs --noheadings -o sync_percent vg/lv0 | tr -d ' ')\" = 100.00 ] && break; sleep 1; done",
+   "fill /dev/vg/lv0 8",
+   "for i in $(seq 1 120); do [ \"$($L/lvs --noheadings -o sync_percent vg/lv0 | tr -d ' ')\" = 100.00 ] && break; sleep 1; done",
+   "$L/vgchange -qq -an"
+  ]
+ },
+ "vdo": {
+  "case": "LVM-VAL-VDO-007",
+  "disks": [
+   "6G"
+  ],
+  "lv": "vg/vdov",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1; $L/vgcreate -qq vg $D1",
+   "$L/lvcreate -qq -y --type vdo -L 5G -V 64M --vdosettings 'vdo_slab_size_mb=128 vdo_index_memory_size_mb=256' -n vdov vg/vpool",
+   "fill /dev/vg/vdov 4",
+   "$L/vgchange -qq -an"
+  ],
+  "timeout": 600
+ },
+ "linear100": {
+  "case": "LVM-VAL-SEGMENT-001",
+  "disks": [
+   "100M"
+  ],
+  "lv": "vg/lv0",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1; $L/vgcreate -qq vg $D1",
+   "$L/lvcreate -qq -y -L 8M -n lv0 vg",
+   "fill /dev/vg/lv0 8",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "100 MiB PV (204800 sectors), label sector 1, pe_start 2048 sectors, one mda at 4096, extent 4 MiB, lv0 8 MiB linear; offsets of catalog bases that assume a 100 MiB file hold."
+ },
+ "two_lv": {
+  "case": "LVM-VAL-PV-008",
+  "disks": [
+   "100M"
+  ],
+  "lv": "vg/lv0",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1; $L/vgcreate -qq vg $D1",
+   "$L/lvcreate -qq -y -l 4 -n lv0 vg",
+   "$L/lvcreate -qq -y -l 4 -n lv1 vg",
+   "fill /dev/vg/lv0 8",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "lv0 and lv1, 4 extents each, lv0 from extent 0, lv1 from extent 4."
+ },
+ "two_pv": {
+  "case": "LVM-VAL-MDA-011",
+  "disks": [
+   "100M",
+   "100M"
+  ],
+  "lv": "vg/lv0",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1 $D2; $L/vgcreate -qq vg $D1 $D2",
+   "$L/lvcreate -qq -y -l 4 -n lv0 vg $D1",
+   "fill /dev/vg/lv0 8",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "Two PVs with one mda copy each; lv0 4 extents on D1."
+ },
+ "three_pv": {
+  "case": "LVM-VAL-PV-004",
+  "disks": [
+   "100M",
+   "100M",
+   "100M"
+  ],
+  "lv": "vg/lv0",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "for p in \"1 A\" \"2 B\" \"3 C\"; do set -- $p; eval d=\\$D$1; u=$(printf \"%032d\" 0 | tr 0 $2); $L/pvcreate -qq -y --norestorefile --uuid \"$(echo $u | sed -E \"s/(.{6})(.{4})(.{4})(.{4})(.{4})(.{4})(.{6})/\\1-\\2-\\3-\\4-\\5-\\6-\\7/\")\" $d; done; $L/vgcreate -qq vg $D1 $D2 $D3",
+   "$L/lvcreate -qq -y -L 8M -n lv0 vg",
+   "fill /dev/vg/lv0 8",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "Three PVs, --norestorefile uuids AAAAAA.., BBBBBB.., CCCCCC..; lv0 8 MiB."
+ },
+ "mda2": {
+  "case": "LVM-VAL-MDA-002",
+  "disks": [
+   "100M"
+  ],
+  "lv": "vg/lv0",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y --pvmetadatacopies 2 $D1; $L/vgcreate -qq vg $D1",
+   "$L/lvcreate -qq -y -L 8M -n lv0 vg",
+   "fill /dev/vg/lv0 8",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "One PV with --pvmetadatacopies 2 (second mda at the end of the 100 MiB image); lv0 8 MiB."
+ },
+ "orphan": {
+  "case": "LVM-VAL-PVHEADER-010",
+  "disks": [
+   "100M"
+  ],
+  "lv": "",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1"
+  ],
+  "note": "PV with no VG (pvcreate defaults, PV_EXT_USED clear). No LV."
+ },
+ "orphan_pair": {
+  "case": "LVM-VAL-PVHEADER-006",
+  "disks": [
+   "100M",
+   "100M"
+  ],
+  "lv": "vg/lv0",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y --norestorefile --uuid AAAAAA-AAAA-AAAA-AAAA-AAAA-AAAA-AAAAAA $D1; $L/vgcreate -qq vg $D1; $L/pvcreate -qq -y $D2",
+   "$L/lvcreate -qq -y -L 8M -n lv0 vg",
+   "fill /dev/vg/lv0 8",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "D1 in vg (uuid AAAAAA-...) with lv0; D2 an orphan PV."
+ },
+ "bootloader": {
+  "case": "LVM-VAL-PV-002",
+  "disks": [
+   "100M"
+  ],
+  "lv": "vg/lv0",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y --bootloaderareasize 1m $D1; $L/vgcreate -qq vg $D1",
+   "$L/lvcreate -qq -y -L 8M -n lv0 vg",
+   "fill /dev/vg/lv0 8",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "pvcreate --bootloaderareasize 1m: ba_start/ba_size in the text and pv_header_extension, pe_start moved past it; lv0 8 MiB."
+ },
+ "multiseg": {
+  "case": "LVM-VAL-LV-004",
+  "disks": [
+   "100M",
+   "100M"
+  ],
+  "lv": "vg/lv0",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1 $D2; $L/vgcreate -qq vg $D1 $D2",
+   "$L/lvcreate -qq -y -l 4 -n lv0 vg $D1",
+   "$L/lvextend -qq -y -l +3 vg/lv0 $D2",
+   "fill /dev/vg/lv0 28",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "lv0 has segment_count 2: 4 extents on D1, then 3 on D2."
+ },
+ "linstripe": {
+  "case": "LVM-VAL-SEGMENT-001",
+  "disks": [
+   "100M",
+   "100M"
+  ],
+  "lv": "vg/lv0",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1 $D2; $L/vgcreate -qq vg $D1 $D2",
+   "$L/lvcreate -qq -y -l 5 --type linear -n lv0 vg $D1",
+   "$L/lvcreate -qq -y -l 10 -i 2 -I 64k -n lv1 vg $D1 $D2",
+   "fill /dev/vg/lv0 20",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "lv0 5 extents linear on D1; lv1 10 extents striped -i2 -I64k over D1, D2."
+ },
+ "twovg": {
+  "case": "LVM-VAL-PV-004",
+  "disks": [
+   "100M",
+   "100M"
+  ],
+  "lv": "vg/lva",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1 $D2; $L/vgcreate -qq vg $D1; $L/vgcreate -qq vh $D2",
+   "$L/lvcreate -qq -y -L 8M -n lva vg; $L/lvcreate -qq -y -L 8M -n lvb vh",
+   "fill /dev/vg/lva 8",
+   "$L/vgchange -qq -an vh",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "VG vg on D1 with lva, VG vh on D2 with lvb, 8 MiB each."
+ },
+ "tags": {
+  "case": "LVM-VAL-VG-011",
+  "disks": [
+   "100M"
+  ],
+  "lv": "vg/lv0",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1; $L/vgcreate -qq --addtag t1 --addtag t2 vg $D1",
+   "$L/lvcreate -qq -y -L 8M -n lv0 vg",
+   "fill /dev/vg/lv0 8",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "VG with tags = [\"t1\", \"t2\"]; lv0 8 MiB."
+ },
+ "history": {
+  "case": "-",
+  "disks": [
+   "128M"
+  ],
+  "lv": "vg/t5",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1; $L/vgcreate -qq vg $D1",
+   "$L/lvcreate -qq -y --config metadata/record_lvs_history=1 -T -L 32M vg/pool",
+   "$L/lvcreate -qq -y --config metadata/record_lvs_history=1 -V 16M -T vg/pool -n t1",
+   "$L/lvcreate -qq -y --config metadata/record_lvs_history=1 -s -n t2 vg/t1",
+   "$L/lvcreate -qq -y --config metadata/record_lvs_history=1 -s -n t3 vg/t2",
+   "$L/lvcreate -qq -y --config metadata/record_lvs_history=1 -s -n t4 vg/t3",
+   "$L/lvcreate -qq -y --config metadata/record_lvs_history=1 -s -n t5 vg/t4",
+   "$L/lvremove -qq -y --config metadata/record_lvs_history=1 vg/t1",
+   "$L/lvremove -qq -y --config metadata/record_lvs_history=1 vg/t2",
+   "$L/lvremove -qq -y --config metadata/record_lvs_history=1 vg/t4",
+   "$L/lvchange -qq -ay -K vg/t5",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "record_lvs_history=1: thin pool, t1..t5 snapshot chain, t1 t2 t4 removed: historical_logical_volumes t1, t2 (origin -t1, descendants t3), t4 (origin t3, descendant t5). The record's placeholder H is one of these."
+ },
+ "thin2": {
+  "case": "LVM-VAL-THIN-010",
+  "disks": [
+   "256M"
+  ],
+  "lv": "vg/thin1",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1; $L/vgcreate -qq vg $D1",
+   "$L/lvcreate -qq -y --type thin-pool -L 64M --chunksize 64k -n pool vg",
+   "$L/lvcreate -qq -y -V 16M --thinpool vg/pool -n thin1",
+   "fill /dev/vg/thin1 16",
+   "$L/lvcreate -qq -y -V 8M --thinpool vg/pool -n origin",
+   "fill /dev/vg/origin 4",
+   "$L/lvcreate -qq -y -s -n snap vg/origin",
+   "dd if=/dev/zero of=/dev/vg/origin bs=64k count=4 oflag=direct status=none",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "pool (64 MiB, 64k chunks) with thin1 (16 MiB, fully written: 256 mappings, more than one leaf, so its mapping tree has depth 2), thin origin (8 MiB, 4 MiB written) and its thin snapshot snap; lvol0_pmspare."
+ },
+ "thin_deep3": {
+  "case": "LVM-VAL-THIN-007",
+  "disks": [
+   "6G"
+  ],
+  "lv": "vg/thin1",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1; $L/vgcreate -qq vg $D1",
+   "$L/lvcreate -qq -y --type thin-pool -Zn -L 4200M --chunksize 64k -n pool vg",
+   "$L/lvcreate -qq -y -V 4G --thinpool vg/pool -n thin1",
+   "python3 -c '\nimport os,mmap\nm=mmap.mmap(-1,4096);m.write(b\"T\"*4096)\nf=os.open(\"/dev/vg/thin1\",os.O_WRONLY)\nfor i in range(65536): os.pwrite(f,m,i*65536)\nos.fsync(f)\n'",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "pool 4200 MiB, 64k chunks, -Zn; thin1 4 GiB with one 4 KiB write in each of its 65536 chunks: device mapping tree of depth 3 (non-root internal nodes exist).",
+  "timeout": 600
+ },
+ "thin_msnap": {
+  "case": "LVM-VAL-THIN-004",
+  "disks": [
+   "128M"
+  ],
+  "lv": "vg/thin1",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1; $L/vgcreate -qq vg $D1",
+   "$L/lvcreate -qq -y --type thin-pool -L 64M --chunksize 64k -n pool vg",
+   "$L/lvcreate -qq -y -V 16M --thinpool vg/pool -n thin1",
+   "fill /dev/vg/thin1 8",
+   "$L/dmsetup message vg-pool-tpool 0 reserve_metadata_snap",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "pool with thin1 (8 MiB written) and a reserved metadata snapshot (superblock held_root non-zero)."
+ },
+ "thin_ext": {
+  "case": "LVM-VAL-THIN-025",
+  "disks": [
+   "128M"
+  ],
+  "lv": "vg/thin1",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1; $L/vgcreate -qq vg $D1",
+   "$L/lvcreate -qq -y -L 8M -n ext vg",
+   "fill /dev/vg/ext 8",
+   "$L/lvchange -qq -y --permission r vg/ext; $L/lvchange -qq -an vg/ext",
+   "$L/lvcreate -qq -y --type thin-pool -L 64M --chunksize 64k -n pool vg",
+   "$L/lvcreate -qq -y -s --thinpool vg/pool -n thin1 vg/ext",
+   "$L/lvchange -qq -ay -K vg/thin1; dd if=/dev/zero of=/dev/vg/thin1 bs=64k count=2 oflag=direct status=none",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "read-only linear LV ext (8 MiB) is the external origin of thin LV thin1 in pool; 2 chunks of thin1 rewritten."
+ },
+ "snap_two": {
+  "case": "LVM-VAL-SNAPSHOT-004",
+  "disks": [
+   "100M"
+  ],
+  "lv": "vg/snap1",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1; $L/vgcreate -qq vg $D1",
+   "$L/lvcreate -qq -y -L 20M -n origin vg",
+   "fill /dev/vg/origin 8",
+   "$L/lvcreate -qq -y -s -c 4k -L 8M -n snap1 vg/origin",
+   "$L/lvcreate -qq -y -s -c 16k -L 8M -n snap2 vg/origin",
+   "dd if=/dev/zero of=/dev/vg/origin bs=4k count=1024 oflag=direct status=none",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "origin 20 MiB; snap1 (-c 4k, 8 MiB) with 1024 exceptions, so the first exception area (256 entries) is full and further areas exist (exception k: old_chunk k); snap2 (-c 16k). Segments snapshot0 (snap1), snapshot1 (snap2)."
+ },
+ "snap_named": {
+  "case": "LVM-VAL-SNAPSHOT-009",
+  "disks": [
+   "100M"
+  ],
+  "lv": "vg/snap",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1; $L/vgcreate -qq vg $D1",
+   "$L/lvcreate -qq -y -L 40M -n origin vg",
+   "fill /dev/vg/origin 8",
+   "$L/lvcreate -qq -y -s -L 32M -n snap vg/origin",
+   "dd if=/dev/zero of=/dev/vg/origin bs=4k count=4 oflag=direct status=none",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "origin 40 MiB, snapshot snap 32 MiB (segment extent_count 8), default chunk 4 KiB, 4 chunks changed in the origin."
+ },
+ "mirror0": {
+  "case": "LVM-VAL-MIRROR-010",
+  "disks": [
+   "200M",
+   "200M",
+   "200M"
+  ],
+  "lv": "vg/mirror0",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1 $D2 $D3; $L/vgcreate -qq vg $D1 $D2 $D3",
+   "$L/lvcreate -qq -y --type mirror -m 1 --mirrorlog disk --regionsize 512k -L 100M -n mirror0 vg",
+   "for i in $(seq 1 240); do [ \"$($L/lvs --noheadings -o sync_percent vg/mirror0 | tr -d ' ')\" = 100.00 ] && break; sleep 1; done",
+   "fill /dev/vg/mirror0 8",
+   "for i in $(seq 1 240); do [ \"$($L/lvs --noheadings -o sync_percent vg/mirror0 | tr -d ' ')\" = 100.00 ] && break; sleep 1; done",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "mirror0 100 MiB (25 extents), disk log, regionsize 512k, synced."
+ },
+ "pvmove": {
+  "case": "LVM-VAL-MIRROR-005",
+  "disks": [
+   "100M",
+   "100M"
+  ],
+  "lv": "vg/lv0",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1 $D2; $L/vgcreate -qq vg $D1 $D2",
+   "$L/lvcreate -qq -y -L 48M -n lv0 vg $D1",
+   "fill /dev/vg/lv0 8",
+   "$L/pvmove -b -i 100 -n lv0 $D1 $D2; sleep 2; pkill -9 -x pvmove; pkill -9 -x lvmpolld || true; $L/lvs -a -o+devices vg",
+   "$L/dmsetup remove vg-lv0; $L/dmsetup remove vg-pvmove0; $L/dmsetup ls; rm -rf /dev/vg"
+  ],
+  "note": "pvmove of lv0 (48 MiB, D1 to D2) under way: pvmove0 mirror segment committed, the poller killed before it could finish the metadata. Activation resyncs pvmove0. Seen: pvmove0 mirror 100% copied but still in the metadata; attach loads it (24/24 regions) and starts polling; disks unchanged by the base run.",
+  "timeout": 300
+ },
+ "raid1_r1": {
+  "case": "LVM-VAL-RAID-001",
+  "disks": [
+   "64M",
+   "64M"
+  ],
+  "lv": "vg/r1",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1 $D2; $L/vgcreate -qq vg $D1 $D2",
+   "$L/lvcreate -qq -y --type raid1 -m 1 --regionsize 512k -L 16M -n r1 vg",
+   "for i in $(seq 1 240); do [ \"$($L/lvs --noheadings -o sync_percent vg/r1 | tr -d ' ')\" = 100.00 ] && break; sleep 1; done",
+   "fill /dev/vg/r1 8",
+   "for i in $(seq 1 240); do [ \"$($L/lvs --noheadings -o sync_percent vg/r1 | tr -d ' ')\" = 100.00 ] && break; sleep 1; done",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "raid1 r1 16 MiB, 2 images, regionsize 512k, synced, superblocks written."
+ },
+ "raid0": {
+  "case": "LVM-VAL-RAID-002",
+  "disks": [
+   "64M",
+   "64M"
+  ],
+  "lv": "vg/r0",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1 $D2; $L/vgcreate -qq vg $D1 $D2",
+   "$L/lvcreate -qq -y --type raid0 -i 2 -I 64k -L 16M -n r0 vg",
+   "fill /dev/vg/r0 8",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "raid0 r0, 2 stripes of 64k, no rmeta."
+ },
+ "raid0_meta": {
+  "case": "LVM-VAL-RAID-003",
+  "disks": [
+   "64M",
+   "64M"
+  ],
+  "lv": "vg/r0",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1 $D2; $L/vgcreate -qq vg $D1 $D2",
+   "$L/lvcreate -qq -y --type raid0_meta -i 2 -L 16M -n r0 vg",
+   "fill /dev/vg/r0 8",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "raid0_meta r0, 2 images with rmeta."
+ },
+ "raid4": {
+  "case": "LVM-VAL-RAID-004",
+  "disks": [
+   "64M",
+   "64M",
+   "64M"
+  ],
+  "lv": "vg/r4",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1 $D2 $D3; $L/vgcreate -qq vg $D1 $D2 $D3",
+   "$L/lvcreate -qq -y --type raid4 -i 2 -L 16M -n r4 vg",
+   "for i in $(seq 1 240); do [ \"$($L/lvs --noheadings -o sync_percent vg/r4 | tr -d ' ')\" = 100.00 ] && break; sleep 1; done",
+   "fill /dev/vg/r4 8",
+   "for i in $(seq 1 240); do [ \"$($L/lvs --noheadings -o sync_percent vg/r4 | tr -d ' ')\" = 100.00 ] && break; sleep 1; done",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "raid4 r4, 2 data + 1 parity, superblocks written."
+ },
+ "raid5": {
+  "case": "LVM-VAL-RAID-005",
+  "disks": [
+   "64M",
+   "64M",
+   "64M"
+  ],
+  "lv": "vg/r5",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1 $D2 $D3; $L/vgcreate -qq vg $D1 $D2 $D3",
+   "$L/lvcreate -qq -y --type raid5 -i 2 -L 16M -n r5 vg",
+   "for i in $(seq 1 240); do [ \"$($L/lvs --noheadings -o sync_percent vg/r5 | tr -d ' ')\" = 100.00 ] && break; sleep 1; done",
+   "fill /dev/vg/r5 8",
+   "for i in $(seq 1 240); do [ \"$($L/lvs --noheadings -o sync_percent vg/r5 | tr -d ' ')\" = 100.00 ] && break; sleep 1; done",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "raid5 (ls) r5, 3 devices, default stripe size, synced."
+ },
+ "raid5_la": {
+  "case": "LVM-VAL-RAID-007",
+  "disks": [
+   "64M",
+   "64M",
+   "64M"
+  ],
+  "lv": "vg/r5",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1 $D2 $D3; $L/vgcreate -qq vg $D1 $D2 $D3",
+   "$L/lvcreate -qq -y --type raid5_la -i 2 -L 16M -n r5 vg",
+   "for i in $(seq 1 240); do [ \"$($L/lvs --noheadings -o sync_percent vg/r5 | tr -d ' ')\" = 100.00 ] && break; sleep 1; done",
+   "fill /dev/vg/r5 8",
+   "for i in $(seq 1 240); do [ \"$($L/lvs --noheadings -o sync_percent vg/r5 | tr -d ' ')\" = 100.00 ] && break; sleep 1; done",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "raid5_la r5 (layout 0 in the superblock), 3 devices."
+ },
+ "raid5_r": {
+  "case": "LVM-VAL-RAID-006",
+  "disks": [
+   "64M",
+   "64M",
+   "64M"
+  ],
+  "lv": "vg/r",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1 $D2 $D3; $L/vgcreate -qq vg $D1 $D2 $D3",
+   "$L/lvcreate -qq -y --type raid5 -i 2 -I 64k -L 8M -n r vg",
+   "for i in $(seq 1 240); do [ \"$($L/lvs --noheadings -o sync_percent vg/r | tr -d ' ')\" = 100.00 ] && break; sleep 1; done",
+   "fill /dev/vg/r 8",
+   "for i in $(seq 1 240); do [ \"$($L/lvs --noheadings -o sync_percent vg/r | tr -d ' ')\" = 100.00 ] && break; sleep 1; done",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "raid5 r, stripe_sectors 128."
+ },
+ "raid10": {
+  "case": "LVM-VAL-RAID-020",
+  "disks": [
+   "64M",
+   "64M",
+   "64M",
+   "64M"
+  ],
+  "lv": "vg/lv",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1 $D2 $D3 $D4; $L/vgcreate -qq vg $D1 $D2 $D3 $D4",
+   "$L/lvcreate -qq -y --type raid10 -i 2 -m 1 -L 96M -n lv vg",
+   "for i in $(seq 1 240); do [ \"$($L/lvs --noheadings -o sync_percent vg/lv | tr -d ' ')\" = 100.00 ] && break; sleep 1; done",
+   "fill /dev/vg/lv 8",
+   "for i in $(seq 1 240); do [ \"$($L/lvs --noheadings -o sync_percent vg/lv | tr -d ' ')\" = 100.00 ] && break; sleep 1; done",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "raid10 lv 96 MiB, 4 images."
+ },
+ "raid5_4k": {
+  "case": "LVM-VAL-RAID-005",
+  "disks": [
+   "64M",
+   "64M",
+   "64M"
+  ],
+  "lv": "vg/r5",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1 $D2 $D3; $L/vgcreate -qq -s 4k vg $D1 $D2 $D3",
+   "$L/lvcreate -qq -y --type raid5 -i 2 -L 8M -n r5 vg",
+   "for i in $(seq 1 240); do [ \"$($L/lvs --noheadings -o sync_percent vg/r5 | tr -d ' ')\" = 100.00 ] && break; sleep 1; done",
+   "fill /dev/vg/r5 8",
+   "for i in $(seq 1 240); do [ \"$($L/lvs --noheadings -o sync_percent vg/r5 | tr -d ' ')\" = 100.00 ] && break; sleep 1; done",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "VG extent size 4 KiB; raid5 r5 8 MiB, 3 devices."
+ },
+ "raid_snap": {
+  "case": "LVM-VAL-RAID-001",
+  "disks": [
+   "100M",
+   "100M"
+  ],
+  "lv": "vg/r",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1 $D2; $L/vgcreate -qq vg $D1 $D2",
+   "$L/lvcreate -qq -y --type raid1 -m 1 -L 32M -n r vg",
+   "for i in $(seq 1 240); do [ \"$($L/lvs --noheadings -o sync_percent vg/r | tr -d ' ')\" = 100.00 ] && break; sleep 1; done",
+   "fill /dev/vg/r 8",
+   "$L/lvcreate -qq -y -s -L 12M -n snap vg/r",
+   "dd if=/dev/zero of=/dev/vg/r bs=4k count=4 oflag=direct status=none",
+   "for i in $(seq 1 240); do [ \"$($L/lvs --noheadings -o sync_percent vg/r | tr -d ' ')\" = 100.00 ] && break; sleep 1; done",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "raid1 r 32 MiB with a thick snapshot snap (12 MiB)."
+ },
+ "raid64": {
+  "case": "LVM-VAL-RAID-001",
+  "disks": [
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M",
+   "16M"
+  ],
+  "lv": "vg/lv",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1 $D2 $D3 $D4 $D5 $D6 $D7 $D8 $D9 $D10 $D11 $D12 $D13 $D14 $D15 $D16 $D17 $D18 $D19 $D20 $D21 $D22 $D23 $D24 $D25 $D26 $D27 $D28 $D29 $D30 $D31 $D32 $D33 $D34 $D35 $D36 $D37 $D38 $D39 $D40 $D41 $D42 $D43 $D44 $D45 $D46 $D47 $D48 $D49 $D50 $D51 $D52 $D53 $D54 $D55 $D56 $D57 $D58 $D59 $D60 $D61 $D62 $D63 $D64; $L/vgcreate -qq vg $D1 $D2 $D3 $D4 $D5 $D6 $D7 $D8 $D9 $D10 $D11 $D12 $D13 $D14 $D15 $D16 $D17 $D18 $D19 $D20 $D21 $D22 $D23 $D24 $D25 $D26 $D27 $D28 $D29 $D30 $D31 $D32 $D33 $D34 $D35 $D36 $D37 $D38 $D39 $D40 $D41 $D42 $D43 $D44 $D45 $D46 $D47 $D48 $D49 $D50 $D51 $D52 $D53 $D54 $D55 $D56 $D57 $D58 $D59 $D60 $D61 $D62 $D63 $D64",
+   "$L/lvcreate -qq -y --type raid1 -m 63 -L 8M -n lv vg",
+   "for i in $(seq 1 240); do [ \"$($L/lvs --noheadings -o sync_percent vg/lv | tr -d ' ')\" = 100.00 ] && break; sleep 1; done",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "raid1 lv with 64 images (-m 63), 8 MiB, on 64 PVs.",
+  "timeout": 900
+ },
+ "raid5_journal": {
+  "case": null,
+  "disks": [
+   "32M",
+   "32M",
+   "32M",
+   "32M"
+  ],
+  "lv": "",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "T=\"0 131072 raid raid5_ls 6 128 nosync journal_dev $D4 journal_mode writeback 3 - $D1 - $D2 - $D3\"",
+   "$L/dmsetup create j --table \"$T\"",
+   "dd if=/dev/urandom of=/dev/mapper/j bs=4k count=64 oflag=direct status=none",
+   "od -A d -t x1 -N 32 $D4",
+   "$L/dmsetup remove j"
+  ],
+  "note": "No LVM: dm-raid raid5_ls with journal_dev D4 (writeback) over D1..D3, written, removed. r5l meta blocks on D4 (the record's LV j = D4, sector 0). Reattach: sh step dmsetup create j with the same table. Seen on D4 sector 0: r5l meta block, magic bytes 09 c5 33 64, version 1."
+ },
+ "integrity4k": {
+  "case": "LVM-VAL-INTEGRITY-011",
+  "disks": [
+   "128M",
+   "128M"
+  ],
+  "lv": "vg/r",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1 $D2; $L/vgcreate -qq vg $D1 $D2",
+   "$L/lvcreate -qq -y --type raid1 -m 1 --raidintegrity y --raidintegrityblocksize 4096 -L 8M -n r vg",
+   "for i in $(seq 1 240); do [ \"$($L/lvs --noheadings -o sync_percent vg/r | tr -d ' ')\" = 100.00 ] && break; sleep 1; done",
+   "fill /dev/vg/r 8",
+   "for i in $(seq 1 240); do [ \"$($L/lvs --noheadings -o sync_percent vg/r | tr -d ' ')\" = 100.00 ] && break; sleep 1; done",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "raid1 r with --raidintegrity y --raidintegrityblocksize 4096 (superblock byte 28 = 3)."
+ },
+ "integrity_zn": {
+  "case": "LVM-VAL-INTEGRITY-003",
+  "disks": [
+   "256M",
+   "256M"
+  ],
+  "lv": "vg/r",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1 $D2; $L/vgcreate -qq vg $D1 $D2",
+   "$L/lvcreate -qq -y --type raid1 -m 1 --raidintegrity y -Zn -L 100M -n r vg",
+   "for i in $(seq 1 240); do [ \"$($L/lvs --noheadings -o sync_percent vg/r | tr -d ' ')\" = 100.00 ] && break; sleep 1; done",
+   "dd if=/dev/urandom of=/dev/vg/r bs=4k count=8 oflag=direct status=none",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "raid1 r 100 MiB with integrity, -Zn (journal not re-initialised by zeroing), then 32 KiB written: journal holds entries."
+ },
+ "integ_hand": {
+  "case": "LVM-VAL-INTEGRITY-002",
+  "disks": [
+   "100M"
+  ],
+  "lv": "",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/dmsetup create integ --table \"0 8 integrity $D1 0 4 J 2 block_size:512 internal_hash:crc32c\"",
+   "$L/dmsetup remove integ",
+   "S=$(od -A n -t u8 -j 16 -N 8 $D1 | tr -d \" \"); echo provided=$S",
+   "$L/dmsetup create integ --table \"0 $S integrity $D1 0 4 J 2 block_size:512 internal_hash:crc32c\"",
+   "dd if=/dev/urandom of=/dev/mapper/integ bs=4k count=16 oflag=direct status=none",
+   "$L/dmsetup remove integ"
+  ],
+  "note": "No LVM: hand-made dm-integrity on D1 (mode J, tag 4, crc32c, internal metadata and journal). Superblock at sector 0 of D1. provided_data_sectors seen: 201416. Attach is the sh step in the data line, not vgchange."
+ },
+ "integ_hmac": {
+  "case": "-",
+  "disks": [
+   "100M"
+  ],
+  "lv": "",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/dmsetup create integ --table \"0 8 integrity $D1 0 4 J 3 internal_hash:crc32c journal_mac:hmac(sha256):0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef fix_hmac\"",
+   "$L/dmsetup remove integ",
+   "S=$(od -A n -t u8 -j 16 -N 8 $D1 | tr -d \" \"); echo provided=$S",
+   "$L/dmsetup create integ --table \"0 $S integrity $D1 0 4 J 3 internal_hash:crc32c journal_mac:hmac(sha256):0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef fix_hmac\"",
+   "dd if=/dev/urandom of=/dev/mapper/integ bs=4k count=16 oflag=direct status=none",
+   "$L/dmsetup remove integ"
+  ],
+  "note": "No LVM: dm-integrity on D1 with journal_mac hmac(sha256) (key 0123456789abcdef x4) and fix_hmac: flags 0x1|0x10, sb_mac at bytes 480..511, journal sector macs at offset 496. provided_data_sectors seen: 201488. Attach is the sh step in the data line, not vgchange."
+ },
+ "cache_named": {
+  "case": "LVM-VAL-CACHE-015",
+  "disks": [
+   "128M",
+   "128M"
+  ],
+  "lv": "vg/origin",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1 $D2; $L/vgcreate -qq vg $D1 $D2",
+   "$L/lvcreate -qq -y -L 32M -n origin vg $D1",
+   "$L/lvcreate -qq -y --type cache-pool -L 16M -n pool vg $D2",
+   "$L/lvconvert -qq -y --type cache --cachepool vg/pool vg/origin",
+   "fill /dev/vg/origin 8",
+   "dd if=/dev/vg/origin of=/dev/null bs=1M iflag=direct status=none",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "as cache, but the pool is named pool: hidden cache-pool LV pool_cpool.",
+  "timeout": 600
+ },
+ "cache_bigmap": {
+  "case": "LVM-VAL-CACHE-011",
+  "disks": [
+   "128M",
+   "128M"
+  ],
+  "lv": "vg/origin",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1 $D2; $L/vgcreate -qq vg $D1 $D2",
+   "$L/lvcreate -qq -y -L 32M -n origin vg $D1",
+   "$L/lvcreate -qq -y --type cache-pool -L 64M --chunksize 32k -n cpool vg $D2",
+   "$L/lvconvert -qq -y --type cache --cachepool vg/cpool --cachemode writethrough vg/origin",
+   "fill /dev/vg/origin 8",
+   "dd if=/dev/vg/origin of=/dev/null bs=1M iflag=direct status=none",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "data 64 MiB, 32k chunks = 2048 cache blocks: mapping array of 5 array blocks (509 entries each), last one partly used.",
+  "timeout": 600
+ },
+ "cache_2level": {
+  "case": "LVM-VAL-CACHE-012",
+  "disks": [
+   "128M",
+   "6G"
+  ],
+  "lv": "vg/origin",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1 $D2; $L/vgcreate -qq vg $D1 $D2",
+   "$L/lvcreate -qq -y -L 32M -n origin vg $D1",
+   "$L/lvcreate -qq -y --type cache-pool -L 4200M --chunksize 32k -n cpool vg $D2",
+   "$L/lvconvert -qq -y --type cache --cachepool vg/cpool --cachemode writethrough vg/origin",
+   "fill /dev/vg/origin 8",
+   "dd if=/dev/vg/origin of=/dev/null bs=1M iflag=direct status=none",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "cache data 4200 MiB, 32k chunks (134400 blocks, 265 array blocks): mapping array btree has an internal root.",
+  "timeout": 600
+ },
+ "cache_v1": {
+  "case": "LVM-VAL-CACHE-002",
+  "disks": [
+   "128M",
+   "128M"
+  ],
+  "lv": "vg/origin",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1 $D2; $L/vgcreate -qq vg $D1 $D2",
+   "$L/lvcreate -qq -y -L 32M -n origin vg $D1",
+   "$L/lvcreate -qq -y --type cache-pool -L 16M --cachemetadataformat 1 -n cpool vg $D2",
+   "$L/lvconvert -qq -y --type cache --cachepool vg/cpool --cachemode writeback vg/origin",
+   "fill /dev/vg/origin 8",
+   "dd if=/dev/vg/origin of=/dev/null bs=1M iflag=direct status=none",
+   "for i in 1 2 3 4 5 6; do dd if=/dev/vg/origin of=/dev/null bs=32k count=64 iflag=direct status=none; echo 3 > /proc/sys/vm/drop_caches; sleep 1; done",
+   "$L/dmsetup message vg-origin 0 migration_threshold 0",
+   "dd if=/dev/urandom of=/dev/vg/origin bs=32k count=64 oflag=direct status=none",
+   "$L/dmsetup status vg-origin",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "metadata format 1, writeback: dirty flags live in the mapping entries; dirty blocks left (see status in the base output). Seen in dmsetup status when built: 2048 blocks, 32 promotions, 14 dirty.",
+  "timeout": 600
+ },
+ "cachevol": {
+  "case": "LVM-VAL-CACHE-016",
+  "disks": [
+   "128M",
+   "128M"
+  ],
+  "lv": "vg/origin",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1 $D2; $L/vgcreate -qq vg $D1 $D2",
+   "$L/lvcreate -qq -y -L 32M -n origin vg $D1",
+   "$L/lvcreate -qq -y -L 64M -n fast vg $D2",
+   "$L/lvconvert -qq -y --type cache --cachevol fast --cachemode writeback vg/origin",
+   "fill /dev/vg/origin 8",
+   "for i in 1 2 3 4 5 6; do dd if=/dev/vg/origin of=/dev/null bs=32k count=64 iflag=direct status=none; echo 3 > /proc/sys/vm/drop_caches; sleep 1; done",
+   "$L/dmsetup message vg-origin 0 migration_threshold 0",
+   "dd if=/dev/urandom of=/dev/vg/origin bs=32k count=64 oflag=direct status=none",
+   "$L/dmsetup status vg-origin",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "cachevol cache: origin 32 MiB cached by fast_cvol (64 MiB on D2), format 2, writeback, dirty blocks left. Seen when built: 896 blocks, 32 promotions, 28 dirty."
+ },
+ "cache_two": {
+  "case": "LVM-VAL-CACHE-014",
+  "disks": [
+   "128M",
+   "128M"
+  ],
+  "lv": "vg/o1",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1 $D2; $L/vgcreate -qq vg $D1 $D2",
+   "$L/lvcreate -qq -y -L 16M -n o1 vg $D1; $L/lvcreate -qq -y -L 16M -n o2 vg $D1",
+   "$L/lvcreate -qq -y --type cache-pool -L 16M -n cp1 vg $D2; $L/lvcreate -qq -y --type cache-pool -L 16M -n cp2 vg $D2",
+   "$L/lvconvert -qq -y --type cache --cachepool vg/cp1 vg/o1; $L/lvconvert -qq -y --type cache --cachepool vg/cp2 vg/o2",
+   "fill /dev/vg/o1 8",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "two caches: o1 with cp1 and o2 with cp2."
+ },
+ "thin_cachevol": {
+  "case": "-",
+  "disks": [
+   "128M",
+   "128M"
+  ],
+  "lv": "vg/thin1",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1 $D2; $L/vgcreate -qq vg $D1 $D2",
+   "$L/lvcreate -qq -y --type thin-pool -L 64M -n pool vg $D1",
+   "$L/lvcreate -qq -y -V 16M --thinpool vg/pool -n thin1",
+   "$L/lvcreate -qq -y -L 64M -n fast vg $D2",
+   "$L/lvconvert -qq -y --type cache --cachevol fast vg/pool",
+   "fill /dev/vg/thin1 8",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "thin pool whose data LV pool_tdata is cached by cachevol fast_cvol; thin1 16 MiB."
+ },
+ "two_pools": {
+  "case": "-",
+  "disks": [
+   "200M"
+  ],
+  "lv": "",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1; $L/vgcreate -qq vg $D1",
+   "$L/lvcreate -qq -y --type thin-pool -L 64M -n pool vg",
+   "$L/lvcreate -qq -y --type thin-pool -L 64M -n pool2 vg",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "two thin pools pool and pool2, 64 MiB each (no thin LVs)."
+ },
+ "writecache_dirty": {
+  "case": "LVM-VAL-WRITECACHE-001",
+  "disks": [
+   "256M"
+  ],
+  "lv": "vg/lv0",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1; $L/vgcreate -qq  vg $D1",
+   "$L/lvcreate -qq -y -L 32M -n lv0 vg",
+   "fill /dev/vg/lv0 8",
+   "$L/vgchange -qq -an vg",
+   "$L/lvcreate -qq -y -L 32M -n fast -an vg",
+   "$L/lvconvert -qq -y --type writecache --cachevol fast --cachesettings 'high_watermark=100 low_watermark=0 autocommit_blocks=1' vg/lv0",
+   "$L/lvchange -qq -ay vg/lv0",
+   "dd if=/dev/urandom of=/dev/vg/lv0 bs=4k count=16 oflag=direct status=none; sync",
+   "$L/dmsetup status vg-lv0",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "writecache lv0 / fast_cvol, 4096-byte blocks, high_watermark 100, autocommit_blocks 1: 16 written 4 KiB blocks stay in the cache (not written back). Seen in dmsetup status: 8160 blocks, 8144 free, 16 dirty, none written back."
+ },
+ "writecache_small": {
+  "case": "LVM-VAL-WRITECACHE-001",
+  "disks": [
+   "256M"
+  ],
+  "lv": "vg/lv0",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1; $L/vgcreate -qq -s 4k vg $D1",
+   "$L/lvcreate -qq -y -L 100M -n lv0 vg",
+   "fill /dev/vg/lv0 8",
+   "$L/vgchange -qq -an vg",
+   "$L/lvcreate -qq -y -l 2 -n fast -an vg",
+   "$L/lvconvert -qq -y --type writecache --cachevol fast  vg/lv0",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "VG extent size 4 KiB; lv0 100 MiB; fast 2 extents (8192 bytes)."
+ },
+ "vdo0": {
+  "case": "LVM-VAL-VDO-001",
+  "disks": [
+   "6G"
+  ],
+  "lv": "vg/vdo0",
+  "script": [
+   "fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}",
+   "$L/pvcreate -qq -y $D1; $L/vgcreate -qq vg $D1",
+   "$L/lvcreate -qq -y --type vdo -L 5G -V 10G --vdosettings 'vdo_slab_size_mb=128 vdo_index_memory_size_mb=256' -n vdo0 vg/vpool0",
+   "fill /dev/vg/vdo0 4",
+   "python3 -c '\nimport os\nf=open(\"/dev/vg/vdo0\",\"r+b\")\nf.seek(8<<20)\nfor i in range(1024): f.write((b\"compress%08d\"%i)*128+os.urandom(2048))\nfor i in range(1024): f.write(b\"D\"*4096)\nf.seek(32<<20)\nfor i in range(3000): f.write(os.urandom(4096))\nfor g in range(10): f.seek(g<<30|16<<20); f.write(os.urandom(4096))\nf.flush();os.fsync(f.fileno())\n'",
+   "$L/vgchange -qq -an"
+  ],
+  "note": "pool vpool0 (5 GiB, slab 128 MiB, index 256 MiB, compression and dedup on), virtual vdo0 10 GiB. Written: 4 MiB random (hashes), 4 MiB compressible (compressed blocks), duplicates, 3000 more random 4 KiB blocks (more than 2706 reference updates), and 4 KiB blocks at 0, 1, 2, ... 9 GiB (several block map leaf pages under interior pages). Clean stop: recovery journal holds entries, UDS index saved.",
+  "timeout": 600
+ },
+ "vdo_closed": {"case": "-", "disks": ["6G"], "lv": "vg/vdo0", "script": ["fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}", "$L/pvcreate -qq -y $D1; $L/vgcreate -qq vg $D1", "$L/lvcreate -qq -y --type vdo -L 5G -V 10G --vdosettings 'vdo_slab_size_mb=128 vdo_index_memory_size_mb=256' -n vdo0 vg/vpool0", "fill /dev/vg/vdo0 400", "dd if=/dev/urandom of=/dev/vg/vdo0 bs=4k count=1 seek=$(($(blockdev --getsize64 /dev/vg/vdo0)/4096-1)) oflag=direct status=none", "$L/vgchange -qq -an"], "note": "as vdo0 but 400 MiB of unique 4 KiB blocks (closed UDS chapters) and one block at the last 4 KiB of the virtual LV; clean stop.", "timeout": 900},
+ "vdo_dirty": {"case": "LVM-VAL-VDO-024", "disks": ["6G"], "lv": "vg/vdo0", "script": ["fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}", "snap() { sync; for d in \"$@\"; do f=$(losetup -n -O BACK-FILE $d); cp --sparse=always \"$f\" \"$f.snap\"; done; }", "restore() { for d in \"$@\"; do blockdev --flushbufs $d; f=$(losetup -n -O BACK-FILE $d); cp --sparse=always \"$f.snap\" \"$f\"; rm \"$f.snap\"; done; }", "$L/pvcreate -qq -y $D1; $L/vgcreate -qq vg $D1", "$L/lvcreate -qq -y --type vdo -L 5G -V 10G --vdosettings 'vdo_slab_size_mb=128 vdo_index_memory_size_mb=256' -n vdo0 vg/vpool0", "python3 -c 'import os\nf=open(\"/dev/vg/vdo0\",\"r+b\")\nfor i in range(8000): f.write(os.urandom(4096))\nf.flush();os.fsync(f.fileno())'", "sleep 3", "snap $D1", "$L/vgchange -qq -an", "restore $D1"], "note": "VDO dirty: 8000 random blocks written and flushed, the disk copied while the volume is active (a power cut), copy put back after the stop.", "timeout": 900},
+ "mirror32g": {"case": "LVM-VAL-MIRROR-004", "disks": ["33G", "33G", "64M"], "lv": "vg/lv0", "script": ["fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}", "$L/pvcreate -qq -y $D1 $D2 $D3; $L/vgcreate -qq vg $D1 $D2 $D3", "$L/lvcreate -qq -y --type mirror -m 1 --mirrorlog disk --nosync --regionsize 2m -L 32g -n lv0 vg $D1 $D2 $D3", "$L/vgchange -qq -an"], "note": "mirror lv0 32 GiB (--nosync), disk log of one extent, region size 2 MiB."},
+ "mirror5t": {"case": "LVM-VAL-MIRROR-004", "disks": ["5200G", "5200G", "64M"], "lv": "vg/lv0", "script": ["fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}", "$L/pvcreate -qq -y $D1 $D2 $D3; $L/vgcreate -qq vg $D1 $D2 $D3", "$L/lvcreate -qq -y --type mirror -m 1 --mirrorlog disk --nosync --regionsize 2m -L 5t -n lv0 vg $D1 $D2 $D3", "$L/vgchange -qq -an"], "note": "mirror lv0 5 TiB (--nosync) on sparse PVs, disk log of one extent, region size 2 MiB."},
+ "snapshot4k": {"case": "LVM-VAL-SNAPSHOT-009", "disks": ["64M"], "lv": "vg/snap1", "script": ["fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}", "$L/pvcreate -qq -y $D1; $L/vgcreate -qq vg $D1", "$L/lvcreate -qq -y -L 8M -n origin vg", "fill /dev/vg/origin 8", "$L/lvcreate -qq -y -s -c 4k -L 8M -n snap1 vg/origin", "dd if=/dev/zero of=/dev/vg/origin bs=4k count=4 oflag=direct status=none", "$L/vgchange -qq -an"], "note": "snapshot base on a loop device with 4096-byte sectors.", "sector": 4096},
+ "thin_ext192": {"case": "LVM-VAL-THIN-025", "disks": ["128M"], "lv": "vg/thin1", "script": ["fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}", "$L/pvcreate -qq -y $D1; $L/vgcreate -qq vg $D1", "$L/lvcreate -qq -y -L 12M -n ext vg", "fill /dev/vg/ext 12", "$L/lvchange -qq -y --permission r vg/ext; $L/lvchange -qq -an vg/ext", "$L/lvcreate -qq -y --type thin-pool -L 64M --chunksize 192k -n pool vg", "$L/lvcreate -qq -y -s --thinpool vg/pool -n thin1 vg/ext", "$L/lvchange -qq -ay -K vg/thin1; dd if=/dev/zero of=/dev/vg/thin1 bs=192k count=2 oflag=direct status=none", "$L/vgchange -qq -an"], "note": "thin_ext with pool chunk 192 KiB and a 12 MiB external origin."},
+ "integ_hmac_dirty": {"case": "-", "disks": ["100M"], "lv": "", "script": ["fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}", "snap() { sync; for d in \"$@\"; do f=$(losetup -n -O BACK-FILE $d); cp --sparse=always \"$f\" \"$f.snap\"; done; }", "restore() { for d in \"$@\"; do blockdev --flushbufs $d; f=$(losetup -n -O BACK-FILE $d); cp --sparse=always \"$f.snap\" \"$f\"; rm \"$f.snap\"; done; }", "$L/dmsetup create integ --table \"0 8 integrity $D1 0 4 J 3 internal_hash:crc32c journal_mac:hmac(sha256):0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef fix_hmac\"", "$L/dmsetup remove integ", "S=$(od -A n -t u8 -j 16 -N 8 $D1 | tr -d \" \"); echo provided=$S", "$L/dmsetup create integ --table \"0 $S integrity $D1 0 4 J 3 internal_hash:crc32c journal_mac:hmac(sha256):0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef fix_hmac\"", "dd if=/dev/urandom of=/dev/mapper/integ bs=4k count=16 oflag=direct conv=fsync status=none", "snap $D1", "$L/dmsetup remove integ", "restore $D1"], "note": "integ_hmac stopped uncleanly: disk copied after a flushed write with the device active, copy put back."},
+ "raid10_reshape": {"case": "LVM-VAL-RAID-020", "disks": ["128M", "128M", "128M", "128M"], "lv": "vg/r", "script": ["fill() { python3 - \"$1\" \"$2\" <<'P'\nimport sys,hashlib\nd=sys.argv[1];n=int(sys.argv[2])<<20\nf=open(d,\"r+b\")\nfor i in range(n//4096): f.write((hashlib.sha256(b\"%d\"%i).digest())*128)\nf.flush()\nP\n}", "snap() { sync; for d in \"$@\"; do f=$(losetup -n -O BACK-FILE $d); cp --sparse=always \"$f\" \"$f.snap\"; done; }", "restore() { for d in \"$@\"; do blockdev --flushbufs $d; f=$(losetup -n -O BACK-FILE $d); cp --sparse=always \"$f.snap\" \"$f\"; rm \"$f.snap\"; done; }", "$L/pvcreate -qq -y $D1 $D2 $D3 $D4; $L/vgcreate -qq vg $D1 $D2 $D3 $D4", "$L/lvcreate -qq -y --type raid10 -i 2 -m 1 --stripesize 64k -L 96M -n r vg", "for i in $(seq 1 240); do [ \"$($L/lvs --noheadings -o sync_percent vg/r | tr -d ' ')\" = 100.00 ] && break; sleep 1; done", "fill /dev/vg/r 8", "$L/lvchange -qq -y --maxrecoveryrate 128k vg/r", "$L/lvconvert -y --stripesize 128k vg/r", "sleep 5", "$L/dmsetup status vg-r", "$L/dmsetup suspend --noudevsync vg-r", "snap $D1 $D2 $D3 $D4", "$L/dmsetup status vg-r; $L/dmsetup resume --noudevsync vg-r", "$L/vgchange -qq -an", "restore $D1 $D2 $D3 $D4"], "note": "raid10 r 96 MiB stripesize 64k, lvconvert to 128k throttled, suspended mid-reshape, disks copied and put back after the stop."}
+}

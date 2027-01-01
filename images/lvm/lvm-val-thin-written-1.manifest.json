@@ -1,0 +1,207 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "lvm-val-thin-written-1",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-val-thin-written-1-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 37748736,
+      "sha256": "8d24d8caa3dbfad9f5e112dc279c51eabd9cc5f6a68e736e5962b82d80761175",
+      "published": {
+        "path": "lvm-6/lvm-val-thin-written-1-img0.vhdx.zst",
+        "bytes": 422748,
+        "sha256": "24d682242b011e0a30d6808be8dadd87eb4af1613ed4c46609e10a3234a40547"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-val-thin-written-1.view.jsonl",
+      "bytes": 118678,
+      "sha256": "f97f25a1182409aa35b6ec7540e846f79728f1981b8ac535ef08086db934cd17",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-6/lvm-val-thin-written-1.view.jsonl.zst",
+        "bytes": 4677,
+        "sha256": "aa8f2f9b4d7759c3f71dcdf33ca14d195efdd5f76875ba92b827f7359da24e10"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-val-thin-written-1.dump.txt",
+      "bytes": 23404,
+      "sha256": "b6977a8d2b4c3e0baa91ae0bbab69cf471895ad40166d8cc20adf6e6327e01e7",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-6/lvm-val-thin-written-1.dump.txt.zst",
+        "bytes": 4023,
+        "sha256": "87d0eb784df2446ccf22d50679be874a47c88224107887975f0f2fb7d8051b24"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-val-thin-written-1.tally.json",
+      "bytes": 86378,
+      "sha256": "fed9efd8112fa394bc1f4eaf5fc108ba1847f035e920538dbf9a9259c77c932f",
+      "published": {
+        "path": "lvm-6/lvm-val-thin-written-1.tally.json.zst",
+        "bytes": 6597,
+        "sha256": "60f00e5d6b8a69c35a0c082a5b4039d0895d8ff80334025d08825ef677b74139"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "LVM-VAL-THIN-012",
+        "path": "/main/thin-006",
+        "field": "lvm:data_percent",
+        "value": "7.81"
+      }
+    ],
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-VAL-THIN-003",
+        "class": "VAL",
+        "paths": [
+          "/main/thin-016_pool"
+        ],
+        "holds": "lvm:tsb.nr_is=smaller",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Takes the metadata size from the superblock's metadata_nr_blocks (344:8), which stays at the format-time 512 blocks after the metadata volume grew to 1536. It then refuses the pool because the sizes differ, or rejects metadata blocks numbered 512 and above, so the pool or its thin volume /main/thin-016 fails.",
+        "proven": false,
+        "unproven": "refuses"
+      },
+      {
+        "id": "LVM-VAL-THIN-004",
+        "class": "VAL",
+        "paths": [
+          "/main/thin-018_pool"
+        ],
+        "holds": "lvm:tsb.held_root>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Follows held_root and not the current roots: the block written after the reserved copy reads as zeros.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-THIN-007",
+        "class": "VAL",
+        "paths": [
+          "/main/thin-031_pool"
+        ],
+        "holds": "lvm:tbt.map_depth>=2",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Reads the root as a leaf or only its first child: later blocks come out as zeros; the last 64 KiB hold data.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-THIN-008",
+        "class": "VAL",
+        "paths": [
+          "/main/thin-006_pool"
+        ],
+        "holds": "lvm:tbt.devices>=1 & lvm:tbt.map_depth>=1",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Looks up the virtual block in the top tree without first taking the device id.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-THIN-009",
+        "class": "VAL",
+        "paths": [
+          "/main/thin-035"
+        ],
+        "holds": "lvm:tdev.mapped_blocks=0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Takes an unmapped block of thin-035 for block 0 of the pool, which still holds the data of the removed LV old: bytes appear where zeros belong.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-THIN-011",
+        "class": "VAL",
+        "paths": [
+          "/main/thin-038"
+        ],
+        "holds": "lvm:tdev.shared>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Takes the origin's present mapping for the snapshot's: blocks written after the snapshot show the new bytes.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-THIN-012",
+        "class": "VAL",
+        "paths": [
+          "/main/thin-006"
+        ],
+        "holds": "lvm:seg.type=thin & !lvm:seg.origin & lvm:tdev.mapped_blocks>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Reads mapped_blocks at another offset of the details entry, for example the transaction_id after it (0), and gives the volume a wrong share of mapped data, lvm:data_percent 0.00 for 7.81.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-THIN-020",
+        "class": "VAL",
+        "paths": [
+          "/main/thin-067_pool"
+        ],
+        "holds": "lvm:seg.type=thin-pool & lvm:seg.transaction_id>4294967295",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Keeps 32 bits of the transaction number on one side, finds it differs from the other, and refuses the pool: the user loses the thin volumes",
+        "proven": false,
+        "unproven": "refuses"
+      }
+    ]
+  }
+}

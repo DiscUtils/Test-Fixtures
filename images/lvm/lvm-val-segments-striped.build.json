@@ -1,0 +1,658 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "lvm-val-segments-striped",
+  "catalog": "lvm",
+  "built_as": "lvm-segments-striped",
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44 (git 78606201edbd)",
+      "role": "format-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5 (git 32d994b7be9a)",
+      "role": "format-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1 (git 53a0f58da4e0)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-22T19:15:00.973Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "200M",
+        "$WORK/lvm-segments-striped-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:15:00.974Z"
+    },
+    {
+      "timestamp": "2026-12-22T19:15:01.082Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "--size",
+        "200M",
+        "$WORK/lvm-segments-striped-img1.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:15:01.083Z"
+    },
+    {
+      "timestamp": "2026-12-22T19:15:01.200Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "devices: lvm-segments-striped-img1.dd pv"
+    },
+    {
+      "timestamp": "2026-12-22T19:15:01.263Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-22T19:15:01.335Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/lvm-segments-striped-img0.dd",
+        "--disk",
+        "$WORK/lvm-segments-striped-img1.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "lvm",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "lvm-segments-striped",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:15:11.109Z",
+      "cases_introduced": [
+        "LVM-SEG-006",
+        "LVM-SEG-075",
+        "LVM-SNAP-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:15:03.790Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T19:15:03.967Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "y"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:15:04.019Z"
+    },
+    {
+      "timestamp": "2026-12-22T19:15:04.200Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "pvcreate",
+        "-qq",
+        "-y",
+        "--norestorefile",
+        "--uuid",
+        "000000-0000-0000-0000-0000-0000-000001",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:15:04.233Z"
+    },
+    {
+      "timestamp": "2026-12-22T19:15:04.410Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "pvcreate",
+        "-qq",
+        "-y",
+        "--norestorefile",
+        "--uuid",
+        "000000-0000-0000-0000-0000-0000-000002",
+        "/dev/vdb"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:15:04.449Z"
+    },
+    {
+      "timestamp": "2026-12-22T19:15:04.630Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgcreate",
+        "-qq",
+        "-y",
+        "-s",
+        "64k",
+        "main",
+        "/dev/vda",
+        "/dev/vdb"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:15:04.674Z"
+    },
+    {
+      "timestamp": "2026-12-22T19:15:04.847Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-l",
+        "128",
+        "--type",
+        "striped",
+        "-i",
+        "128",
+        "-I",
+        "4k",
+        "--alloc",
+        "anywhere",
+        "-n",
+        "seg-006",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:15:04.883Z",
+      "cases_introduced": [
+        "LVM-SEG-006"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:15:05.090Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/seg-006",
+        "0:262144",
+        "8323072:65536",
+        "--seed",
+        "lvm-segments-striped",
+        "--identity",
+        "/main/seg-006",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:15:05.371Z",
+      "cases_introduced": [
+        "LVM-SEG-006"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:15:05.572Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-l",
+        "8",
+        "-i",
+        "2",
+        "-I",
+        "64k",
+        "-n",
+        "seg-075",
+        "main",
+        "/dev/vda:200-203",
+        "/dev/vdb:200-203"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:15:05.606Z",
+      "cases_introduced": [
+        "LVM-SEG-075"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:15:05.814Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/seg-075",
+        "0:262144",
+        "458752:65536",
+        "--seed",
+        "lvm-segments-striped",
+        "--identity",
+        "/main/seg-075",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:15:06.063Z",
+      "cases_introduced": [
+        "LVM-SEG-075"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:15:06.315Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-l",
+        "8",
+        "-i",
+        "2",
+        "-I",
+        "64k",
+        "-n",
+        "seg-073.s0",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:15:06.414Z"
+    },
+    {
+      "timestamp": "2026-12-22T19:15:06.740Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/seg-073.s0",
+        "0:262144",
+        "458752:65536",
+        "--seed",
+        "lvm-segments-striped",
+        "--identity",
+        "/main/seg-073.s0",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:15:06.981Z"
+    },
+    {
+      "timestamp": "2026-12-22T19:15:07.178Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-l",
+        "8",
+        "-i",
+        "2",
+        "-I",
+        "64k",
+        "-n",
+        "seg-073.s1",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:15:07.218Z"
+    },
+    {
+      "timestamp": "2026-12-22T19:15:07.442Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/seg-073.s1",
+        "0:262144",
+        "458752:65536",
+        "--seed",
+        "lvm-segments-striped",
+        "--identity",
+        "/main/seg-073.s1",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:15:07.661Z"
+    },
+    {
+      "timestamp": "2026-12-22T19:15:07.843Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-l",
+        "16",
+        "-n",
+        "seg-073",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:15:07.874Z"
+    },
+    {
+      "timestamp": "2026-12-22T19:15:08.048Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "512K",
+        "-n",
+        "snap-004",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:15:08.077Z",
+      "cases_introduced": [
+        "LVM-SNAP-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:15:08.240Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/snap-004",
+        "0:262144",
+        "458752:65536",
+        "--seed",
+        "lvm-segments-striped",
+        "--identity",
+        "/main/snap-004",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:15:08.452Z",
+      "cases_introduced": [
+        "LVM-SNAP-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:15:08.631Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-s",
+        "-L",
+        "256K",
+        "-c",
+        "4k",
+        "-n",
+        "snap-004.snap",
+        "main/snap-004"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:15:08.679Z",
+      "cases_introduced": [
+        "LVM-SNAP-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:15:08.875Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/snap-004",
+        "0:4096",
+        "--seed",
+        "lvm-segments-striped",
+        "--identity",
+        "/main/snap-004#2",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:15:09.131Z",
+      "cases_introduced": [
+        "LVM-SNAP-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:15:09.340Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "dmsetup",
+        "create",
+        "snap-004.hold",
+        "--table",
+        "0 1024 linear /dev/main/snap-004 0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:15:09.347Z",
+      "cases_introduced": [
+        "LVM-SNAP-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:15:09.554Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvconvert",
+        "-qq",
+        "-y",
+        "--merge",
+        "main/snap-004.snap"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:15:09.579Z",
+      "cases_introduced": [
+        "LVM-SNAP-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:15:09.780Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "dmsetup",
+        "remove",
+        "snap-004.hold"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:15:09.787Z",
+      "cases_introduced": [
+        "LVM-SNAP-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:15:09.973Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "512K",
+        "-n",
+        "snap-099",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:15:10.004Z"
+    },
+    {
+      "timestamp": "2026-12-22T19:15:10.205Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/snap-099",
+        "0:262144",
+        "458752:65536",
+        "--seed",
+        "lvm-segments-striped",
+        "--identity",
+        "/main/snap-099",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:15:10.449Z"
+    },
+    {
+      "timestamp": "2026-12-22T19:15:10.633Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-s",
+        "-L",
+        "256K",
+        "-c",
+        "4k",
+        "-n",
+        "snap-099.snap",
+        "main/snap-099"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:15:10.678Z"
+    },
+    {
+      "timestamp": "2026-12-22T19:15:10.864Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "n"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:15:10.914Z"
+    },
+    {
+      "timestamp": "2026-12-22T19:15:11.325Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 lvm warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-22T19:15:11.468Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py",
+        "$WORK/lvm-segments-striped-img0.dd",
+        "$WORK/lvm-segments-striped-img1.dd",
+        "--",
+        "text:main/logical_volumes/seg-075/segment1: * => segment1 {\\nstart_extent = 0\\nextent_count = 8\\n\\ntype = \"striped\"\\nstripe_count = 2\\nstripe_size = 128\\n\\nstripes = [\\n\"pv1\", 200,\\n\"pv0\", 200\\n]\\n}"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:15:11.539Z",
+      "cases_introduced": [
+        "LVM-SEG-075"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:15:11.638Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py",
+        "$WORK/lvm-segments-striped-img0.dd",
+        "$WORK/lvm-segments-striped-img1.dd",
+        "--",
+        "text:main/logical_volumes/seg-073/segment1: * => segment1 {\\nstart_extent = 0\\nextent_count = 16\\n\\ntype = \"striped\"\\nstripe_count = 2\\nstripe_size = 128\\n\\nstripes = [\\n\"seg-073.s0\", 0,\\n\"seg-073.s1\", 0\\n]\\n}"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:15:11.711Z"
+    },
+    {
+      "timestamp": "2026-12-22T19:15:11.798Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py",
+        "$WORK/lvm-segments-striped-img0.dd",
+        "$WORK/lvm-segments-striped-img1.dd",
+        "--",
+        "lv:main/snap-099.snap:+8192=copy:main/snap-099+36864*4096",
+        "lv:main/snap-099.snap:+4096=le64:1",
+        "lv:main/snap-099.snap:+4104=le64:2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:15:11.878Z"
+    },
+    {
+      "timestamp": "2026-12-22T19:15:11.971Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py $WORK/lvm-segments-striped-img0.dd $WORK/lvm-segments-striped-img1.dd -- text:main/logical_volumes/seg-075/segment1: * => segment1 {\\nstart_extent = 0\\nextent_count = 8\\n\\ntype = \"striped\"\\nstripe_count = 2\\nstripe_size = 128\\n\\nstripes = [\\n\"pv1\", 200,\\n\"pv0\", 200\\n]\\n}; python3 $REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py $WORK/lvm-segments-striped-img0.dd $WORK/lvm-segments-striped-img1.dd -- text:main/logical_volumes/seg-073/segment1: * => segment1 {\\nstart_extent = 0\\nextent_count = 16\\n\\ntype = \"striped\"\\nstripe_count = 2\\nstripe_size = 128\\n\\nstripes = [\\n\"seg-073.s0\", 0,\\n\"seg-073.s1\", 0\\n]\\n}; python3 $REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py $WORK/lvm-segments-striped-img0.dd $WORK/lvm-segments-striped-img1.dd -- lv:main/snap-099.snap:+8192=copy:main/snap-099+36864*4096 lv:main/snap-099.snap:+4096=le64:1 lv:main/snap-099.snap:+4104=le64:2",
+      "cases_introduced": [
+        "LVM-SEG-075"
+      ]
+    }
+  ]
+}

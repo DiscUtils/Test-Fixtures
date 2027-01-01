@@ -1,0 +1,126 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "lvm-val-vdo-written-3",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-val-vdo-written-3-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 56623104,
+      "sha256": "347733ed4ea9917e1642c2b20d17655fa5661219806d9f78d1efe62d40e07ca3",
+      "published": {
+        "path": "lvm-6/lvm-val-vdo-written-3-img0.vhdx.zst",
+        "bytes": 238759,
+        "sha256": "462d7497e5450f75346881dd8e18f5918abfcc98f34fee789bf2c7b1c4d58bec"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-val-vdo-written-3.view.jsonl",
+      "bytes": 34481,
+      "sha256": "6cb86e0f61e06c1393d88848a98cf78ad4ba4b2d415fa7f142fe19358bc720bc",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-6/lvm-val-vdo-written-3.view.jsonl.zst",
+        "bytes": 2534,
+        "sha256": "160320c1c2ef69c4b96c95c114a868ea56c213569eba33a021a4119c39eb1a1a"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-val-vdo-written-3.dump.txt",
+      "bytes": 9112,
+      "sha256": "d5cc323cd2fea653bedffe43dd1315d9f8147a65afadf49c5b523396a6e403c6",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-6/lvm-val-vdo-written-3.dump.txt.zst",
+        "bytes": 2283,
+        "sha256": "1122ba01eb20b36e90b74548bcbe3666ec7687d5f68c27dd82d41478466acc03"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-val-vdo-written-3.tally.json",
+      "bytes": 35166,
+      "sha256": "9551a5b23158c42d8e69d9c0f66dcf3785d49f59a3b8c5f7b6a87c959297e142",
+      "published": {
+        "path": "lvm-6/lvm-val-vdo-written-3.tally.json.zst",
+        "bytes": 4322,
+        "sha256": "8c5613deab61919c6cedc148dd10c13d668692c00075d6d2e5dba0673123571e"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-VAL-VDO-003",
+        "class": "VAL",
+        "paths": [
+          "/main/vdo-014"
+        ],
+        "holds": "lvm:seg.type=vdo & lvm:seg.vdo_offset>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that ignores vdo_offset maps the vdo LV from the start of the pool and shows the wrong blocks.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-VDO-036",
+        "class": "VAL",
+        "paths": [
+          "/main/vdo-291_pool"
+        ],
+        "holds": "lvm:seg.type=vdo-pool & lvm:seg.write_policy_bare",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that rejects a bare-word write_policy refuses metadata that lvm2 v2_03_06..v2_03_39 wrote.",
+        "proven": false,
+        "unproven": "refuses"
+      }
+    ]
+  }
+}

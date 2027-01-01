@@ -1,0 +1,904 @@
+{
+ "slug": "lvm-val-thin-written-4",
+ "purpose": "External origins under a snapshot, in a chain and ending inside a chunk; a full leaf beside an empty pool; metadata larger than the kernel uses; the first and the last device id; a segment behind and ahead of its pool.",
+ "size_note": "the metadata of the largest pool has a bitmap block for every 64 MiB of its 16 GiB",
+ "configuration": {
+  "size": "40G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-030"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "4M",
+    "--poolmetadatasize",
+    "2M",
+    "-c",
+    "64k",
+    "--poolmetadataspare",
+    "n",
+    "-n",
+    "thin-304_pool",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-030"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "thin-304.ext",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-030"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/thin-304.ext",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/thin-304.ext"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-030"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/thin-304.ext"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-030"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-pr",
+    "main/thin-304.ext"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-030"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "--thinpool",
+    "main/thin-304_pool",
+    "-n",
+    "thin-304.first",
+    "main/thin-304.ext"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-030"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/thin-304.first",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/thin-304.first#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-030"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-kn",
+    "-n",
+    "thin-304",
+    "main/thin-304.first"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-035"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "4M",
+    "--poolmetadatasize",
+    "2M",
+    "-c",
+    "128k",
+    "--poolmetadataspare",
+    "n",
+    "-n",
+    "thin-311_pool",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-035"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "576K",
+    "-n",
+    "thin-311.ext",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-035"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/thin-311.ext",
+    "0:262144",
+    "524288:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/thin-311.ext"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-035"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/thin-311.ext"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-035"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-pr",
+    "main/thin-311.ext"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-035"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "--thinpool",
+    "main/thin-311_pool",
+    "-n",
+    "thin-311",
+    "main/thin-311.ext"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-035"
+   ],
+   "argv": [
+    "lvextend",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "main/thin-311"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-038"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "4M",
+    "--poolmetadatasize",
+    "2M",
+    "-c",
+    "64k",
+    "--poolmetadataspare",
+    "n",
+    "-n",
+    "thin-314_pool1",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-038"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "4M",
+    "--poolmetadatasize",
+    "2M",
+    "-c",
+    "64k",
+    "--poolmetadataspare",
+    "n",
+    "-n",
+    "thin-314_pool2",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-038"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "thin-314.ext",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-038"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/thin-314.ext",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/thin-314.ext"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-038"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/thin-314.ext"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-038"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-pr",
+    "main/thin-314.ext"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-038"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "--thinpool",
+    "main/thin-314_pool1",
+    "-n",
+    "thin-314.middle",
+    "main/thin-314.ext"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-038"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/thin-314.middle",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/thin-314.middle#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-038"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/thin-314.middle"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-038"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-pr",
+    "main/thin-314.middle"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-038"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "--thinpool",
+    "main/thin-314_pool2",
+    "-n",
+    "thin-314",
+    "main/thin-314.middle"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-038"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/thin-314",
+    "65536:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/thin-314#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-006"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "4M",
+    "--poolmetadatasize",
+    "2M",
+    "-c",
+    "64k",
+    "--poolmetadataspare",
+    "n",
+    "-n",
+    "thin-029.empty",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-006"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "17M",
+    "--poolmetadatasize",
+    "2M",
+    "-c",
+    "64k",
+    "--poolmetadataspare",
+    "n",
+    "-n",
+    "thin-029_pool",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-006"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-V",
+    "16128K",
+    "--thinpool",
+    "thin-029_pool",
+    "-n",
+    "thin-029",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-006"
+   ],
+   "argv": [
+    "$OPS",
+    "fill",
+    "main/thin-029",
+    "0:16515072",
+    "--byte",
+    "0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-006"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/thin-029",
+    "0:262144",
+    "16449536:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/thin-029"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "4M",
+    "--poolmetadatasize",
+    "17G",
+    "-c",
+    "64k",
+    "--poolmetadataspare",
+    "n",
+    "-n",
+    "thin-066_pool",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-V",
+    "1M",
+    "--thinpool",
+    "thin-066_pool",
+    "-n",
+    "thin-066",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/thin-066",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/thin-066"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-013"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "4M",
+    "--poolmetadatasize",
+    "2M",
+    "-c",
+    "64k",
+    "--poolmetadataspare",
+    "n",
+    "-n",
+    "thin-043_pool",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-013"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-V",
+    "1M",
+    "--thinpool",
+    "thin-043_pool",
+    "-n",
+    "thin-043.first",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-013"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-V",
+    "1M",
+    "--thinpool",
+    "thin-043_pool",
+    "-n",
+    "thin-043.last",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-013"
+   ],
+   "argv": [
+    "dmsetup",
+    "message",
+    "main-thin--043_pool-tpool",
+    "0",
+    "create_thin 0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-013"
+   ],
+   "argv": [
+    "dmsetup",
+    "message",
+    "main-thin--043_pool-tpool",
+    "0",
+    "create_thin 16777215"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-013"
+   ],
+   "argv": [
+    "dmsetup",
+    "create",
+    "t43",
+    "--table",
+    "0 2048 thin /dev/mapper/main-thin--043_pool-tpool 0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-013"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "/dev/mapper/t43",
+    "0:262144",
+    "--at",
+    "0",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/thin-043.first"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-013"
+   ],
+   "argv": [
+    "dmsetup",
+    "remove",
+    "t43"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-013"
+   ],
+   "argv": [
+    "dmsetup",
+    "create",
+    "t43",
+    "--table",
+    "0 2048 thin /dev/mapper/main-thin--043_pool-tpool 16777215"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-013"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "/dev/mapper/t43",
+    "0:262144",
+    "--at",
+    "0",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/thin-043.last"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-013"
+   ],
+   "argv": [
+    "dmsetup",
+    "remove",
+    "t43"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "4M",
+    "--poolmetadatasize",
+    "2M",
+    "-c",
+    "64k",
+    "--poolmetadataspare",
+    "n",
+    "-n",
+    "thin-073_pool",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-V",
+    "1M",
+    "--thinpool",
+    "thin-073_pool",
+    "-n",
+    "thin-073.behind",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/thin-073.behind",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/thin-073.behind"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-V",
+    "1M",
+    "--thinpool",
+    "thin-073_pool",
+    "-n",
+    "thin-073.ahead",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/thin-073.ahead",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/thin-073.ahead"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-V",
+    "1M",
+    "--thinpool",
+    "thin-073_pool",
+    "-n",
+    "thin-073.equal",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/thin-073.equal",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/thin-073.equal"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-013"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "text:main/logical_volumes/thin-043.first/segment1:device_id = 1 => device_id = 0",
+    "text:main/logical_volumes/thin-043.last/segment1:device_id = 2 => device_id = 16777215"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "text:main/logical_volumes/thin-073.ahead/segment1:transaction_id = 1 => transaction_id = 9",
+    "text:main/logical_volumes/thin-073.equal/segment1:transaction_id = 2 => transaction_id = 3"
+   ]
+  }
+ ],
+ "content": {
+  "/main/thin-043.first": [
+   {
+    "offset": 0,
+    "length": 262144,
+    "kind": "content",
+    "identity": "/main/thin-043.first",
+    "at": 0
+   }
+  ],
+  "/main/thin-043.last": [
+   {
+    "offset": 0,
+    "length": 262144,
+    "kind": "content",
+    "identity": "/main/thin-043.last",
+    "at": 0
+   }
+  ]
+ },
+ "shows": {
+  "LVM-VAL-THIN-013": "Cuts the device id to 16 bits, or takes 0 for none: one volume reads as zeros or as the other.",
+  "LVM-VAL-THIN-030": "Reads unmapped blocks as zeros and not from the external origin.",
+  "LVM-VAL-THIN-035": "Reads past the external origin's end: the part behind it must be zeros.",
+  "LVM-VAL-THIN-038": "Reads unmapped blocks as zeros and not from the external origin."
+ },
+ "wrong": {
+  "LVM-VAL-THIN-030": "no-external",
+  "LVM-VAL-THIN-038": "ext-one-level",
+  "LVM-VAL-THIN-023": "first-tree",
+  "LVM-VAL-THIN-035": "ext-past-end"
+ }
+}

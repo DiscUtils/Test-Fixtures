@@ -1,0 +1,653 @@
+{
+ "slug": "lvm-val-text-written",
+ "purpose": "The keys, flags and names of LV sections: allocation policies, read-ahead, tags of every allowed character, flags, hidden parts, removed volumes kept in the history.",
+ "size_note": "an LV on two PVs and a group of its own need three disks",
+ "configuration": {
+  "size": "200M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "200M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "LVM-VAL-LV-014"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-LV-014"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-LV-014"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "main",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-LV-002",
+    "LVM-VAL-LV-001"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "--alloc",
+    "contiguous",
+    "-n",
+    "lv-004",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-LV-002",
+    "LVM-VAL-LV-001"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/lv-004",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/lv-004"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-LV-003"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "--readahead",
+    "256",
+    "-n",
+    "lv-009",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-LV-003"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/lv-009",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/lv-009"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "lv-015",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/lv-015",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/lv-015"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-LV-004"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "2",
+    "-n",
+    "lv-016",
+    "main",
+    "$DEV:100-101"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-LV-004"
+   ],
+   "argv": [
+    "lvextend",
+    "-qq",
+    "-y",
+    "-l",
+    "+2",
+    "main/lv-016",
+    "$DEV1:100-101"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-LV-004"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/lv-016",
+    "0:4194304",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/lv-016"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-LV-004"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "11",
+    "-n",
+    "lv-016.many",
+    "main",
+    "$DEV:160-160:162-162:164-164:166-166:168-168:170-170:172-172:174-174:176-176:178-178:180-180"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-LV-004"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/lv-016.many",
+    "0:11534336",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/lv-016.many"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-LV-009"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "lv-025.skip",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-LV-009"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/lv-025.skip",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/lv-025.skip"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-LV-009"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-ky",
+    "main/lv-025.skip"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-LV-009"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "--setautoactivation",
+    "n",
+    "-n",
+    "lv-025.noauto",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-LV-009"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/lv-025.noauto",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/lv-025.noauto"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-LV-009"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "8M",
+    "--poolmetadatasize",
+    "2M",
+    "-c",
+    "64k",
+    "-n",
+    "lv-025.full_pool",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-LV-009"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "--errorwhenfull",
+    "y",
+    "main/lv-025.full_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-LV-007"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "4",
+    "-n",
+    "lv-029",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-LV-007"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/lv-029",
+    "0:262144",
+    "4128768:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/lv-029"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-LV-007"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-L",
+    "4M",
+    "-c",
+    "4k",
+    "-n",
+    "lv-029.snap",
+    "main/lv-029"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "8M",
+    "--poolmetadatasize",
+    "2M",
+    "-c",
+    "64k",
+    "-n",
+    "lv-030_pool",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-V",
+    "4M",
+    "--thinpool",
+    "lv-030_pool",
+    "-n",
+    "lv-030",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/lv-030",
+    "0:262144",
+    "4128768:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/lv-030"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "4",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "-n",
+    "lv-031",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/lv-031"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/lv-031",
+    "0:262144",
+    "4128768:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/lv-031"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-LV-016"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "--addtag",
+    "llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll",
+    "--addtag",
+    "a!b",
+    "--addtag",
+    "a#b",
+    "--addtag",
+    "a&b",
+    "--addtag",
+    "a+b",
+    "--addtag",
+    "a-b",
+    "--addtag",
+    "a.b",
+    "--addtag",
+    "a/b",
+    "--addtag",
+    "a:b",
+    "--addtag",
+    "a=b",
+    "--addtag",
+    "a_b",
+    "-n",
+    "lv-065",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-LV-016"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/lv-065",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/lv-065"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-LV-012"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "$DEV2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-LV-012"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "lv-032",
+    "$DEV2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-LV-012"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "8M",
+    "--poolmetadatasize",
+    "2M",
+    "-c",
+    "64k",
+    "-n",
+    "lv-032_pool",
+    "lv-032"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-LV-012"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-V",
+    "4M",
+    "--thinpool",
+    "lv-032_pool",
+    "-n",
+    "lv-032",
+    "lv-032"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-LV-012"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "lv-032/lv-032",
+    "0:262144",
+    "4128768:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/lv-032/lv-032"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-LV-012"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-n",
+    "lv-032.middle",
+    "-kn",
+    "lv-032/lv-032"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-LV-012"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-n",
+    "lv-032.last",
+    "-kn",
+    "lv-032/lv-032.middle"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-LV-012"
+   ],
+   "argv": [
+    "lvremove",
+    "-qq",
+    "-y",
+    "--config",
+    "metadata{record_lvs_history=1}",
+    "lv-032/lv-032.middle"
+   ]
+  }
+ ],
+ "wrong": {
+  "LVM-VAL-LV-004": "by-name"
+ }
+}

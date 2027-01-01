@@ -1,0 +1,152 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "lvm-val-vdo-superblock",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-val-vdo-superblock-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 35651584,
+      "sha256": "0072ff8cda6a737fe1d1d4bc66ea4718bb9e506c310b0b56ca17c38928f3d016",
+      "published": {
+        "path": "lvm-6/lvm-val-vdo-superblock-img0.vhdx.zst",
+        "bytes": 25531,
+        "sha256": "7bfa26aa576f123c3b5d469734ebca375bfc6d6641d580649509ef15d5ebc96d"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-val-vdo-superblock.view.jsonl",
+      "bytes": 24953,
+      "sha256": "e8b079eb93ffd091a03944ebfac618151d20c11b3b7b841846cffecf176c1910",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-6/lvm-val-vdo-superblock.view.jsonl.zst",
+        "bytes": 2312,
+        "sha256": "bc2d99c440bbb40025ee747c0af81a0199e03a30622afead9b549c7668092119"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-val-vdo-superblock.dump.txt",
+      "bytes": 7550,
+      "sha256": "c0d1f3260c3286d9a8c7346bb7c128f8e690e7062fddc593934137c4d22d85a8",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-6/lvm-val-vdo-superblock.dump.txt.zst",
+        "bytes": 2246,
+        "sha256": "47bb478f36f498950f33b6fc77ee809ab89dec40a99f9554d70c03a626a22f76"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-val-vdo-superblock.tally.json",
+      "bytes": 27101,
+      "sha256": "1c1b383f80d04ee6209e657dfe4186568960371760e5a1b0651e7c1965c3eb71",
+      "published": {
+        "path": "lvm-6/lvm-val-vdo-superblock.tally.json.zst",
+        "bytes": 4021,
+        "sha256": "c0dad5a6726e5e589a378f3d81995c45901d4b0d760cdc7c247d18ce95480d40"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-VAL-VDO-007",
+        "class": "VAL",
+        "paths": [
+          "/main/vdo-047_pool"
+        ],
+        "holds": "lvm:geo.formatted & lvm:geo.version=5.0 & lvm:geo.crc_ok",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Refuses geometry version 5.0 and its bio_offset field; the data is whole.",
+        "proven": false,
+        "unproven": "refuses"
+      },
+      {
+        "id": "LVM-VAL-VDO-010",
+        "class": "VAL",
+        "paths": [
+          "/main/vdo-047_pool"
+        ],
+        "holds": "lvm:vsb.id=0 & lvm:vsb.major=12 & lvm:vsb.crc_ok",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Refuses super block version 12.0; the data is whole.",
+        "proven": false,
+        "unproven": "refuses"
+      },
+      {
+        "id": "LVM-VAL-VDO-016",
+        "class": "VAL",
+        "paths": [
+          "/main/vdo-047_pool"
+        ],
+        "holds": "lvm:vsb.partition_count=4 & lvm:vsb.partitions=4",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Takes the four partitions by their place in the table, not by their id.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-VDO-017",
+        "class": "VAL",
+        "paths": [
+          "/main/vdo-047_pool"
+        ],
+        "holds": "lvm:vsb.flat_page_origin=1 & lvm:vsb.flat_page_count=0 & lvm:vsb.root_count=60",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Takes the block map roots from the start of the volume, not from root_origin: reads zeros.",
+        "proven": false,
+        "unproven": "empty-answer"
+      }
+    ]
+  }
+}

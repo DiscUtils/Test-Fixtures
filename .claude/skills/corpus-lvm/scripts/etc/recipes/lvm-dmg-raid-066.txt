@@ -1,0 +1,30 @@
+purpose: A group of five PVs of which two are blank disks: what lies on the others reads as before, a mirror from the leg that is left and a RAID6 from parity. A small group of two PVs has lost one that held nothing.
+disks: 5*200M 2*100M
+accept: "path": "/main/raid-173", "fact": "content" => lvmdisk.py rebuilds nothing from P and Q; the ranges of the view say whose bytes the driver returns
+accept: "path": "/main/raid-173.ls", "fact": "content" => lvmdisk.py rebuilds nothing from P and Q; the ranges of the view say whose bytes the driver returns
+accept: "path": "/main/raid-078.5", "fact": "content" => lvmdisk.py rebuilds nothing from parity; the ranges of the view say whose bytes the driver returns
+accept: active with 2 out of 3 devices => the first PV of raid-078.5 is a blank disk: the case
+accept: Failed to read superblock of device at position => two PVs are blank disks: the case
+accept: active with 1 out of 2 mirrors => two PVs are blank disks: the case
+accept: active with 3 out of 5 devices => two PVs are blank disks: the case
+accept: kernel (checked): => the checker's copy: pvck --repair writes the blank disks' headers again, so the lost legs come back empty, without superblocks (linux:drivers/md/dm-raid.c super_init_validation)
+size: raid6 needs five PVs
+group main 0-4 -s 64k
+@ LVM-DMG-RAID-048
+raid raid-078 -L 1M --type raid1 -m 1 main $DEV3 $DEV
+@ LVM-DMG-RAID-048
+raid -L 1500K --type raid6 -i 3 -I 64k
+fill % 960K
+edit disk:$PD@1:+0=zero:209715200 ;; disk:$PD@3:+0=zero:209715200
+@ LVM-DMG-RAID-048
+raid %.ls -L 1536K --type raid6_ls_6 -i 3 -I 64k main $DEV1 $DEV3 $DEV $DEV2 $DEV4
+fill %.ls 1536K
+@ LVM-DMG-RAID-048
+raid raid-078.5 -L 1M --type raid5 -i 2 -I 64k main $DEV1 $DEV $DEV2
+fill raid-078.5 1M
+@ LVM-DMG-RAID-066
+raid -L 1M --type raid10 -i 2 -m 1 -I 64k main $DEV1 $DEV $DEV2 $DEV3
+fill % 1M
+own -MDA-039 2
+lv -l 1 mda-039 $P0
+edit disk:$PD@1:+0=zero:104857600

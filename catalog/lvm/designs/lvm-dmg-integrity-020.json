@@ -1,0 +1,204 @@
+{
+ "slug": "lvm-dmg-integrity-020",
+ "purpose": "A reader that replays an entry without comparing its tag returns sector 8 of the first leg with a byte flipped.",
+ "configuration": {
+  "size": "600M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "600M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ],
+   "case": [
+    "LVM-DMG-INTEGRITY-020"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ],
+   "case": [
+    "LVM-DMG-INTEGRITY-020"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "main",
+    "$DEV",
+    "$DEV1"
+   ],
+   "case": [
+    "LVM-DMG-INTEGRITY-020"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-INTEGRITY-020"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "-n",
+    "integ-115",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-INTEGRITY-020"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-115"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-INTEGRITY-020"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-115",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-115"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-INTEGRITY-020"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "jent:main/integ-115_rimage_0_imeta:0=8*$SEED*/main/integ-115#2",
+    "jent:main/integ-115_rimage_0_imeta:1=9*$SEED*/main/integ-115#2",
+    "lv:main/integ-115_rimage_0_imeta:+8292=xor8:0xff",
+    "jent:main/integ-115_rimage_1_imeta:0=8*$SEED*/main/integ-115#2",
+    "jent:main/integ-115_rimage_1_imeta:1=9*$SEED*/main/integ-115#2"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-DMG-INTEGRITY-020": "A reader that replays the journal without checking each entry's tag returns the flipped byte in LV sector 8 of /main/integ-115 instead of leg 1's data."
+ },
+ "size_note": "dm-integrity writes a journal of 4 MiB or more on each leg when it formats",
+ "accepted": [
+  {
+   "text": "Checksum failed at sector 0x0",
+   "reason": "the bad block of LVM-DMG-INTEGRITY-021 (linux:drivers/md/dm-integrity.c integrity_metadata)"
+  },
+  {
+   "text": "\"path\": \"/main\", \"fact\": \"seqno\"",
+   "reason": "activation starts the recalculation, takes the key recalculate out and writes the text again (lvm2:tools/toollib.c:852)"
+  },
+  {
+   "text": "\"path\": \"/main/integ-124\", \"fact\": \"content\"",
+   "reason": "lvmdisk.py checks no tags and shows the first leg; the driver returns the other one's bytes"
+  },
+  {
+   "text": "rescheduling sector 0",
+   "reason": "the bad block of LVM-DMG-INTEGRITY-021 (linux:drivers/md/raid1.c:427)"
+  },
+  {
+   "text": "redirecting sector 0 to other mirror",
+   "reason": "the bad block of LVM-DMG-INTEGRITY-021, read from the other leg (linux:drivers/md/raid1.c:1374)"
+  },
+  {
+   "text": "read error corrected (8 sectors at 0",
+   "reason": "the bad block of LVM-DMG-INTEGRITY-021 (linux:drivers/md/raid1.c:2447)"
+  },
+  {
+   "text": "Error on tag mismatch when replaying journal",
+   "reason": "the journal copy of sector 8 of the first leg of LVM-DMG-INTEGRITY-020 does not match its entry's tag (linux:drivers/md/dm-integrity.c replay_journal)"
+  },
+  {
+   "text": "Disk failure on dm-",
+   "reason": "the first leg of LVM-DMG-INTEGRITY-020, whose integrity device failed at the replay; the other leg answers (linux:drivers/md/raid1.c raid1_error)"
+  },
+  {
+   "text": "\"path\": \"/main/integ-115\", \"fact\": \"content\"",
+   "reason": "lvmdisk.py compares no journal entry's tag and shows the first leg; the driver returns the other one's bytes"
+  }
+ ],
+ "content": {
+  "/main/integ-115": [
+   {
+    "offset": 0,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/main/integ-115",
+    "at": 0
+   },
+   {
+    "offset": 4096,
+    "length": 1024,
+    "kind": "content",
+    "identity": "/main/integ-115#2",
+    "at": 4096
+   },
+   {
+    "offset": 5120,
+    "length": 257024,
+    "kind": "content",
+    "identity": "/main/integ-115",
+    "at": 5120
+   },
+   {
+    "offset": 262144,
+    "length": 720896,
+    "kind": "zero"
+   },
+   {
+    "offset": 983040,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/integ-115",
+    "at": 983040
+   }
+  ]
+ },
+ "wrong": {
+  "LVM-DMG-INTEGRITY-020": "replay-untagged"
+ }
+}

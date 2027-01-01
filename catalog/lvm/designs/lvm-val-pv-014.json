@@ -1,0 +1,106 @@
+{
+ "slug": "lvm-val-pv-014",
+ "purpose": "No two PV sections of physical_volumes have the same section name",
+ "configuration": {
+  "size": "64M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "64M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-n",
+    "lv0",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv0",
+    "0:262144",
+    "4128768:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-PV-014"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "py:edit('text:vg/physical_volumes: pv1 { => pv0 {'); edit('disk:1:+1048576=old:4194304*$SEED*/old/pv-023')"
+   ]
+  }
+ ],
+ "seed": "base-two-pv",
+ "content": {
+  "/vg/lv0": [
+   {
+    "offset": 0,
+    "length": 4194304,
+    "kind": "content",
+    "identity": "/old/pv-023",
+    "at": 0
+   }
+  ]
+ },
+ "shows": {
+  "LVM-VAL-PV-014": "Two PV sections have one name. Goes by the first of them: lv0 comes from the first disk. The driver goes by the last, and lv0 has the older bytes of the second disk."
+ },
+ "wrong": {
+  "LVM-VAL-PV-014": "unchecked"
+ }
+}

@@ -1,0 +1,434 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "lvm-val-snap-sizes",
+  "catalog": "lvm",
+  "built_as": "lvm-snap-sizes",
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44 (git 78606201edbd)",
+      "role": "format-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5 (git 32d994b7be9a)",
+      "role": "format-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1 (git 53a0f58da4e0)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-22T17:53:15.768Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "100M",
+        "$WORK/lvm-snap-sizes-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:53:15.769Z"
+    },
+    {
+      "timestamp": "2026-12-22T17:53:15.905Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-22T17:53:16.025Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/lvm-snap-sizes-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "lvm",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "lvm-snap-sizes",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:53:28.048Z",
+      "cases_introduced": [
+        "LVM-SNAP-095",
+        "LVM-SNAP-096",
+        "LVM-SNAP-097"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T17:53:19.851Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T17:53:20.347Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "y"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:53:20.493Z"
+    },
+    {
+      "timestamp": "2026-12-22T17:53:20.921Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "pvcreate",
+        "-qq",
+        "-y",
+        "--norestorefile",
+        "--uuid",
+        "000000-0000-0000-0000-0000-0000-000001",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:53:20.980Z"
+    },
+    {
+      "timestamp": "2026-12-22T17:53:21.268Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgcreate",
+        "-qq",
+        "-y",
+        "-s",
+        "4k",
+        "main",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:53:21.328Z"
+    },
+    {
+      "timestamp": "2026-12-22T17:53:21.632Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "1M",
+        "-n",
+        "snap-024",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:53:21.676Z"
+    },
+    {
+      "timestamp": "2026-12-22T17:53:21.949Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/snap-024",
+        "0:262144",
+        "983040:65536",
+        "--seed",
+        "lvm-snap-sizes",
+        "--identity",
+        "/main/snap-024",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:53:22.328Z"
+    },
+    {
+      "timestamp": "2026-12-22T17:53:22.628Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-s",
+        "-l",
+        "100%ORIGIN",
+        "-c",
+        "4k",
+        "-n",
+        "snap-024.snap",
+        "main/snap-024"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:53:22.697Z"
+    },
+    {
+      "timestamp": "2026-12-22T17:53:22.975Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "512K",
+        "-n",
+        "snap-095",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:53:23.028Z",
+      "cases_introduced": [
+        "LVM-SNAP-095"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T17:53:23.392Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/snap-095",
+        "0:262144",
+        "458752:65536",
+        "--seed",
+        "lvm-snap-sizes",
+        "--identity",
+        "/main/snap-095",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:53:23.926Z",
+      "cases_introduced": [
+        "LVM-SNAP-095"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T17:53:24.298Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-s",
+        "-c",
+        "4k",
+        "-l",
+        "3",
+        "-n",
+        "snap-095.snap",
+        "main/snap-095"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:53:24.376Z",
+      "cases_introduced": [
+        "LVM-SNAP-095"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T17:53:24.869Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvreduce",
+        "-qq",
+        "-y",
+        "-f",
+        "-l",
+        "2",
+        "main/snap-095.snap"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:53:24.948Z",
+      "cases_introduced": [
+        "LVM-SNAP-095"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T17:53:25.331Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "512K",
+        "-n",
+        "snap-096",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:53:25.405Z",
+      "cases_introduced": [
+        "LVM-SNAP-096"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T17:53:25.814Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/snap-096",
+        "0:262144",
+        "458752:65536",
+        "--seed",
+        "lvm-snap-sizes",
+        "--identity",
+        "/main/snap-096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:53:26.206Z",
+      "cases_introduced": [
+        "LVM-SNAP-096"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T17:53:26.537Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-s",
+        "-L",
+        "256K",
+        "-c",
+        "4k",
+        "-n",
+        "snap-096.snap",
+        "main/snap-096"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:53:26.595Z",
+      "cases_introduced": [
+        "LVM-SNAP-096"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T17:53:26.877Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvchange",
+        "-qq",
+        "-y",
+        "-an",
+        "main/snap-096"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:53:26.915Z",
+      "cases_introduced": [
+        "LVM-SNAP-096"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T17:53:27.160Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvextend",
+        "-qq",
+        "-y",
+        "-L",
+        "768K",
+        "main/snap-096"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:53:27.185Z",
+      "cases_introduced": [
+        "LVM-SNAP-096"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T17:53:27.404Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "--type",
+        "snapshot",
+        "-s",
+        "-V",
+        "48M",
+        "-L",
+        "1M",
+        "-c",
+        "4k",
+        "-n",
+        "snap-097",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:53:27.451Z",
+      "cases_introduced": [
+        "LVM-SNAP-097"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T17:53:27.671Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "n"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T17:53:27.744Z"
+    },
+    {
+      "timestamp": "2026-12-22T17:53:28.346Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 lvm warning or error line(s) in its kernel log"
+    }
+  ]
+}

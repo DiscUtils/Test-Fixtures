@@ -1,0 +1,235 @@
+{
+ "slug": "lvm-val-pvmove-running",
+ "purpose": "Volumes in the middle of a pvmove: moved segments read from their new place, the rest from the old one, with older data at each place that must not be read; two moves in one group, one of a RAID image, one with whole volumes under the move.",
+ "size_note": "a move needs two PVs",
+ "configuration": {
+  "size": "200M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "200M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "main",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MIRROR-014",
+    "LVM-VAL-MIRROR-005",
+    "LVM-VAL-LV-008"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "2",
+    "-n",
+    "moved",
+    "main",
+    "$DEV1:100-101"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MIRROR-014",
+    "LVM-VAL-MIRROR-005",
+    "LVM-VAL-LV-008"
+   ],
+   "argv": [
+    "lvextend",
+    "-qq",
+    "-y",
+    "-l",
+    "+3",
+    "main/moved",
+    "$DEV:102-104"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MIRROR-014",
+    "LVM-VAL-MIRROR-005",
+    "LVM-VAL-LV-008"
+   ],
+   "argv": [
+    "lvextend",
+    "-qq",
+    "-y",
+    "-l",
+    "+3",
+    "main/moved",
+    "$DEV:110-112"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MIRROR-014",
+    "LVM-VAL-MIRROR-005",
+    "LVM-VAL-LV-008"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/moved",
+    "0:524288",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/moved"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "8",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "-n",
+    "lv-066",
+    "main",
+    "$DEV:200-220",
+    "$DEV1:200-220"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/lv-066"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/lv-066",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/lv-066"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MIRROR-014",
+    "LVM-VAL-MIRROR-005",
+    "LVM-VAL-LV-008"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "text:main: logical_volumes { => logical_volumes {\\n\\npvmove0 {\\nid = \"PvMove-0000-0000-0000-0000-0000-000000\"\\nstatus = [\"READ\", \"WRITE\", \"PVMOVE\", \"LOCKED\"]\\nflags = []\\ncreation_time = 1700000000\\ncreation_host = \"corpus-vm\"\\nallocation_policy = \"contiguous\"\\nsegment_count = 3\\n\\nsegment1 {\\nstart_extent = 0\\nextent_count = 2\\n\\ntype = \"mirror\"\\nmirror_count = 2\\nextents_moved = 2\\nregion_size = 128\\n\\nmirrors = [\\n\"pv0\", 100,\\n\"pv1\", 100\\n]\\n}\\nsegment2 {\\nstart_extent = 2\\nextent_count = 3\\n\\ntype = \"mirror\"\\nmirror_count = 2\\nextents_moved = 1\\nregion_size = 128\\n\\nmirrors = [\\n\"pv0\", 102,\\n\"pv1\", 102\\n]\\n}\\nsegment3 {\\nstart_extent = 5\\nextent_count = 3\\n\\ntype = \"mirror\"\\nmirror_count = 2\\nextents_moved = 0\\nregion_size = 128\\n\\nmirrors = [\\n\"pv0\", 110,\\n\"pv1\", 110\\n]\\n}\\n}"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MIRROR-014",
+    "LVM-VAL-MIRROR-005",
+    "LVM-VAL-LV-008"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "text:main/logical_volumes/moved: \"VISIBLE\"] => \"VISIBLE\", \"LOCKED\"]",
+    "text:main/logical_volumes/moved/segment1: \"pv1\", 100 => \"pvmove0\", 0",
+    "text:main/logical_volumes/moved/segment2: \"pv0\", 102 => \"pvmove0\", 2",
+    "text:main/logical_volumes/moved/segment3: \"pv0\", 110 => \"pvmove0\", 5"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MIRROR-014",
+    "LVM-VAL-MIRROR-005",
+    "LVM-VAL-LV-008"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "disk:0:+7602176=old:131072*$SEED*/old/mirror-036",
+    "disk:1:+7733248=old:196608*$SEED*/old/mirror-036",
+    "disk:1:+8257536=old:196608*$SEED*/old/mirror-036"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "text:main: logical_volumes { => logical_volumes {\\n\\npvmove1 {\\nid = \"PvMove-0000-0000-0000-0000-0000-000001\"\\nstatus = [\"READ\", \"WRITE\", \"PVMOVE\", \"LOCKED\"]\\nflags = []\\ncreation_time = 1700000000\\ncreation_host = \"corpus-vm\"\\nallocation_policy = \"contiguous\"\\nsegment_count = 1\\n\\nsegment1 {\\nstart_extent = 0\\nextent_count = 8\\n\\ntype = \"mirror\"\\nmirror_count = 2\\nextents_moved = 0\\nregion_size = 128\\n\\nmirrors = [\\n\"pv0\", 201,\\n\"pv1\", 230\\n]\\n}\\n}"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "text:main/logical_volumes/lv-066_rimage_0: \"WRITE\"] => \"WRITE\", \"LOCKED\"]",
+    "text:main/logical_volumes/lv-066_rimage_0/segment1: \"pv0\", 201 => \"pvmove1\", 0"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VAL-LV-008": "Hides the locked volumes or shows pvmove0 as a volume of its own.",
+  "LVM-VAL-MIRROR-005": "Reads the whole LV from the source of the move, or the whole from its target.",
+  "LVM-VAL-MIRROR-014": "Reads every segment from the first area: those moved already show old data."
+ },
+ "wrong": {
+  "LVM-VAL-LV-008": "last-leg",
+  "LVM-VAL-MIRROR-014": "pvmove-source"
+ }
+}

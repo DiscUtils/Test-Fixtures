@@ -1,0 +1,497 @@
+{
+ "slug": "lvm-val-base-three-pvs",
+ "purpose": "The base image: one volume group on three PVs with one, two and no metadata areas, holding the ordinary volume types: linear, striped, spanning, raid1, an old snapshot, a thin pool and a cached LV.",
+ "configuration": {
+  "size": "100M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000000",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "--pvmetadatacopies",
+    "2",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "--pvmetadatacopies",
+    "0",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "main",
+    "$DEV",
+    "$DEV1",
+    "$DEV2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SEGMENT-001"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "2",
+    "-n",
+    "seg-001",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/seg-001",
+    "0:8388608",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/seg-001"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SEGMENT-003"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-i",
+    "2",
+    "-I",
+    "64k",
+    "-l",
+    "2",
+    "-n",
+    "seg-004",
+    "main",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/seg-004",
+    "0:8388608",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/seg-004"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SEGMENT-005"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-i",
+    "3",
+    "-I",
+    "4k",
+    "-l",
+    "3",
+    "-n",
+    "seg-008",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/seg-008",
+    "0:12582912",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/seg-008"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SEGMENT-006"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "seg-016",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvextend",
+    "-qq",
+    "-l",
+    "+1",
+    "main/seg-016",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/seg-016",
+    "0:8388608",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/seg-016"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-RAID-001"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "-l",
+    "1",
+    "-n",
+    "raid-001",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-001"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-001",
+    "0:4194304",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-001"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SNAPSHOT-009"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "snap-014.origin",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/snap-014.origin",
+    "0:4194304",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/snap-014.origin"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SNAPSHOT-009"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-c",
+    "4k",
+    "-l",
+    "1",
+    "-n",
+    "snap-014",
+    "main/snap-014.origin",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SNAPSHOT-009"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/snap-014",
+    "65536:12288",
+    "1048576:4096",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/snap-014"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-018"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-l",
+    "3",
+    "--poolmetadatasize",
+    "4m",
+    "-n",
+    "thin-059",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-010"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-V",
+    "16m",
+    "--thinpool",
+    "main/thin-059",
+    "-n",
+    "thin-072"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-010"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/thin-072",
+    "1048576:262144",
+    "4194304:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/thin-072"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-015"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "2",
+    "-n",
+    "cache-050",
+    "main",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-050",
+    "0:8388608",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-050"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-015"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "cache-pool",
+    "--cachemode",
+    "writeback",
+    "-l",
+    "1",
+    "--poolmetadatasize",
+    "4m",
+    "-n",
+    "fast",
+    "main",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-015"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache",
+    "--cachepool",
+    "main/fast",
+    "main/cache-050"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-015"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-050",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-050#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-015"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-050",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-050#3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-015"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-050",
+    "0:65536",
+    "2097152:131072",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-050#4"
+   ]
+  },
+  {
+   "argv": [
+    "dmsetup",
+    "message",
+    "main-cache--050",
+    "0",
+    "migration_threshold 0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-015"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-050",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-050#5"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VAL-CACHE-015": "Shows the hidden origin's bytes for the cached volume: they differ where the cache is dirty.",
+  "LVM-VAL-SEGMENT-003": "Uses one start for all stripes, or a wrong stripe size: chunks in the wrong order.",
+  "LVM-VAL-SEGMENT-005": "Uses one start for all stripes, or a wrong stripe size: chunks in the wrong order.",
+  "LVM-VAL-SEGMENT-006": "Reads the volume from its first segment alone: the bytes behind it are wrong.",
+  "LVM-VAL-SNAPSHOT-009": "Stops the exception walk early, or takes a wrong chunk size: chunks that changed after the snapshot show the origin's new bytes.",
+  "LVM-VAL-THIN-010": "Takes an unmapped block for block 0 of the pool, which holds data (LVM-VAL-THIN-009: an earlier volume's): bytes appear where zeros belong."
+ },
+ "wrong": {
+  "LVM-VAL-SEGMENT-003": "wrong-chunk",
+  "LVM-VAL-SEGMENT-005": "wrong-chunk",
+  "LVM-VAL-SEGMENT-006": "first-segment",
+  "LVM-VAL-SNAPSHOT-009": "snapshot-ignored",
+  "LVM-VAL-THIN-010": "unmapped-raw",
+  "LVM-VAL-RAID-001": "legs-joined"
+ }
+}

@@ -1,0 +1,18 @@
+purpose: Keys of the PV section: the id, the device hint and its devices-file id, sizes, the first extent, a bootloader area, tags.
+also: LVM-VAL-PV-008
+disks: 5*100M
+size: each case needs a PV and a group of its own, and a disk takes 8 MiB in the store before its data
+own -PV-001
+lv -l 1
+own LVM-VAL-PV-001 pv: --dataalignment 4m
+lv -l 1
+own LVM-VAL-PV-002 pv: --bootloaderareasize 1m
+lv -l 1
+own LVM-VAL-PV-003
+pvchange --addtag red --addtag blue $P0
+lv -l 1
+pvcreate --norestorefile --uuid 000000-0000-0000-0000-0000-0000-000005 $DEV4
+vgextend pv-006 $DEV4
+within pv-006 1m
+mk pv-006.striped -i 2 -I 64k -l 2
+fill pv-006.striped 2M

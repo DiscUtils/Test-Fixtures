@@ -1,0 +1,27 @@
+purpose: Metadata areas and headers in states no image had: a precommitted slot, slot flags 0, a half-done metadataignore, a stale header after pvresize, a text of 7 MiB, a PV uuid newer than the text, a header repaired over a bootloader area.
+accept: current io_memory_size 8192 KiB => the warning is about the 7 MiB text of LVM-VAL-MDA-017, which the same scan finds (lvm2:lib/label/label.c:1419)
+disks: 7*100M
+size: each case needs a PV and a group of its own, and LVM-VAL-MDA-017 holds a text of 7 MiB
+own LVM-VAL-MDA-008
+lv -l 1
+lvrename % % renamed
+edit slot:$PV:mda1.slot0=seqno:2 ;; slot:$PV:mda1.slot1=seqno:3
+holds % 0+256K=% 960K+64K=%
+gone renamed
+own -MDA-029
+lv -l 1
+own -MDA-206 2
+lv -l 1 $P0
+pvchange --metadataignore y $P0
+edit slot:$PV:mda1.slot0=seqno:2 ;; slot:$PV:mda1.slot1=seqno:3 ;; slot:$PV@1:mda1.slot0=seqno:2 ;; slot:$PV@1:mda1.slot1=seqno:3
+own LVM-VAL-MDA-016 pv: --pvmetadatacopies 2
+pvresize --setphysicalvolumesize 80m $P0
+lv -l 1
+own LVM-VAL-MDA-017 pv: --metadatasize 16m
+lv -l 1
+edit pad:$PV:mda1=7450538
+own LVM-VAL-MDA-020 pv: --bootloaderareasize 1m
+lv -l 1
+vgchange -an %
+vgcfgbackup -f mda-211.vg %
+pvck --repairtype pv_header --file mda-211.vg $P0

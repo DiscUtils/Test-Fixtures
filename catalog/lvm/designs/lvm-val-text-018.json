@@ -1,0 +1,74 @@
+{
+ "slug": "lvm-val-text-018",
+ "purpose": "lvm2_text_metadata of VG vg: pe_start written as +2048 with a leading plus sign; lvm2 reads it as the number 2048 (strtoll takes the sign)",
+ "configuration": {
+  "size": "64M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "lv0",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv0",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-TEXT-018"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "text:vg/physical_volumes/pv0: pe_start = 2048 => pe_start = +2048"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VAL-TEXT-018": "A reader that takes the + for a bad digit refuses the number or reads 0 for pe_start: the extents of every volume are read from the wrong place and its user sees wrong bytes."
+ },
+ "wrong": {
+  "LVM-VAL-TEXT-018": "plus-is-zero"
+ }
+}

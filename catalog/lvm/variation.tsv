@@ -1,0 +1,979 @@
+object	dimension	class	kind	basis	ids
+cache-metadata	members	cache_disk_superblock, array_block	n/a	struct list (dm-cache-metadata.c, dm-array.c); node_header, btree_node, disk_sm_root, disk_bitmap_header, disk_metadata_index, disk_index_entry are shared dm-btree and space map structs, members of thin-metadata	
+cache-metadata	length-count	array block nr_entries above max_entries	candidate	dm-array.c	LVM-GRD-CACHE-033 dm_array_block of the metadata of LV L:
+cache-metadata	length-count	array block nr_entries equal to max_entries (full)	case	array block header	LVM-VAL-CACHE-010,LVM-VAL-CACHE-011
+cache-metadata	length-count	bitset sizes 63, 64 and 65 bits (word boundary)	case	dm-bitset 64 bits per le64	LVM-VAL-CACHE-007
+cache-metadata	length-count	cache_blocks 0 (just formatted)	case	dm-cache-metadata.c format	LVM-VAL-CACHE-001
+cache-metadata	length-count	cache_blocks 510 (second array block holding one entry)	case	first value past one array block	LVM-VAL-CACHE-011
+cache-metadata	length-count	cache_blocks exactly 509 (one full array block)	case	(4096-24)/8, last value of one array block	LVM-VAL-CACHE-011,LVM-VAL-CACHE-010
+cache-metadata	length-count	data_block_size 64 sectors (minimum) and 2097152 sectors (maximum)	case	lvm2 chunk limits	LVM-VAL-CACHE-019
+cache-metadata	length-count	data_block_size below 64, not a multiple of 64, or above 2097152	candidate	lvm2 chunk limits	The data_block_size of the dm-cache superblock (offset 232 4 bytes) is a multiple of 64
+cache-metadata	length-count	discard bitset: discard_nr_blocks 0 versus n bits	case	superblock discard_nr_blocks	LVM-VAL-CACHE-008
+cache-metadata	length-count	discard_block_size nonzero with discard_nr_blocks 0	case	dm-cache-metadata.c	LVM-VAL-CACHE-008
+cache-metadata	length-count	mapped origin block 0 and largest 48-bit origin block	case	entry packing bits 16..63	LVM-VAL-CACHE-006
+cache-metadata	length-count	mapped origin block beyond the origin size	candidate	cache_check	LVM-GRD-CACHE-036 cache_mapping_entry of the first valid d
+cache-metadata	length-count	mapping occupancy: none, half, every cache block mapped	case	array entries	LVM-VAL-CACHE-020
+cache-metadata	length-count	metadata device size: lvm2 minimum and 16 GiB maximum	n/a	lvm2 poolmetadatasize; no reader goes wrong over it, or only a writer makes the difference	
+cache-metadata	length-count	metadata space map: 16320 blocks per bitmap block	n/a	dm-space-map-common.c; round 11: its case went by both judges (writer-only or unused state, r11/lvm-verdicts.md): no reader goes wrong over it	
+cache-metadata	length-count	typical: cache_blocks > 0 after first resume, one array block of mappings	case	dm-cache-metadata.c	LVM-VAL-CACHE-001
+cache-metadata	encoding-case	n/a	n/a	binary structures; policy_name is a fixed 16-byte name, covered under version-feature	
+cache-metadata	representation	_cmeta or _cdata on raid1 or striped	case	lvm2	LVM-VAL-CACHE-014,LVM-VAL-RAID-001
+cache-metadata	representation	array value sizes 8 (mappings, bitset words) and 4 (hints)	case	dm-array	LVM-VAL-CACHE-010
+cache-metadata	representation	cache pool (_cmeta, _cdata) versus cachevol (one LV, superblock at metadata_start)	case	lvm2 segment forms	LVM-VAL-CACHE-014,LVM-VAL-CACHE-016
+cache-metadata	representation	entry with M_DIRTY only or other flag bits (counts as unmapped)	candidate	dm-cache-metadata.c	A dirty state is set only on a mapped (M_VALID) cache block: in version 1 M_DIRTY only
+cache-metadata	representation	mapping entry packing: origin block bits 16..63, flags bits 0..15	case	dm-cache-metadata.c	LVM-VAL-CACHE-020
+cache-metadata	representation	metadata space map root inside the superblock (32 bytes sm_root, 96 zero)	n/a	dm-cache-metadata.c; round 11: its case went by both judges (writer-only or unused state, r11/lvm-verdicts.md): no reader goes wrong over it	
+cache-metadata	representation	origin kind: linear, raid, thin-pool data	case	lvm2 origin	LVM-VAL-CACHE-020,LVM-VAL-RAID-001
+cache-metadata	representation	typical: version 2 metadata, mapping flags M_VALID only, separate dirty bitset	case	MAX_CACHE_VERSION	LVM-VAL-CACHE-020
+cache-metadata	representation	version 1 metadata: M_DIRTY in the mapping entry, no dirty bitset	case	MIN_CACHE_VERSION	LVM-VAL-CACHE-002
+cache-metadata	nesting-depth	array btree three levels or more	case	dm-btree; hypothesis, needs very many cache blocks	LVM-VAL-THIN-007,LVM-VAL-CACHE-012
+cache-metadata	nesting-depth	array btree two levels (internal root above leaves)	case	dm-btree	LVM-VAL-CACHE-012
+cache-metadata	nesting-depth	btree deeper than the spine maximum or with a cycle	candidate	DM_BTREE_CURSOR_MAX_DEPTH, shared with thin	LVM-GRD-THIN-046 thin_btree_node of the root internal nod
+cache-metadata	nesting-depth	typical: array btree is a single leaf	case	dm-btree	LVM-VAL-CACHE-010
+cache-metadata	ordering	btree keys unsorted or duplicated	candidate	dm-btree, shared with thin	Keys inside a btree node are strictly ascending
+cache-metadata	ordering	two cache blocks mapping the same origin block	candidate	cache_check	No two valid mapping entries of the dm-cache mapping array hold the same origin block
+cache-metadata	ordering	typical: array block keys ascending, cache blocks in any origin order	case	dm-array	LVM-VAL-CACHE-010,LVM-VAL-CACHE-020
+cache-metadata	holes-sparse	dirty bits set on some, none or all blocks (version 2 bitset)	case	dirty bitset	LVM-VAL-CACHE-007,LVM-VAL-CACHE-020
+cache-metadata	holes-sparse	discard bits set on some, none or all discard blocks	case	discard bitset	LVM-VAL-CACHE-008
+cache-metadata	holes-sparse	last mapping array block partly filled	case	array block	LVM-VAL-CACHE-011
+cache-metadata	holes-sparse	no block mapped (all hole)	case	array entries	LVM-VAL-CACHE-020
+cache-metadata	holes-sparse	typical: partially mapped, unmapped entries 0	case	array entries	LVM-VAL-CACHE-020
+cache-metadata	version-feature	compat_flags, compat_ro_flags bit set	candidate	superblock	compat_flags has a bit set (offset 244): both reference programs ignore it
+cache-metadata	version-feature	flag bits above bit 1	case	superblock flags	LVM-VAL-CACHE-020
+cache-metadata	version-feature	flags: CLEAN_SHUTDOWN, unclean, NEEDS_CHECK, both	case	superblock flags	LVM-VAL-CACHE-020,LVM-VAL-CACHE-004,LVM-VAL-CACHE-005
+cache-metadata	version-feature	incompat_flags bit set	case	kernel refuses	LVM-CHK-CACHE-031
+cache-metadata	version-feature	metadata_block_size 8 and other values (ignored)	n/a	superblock 236; no reader goes wrong over it, or only a writer makes the difference	
+cache-metadata	version-feature	policy_hint_size 0 or 4 with hint_root zero or nonzero	n/a	superblock; round 11: its case went by both judges (writer-only or unused state, r11/lvm-verdicts.md): no reader goes wrong over it	
+cache-metadata	version-feature	policy_name smq, mq, cleaner; 15 and 16 byte names	n/a	superblock policy_name; round 11: its case went by both judges (writer-only or unused state, r11/lvm-verdicts.md): no reader goes wrong over it	
+cache-metadata	version-feature	statistics fields nonzero	candidate	superblock 256..268	Superblock statistics read_hits read_misses write_hits write_misses (256 260 264 268)
+cache-metadata	version-feature	text keys wrong: metadata_format 0 or 3, bad cache_mode, missing keys	candidate	lvm2 import	A cache-pool segment has metadata_format 1 or 2 where stored and a cachevol cache segment,A cache segment of the VG text that has metadata_start also has metadata_len data_start
+cache-metadata	version-feature	text keys: metadata_format 1 or 2, cache_mode, policy, chunk_size, sizes	case	lvm2 text	LVM-VAL-CACHE-014,LVM-VAL-CACHE-020,LVM-VAL-CACHE-018,LVM-VAL-CACHE-019,LVM-VAL-CACHE-016
+cache-metadata	version-feature	typical: version 2, policy smq, CLEAN_SHUTDOWN, incompat 0	case	cache_disk_superblock	LVM-VAL-CACHE-020
+cache-metadata	version-feature	version 0 or 3	case	dm-cache-metadata.c	LVM-CHK-CACHE-031
+cache-metadata	version-feature	version 1 and version 2	case	MIN/MAX_CACHE_VERSION	LVM-VAL-CACHE-002,LVM-VAL-CACHE-020
+cache-metadata	version-feature	version 2 mapping with M_DIRTY; version 1 mapping with unknown flags	candidate	cache_check	A mapping entry of version 1 dm-cache metadata has no flag bits other than M_VALID (0x1)
+cache-metadata	redundancy	dirty bit on an unmapped block	candidate	cache_check	A dirty state is set only on a mapped (M_VALID) cache block: in version 1 M_DIRTY only
+cache-metadata	redundancy	dirty state in mapping flags (v1) versus dirty bitset (v2)	case	dm-cache-metadata.c	LVM-VAL-CACHE-020,LVM-VAL-CACHE-002
+cache-metadata	redundancy	dirty_root zero in v2 or nonzero in v1	candidate	cache_check	In a version 2 dm-cache superblock (version at offset 40) dirty_root (offset 284 8 bytes)
+cache-metadata	redundancy	refcount 0 for a referenced block, or an allocated unreferenced block	n/a	cache_check (pruned: a removed invariant (In the metadata space map the ...), pruned.tsv)	
+cache-metadata	redundancy	space map nr_blocks or nr_allocated disagree with device or bitmaps	n/a	no image can show it (LVM-INV-CACHE-014, retired): the driver does not notice, and no reader of data uses the number	
+cache-metadata	redundancy	typical: single superblock, no copies	case	dm-cache-metadata.c	LVM-VAL-CACHE-001
+cache-metadata	redundancy	unclean shutdown: stored dirty and discard bits not trusted	case	dm-cache-metadata.c	LVM-VAL-CACHE-004
+cache-metadata	damage-interrupted	NEEDS_CHECK set after an error	case	superblock flags	LVM-VAL-CACHE-005
+cache-metadata	damage-interrupted	array block max_entries, value_size, blocknr or csum wrong	case	dm-array.c	An array block's max_entries (offset 4 4 bytes) equals (4096 - 24) / value_size 509 for,LVM-CHK-CACHE-035
+cache-metadata	damage-interrupted	array value_size other than expected	case	dm-array	LVM-CHK-CACHE-035
+cache-metadata	damage-interrupted	mapping array block damaged, superblock valid (cache_repair)	case	cache_check, cache_repair	LVM-CHK-CACHE-035
+cache-metadata	damage-interrupted	space map bitmap or index csum wrong	n/a	no image can show it (LVM-INV-CACHE-015, retired): a reader without the check gets the right data, and no other plausible mistake goes wrong here	
+cache-metadata	damage-interrupted	superblock csum or blocknr wrong	candidate	dm-cache-metadata.c	The csum field of the dm-cache superblock (offset 0 4 bytes) equals crc32c over bytes
+cache-metadata	damage-interrupted	superblock magic wrong	case	dm-cache-metadata.c	LVM-CHK-CACHE-032
+cache-metadata	damage-interrupted	typical: undamaged metadata, clean shutdown	case	dm-cache-metadata.c	LVM-VAL-CACHE-020,LVM-VAL-CACHE-001
+integrity	members	superblock, journal_sector, journal_entry	n/a	struct anchors linux:drivers/md/dm-integrity.c:62-135; tags are raw bytes (no struct); bitmap is raw bits in the journal area	
+integrity	length-count	block_size outside 512/1024/2048/4096 or above fs block size	n/a	no image can show it (LVM-INV-INTEG-027, retired): a reader without the check fails, too: it looks for the journal in the wrong place and finds no commit sequence	
+integrity	length-count	data_sectors in the text smaller than the origin; 0	n/a	no image can show it (LVM-INV-INTEG-039, retired): a reader without the check gets the right data, also when it does not hold the data against the tags: it replays the journal	
+integrity	length-count	journal entries per section follow the entry size (512-byte block: 21 per sector; 4096: 6)	case	DI:4199-4207	LVM-VAL-INTEGRITY-013
+integrity	length-count	journal_sections 0 outside mode I	candidate	DI:5243	LVM-GRD-INTEGRITY-032 integrity_superblock of the integrity im
+integrity	length-count	journal_sections exactly 1	n/a	journal_sectors:0 becomes 1; no reader goes wrong over it, or only a writer makes the difference	
+integrity	length-count	journal_sections large (journal_sectors enlarged)	case	--integritysettings journal_sectors (4-1024 MiB)	LVM-VAL-INTEGRITY-017
+integrity	length-count	journal_sections too large for the metadata device	n/a	no image can show it (LVM-INV-INTEG-011, retired): a reader without the check fails, too: it looks for the journal in the wrong place and finds no commit sequence	
+integrity	length-count	log2_sectors_per_block 0, 1, 2, 3 (block 512..4096)	case	DI:43 MAX_SECTORS_PER_BLOCK	LVM-VAL-INTEGRITY-003,LVM-VAL-INTEGRITY-011
+integrity	length-count	log2_sectors_per_block 4 or more	n/a	no image can show it (LVM-INV-INTEG-018, retired): a reader without the check fails, too: it looks for the journal in the wrong place and finds no commit sequence	
+integrity	length-count	mode string 7 characters; 8 characters	case	IC:72-78	LVM-CHK-INTEGRITY-035
+integrity	length-count	provided_data_sectors 0 or larger than the device	case	DI:5299 (code recomputes; see trace)	LVM-DMG-INTEGRITY-009
+integrity	length-count	provided_data_sectors as the kernel writes it (device size rounded to block)	case	DI:4256-4274	LVM-VAL-INTEGRITY-003
+integrity	length-count	provided_data_sectors smaller than the device, or not a block multiple	case	DI:5296 recomputed at open; resume rewrites	LVM-DMG-INTEGRITY-009
+integrity	length-count	raid images carrying integrity: raid1 two images; raid5/6/10 more	case	IM:559-573	LVM-VAL-INTEGRITY-019
+integrity	length-count	tag_size 256	n/a	no image can show it (LVM-INV-INTEG-028, retired): a reader without the check fails, too: it looks for the journal in the wrong place and finds no commit sequence	
+integrity	length-count	tag_size 4 (crc32c)	case	IC defaults	LVM-VAL-INTEGRITY-003
+integrity	length-count	tag_size 8 and 32	case	kernel table tag size	LVM-VAL-INTEGRITY-007,LVM-VAL-INTEGRITY-018
+integrity	length-count	tag_size exactly 255	case	MAX_TAG_SIZE DI:139	LVM-VAL-INTEGRITY-008
+integrity	length-count	tag_size not a power of two (20)	case	log2_tag_size -1	LVM-VAL-INTEGRITY-018
+integrity	length-count	typical: 512-byte blocks, tag 4, driver-default journal, imeta 8-12 MiB	case	IM:61-98 imeta size; DI:4991 default journal	LVM-VAL-INTEGRITY-003,lvm2 text: integrity segment with only the keys the importer requires (origin
+integrity	encoding-case	n/a	n/a	binary structures; the only text is the magic "integrt" and fixed ASCII mode and hash names, with no case or code-page variation	
+integrity	representation	bitmap bit size raised to fit the journal area	case	DI:5314-5334	LVM-VAL-INTEGRITY-023
+integrity	representation	bitmap mode: bitmap blocks in the journal area, bit size from sectors_per_bit	case	DI:5314-5334	LVM-VAL-INTEGRITY-004
+integrity	representation	imeta grown after lvextend of the raid LV, not re-zeroed	case	IM:165-243	LVM-VAL-SEGMENT-006
+integrity	representation	integrity layered on a raid image: image LV over _iorig, with _imeta	case	IM:709-723	LVM-VAL-INTEGRITY-019
+integrity	representation	integrity on a non-raid, non-top-level or non-linear image	case	IM:551-589	LVM-VAL-INTEGRITY-019
+integrity	representation	internal metadata (no meta_dev): interleaved tag runs, log2_interleave 3, 15, 31	case	DI:4316-4322; not lvm2, needs a hand table	LVM-VAL-INTEGRITY-002,log2_interleave_sectors = 3 (MIN_LOG2_INTERLEAVE_SECTORS 8 sectors per area) internal,LVM-VAL-INTEGRITY-006,LVM-VAL-INTEGRITY-015
+integrity	representation	internal_hash crc32c, sha1, sha256, crc32, xxhash64 with matching tag size	case	hand-edited text	LVM-VAL-INTEGRITY-018
+integrity	representation	journal MAC (HAVE_JOURNAL_MAC) and sb_mac; encrypted journal	candidate	not lvm2; hand table with keys	Superblock version 7: DISCARD_KEYED flag (table allow_discards_keyed; lvm2 never writes
+integrity	representation	journal entry in use: sector, data words, tag	case	DI:99-112	LVM-VAL-INTEGRITY-013
+integrity	representation	journal entry sector_hi 0 or non-zero	candidate	DI:119-124	LVM-GRD-INTEGRITY-014 journal entry sector_hi = 0 (sector belo
+integrity	representation	journal sector layout: entries, MAC area, commit_id	case	DI:131-135	LVM-VAL-INTEGRITY-013
+integrity	representation	log2_interleave_sectors 0 with meta_dev	case	DI:4331	LVM-VAL-INTEGRITY-003
+integrity	representation	log2_interleave_sectors 2 or 32 internal; non-zero with meta_dev	n/a	no image can show it (LVM-INV-INTEG-005, retired): the value counts only in a hand-made table without a metadata device; the table that lvm2 makes has one, and the field is 0 there	
+integrity	representation	lvm2 text: segment lacks origin or data_sectors, bad meta_dev, wrong value types	candidate	IC:37-173	An integrity segment has an origin key naming an LV whose name contains _iorig,An integrity segment in the VG text has a data_sectors key,The meta_dev key of an integrity segment when present names an LV that exists in the VG,Each key of an integrity segment has the value type the importer reads: numbers for
+integrity	representation	segment text with only required keys; with each optional key	case	IC:183-227	lvm2 text: integrity segment with only the keys the importer requires (origin,LVM-VAL-INTEGRITY-017,LVM-VAL-INTEGRITY-016
+integrity	representation	status words INTEGRITY and INTEGRITY_METADATA	case	flags.c:112-113	LVM-VAL-INTEGRITY-019
+integrity	representation	typical: separate imeta LV (meta_dev), superblock sectors 0-7, journal, linear tag area	case	IM:721; DI:4247-4262	LVM-VAL-INTEGRITY-003,LVM-VAL-INTEGRITY-019
+integrity	nesting-depth	n/a	n/a	superblock, journal and tags are flat; the layering raid image over integrity over _iorig is one fixed level (representation rows)	
+integrity	ordering	all four commit sequences present	candidate	DI:3697	The journal of a dm-integrity device never holds all four commit sequences at once: the
+integrity	ordering	dirty journal: sections of sequence k followed by k-1	case	replay_journal DI:3624	LVM-VAL-INTEGRITY-013
+integrity	ordering	in-progress entry (sector_hi 0xFFFFFFFE) in the journal	n/a	DI:3025; no reader goes wrong over it, or only a writer makes the difference	
+integrity	ordering	journal entry sector beyond provided_data_sectors	candidate	DI:3033	A journal entry in use holds a target sector that is a multiple of sectors_per_block (the
+integrity	ordering	journal wrapped: three of four commit sequences present	candidate	DI:3697-3716	journal wrapped so that three or all but one of the four commit sequences appear in
+integrity	ordering	sector commit_id matches none of the four	candidate	DI:3612-3622	Every journal sector of the integrity journal ends with a commit_id equal to
+integrity	ordering	typical: fresh journal, all sections one sequence, entries unused	case	init_journal DI:3584	LVM-VAL-INTEGRITY-026
+integrity	holes-sparse	discarded blocks: tag filler 0xf6	case	DISCARD_FILLER DI:41	LVM-VAL-INTEGRITY-016
+integrity	holes-sparse	never-written area: zero tags, reads fail until recalculated	case	DI:4010-4030	LVM-VAL-INTEGRITY-012,LVM-VAL-INTEGRITY-001
+integrity	holes-sparse	recalc_sector 0 with RECALCULATING (nothing recomputed)	case	DI:5372	LVM-VAL-INTEGRITY-012
+integrity	holes-sparse	recalc_sector equal to or above provided_data_sectors	case	DI:4036-4043	LVM-VAL-INTEGRITY-003
+integrity	holes-sparse	recalc_sector mid-device (interrupted recalculation)	case	DI:3188	LVM-VAL-INTEGRITY-012
+integrity	holes-sparse	recalc_sector unaligned in bitmap mode	n/a	DI:576; no reader goes wrong over it, or only a writer makes the difference	
+integrity	holes-sparse	typical: whole data area written, tags valid	case	recalculate completed	LVM-VAL-INTEGRITY-003
+integrity	version-feature	INLINE, HAVE_JOURNAL_MAC or DISCARD_KEYED set against a table that lacks it	candidate	DI:5228-5279	LVM-CHK-INTEGRITY-036,The stored SB_FLAG_DISCARD_KEYED bit (flags 0x40) is set only when the table has
+integrity	version-feature	RECALCULATING and DIRTY_BITMAP together (bitmap mode)	case	DI:3955-4033	LVM-VAL-INTEGRITY-023
+integrity	version-feature	RECALCULATING without internal_hash	n/a	no image can show it (LVM-INV-INTEG-035, retired): needs a table without internal_hash, which lvm2 never makes	
+integrity	version-feature	allow_discards on and off; salt with FIXED_HMAC	case	DI:4301	LVM-VAL-INTEGRITY-016,LVM-VAL-INTEGRITY-010
+integrity	version-feature	bitmap-mode DIRTY_BITMAP found at resume with a different bit size (full resync)	case	DI:3960-3981	LVM-VAL-INTEGRITY-023
+integrity	version-feature	each single flag bit 0x1..0x40	case	DI:89-95	Superblock version 7: DISCARD_KEYED flag (table allow_discards_keyed; lvm2 never writes,LVM-VAL-INTEGRITY-003,LVM-VAL-INTEGRITY-023,LVM-VAL-INTEGRITY-010
+integrity	version-feature	mode I and mode R (not lvm2)	case	DI:5205	LVM-VAL-INTEGRITY-005
+integrity	version-feature	mode J and mode B	case	integrity_mode_set IM:354	LVM-VAL-INTEGRITY-004
+integrity	version-feature	typical: version 2, mode J, meta_dev, flags 0	case	sb_set_version DI:488-504	LVM-VAL-INTEGRITY-003
+integrity	version-feature	undefined flag bits 0x80 and above	candidate	never tested	flags with undefined bits (0x80 and above) set: the driver tests only the defined bits
+integrity	version-feature	version 0 or 8	case	DI:5223	LVM-CHK-INTEGRITY-031
+integrity	version-feature	version 1	case	internal metadata	LVM-VAL-INTEGRITY-002
+integrity	version-feature	version 3 (mode B)	case	DI:498	LVM-VAL-INTEGRITY-004
+integrity	version-feature	version lower than the flags imply	n/a	DI:5223 tests range only; no reader goes wrong over it, or only a writer makes the difference	
+integrity	version-feature	versions 4, 5, 6, 7 (FIXED_PADDING, FIXED_HMAC, INLINE, DISCARD_KEYED)	case	not lvm2	LVM-VAL-INTEGRITY-015,LVM-VAL-INTEGRITY-010,LVM-VAL-INTEGRITY-005,Superblock version 7: DISCARD_KEYED flag (table allow_discards_keyed; lvm2 never writes
+integrity	redundancy	n/a	n/a	one superblock with no copy or checksum; copies exist only per raid image (rows below)	
+integrity	redundancy	one raid image integrity layer damaged, the other leg good	case	dm-integrity returns -EILSEQ, raid reads the other leg	LVM-DMG-INTEGRITY-021
+integrity	redundancy	typical: every raid image has its own consistent integrity layer	case	IM:583-743	LVM-VAL-INTEGRITY-019
+integrity	damage-interrupted	all-zero superblock area (not yet formatted)	case	DI:5213	LVM-VAL-INTEGRITY-001
+integrity	damage-interrupted	bitmap mode dirty bitmap after unclean stop	case	DI:3955	LVM-VAL-INTEGRITY-023,LVM-VAL-INTEGRITY-004
+integrity	damage-interrupted	data or tag bit flip: read fails	case	DI:1946	LVM-CHK-INTEGRITY-034
+integrity	damage-interrupted	dirty journal after unclean shutdown	case	DI:3624	LVM-VAL-INTEGRITY-013
+integrity	damage-interrupted	interrupted lvm2 add: text keeps recalculate = 1	case	IM:784-791	LVM-VAL-INTEGRITY-017
+integrity	damage-interrupted	journal tag mismatch on replay	case	DI:3099	LVM-DMG-INTEGRITY-020
+integrity	damage-interrupted	magic wrong on a non-zero area; one text byte changed	case	DI:5205	LVM-CHK-INTEGRITY-030
+integrity	damage-interrupted	tag_size in superblock differs from table	n/a	no image can show it (LVM-INV-INTEG-008, retired): a reader without the check gets the right data, also when it does not hold the data against the tags: it replays the journal	
+integrity	damage-interrupted	typical: clean stop, all entries unused, no DIRTY_BITMAP, recalculate done	case	DI:3813	LVM-VAL-INTEGRITY-003
+lv	members	-	n/a	no struct of its own: VG text sections (logical_volumes section, LV section, segment section, areas list (stripes), historical_logical_volumes); no on-disk struct: the LV and its segments are VG text (lists/on-disk/text-metadata.tsv); reached through locators 'the current text of VG V', 'extent e of LV L'	
+lv	length-count	LV name past the length limit with the VG name	n/a	vg_validate (pruned: a removed invariant (An LV name passes validate_name no ...), pruned.tsv)	
+lv	length-count	LV name: simple, with _ and ., longest the name check admits	case	name-length check	LVM-VAL-LV-006
+lv	length-count	LV size one extent, many extents	case	extent_count x extent_size	LVM-VAL-LV-022
+lv	length-count	LV tags list: absent, one tag, several	candidate	lvchange:--addtag	LV keys lock_args profile and tags on an LV
+lv	length-count	LV with no segment (only pvmove names)	candidate	vg_validate	An LV has at least one segment and at least one logical extent unless its name is pvmove
+lv	length-count	VG with no LVs (no logical_volumes section)	case	vg text	LVM-VAL-LV-005
+lv	length-count	above 2^32 sectors	case	reader	LVM-VAL-LV-022
+lv	length-count	above sector 2^32	case	reader	LVM-VAL-SEGMENT-015
+lv	length-count	areas list shorter or longer than stripe_count; odd element count	candidate	import_vsn1.c	Each entry of a stripes array is a string volume name followed by an integer start extent
+lv	length-count	extent_count 0	candidate	_read_int32 edge	An LV has at least one segment and at least one logical extent unless its name is pvmove
+lv	length-count	extent_count 4294967295 (uint32 maximum)	case	_read_int32 edge	LVM-VAL-LV-022
+lv	length-count	segment_count 0 or differing from the sections present	candidate	reader check	LVM-GRD-LV-023 lvm2_text_metadata of VG vg (newest text
+lv	length-count	segment_count 1 and several (segmentN keys)	case	lib/format_text/import_vsn1.c	LVM-VAL-LV-004
+lv	length-count	stripe_count 0	candidate	import: zero areas	LVM-GRD-SEGMENT-016 lvm2_text_metadata of VG vg (pv0 seqno
+lv	length-count	stripe_count 1 (linear, written as striped)	case	lvm2 writer	LVM-VAL-SEGMENT-001,LVM-VAL-SEGMENT-002
+lv	length-count	stripe_count 128 (MAX_STRIPES)	case	lvcreate:--stripes 128	LVM-VAL-SEGMENT-004
+lv	length-count	stripe_count 129 (past MAX_STRIPES)	candidate	allocation refuses	LVM-GRD-SEGMENT-017 lvm2_text_metadata of VG vg: logical_vol
+lv	length-count	stripe_count 2	case	lvcreate:--stripes 2	LVM-VAL-SEGMENT-003,LVM-VAL-SEGMENT-004
+lv	length-count	stripe_size 0	n/a	no image can show it (LVM-INV-SEG-020, retired): a reader without the check fails, too: it divides by the stripe size	
+lv	length-count	stripe_size 1024 sectors (STRIPE_SIZE_MAX, 512 KiB)	case	lvcreate:--stripesize 512k	LVM-VAL-SEGMENT-014
+lv	length-count	stripe_size 128 sectors (64 KiB, common)	case	lvcreate:--stripesize 64k	LVM-VAL-SEGMENT-003
+lv	length-count	stripe_size 8 sectors (STRIPE_SIZE_MIN, 4 KiB)	case	lvcreate:--stripesize 4k	LVM-VAL-SEGMENT-005,LVM-VAL-SEGMENT-003
+lv	length-count	stripe_size key on a stripe_count 1 segment (ignored)	n/a	reader; no reader goes wrong over it, or only a writer makes the difference	
+lv	length-count	striped extent_count not divisible by stripe_count, or length not a multiple of stripe_size	candidate	dm-stripe	A segment's len equals area_len or area_len times the number of data areas (area_count
+lv	length-count	tag longer than the documented 128 characters	case	lvm-string.c:57	LVM-VAL-LV-016
+lv	length-count	thin-pool chunk_size: typical 128 sectors, minimum, maximum 2097152, non-power-of-two multiple	case	lvcreate:--chunksize	LVM-VAL-THIN-019
+lv	length-count	thin-pool pending messages: none, create, delete	case	messageN sections	LVM-VAL-THIN-021,LVM-VAL-THIN-051
+lv	length-count	thin-pool transaction_id above 2^32	case	thin-pool segment key	LVM-VAL-THIN-020
+lv	length-count	typical: one LV of one segment (striped, stripe_count 1), a few extents	case	lvcreate default	LVM-VAL-SEGMENT-001
+lv	encoding-case	LV id malformed or missing; duplicate id	candidate	import_vsn1.c; vg_validate	Every live LV section of the metadata text is non-empty and carries an id key,No two live LVs of a VG have the same id
+lv	encoding-case	LV name with characters outside the allowed set, leading '-', '.', '..'	n/a	validate_name (pruned: a removed invariant (An LV name passes validate_name no ...), pruned.tsv)	
+lv	encoding-case	allocation_policy values	n/a	lvcreate:--alloc; round 11: its case went by both judges (writer-only or unused state, r11/lvm-verdicts.md): no reader goes wrong over it	
+lv	encoding-case	compatible flags written as names; CACHE_VOL, METADATA_FORMAT, CROP_METADATA	case	lib/format_text/flags.c	LVM-VAL-LV-009,LVM-VAL-LV-011
+lv	encoding-case	read_ahead values auto, none, 256, 8192	n/a	lvcreate:--readahead; round 11: its case went by both judges (writer-only or unused state, r11/lvm-verdicts.md): no reader goes wrong over it	
+lv	encoding-case	segment type string in another letter case (Striped, LINEAR)	case	segtype lookup is case sensitive	LVM-CHK-SEGMENT-011
+lv	encoding-case	segment type that is not a string	candidate	import_vsn1.c	A segment section has a type key whose value is a string
+lv	encoding-case	segment type with a known +FLAG suffix	candidate	_read_segtype_and_lvflags	Only a thin-pool segment's LV carries the CROP_METADATA flag
+lv	encoding-case	segment type with an unknown +FLAG suffix or unknown name	case	Unrecognised flag	LVM-CHK-SEGMENT-011
+lv	encoding-case	status list naming an internal-only flag or an in-memory bit	case	flags.c	LVM-CHK-TEXT-012
+lv	encoding-case	tags using each allowed special character	case	validate_tag character set	LVM-VAL-LV-016
+lv	encoding-case	typical: ASCII names and ids, quoted strings	case	lvm2 text writer	LVM-VAL-SEGMENT-001
+lv	representation	FIXED_MINOR with major and minor; minor only; invalid pair; keys without FIXED_MINOR	case	reader	LV with FIXED_MINOR: the optional LV-level keys major and minor of a persistent device,LVM-VAL-LV-013,major and minor keys on an LV without FIXED_MINOR: the reader ignores them
+lv	representation	LV area (AREA_LV) in place of a PV area, layered LV	case	insert_layer_for_lv, pvmove	LVM-VAL-LV-008,LVM-VAL-MIRROR-001
+lv	representation	LV spanning two PVs (two linear segments)	case	lvcreate on two PVs	LVM-VAL-SEGMENT-006
+lv	representation	PV area: name of a PV section followed by a start extent	case	stripes list	LVM-VAL-SEGMENT-007
+lv	representation	adjacent segments that cannot merge (gap, other PV, stripe size or count differ, different segtype, tags differ, unknown)	case	_merge	LVM-VAL-SEGMENT-010,LVM-VAL-SEGMENT-006,LVM-VAL-SEGMENT-002,LVM-CHK-SEGMENT-011
+lv	representation	area ending exactly on the last PV extent	case	pe_count	LVM-VAL-SEGMENT-012
+lv	representation	area naming an unknown volume, an LV of another VG, or the LV itself	candidate	import_vsn1.c	Every area name of a segment is a PV or an LV of the same VG
+lv	representation	area one extent past pe_count	candidate	no PV segment can hold it	LVM-GRD-PV-012 lvm2_text_metadata of VG vg (raw_locn sl
+lv	representation	area start extent 4294967296 (past uint32)	candidate	_read_int32	LVM-GRD-SEGMENT-019 lvm2_text_metadata of VG vg: logical_vol
+lv	representation	contiguous linear segments left unmerged in text, merged in memory	case	lv_merge_segments	LVM-VAL-SEGMENT-006
+lv	representation	creation_time and creation_host written together	case	lvcreate	LVM-VAL-LV-001
+lv	representation	creation_time without creation_host, or the reverse (refused)	candidate	import_vsn1.c; break element 0 is the creation_time-only mismatch form	An LV section has creation_time and creation_host together or neither
+lv	representation	hidden LV (no VISIBLE) beside a visible LV; role in the segment type only	case	status	LVM-VAL-LV-007,LVM-VAL-THIN-018
+lv	representation	historical LV: absent, one removed LV, with descendants; origin none, live, historical; timestamps absent, 0, large	case	historical_logical_volumes	LVM-VAL-LV-012,Historical LV origin forms: no origin origin a live LV origin a historical LV (written,Historical LV (a removed LV kept in the history) with creation_time and removal_time:
+lv	representation	mixed PV and LV areas in one striped segment; nested striping	case	stripes list	LVM-VAL-LV-008,LVM-VAL-THIN-022
+lv	representation	pool metadata spare (_pmspare) and lvmlock LVs	case	reader flags	LVM-VAL-LV-014,LVM-VAL-LV-015
+lv	representation	read-only (READ) and write-locked VG (WRITE_LOCKED)	case	flags	LVM-VAL-LV-010
+lv	representation	role forms: snapshot, virtual, merging, converting; derived in-memory bits	case	segments	LVM-VAL-SNAPSHOT-001,LVM-VAL-MIRROR-001
+lv	representation	segment type written 'striped' with stripe_count 1 versus type 'linear' read by name	case	lvm2 writer / reader	LVM-VAL-SEGMENT-001,LVM-VAL-SEGMENT-002
+lv	representation	segment with no type key	candidate	reader	A segment section has a type key whose value is a string
+lv	representation	striped across two PVs; two stripes on one PV; stripes at different pe offsets	case	lvcreate:--stripes	LVM-VAL-SEGMENT-003,LVM-VAL-SEGMENT-004,LVM-VAL-SEGMENT-013
+lv	representation	thin segment: thin_pool, device_id, transaction_id; thin snapshot origin; external_origin; merge	case	thin segment keys	LVM-VAL-THIN-023,LVM-VAL-THIN-024,LVM-VAL-THIN-025,LVM-VAL-THIN-026
+lv	representation	thin-pool data and metadata LV forms: linear, striped, mirrored, raid, on another PV	case	_tdata/_tmeta	LVM-VAL-THIN-022
+lv	representation	thin-pool segment with all keys; discards passdown, nopassdown, ignore, absent; zero_new_blocks 0, 1, absent; crop_metadata 1, 0, absent	case	thin-pool segment keys	LVM-VAL-THIN-018,thin-pool discards ignore nopassdown passdown; zero_new_blocks 0 and 1; keys absent,thin-pool segment key crop_metadata present (1 or 0) and absent; metadata LV larger than
+lv	representation	typical: LV as one linear segment of one PV area	case	lvm2 writer	LVM-VAL-SEGMENT-001
+lv	representation	virtual segments: zero, error, free	case	segtypes	LVM-VAL-SEGMENT-008,LVM-VAL-SEGMENT-009
+lv	representation	zero or error segment carrying stripe keys	n/a	reader ignores them; no reader goes wrong over it, or only a writer makes the difference	
+lv	nesting-depth	LV area naming the LV itself (cycle)	candidate	vg_validate	LVM-GRD-LV-024 lvm2_text_metadata of VG vg (newest text
+lv	nesting-depth	forward reference: area naming an LV defined later	case	names read first	LVM-VAL-RAID-001
+lv	nesting-depth	historical chain of removed snapshots; dangling reference	candidate	historical LV	A historical LV's origin and every descendant name a known LV and a descendants list is,A historical LV has an id its name is not also a live LV name its id is unique and it is
+lv	nesting-depth	one layer: sub-LVs under a parent (pool, mirror, raid)	case	insert_layer_for_lv	LVM-VAL-MIRROR-001,LVM-VAL-LV-007
+lv	nesting-depth	two layers: striped LV over a striped LV; thin volume over pool over data LV	case	stripes list; thin	LVM-VAL-LV-008,LVM-VAL-THIN-022
+lv	nesting-depth	typical: no layering (all areas PV areas)	case	lvcreate default	LVM-VAL-SEGMENT-001
+lv	ordering	physical order reversed with a gap on one PV	case	pe order	LVM-VAL-SEGMENT-007
+lv	ordering	segment lengths not summing to the LV extent count	candidate	vg_validate	Within an LV each segment's start_extent plus extent_count equals the next segment's
+lv	ordering	segment sections out of order; reader inserts by start_extent	candidate	import	An LV's segment sections stand in the text in increasing start_extent order
+lv	ordering	segments with a gap or overlap; first start_extent not 0	candidate	vg_validate	Within an LV each segment's start_extent plus extent_count equals the next segment's,An LV's first segment has start_extent 0 (each segment begins at the running LE count)
+lv	ordering	stripes list names the PVs in reverse order (pv1 then pv0)	case	areas order is stripe order	LVM-VAL-SEGMENT-013
+lv	ordering	typical: segment1..N in increasing start_extent	case	lvm2 writer	LVM-VAL-LV-004
+lv	holes-sparse	PV with no free extents or not allocatable	n/a	pv_map; round 11: its case went by both judges (writer-only or unused state, r11/lvm-verdicts.md): no reader goes wrong over it	
+lv	holes-sparse	error segment at the start of an LV after a lost PV	case	vgreduce --removemissing --force	LVM-VAL-SEGMENT-009,LVM-VAL-SEGMENT-006
+lv	holes-sparse	free extents before, between and after allocated segments	case	pv segments	LVM-VAL-SEGMENT-007
+lv	holes-sparse	missing PV under a striped segment, LV read with --partial	case	MISSING	LVM-DMG-PV-007
+lv	holes-sparse	thin segment transaction_id equal, behind or ahead of the pool	case	pool transaction_id	LVM-VAL-THIN-023
+lv	holes-sparse	thin volume with unmapped blocks read through to an external origin	case	thin segment	LVM-VAL-THIN-025
+lv	holes-sparse	typical: no holes, segments contiguous	case	lvm2 writer	LVM-VAL-SEGMENT-001
+lv	holes-sparse	zero segment (reads as zeros)	case	zero target	LVM-VAL-SEGMENT-008
+lv	version-feature	CACHE_VOL read from status (old form) and from flags (new)	case	flags.c	LVM-VAL-LV-011
+lv	version-feature	compatible flags ACTIVATION_SKIP, NOAUTOACTIVATE, ERROR_WHEN_FULL	case	flags.c	LVM-VAL-LV-009
+lv	version-feature	lock_args invalid or duplicated	n/a	vg_validate (pruned: a removed invariant (An LV's lock_args appears only in ...), pruned.tsv)	
+lv	version-feature	lock_args, profile and tags	candidate	lvmlockd	LV keys lock_args profile and tags on an LV
+lv	version-feature	pvmove in progress (pvmove0 with PVMOVE, moved LVs LOCKED)	case	status	LVM-VAL-LV-008
+lv	version-feature	segment keys absent that the reader defaults (reshape_count 0, data_copies 1)	case	reader	LVM-VAL-SEGMENT-001
+lv	version-feature	segment type unknown to this lvm2, kept and re-exported	case	unknown segtype	LVM-CHK-SEGMENT-011
+lv	version-feature	two _pmspare LVs in one VG	candidate	reader	A VG has at most one hidden LV whose name contains _pmspare
+lv	version-feature	typical: current lvm2 text export, status and flags both written	case	lvm2 text export	LVM-VAL-SEGMENT-001
+lv	redundancy	n/a	n/a	an LV has no second copy; VG text copies across PVs belong to mda; mirror and raid images belong to their own objects	
+lv	damage-interrupted	DAX stripe size, stripe table with fewer pairs, offset not a number, zero target with arguments	candidate	dm targets	Each entry of a stripes array is a string volume name followed by an integer start extent
+lv	damage-interrupted	FIXED_MINOR with no minor	n/a	import_vsn1.c (pruned: a removed invariant (An LV whose status holds FIXED_MINOR ...), pruned.tsv)	
+lv	damage-interrupted	LV section or segment section with no keys; start_extent or extent_count missing	candidate	import_vsn1.c	Every live LV section of the metadata text is non-empty and carries an id key,A segment section holds at least one key
+lv	damage-interrupted	internal-state bits set, LV count mismatch, lvid VG part differs	case	vg_validate	LVM-CHK-TEXT-012
+lv	damage-interrupted	lvm2 crash between a thin message in the kernel and the metadata commit	candidate	thin transaction_id	The trans_id of the thin superblock equals the transaction_id of the thin-pool segment in
+lv	damage-interrupted	physical_volumes absent or an empty PV section	candidate	import_vsn1.c	The VG text has a physical_volumes section and every PV section in it has keys
+lv	damage-interrupted	stripe_count, stripes or stripe_size key missing	candidate	import_vsn1.c	A striped segment with stripe_count greater than 1 carries a stripe_size key,Every striped or linear segment carries a stripe_count key,Every striped or linear segment carries a stripes array
+lv	damage-interrupted	typical: no damage, the metadata commit complete	case	lvm2 text writer	LVM-VAL-SEGMENT-001
+lv	damage-interrupted	unknown segment type name (frobnicate)	case	reader keeps an unknown segment	LVM-CHK-SEGMENT-011
+mda	members	mda_header, raw_locn	n/a	struct anchors lvm2:lib/format_text/layout.h:60,78; the text buffer is no struct (locator lvm2_text_metadata)	
+mda	length-count	mda size 1044480 (default)	case	pvcreate default	LVM-VAL-MDA-008,LVM-VAL-MDA-001
+mda	length-count	mda size set by --metadatasize (512k, 4m)	case	pvcreate:--metadatasize	LVM-VAL-MDA-001
+mda	length-count	mda_header.size below 512	candidate	reader check	LVM-GRD-MDA-021 mda_header 0 of PV P: size = le64:511; m
+mda	length-count	mda_header.size exactly 512: header only	n/a	MDA_HEADER_SIZE, smallest size the reader accepts; no reader goes wrong over it, or only a writer makes the difference	
+mda	length-count	mdas per PV: 0	case	pvcreate:--pvmetadatacopies 0	LVM-VAL-MDA-011
+mda	length-count	mdas per PV: 1 (default)	case	pvcreate default	LVM-VAL-MDA-008
+mda	length-count	mdas per PV: 2 (FMT_TEXT_MAX_MDAS_PER_PV)	case	format-text.h maximum	LVM-VAL-MDA-002
+mda	length-count	raw_locn list with no terminator in the sector	candidate	reader check	LVM-GRD-MDA-025 Header of the first metadata area of PV
+mda	length-count	raw_locn list: 18 nonzero entries then terminator (longest)	n/a	512-byte sector; no reader goes wrong over it, or only a writer makes the difference	
+mda	length-count	raw_locn list: slot 1 is the terminator (writer form)	n/a	layout.h; no reader goes wrong over it, or only a writer makes the difference	
+mda	length-count	raw_locn list: third entry (slot 2) nonzero, unused	n/a	_xlate_mdah; no reader goes wrong over it, or only a writer makes the difference	
+mda	length-count	raw_locn.size 0 with offset 512	candidate	lib/format_text/format-text.c _vg_read_raw_area	A raw_locn slot with a non-zero offset has a size of at least 2: it covers a whole
+mda	length-count	raw_locn.size above UINT32_MAX	candidate	reader bound	LVM-GRD-MDA-028 raw_locn slot 0 of mda header 0 of PV P:
+mda	length-count	raw_locn.size above mda size-512	candidate	reader bound	LVM-GRD-MDA-027 raw_locn slot 0 of mda header 0 of PV P:
+mda	length-count	raw_locn.size equal to mda size-512	case	last size the reader bound accepts	LVM-VAL-MDA-006
+mda	length-count	raw_locn.size exactly 1	candidate	first non-empty size	A raw_locn slot with a non-zero offset has a size of at least 2: it covers a whole
+mda	length-count	smallest mda the writer creates (32768 bytes)	case	format-text.c area setup	LVM-VAL-MDA-001
+mda	length-count	text of the maximum writable size (mda size-512)/2-512	case	last size the writer accepts	LVM-VAL-MDA-017
+mda	length-count	text one byte over the writable maximum: writer refuses (overlap)	case	lib/format_text/format-text.c _vg_write_raw	LVM-CHK-MDA-022
+mda	length-count	typical: text a few KB in the default 1044480-byte mda, one mda per PV	case	lib/format_text/format-text.c	LVM-VAL-MDA-008
+mda	encoding-case	raw_locn.flags 0x01000000 (byte-swapped 1)	case	_xlate_mdah	LVM-VAL-MDA-010
+mda	encoding-case	typical: little-endian integers, binary fields, ASCII text	case	layout.h	LVM-VAL-MDA-013
+mda	representation	mda at the device end (second mda)	case	pvcreate:--pvmetadatacopies 2	LVM-VAL-MDA-002
+mda	representation	mda0 at another offset (16384, 65536, above 65536)	case	pvcreate:--metadatasize, --dataalignment	LVM-VAL-MDA-015
+mda	representation	mda_header.size differs from the pv_header area size	case	reader check	LVM-VAL-MDA-029
+mda	representation	mda_header.start differs from the pv_header area start	candidate	BAD_MDA_START	The mda_header start field equals the offset of the mda in the pv_header metadata-area
+mda	representation	mda_header.start differs from the pv_header location after resize	candidate	pvresize	The mda_header start field equals the offset of the mda in the pv_header metadata-area
+mda	representation	only mda is the end-of-device one	case	pv_header list	LVM-VAL-MDA-015
+mda	representation	text at an aligned mid-buffer offset	case	format-text.c	LVM-VAL-MDA-003
+mda	representation	text at offset 512, first byte of the ring	case	format-text.c	LVM-VAL-MDA-003
+mda	representation	text ending exactly at the area end, no wrap	case	offset+size == mda size	LVM-VAL-MDA-004
+mda	representation	text wrapping by 1 byte	case	offset+size == mda size+1	LVM-VAL-MDA-005
+mda	representation	text wrapping in the middle (about half) and W = size-512	case	_vg_read_raw_area	LVM-VAL-MDA-005
+mda	representation	typical: mda0 at 4096, text not wrapped	case	pvcreate default	LVM-VAL-MDA-008
+mda	representation	wrap tail running past the first text offset	candidate	overlap	LVM-GRD-MDA-027 raw_locn slot 0 of mda header 0 of PV P:
+mda	nesting-depth	n/a	n/a	the mda is a flat header plus a ring; no tree or parent chain	
+mda	ordering	new start within 512 bytes of the end restarts at 512; 512 before the end is kept	case	format-text.c	LVM-VAL-MDA-003
+mda	ordering	old text wrapped, new text not wrapped, no overlap	case	ring	LVM-VAL-MDA-005,LVM-VAL-MDA-008
+mda	ordering	old texts left unreferenced behind the current one	case	ring	LVM-VAL-MDA-003
+mda	ordering	raw_locn.offset = mda size - 1 (last offset the reader accepts)	case	reader bound offset < size	LVM-VAL-MDA-005
+mda	ordering	raw_locn.offset at or beyond the mda size	candidate	reader bound	LVM-GRD-MDA-026 raw_locn slot 0 of mda header 0 of PV P:
+mda	ordering	typical: successive writes advance to the next 512-aligned offset	case	format-text.c	LVM-VAL-MDA-003
+mda	holes-sparse	after vgremove: slots zero, old text stays in the ring	case	vgremove	LVM-VAL-MDA-014
+mda	holes-sparse	header rest after the list zero, covered by the checksum	case	layout.h	LVM-VAL-MDA-013
+mda	holes-sparse	mda never used since format: unrelated bytes after the header	case	pvcreate	LVM-VAL-MDA-014
+mda	holes-sparse	slot 0 empty, slot 1 set (first commit precommitted)	case	vg_precommit	LVM-VAL-MDA-008
+mda	holes-sparse	slot 0 offset 0 with nonzero size reads as the terminator	candidate	_xlate_mdah	A raw_locn slot with offset 0 is empty: its size and checksum are 0
+mda	holes-sparse	slot 1 size 0 with nonzero offset	n/a	reader; no reader goes wrong over it, or only a writer makes the difference	
+mda	holes-sparse	typical: fresh PV, both slots zero, no VG	case	pvcreate	LVM-VAL-PVHEADER-010
+mda	version-feature	RAW_LOCN_IGNORED on an empty mda	case	layout.h	LVM-VAL-MDA-009
+mda	version-feature	RAW_LOCN_IGNORED on slot 0 with text	case	layout.h	LVM-VAL-MDA-009
+mda	version-feature	RAW_LOCN_IGNORED only in slot 1	candidate	reader	raw_locn.flags with a reserved bit set and bit 0 clear (0x2): only bit 0
+mda	version-feature	committed slot 0 only (after vgcreate)	case	vg_commit	LVM-VAL-MDA-008
+mda	version-feature	every mda ignored	n/a	no image can show it (LVM-INV-MDA-015, retired): the driver takes no area then, as if there were none; a reader that ignores the flag gets the right text (stands in: LVM-INV-MDA-034, LVM-INV-MDA-037)	
+mda	version-feature	header version other than 1	case	BAD_MDA_VERSION	LVM-CHK-MDA-023
+mda	version-feature	precommit state: slot 1 differs from slot 0	case	vg_precommit	LVM-VAL-MDA-008
+mda	version-feature	raw_locn.flags 0 (mda in use; older lvm2 wrote no flags)	n/a	layout.h; no reader goes wrong over it, or only a writer makes the difference	
+mda	version-feature	reserved flag bit 0x2 with bit 0 clear	candidate	reader	raw_locn.flags with a reserved bit set and bit 0 clear (0x2): only bit 0
+mda	version-feature	slot 1 with the same offset as slot 0	n/a	reader; no reader goes wrong over it, or only a writer makes the difference	
+mda	version-feature	some mdas ignored, some used; every mda ignored	case	vgmetadatacopies	LVM-VAL-MDA-009
+mda	version-feature	typical: header version 1, magic FMTT_MAGIC	case	layout.h	LVM-VAL-MDA-002
+mda	version-feature	vgcreate --vgmetadatacopies all versus a number	case	vgcreate:--vgmetadatacopies	LVM-VAL-MDA-009
+mda	redundancy	PVs holding 0, 1 and 2 mdas	case	vgmetadatacopies	LVM-VAL-MDA-011
+mda	redundancy	copies with differing seqno	case	multi-PV	LVM-VAL-MDA-012
+mda	redundancy	copies with same seqno, different text	case	multi-PV	LVM-DMG-MDA-018
+mda	redundancy	every mda of a PV bad	case	reader	LVM-CHK-MDA-022
+mda	redundancy	mda of a PV outside the VG left untouched	case	vgreduce	LVM-VAL-MDA-012
+mda	redundancy	one PV image absent: other copy read	case	reader	LVM-DMG-PV-007
+mda	redundancy	one bad mda header, the other good	case	vgck --updatemetadata	LVM-CHK-MDA-022
+mda	redundancy	text of another VG in the mda	n/a	reader; no reader goes wrong over it, or only a writer makes the difference	
+mda	redundancy	typical: copies agree (equal seqno and text)	case	multi-PV	LVM-VAL-MDA-011
+mda	damage-interrupted	checksum_xl is crc32 over bytes 4..511	case	layout.h	LVM-VAL-MDA-013
+mda	damage-interrupted	crash after vg_write before precommit	case	vg_write	LVM-VAL-MDA-008
+mda	damage-interrupted	crash between precommit and commit	case	vg_precommit	LVM-VAL-MDA-008
+mda	damage-interrupted	mda area all zeros	candidate	catalog invariant	The mda header sector of a PV that lists an mda is a valid header (checksum magic version
+mda	damage-interrupted	mda checksum_xl wrong	case	catalog invariant	LVM-CHK-MDA-022
+mda	damage-interrupted	mda header unreadable	candidate	catalog invariant	LVM-GRD-MDA-024 disk_locn 0 of the mda list of the pv_he
+mda	damage-interrupted	mda magic wrong	candidate	catalog invariant	The mda header sector of a PV that lists an mda is a valid header (checksum magic version
+mda	damage-interrupted	mda nonzero bytes after the list terminator	case	catalog invariant	LVM-VAL-MDA-013
+mda	damage-interrupted	mda raw_locn.checksum wrong	case	catalog invariant	LVM-CHK-MDA-022
+mda	damage-interrupted	mda raw_locn.offset inside the header sector	n/a	no image can show it (LVM-INV-MDA-016, retired): the driver takes the offset as it stands; so does every reader (stands in: LVM-GRD-MDA-026, LVM-GRD-MDA-027)	
+mda	damage-interrupted	mda size below 512	candidate	catalog invariant	LVM-GRD-MDA-021 mda_header 0 of PV P: size = le64:511; m
+mda	damage-interrupted	mda slot 1 set on a quiet volume	n/a	catalog invariant; no reader goes wrong over it, or only a writer makes the difference	
+mda	damage-interrupted	mda text unparseable, header valid	candidate	catalog invariant	When the mda header is valid the text at raw_locn parses as VG metadata
+mda	damage-interrupted	mda version wrong	case	catalog invariant	LVM-CHK-MDA-023
+mda	damage-interrupted	raw_locn.checksum is crc32 of the text, wrapped parts joined	case	format-text.c	LVM-VAL-MDA-013
+mda	damage-interrupted	typical: all checksums valid, no repair needed	case	pvck	LVM-VAL-MDA-008
+mirror-log	members	log_header_disk	n/a	struct anchors linux:drivers/md/dm-log.c:203 (magic, version, nr_regions; 16 bytes packed); the region bitmap is no struct, bits from byte 1024 (LOG_OFFSET*512)	
+mirror-log	length-count	log LV one extent vs bitmap needing more than one extent	n/a	_mirror_log_extents; no reader goes wrong over it, or only a writer makes the difference	
+mirror-log	length-count	log device exactly round_up(1024+bitset_size)	n/a	last size the constructor accepts; no reader goes wrong over it, or only a writer makes the difference	
+mirror-log	length-count	log device one block smaller than required	n/a	no image can show it (LVM-INV-MIRROR-010, retired): the driver refuses it for the size of the log only: 33 GiB of disk for a form that no reader of data can get wrong (stands in: LVM-VAL-MIRROR-006)	
+mirror-log	length-count	region_count 1	case	one bit, one long	LVM-VAL-MIRROR-011
+mirror-log	length-count	region_count 65 (two longs, bits 65..127 forced clear)	case	first value of the next word	LVM-VAL-MIRROR-011
+mirror-log	length-count	region_count above UINT_MAX	n/a	no image can show it (LVM-INV-MIRROR-011, retired): the same check of the same field as MIRROR-010, on a disk of 5 TiB	
+mirror-log	length-count	region_count exactly 64 (one long)	case	bitmap word edge	LVM-VAL-MIRROR-011,LVM-VAL-MIRROR-010
+mirror-log	length-count	region_size 2 sectors (smallest)	n/a	no disk: the 2-sector text-edit route of LVM-VAL-MIRROR-006 was cut in round 11 (round 10, r10-left.tsv); the kernel's lower bound is checked by no reader of data (stands in: LVM-VAL-MIRROR-006)	
+mirror-log	length-count	region_size above target length	candidate	dm-log constructor	The region_size of a mirror segment is not larger than the length in sectors of the
+mirror-log	length-count	region_size equal to LV length (one region)	case	last valid region_size	LVM-VAL-MIRROR-011
+mirror-log	length-count	region_size not a power of two or below 2 sectors	candidate	dm-log constructor	The region_size of a mirror segment is a power of two of at least 2 sectors
+mirror-log	length-count	typical: log LV of one extent, 16-byte header, bitmap of a few regions	case	dm-log.c disk log	LVM-VAL-MIRROR-004,LVM-VAL-MIRROR-010
+mirror-log	encoding-case	bitmap little-endian bit order (all set, all clear, mixed)	case	dm-log.c bitset	LVM-VAL-MIRROR-010
+mirror-log	encoding-case	bits past region_count in the last long	case	dm-log.c read_header/flush	LVM-VAL-MIRROR-011
+mirror-log	encoding-case	typical: little-endian header fields	case	dm-log.c log_header_disk (le32/le64 conversion)	LVM-VAL-MIRROR-010
+mirror-log	representation	core log: no on-disk log	case	lvcreate:--mirrorlog core	LVM-VAL-MIRROR-002,LVM-VAL-MIRROR-004
+mirror-log	representation	log LV of several segments	case	lvm2 allocation	LVM-VAL-MIRROR-016,LVM-VAL-SEGMENT-006
+mirror-log	representation	log LV on the same PV as an image vs a separate PV	n/a	allocation/mirror_logs_require_separate_pvs; no reader goes wrong over it, or only a writer makes the difference	
+mirror-log	representation	log table with sync or nosync argument ignoring the header	n/a	dm-log.c FORCESYNC NOSYNC; no reader goes wrong over it, or only a writer makes the difference	
+mirror-log	representation	mirrored log: log device is itself a mirror	case	lvcreate:--mirrorlog mirrored	LVM-VAL-MIRROR-003,LVM-VAL-MIRROR-002
+mirror-log	representation	typical: disk log with 16-byte header at sector 0 and bitmap from sector 2	case	dm-log.c LOG_OFFSET	LVM-VAL-MIRROR-010
+mirror-log	nesting-depth	n/a	n/a	the log is a 16-byte header plus a flat bitmap; no tree or parent chain (a mirrored log is a representation class)	
+mirror-log	ordering	n/a	n/a	the bitmap is indexed by region number and the header sits at a fixed offset; no sorted entries or ring	
+mirror-log	holes-sparse	all bits clear (full resync)	case	dm-log.c	LVM-VAL-MIRROR-010
+mirror-log	holes-sparse	log as lvm2 writes it: zeroed (no magic)	case	lvm2 wipe	LVM-VAL-MIRROR-007
+mirror-log	holes-sparse	log written with --nosync: wiped to 0xFF	case	lvcreate:--nosync	LVM-VAL-MIRROR-004
+mirror-log	holes-sparse	partially synced: first regions set, rest clear	case	dm-log.c	LVM-VAL-MIRROR-010
+mirror-log	holes-sparse	typical: fresh synced log, all bits set	case	lvcreate default after sync	LVM-VAL-MIRROR-010
+mirror-log	version-feature	first activation rewrites header and bitmap	case	dm-log.c	LVM-VAL-MIRROR-010
+mirror-log	version-feature	magic other than MiRr	case	dm-log.c read_header	LVM-VAL-MIRROR-007
+mirror-log	version-feature	nosync on vs off	case	lvcreate:--nosync	LVM-VAL-MIRROR-004,LVM-VAL-MIRROR-002
+mirror-log	version-feature	nr_regions 0xFFFFFFFFFFFFFFFF (lvm2 fresh header)	case	lvm2 header	LVM-VAL-MIRROR-004
+mirror-log	version-feature	nr_regions larger than region_count (shrunk)	case	dm-log.c	LVM-VAL-MIRROR-004
+mirror-log	version-feature	nr_regions smaller than region_count (grown)	case	dm-log.c	LVM-VAL-MIRROR-009
+mirror-log	version-feature	typical: magic MiRr, version 2	case	MIRROR_MAGIC MIRROR_DISK_VERSION	LVM-VAL-MIRROR-010
+mirror-log	version-feature	version 1 (accepted, treated as 2)	case	dm-log.c read_header	LVM-VAL-MIRROR-008
+mirror-log	version-feature	version above 2 (3)	case	incompatible disk log version	LVM-CHK-MIRROR-018
+mirror-log	redundancy	log image missing (PV missing)	case	partial VG	LVM-DMG-MIRROR-012
+mirror-log	redundancy	log shared by two mirror segments or naming an image	candidate	lvm2 import	The mirror_log of a mirror segment names a log LV used by that segment alone and not a
+mirror-log	redundancy	mirrored log: two log images agree	case	lvcreate:--mirrorlog mirrored	LVM-VAL-MIRROR-003
+mirror-log	redundancy	typical: single disk log	case	one log per mirror	LVM-VAL-MIRROR-004
+mirror-log	damage-interrupted	dirty log after unclean stop	case	dm-log.c mark_region	LVM-VAL-MIRROR-010
+mirror-log	damage-interrupted	flush failure marks all regions dirty	case	dm-log.c flush_failed	LVM-VAL-MIRROR-010
+mirror-log	damage-interrupted	keep_log without handle_errors	case	dm-raid1 table check	LVM-VAL-MIRROR-001
+mirror-log	damage-interrupted	some regions not in sync and one leg lost	case	dm-raid1.c do_reads	LVM-DMG-MIRROR-017
+mirror-log	damage-interrupted	trackchanges split: log records changes	n/a	no writer: lvconvert.c:999-1003 refuses --trackchanges on the mirror type; a raid1 state	
+mirror-log	damage-interrupted	typical: clean log, all bits set	case	dm-log.c	LVM-VAL-MIRROR-010
+mirror-log	damage-interrupted	wrong log table argument count or unknown type	case	dm-log.c	LVM-VAL-MIRROR-001
+pv	members	label_header, pv_header, disk_locn, pv_header_extension	n/a	struct anchors lvm2:lib/label/label.h:37; lib/format_text/layout.h:36-110; text PV section keys (LVM-PV) are text, no struct	
+pv	length-count	bootloader area clamped by a small device (pe_start = device size)	case	format-text.c:1940	LVM-VAL-PVHEADER-007
+pv	length-count	bootloader area larger than device minus alignment	n/a	pvcreate refuses (format-text.c:1944); stored, such an area ends past the data area start (pruned: a removed invariant (A bootloader area listed in the ...), pruned.tsv)	
+pv	length-count	bootloader area list: none (only terminator)	n/a	default; no reader goes wrong over it, or only a writer makes the difference	
+pv	length-count	bootloader area list: one entry	candidate	pvcreate --bootloaderareasize	one bootloader area (pvcreate --bootloaderareasize): ba_start = alignment ba_size rounded
+pv	length-count	bootloader list unterminated, 23 entries fill the sector	n/a	no image can show it (LVM-INV-PVHDR-024, retired): a reader without the check gets the right data, and no other plausible mistake goes wrong here	
+pv	length-count	data area list empty (first entry 0/0)	n/a	no image can show it (LVM-INV-PVHDR-005, retired): the disk is in no group and holds no volume (stands in: LVM-GRD-PVHEADER-022)	
+pv	length-count	data area list: 1 entry (default)	case	pvcreate default	LVM-VAL-PVHEADER-002
+pv	length-count	data area list: 2 entries	candidate	text_label.c _text_read	The data-area list of pv_header.disk_areas_xl holds at most one disk_locn before its
+pv	length-count	data area size 0 (to the end of the device)	case	_da_setup	LVM-VAL-PVHEADER-002
+pv	length-count	data area size nonzero	n/a	_da_setup; no reader goes wrong over it, or only a writer makes the difference	
+pv	length-count	default: label at sector 1, one PV with pe_start 2048	case	pvcreate default	LVM-VAL-PVHEADER-002,LVM-VAL-PV-008
+pv	length-count	device_size_xl 0	n/a	no image can show it (LVM-INV-PVHDR-030, retired): a reader without the check gets the right data, and no other plausible mistake goes wrong here	
+pv	length-count	device_size_xl equal to the device	case	pvcreate	LVM-VAL-PVHEADER-016
+pv	length-count	device_size_xl not a multiple of 512	n/a	shift to sectors; no reader goes wrong over it, or only a writer makes the difference	
+pv	length-count	extension that does not fit in the sector	case	text_label.c:141	LVM-VAL-LABEL-008
+pv	length-count	mda list filling the sector to the last byte (23 entries)	n/a	label sector bound; no reader goes wrong over it, or only a writer makes the difference	
+pv	length-count	mda list: 0 entries (--pvmetadatacopies 0)	case	pvcreate	LVM-VAL-MDA-011
+pv	length-count	mda list: 1 entry (default)	case	pvcreate	LVM-VAL-MDA-008
+pv	length-count	mda list: 2 entries	case	pvcreate --pvmetadatacopies 2	LVM-VAL-MDA-002
+pv	length-count	mda list: more than 2 entries (only two numbered)	case	_text_read	LVM-VAL-PVHEADER-003
+pv	length-count	mda or da list without terminator inside the sector	candidate	label_check_pv_layout overflow	LVM-GRD-PVHEADER-022 pv_header of PV 0: entries 1 to 26 of th
+pv	length-count	offset_xl 32 (writer value)	n/a	label.c label_write; no reader goes wrong over it, or only a writer makes the difference	
+pv	length-count	offset_xl 473 or more	candidate	label_check_pv_layout Invalid pv_header offset	LVM-GRD-LABEL-007 label_header of PV P: offset_xl = le32:4
+pv	length-count	offset_xl above 32, up to 472 (largest the reader accepts)	case	label_check_pv_layout bound 512-40	LVM-VAL-LABEL-008
+pv	length-count	offset_xl below 32 (pv_header overlaps label header)	case	reader accepts, pvck flags	LVM-VAL-LABEL-008
+pv	length-count	text PV pe_count 0 (smaller than one extent) and typical	case	PV section pe_count	LVM-VAL-PV-008
+pv	length-count	text PV section count: 1 and 3 PVs	case	pv0..pvN	LVM-VAL-SEGMENT-006
+pv	length-count	text PV tags: absent, one, several	case	PV section tags	LVM-VAL-PV-003
+pv	length-count	typical: label_header 32 bytes, one da, one mda, extension with empty ba list in the 512-byte sector	case	text_label.c _text_write	LVM-VAL-PVHEADER-002,LVM-VAL-PVHEADER-006
+pv	encoding-case	pv_uuid all zeros	n/a	no image can show it (LVM-INV-PVHDR-001, retired): a reader without the check fails to find the disk by its id, too	
+pv	encoding-case	pv_uuid with an invalid character	n/a	no image can show it (LVM-INV-PVHDR-001, retired): a reader without the check fails to find the disk by its id, too	
+pv	encoding-case	text PV device hint: short path, long path, key absent	case	PV section device	LVM-VAL-SEGMENT-006
+pv	encoding-case	text PV device_id_type values sys_wwid, sys_serial, mpath_uuid, md_uuid, loop_file	case	PV section	LVM-VAL-TEXT-006
+pv	encoding-case	text PV id missing or malformed	candidate	text read	Each PV section has a string key id which with dashes removed is exactly 32 characters
+pv	encoding-case	typical: little-endian integers, ASCII id LABELONE, type LVM2 001, 32-character uuid	candidate	label.h	LVM-VAL-PVHEADER-001 pv_uuid: 32-character id of the usual fo
+pv	representation	first PE pushed by a large mda	case	pvcreate --metadatasize	LVM-VAL-PVHEADER-008
+pv	representation	first PE raised by device topology (md stripe width)	case	set_pe_align	LVM-VAL-PVHEADER-008
+pv	representation	first PE with --dataalignmentoffset	case	pvcreate	LVM-VAL-PVHEADER-008
+pv	representation	first PE: default 1 MiB alignment	case	default_data_alignment	LVM-VAL-PVHEADER-002
+pv	representation	label at sector 0	case	--labelsector 0	LVM-VAL-LABEL-001
+pv	representation	label at sector 2	case	--labelsector 2	LVM-VAL-LABEL-002
+pv	representation	label at sector 3 (last scanned)	case	--labelsector 3	LVM-VAL-LABEL-002
+pv	representation	label at sector 4 (first outside the window)	candidate	_find_lvm_header bound	A PV's label_header lies in one of the first four 512-byte sectors of the device (sectors
+pv	representation	label on a 4096-byte logical-sector device	case	label.c	LVM-VAL-LABEL-003
+pv	representation	label sector tail all zero after the lists	n/a	label.c memset; no reader goes wrong over it, or only a writer makes the difference	
+pv	representation	mda0 at the host page size 4096, 8192, 16384, 65536	case	pvcreate	LVM-VAL-MDA-008,LVM-VAL-MDA-015
+pv	representation	pv_header data-area offset differs from the text pe_start	case	vgcfgrestore with explicit pe_start	LVM-VAL-PVHEADER-009
+pv	representation	scan buffer shorter than later sectors (tiny image)	n/a	label.c:288: the only caller passes the fixed 4096-byte buffer, whatever the device size	
+pv	representation	second mda at the device end, absolute offset	case	pvcreate	LVM-VAL-MDA-002
+pv	representation	text PV bootloader keys ba_start, ba_size present or absent	case	PV section	LVM-VAL-PV-002
+pv	representation	text PV dev_size equal to the device; absent; 0	case	PV section	LVM-VAL-PV-008,LVM-VAL-PV-004
+pv	representation	text PV extents past dev_size	candidate	shrunk PV or edited text	pe_start + pe_count * extent_size past dev_size (PV shrunk or the text edited): the text
+pv	representation	text PV pe_start default 2048 and larger alignment	case	PV section	LVM-VAL-PV-001
+pv	representation	typical: label at sector 1	case	DEFAULT_LABELSECTOR	LVM-VAL-LABEL-001
+pv	nesting-depth	n/a	n/a	label, pv_header and extension are flat, one sector; no tree or parent chain	
+pv	ordering	fixed order: da list, mda list, extension, ba list	case	_text_write	LVM-VAL-PVHEADER-006
+pv	ordering	stale label with wrong sector_xl, then valid label later	candidate	label.c:298	A sector with a valid id but a wrong sector_xl followed by a valid label in a later
+pv	ordering	text PV sections pv0..pvN entered by name, not position	case	PV section	LVM-VAL-SEGMENT-006
+pv	ordering	two valid labels (sectors 0 and 1): first used, additional ignored	case	label.c:322	LVM-VAL-LABEL-004
+pv	ordering	typical: one valid label in the window, found at its sector	case	_find_lvm_header	LVM-VAL-LABEL-001
+pv	holes-sparse	PV in the text with no device carrying its label	case	missing PV	LVM-DMG-PV-007
+pv	holes-sparse	list terminator with offset 0 and nonzero size	n/a	_text_read; no reader goes wrong over it, or only a writer makes the difference	
+pv	holes-sparse	no extension written (zero after mda terminator)	case	pre-extension PV	LVM-VAL-PVHEADER-004
+pv	holes-sparse	no mda: mda list is only the terminator	case	pvcreate --pvmetadatacopies 0	LVM-VAL-MDA-011
+pv	holes-sparse	orphan PV: header with empty mda, no VG text	case	pvcreate	LVM-VAL-PVHEADER-010
+pv	holes-sparse	typical: rest of the label sector after the lists zero	case	label.c memset	LVM-VAL-PVHEADER-002
+pv	version-feature	PV in a VG without PV_EXT_USED	n/a	no image can show it (LVM-INV-PVHDR-008, retired): a flag for pvcreate and pvs only (stands in: LVM-VAL-PVHEADER-016)	
+pv	version-feature	bootloader area with explicit pe_start (restore)	n/a	pvcreate restore (pruned: a removed invariant (A bootloader area listed in the ...), pruned.tsv)	
+pv	version-feature	extension absent (version 0)	case	past form	LVM-VAL-PVHEADER-004
+pv	version-feature	extension flags 0 on an orphan	case	pvcreate	LVM-VAL-PVHEADER-010
+pv	version-feature	extension flags PV_EXT_USED set	case	_set_ext_flags	LVM-VAL-PVHEADER-006
+pv	version-feature	extension flags with unknown bits	candidate	lvmcache ext flags	extension flags with unknown bits (here 0x80000000): kept in lvmcache and written back
+pv	version-feature	extension version 1	case	past form	LVM-VAL-PVHEADER-005
+pv	version-feature	extension version above 2	n/a	_text_read; no reader goes wrong over it, or only a writer makes the difference	
+pv	version-feature	label_header.type not LVM2 001	case	can_handle	LVM-CHK-LABEL-006
+pv	version-feature	pe_start locked by restore	n/a	no image can show it (LVM-INV-PVHDR-018, retired): the text lies before the overlap; a reader of the volumes sees nothing of it (stands in: LVM-VAL-MDA-029)	
+pv	version-feature	protective MBR without GPT	case	reader	LVM-VAL-PVHEADER-020
+pv	version-feature	text PV device_id keys both present or absent	case	PV section	LVM-VAL-TEXT-006
+pv	version-feature	text PV internal flags PV_MOVED_VG, UNLABELLED_PV never written	n/a	PV section; no reader goes wrong over it, or only a writer makes the difference	
+pv	version-feature	text PV status: ALLOCATABLE, EXPORTED, none, MISSING in flags or status	case	PV section status	LVM-VAL-PV-008,LVM-VAL-VG-015,LVM-VAL-PV-005
+pv	version-feature	typical: extension version 2, flags 0, type LVM2 001	case	_text_write	LVM-VAL-PVHEADER-006
+pv	version-feature	used entry with a bad boot flag	case	reader	LVM-VAL-PVHEADER-018
+pv	redundancy	device_size_xl larger than the device (truncated image)	n/a	no image can show it (LVM-INV-PVHDR-004, retired): the disk is in no group and holds no volume	
+pv	redundancy	device_size_xl smaller than the device (device grew)	case	reader	LVM-VAL-PVHEADER-016
+pv	redundancy	disk_locn does not match mda_header start or size	candidate	pvck, reader	The mda_header start field equals the offset of the mda in the pv_header metadata-area
+pv	redundancy	disk_locn unaligned or size below MDA_HEADER_SIZE	candidate	owned by mda	LVM-GRD-MDA-021 mda_header 0 of PV P: size = le64:511; m
+pv	redundancy	label fast path reads only sector 1 versus full scan	case	label_read_pvid	LVM-VAL-LABEL-001
+pv	redundancy	same pv_uuid on two devices	case	lvmcache_add duplicate	LVM-VAL-PVHEADER-011
+pv	redundancy	text PV id equals pv_header pv_uuid	case	PV section id	LVM-VAL-PV-008
+pv	redundancy	two PV sections with same id; id with no label	n/a	no image can show it (LVM-INV-PV-002, retired): the driver finds both sections by their id on one disk; a reader by id does the same (stands in: LVM-INV-LV-015, LVM-VAL-VG-027)	
+pv	redundancy	typical: header size agrees with the real device	case	pvcreate	LVM-VAL-PVHEADER-016
+pv	damage-interrupted	flipped byte in the unused tail breaks crc	case	label.c:304	LVM-CHK-MDA-022
+pv	damage-interrupted	label crc_xl wrong	case	label.c:304	LVM-CHK-MDA-022
+pv	damage-interrupted	label id changed, type intact	case	can_handle	LVM-CHK-LABEL-005
+pv	damage-interrupted	pe_start+pe_count*size beyond the device	candidate	pvcreate check	pe_start + pe_count * extent_size past dev_size (PV shrunk or the text edited): the text
+pv	damage-interrupted	pv_uuid invalid	n/a	no image can show it (LVM-INV-PVHDR-001, retired): a reader without the check fails to find the disk by its id, too	
+pv	damage-interrupted	sector_xl differs from the sector	candidate	label.c:298	label_header.sector_xl equals the number of the sector the label sits in
+pv	damage-interrupted	text PV dev_size not an integer	candidate	text read	A dev_size key in a PV section when present has an integer value
+pv	damage-interrupted	text PV only one of ba_start, ba_size	candidate	text read	In a PV section ba_start and ba_size are both non-zero integers or both count as zero
+pv	damage-interrupted	text PV pe_start or pe_count missing	candidate	text read	Every PV section of the VG text carries the keys pe_start and pe_count each with an
+pv	damage-interrupted	text PV status string of an internal-only flag	case	text read	LVM-CHK-TEXT-012
+pv	damage-interrupted	typical: all label fields valid, crc good	case	pvcreate	LVM-VAL-LABEL-001
+raid-metadata	members	dm_raid_superblock, bitmap_super_s, r5l_meta_block, r5l_payload_header, r5l_payload_data_parity, r5l_payload_flush, mdp_superblock_s, mdp_superblock_1, mdp_device_descriptor_s, ppl_header, ppl_header_entry	n/a	struct anchors dm-raid.c:1954, md-bitmap.h:37; r5l_* (md_p.h): dm-raid takes journal_dev (dm-raid.c:1251-1279) and md raid5-cache writes and reads the log (raid5.c:8258 log_init), lvm2 never emits it; mdp_superblock_s, mdp_superblock_1, mdp_device_descriptor_s, ppl_header, ppl_header_entry are not reachable through dm-raid (dm-raid.c:3067 own sync_super; no PPL option): members because the lists hold them, their keys set aside in map.tsv except the ones dm-raid's own checks share	
+raid-metadata	length-count	array_sectors and sectors: sectors excludes reshape space	case	dm-raid.c	LVM-VAL-RAID-025
+raid-metadata	length-count	bitmap bit area one page (small array, 2 MiB regions)	case	md-bitmap.c	LVM-VAL-RAID-037
+raid-metadata	length-count	bitmap bit area spanning more than one page: large array or small region size	case	md-bitmap.c bitmap pages	LVM-VAL-RAID-037
+raid-metadata	length-count	bitmap chunksize not a power of two or below 512	candidate	md-bitmap.c	The md bitmap superblock of a raid LV has magic 0x6d746962 a version from 3 to 5 (dm-raid
+raid-metadata	length-count	bitmap chunksize smallest (512 bytes) and large (64 MiB)	case	md-bitmap.c	LVM-VAL-RAID-037
+raid-metadata	length-count	devices 1 (single-image raid1)	candidate	lvm2 conversion intermediate	raid1 with one image (device_count 1)
+raid-metadata	length-count	devices 3 and more: several superblocks, array_position 0..n-1	case	dm-raid.c	LVM-VAL-RAID-044,LVM-VAL-RAID-042
+raid-metadata	length-count	devices 64 (last count the 64-bit failed_devices word holds)	case	dm-raid.c failed_devices	LVM-VAL-RAID-044
+raid-metadata	length-count	devices 65 to 253: failed_devices spills into extended_failed_devices	case	dm-raid.c extended_failed_devices	LVM-VAL-RAID-033
+raid-metadata	length-count	devices above MAX_RAID_DEVICES (253) or below the personality minimum	candidate	dm-raid.c	A raid segment has at least 1 and at most 64 areas
+raid-metadata	length-count	raid10 layout with fewer than two copies or more than the images	candidate	raid10.c setup_geo	The raid10 layout word of a superblock gives near and far counts that are not zero at
+raid-metadata	length-count	raid4/5/6 chunk not a power of two or below page size	candidate	dm-raid.c	The stripe_size (chunk) of a raid0 raid0_meta raid4 raid5 raid6 or raid10 segment is at
+raid-metadata	length-count	region_size larger than the device or not a power of two (constructor refuses)	n/a	dm-raid.c (pruned: a removed invariant (The region_size of a raid segment ...), pruned.tsv)	
+raid-metadata	length-count	rmeta 1 extent holding superblock page and bitmap (raid1) versus raid5/6 rimage sizes	case	lvm2 raid metadata size	LVM-VAL-RAID-001
+raid-metadata	length-count	stripe_sectors 128 valid; non power of two rejected	case	dm-raid.c	LVM-VAL-RAID-006
+raid-metadata	length-count	typical: raid1 two images, 148-byte superblock, 1-extent rmeta with bitmap superblock	case	dm-raid.c	LVM-VAL-RAID-001,LVM-VAL-RAID-037
+raid-metadata	encoding-case	n/a	n/a	binary little-endian structures; magic words are fixed numbers, no character data (uuid is 16 raw bytes)	
+raid-metadata	representation	bitmap superblock byte order: version 4 little-endian; 3 host-endian	case	md-bitmap.c	LVM-VAL-RAID-037
+raid-metadata	representation	data-offset reshape: data_offset and new_data_offset differ	case	dm-raid.c	LVM-VAL-RAID-031
+raid-metadata	representation	data_offset equals new_data_offset and is not zero, no reshape under way	case	dm-raid.c, md.c md_finish_reshape	LVM-VAL-RAID-065
+raid-metadata	representation	layout word per level: raid5/6 ALGORITHM_*, raid10 near, offset, far, raid0 0	case	dm-raid.c	LVM-VAL-RAID-012,LVM-VAL-RAID-041,LVM-VAL-RAID-039,LVM-DMG-RAID-040
+raid-metadata	representation	level per personality 0, 1, 4, 5, 6, 10	case	dm-raid.c	LVM-VAL-RAID-004
+raid-metadata	representation	plain raid0: no rmeta, nothing on disk	case	lvm2	LVM-VAL-RAID-002
+raid-metadata	representation	raid0_meta: superblock without bitmap	case	dm-raid.c	LVM-VAL-RAID-003
+raid-metadata	representation	raids list with data images only, no rmeta	candidate	lvm2 import	Every raid segment other than plain raid0 names a metadata sub-LV for each of its images
+raid-metadata	representation	rimage/rmeta spread over several PVs and linear segments	case	lvm2	LVM-VAL-RAID-043
+raid-metadata	representation	rmeta zeroed before first activation (no superblock)	case	dm-raid.c FirstUse	LVM-VAL-RAID-032
+raid-metadata	representation	typical: superblock at rmeta offset 0, bitmap superblock after the first page	case	dm-raid.c, md-bitmap.c	LVM-VAL-RAID-001,LVM-VAL-RAID-037
+raid-metadata	nesting-depth	n/a	n/a	flat superblock plus a bit array; no tree, no parent chain	
+raid-metadata	ordering	array_position >= num_devices	n/a	no image can show it (LVM-INV-RAID-007, retired): the driver goes by the text's count of images; so does every reader of a mirror (stands in: LVM-INV-RAID-049); a mirror's images are alike, whatever their positions (stands in: LVM-INV-RAID-049)	
+raid-metadata	ordering	array_position swapped between two devices	case	dm-raid.c	LVM-VAL-RAID-042
+raid-metadata	ordering	bitmap events lagging dm-raid events	case	md-bitmap.c	LVM-VAL-RAID-037
+raid-metadata	ordering	events behind or ahead of other devices	case	dm-raid.c	LVM-VAL-RAID-033
+raid-metadata	ordering	events: one device behind (laggard)	case	dm-raid.c	LVM-VAL-RAID-033
+raid-metadata	ordering	typical: array_position equals the rmeta slot, events equal across devices	case	dm-raid.c	LVM-VAL-RAID-001,LVM-VAL-RAID-042
+raid-metadata	holes-sparse	bit area all ones	case	md-bitmap.c	LVM-VAL-RAID-037
+raid-metadata	holes-sparse	bit area some regions dirty	case	md-bitmap.c	LVM-VAL-RAID-037
+raid-metadata	holes-sparse	superblock tail (after byte 148 of the page) zero	case	dm-raid.c	LVM-VAL-RAID-001
+raid-metadata	holes-sparse	typical: bit area all zero (clean array)	case	md-bitmap.c	LVM-VAL-RAID-037
+raid-metadata	holes-sparse	zeroed bitmap area on first use	candidate	md-bitmap.c	The md bitmap superblock of a raid LV has magic 0x6d746962 a version from 3 to 5 (dm-raid
+raid-metadata	version-feature	bitmap daemon_sleep, write_behind, sectors_reserved, nodes 0	case	md-bitmap.h	LVM-VAL-RAID-037
+raid-metadata	version-feature	bitmap state BITMAP_CLEAN	case	md-bitmap.h	LVM-VAL-RAID-037
+raid-metadata	version-feature	bitmap state BITMAP_FIRST_USE	case	md-bitmap.h	LVM-VAL-RAID-037
+raid-metadata	version-feature	bitmap state BITMAP_STALE	case	md-bitmap.h	LVM-VAL-RAID-037
+raid-metadata	version-feature	bitmap state BITMAP_WRITE_ERROR	n/a	md-bitmap.h (pruned: a removed invariant (The state word of the md ...), pruned.tsv)	
+raid-metadata	version-feature	bitmap state unknown bits set	case	md-bitmap.c	LVM-VAL-RAID-037
+raid-metadata	version-feature	bitmap version 3, 4, 5, 6	case	md-bitmap.c	LVM-VAL-RAID-037
+raid-metadata	version-feature	bitmap version outside 3..6	candidate	md-bitmap.c	The md bitmap superblock of a raid LV has magic 0x6d746962 a version from 3 to 5 (dm-raid
+raid-metadata	version-feature	compat_features unknown bit	case	dm-raid.c	LVM-CHK-RAID-067
+raid-metadata	version-feature	delta_disks positive, negative, zero; reshape_position 0, mid, MaxSector	case	dm-raid.c	LVM-VAL-RAID-029
+raid-metadata	version-feature	flags SB_FLAG_RESHAPE_ACTIVE with and without RESHAPE_BACKWARDS	case	dm-raid.c	LVM-VAL-RAID-030,LVM-VAL-RAID-031
+raid-metadata	version-feature	flags unknown bits	n/a	no image can show it (LVM-INV-RAID-023, retired): flags that nobody knows, which the driver does not notice (stands in: LVM-CHK-RAID-067)	
+raid-metadata	version-feature	new_level, new_layout, new_stripe_sectors set (takeover) versus equal to table	candidate	dm-raid.c	superblock level and layout equal to the table's raid type (match) and a superblock
+raid-metadata	version-feature	pre-V1.9.0 superblock: first 60 bytes only	case	dm-raid.c	LVM-VAL-RAID-036
+raid-metadata	version-feature	typical: compat_features FEATURE_FLAG_SUPPORTS_V190, incompat_features 0, flags 0	case	dm-raid.c	LVM-VAL-RAID-001
+raid-metadata	redundancy	bitmap sync_size equal to device size versus differing	case	md-bitmap.c	LVM-VAL-RAID-037
+raid-metadata	redundancy	bitmap sync_size smaller than resync size or uuid differing from array	n/a	md-bitmap.c (pruned: a removed invariant (The md bitmap superblock's uuid equals ...), pruned.tsv)	
+raid-metadata	redundancy	disk_recovery_offset 0, partial, MaxSector; array_resync_offset 0, partial, MaxSector	case	dm-raid.c	LVM-VAL-RAID-034,LVM-VAL-RAID-035
+raid-metadata	redundancy	failed_devices bit set on remaining superblocks (degraded)	case	dm-raid.c	LVM-VAL-RAID-033,LVM-DMG-RAID-038
+raid-metadata	redundancy	level/layout/stripe_sectors disagreeing with table	candidate	dm-raid.c	The level layout and stripe_sectors of the dm_raid_superblock equal those of the table
+raid-metadata	redundancy	level/layout/stripe_sectors equal to table versus mismatching	candidate	dm-raid.c	superblock level and layout equal to the table's raid type (match) and a superblock
+raid-metadata	redundancy	num_devices differing from table	n/a	no image can show it (LVM-INV-RAID-007, retired): the driver goes by the text's count of images; so does every reader of a mirror (stands in: LVM-INV-RAID-049); a mirror's images are alike, whatever their positions (stands in: LVM-INV-RAID-049)	
+raid-metadata	redundancy	num_devices equal to table versus differing	case	dm-raid.c	LVM-VAL-RAID-062
+raid-metadata	redundancy	raid10 near with one image of each mirror group missing	case	raid10.c _enough	LVM-DMG-RAID-066
+raid-metadata	redundancy	typical: every rimage superblock agrees (num_devices, level, layout, stripe_sectors, array_sectors)	case	dm-raid.c	LVM-VAL-RAID-001
+raid-metadata	damage-interrupted	bitmap magic wrong	candidate	md-bitmap.c	The md bitmap superblock of a raid LV has magic 0x6d746962 a version from 3 to 5 (dm-raid
+raid-metadata	damage-interrupted	crash with dirty regions in the bit area	case	md-bitmap.c	LVM-VAL-RAID-037
+raid-metadata	damage-interrupted	free space below MIN_FREE_RESHAPE_SPACE	candidate	lvm2	A data-offset reshape finds at least MIN_FREE_RESHAPE_SPACE (to_sector(4*4096) = 32
+raid-metadata	damage-interrupted	images with both DELTA_DISKS_PLUS and MINUS	n/a	lvm2 raid (pruned: a removed invariant (The images of one raid segment ...), pruned.tsv)	
+raid-metadata	damage-interrupted	interrupted rebuild (disk_recovery_offset partial)	case	dm-raid.c	LVM-VAL-RAID-034
+raid-metadata	damage-interrupted	interrupted reshape (reshape_position mid-way)	case	dm-raid.c	LVM-VAL-RAID-030,LVM-VAL-RAID-029
+raid-metadata	damage-interrupted	stripe removal cut between the two commits of lvconvert (MINUS in the text, reshape active)	case	lvm2 raid	LVM-VAL-RAID-050,LVM-DMG-RAID-063
+raid-metadata	damage-interrupted	superblock magic wrong (not FirstUse)	case	dm-raid.c	LVM-VAL-RAID-032
+raid-metadata	damage-interrupted	takeover cut after the text commit, before the superblock write	case	lvm2 raid	LVM-VAL-RAID-064
+raid-metadata	damage-interrupted	typical: undamaged superblock and bitmap, clean array	case	dm-raid.c	LVM-VAL-RAID-001,LVM-VAL-RAID-037
+snapshot-store	members	disk_header, disk_exception	n/a	struct list (dm-snap-persistent.c:68,87); the exception area is an array of disk_exception, no struct of its own	
+snapshot-store	length-count	cow LV of 3 chunks (smallest lvm2 allows)	case	lvm2 snapshot sizing	LVM-VAL-SNAPSHOT-013
+snapshot-store	length-count	cow LV sized to the origin, capped at the lvm2 maximum	n/a	lvm2 snapshot sizing; no reader goes wrong over it, or only a writer makes the difference	
+snapshot-store	length-count	cow device ends before the next area of a full area	case	dm-snap-persistent.c read_exceptions	LVM-GRD-SNAPSHOT-022
+snapshot-store	length-count	first exception area exactly full (256 entries at 8 sectors), no terminator	case	exceptions_per_area	LVM-VAL-SNAPSHOT-010
+snapshot-store	length-count	first exception area partly filled	case	dm-snap-persistent.c read_exceptions	LVM-VAL-SNAPSHOT-009
+snapshot-store	length-count	header chunk_size 0 or not a power of 2	candidate	dm-exception-store.c dm_exception_store_set_chunk_size	LVM-GRD-SNAPSHOT-018 snapshot_disk_header of the snapshot LV
+snapshot-store	length-count	header chunk_size 1024 sectors (lvm2 maximum)	case	lvm2 maximum	LVM-VAL-SNAPSHOT-002
+snapshot-store	length-count	header chunk_size 16 sectors	case	lvm2 chunk size	LVM-VAL-SNAPSHOT-001
+snapshot-store	length-count	header chunk_size 32 sectors (kernel default)	case	DM_CHUNK_SIZE_DEFAULT_SECTORS	LVM-VAL-SNAPSHOT-001
+snapshot-store	length-count	header chunk_size 4 or 2048 (power of 2 outside 8..1024): kernel accepts	case	kernel vs lvm2 text validation	LVM-VAL-SNAPSHOT-024
+snapshot-store	length-count	header chunk_size 8 sectors (lowest lvm2 value)	case	lvm2 chunk limits	LVM-VAL-SNAPSHOT-001,LVM-VAL-SNAPSHOT-009
+snapshot-store	length-count	header chunk_size above INT_MAX>>9 sectors	candidate	dm-snap-persistent.c read_header	LVM-GRD-SNAPSHOT-019 snapshot_disk_header of the snapshot LV
+snapshot-store	length-count	header chunk_size not a multiple of the logical block size	n/a	no image can show it (LVM-INV-SNAP-011, retired): the driver refuses it on disks with sectors of 4096 bytes only, and an image file does not say its sector size (stands in: LVM-GRD-SNAPSHOT-018)	
+snapshot-store	length-count	new_chunk 2^56 (first beyond)	n/a	DM_CHUNK_NUMBER_BITS; no reader goes wrong over it, or only a writer makes the difference	
+snapshot-store	length-count	new_chunk 2^56-1 (last that fits)	n/a	DM_CHUNK_NUMBER_BITS; no reader goes wrong over it, or only a writer makes the difference	
+snapshot-store	length-count	no exception: empty first area	case	dm-snap-persistent.c	LVM-VAL-SNAPSHOT-013
+snapshot-store	length-count	one origin with two snapshots (two stores)	case	lvm2 snapshot	LVM-VAL-SNAPSHOT-026
+snapshot-store	length-count	table chunk size 0: kernel default then header value	n/a	dm-snap-persistent.c read_header	
+snapshot-store	length-count	table chunk size differs from header chunk_size (header wins)	case	dm-snap-persistent.c read_header	LVM-VAL-SNAPSHOT-006
+snapshot-store	length-count	three exception areas, last partly filled	case	dm-snap-persistent.c area_location	LVM-VAL-SNAPSHOT-010
+snapshot-store	length-count	typical: header plus one partly filled exception area, chunk_size 8	case	dm-snap-persistent.c	LVM-VAL-SNAPSHOT-009
+snapshot-store	encoding-case	magic bytes 53 6e 41 70 (SNAP_MAGIC 0x70416e53 little-endian)	case	SNAP_MAGIC	LVM-VAL-SNAPSHOT-009
+snapshot-store	encoding-case	typical: little-endian integers, binary fields	case	dm-snap-persistent.c le32/le64	LVM-VAL-SNAPSHOT-009
+snapshot-store	representation	VG text snapshot segment keys wrong (chunk_size, stores, origin missing or unknown)	candidate	lvm2 text import	A snapshot segment in the VG text names cow_store or merging_store not both.,A snapshot segment in the VG text names a cow store by cow_store or merging_store.
+snapshot-store	representation	exceptions as a consecutive run (old and new stepping by 1)	case	dm-snap-persistent.c	LVM-VAL-SNAPSHOT-009
+snapshot-store	representation	exceptions in commit order, not sorted, non-monotonic new_chunk	case	dm-snap-persistent.c	LVM-VAL-SNAPSHOT-011
+snapshot-store	representation	new_chunk in an exception-area chunk or beyond the device	case	dm-snap-persistent.c	LVM-GRD-SNAPSHOT-022
+snapshot-store	representation	persistent store option P versus PO (table text only)	n/a	dm table	
+snapshot-store	representation	snapshot segment with cow_store versus merging_store	case	lvm2 text	LVM-VAL-SNAPSHOT-003,LVM-VAL-SNAPSHOT-001
+snapshot-store	representation	typical: header at chunk 0, area 0 at chunk 1, 256 data chunks then next area	case	dm-snap-persistent.c	LVM-VAL-SNAPSHOT-009,LVM-VAL-SNAPSHOT-010
+snapshot-store	nesting-depth	n/a	n/a	the store is a header plus a flat chain of exception areas; no tree or parent chain	
+snapshot-store	ordering	area after a full area not zeroed (stale entries read)	n/a	no image can show it (LVM-INV-SNAP-021, retired): the driver takes the stale entries for valid; so does every reader (stands in: LVM-GRD-SNAPSHOT-022)	
+snapshot-store	ordering	exceptions committed out of order with holes; next_free = highest new_chunk + 1	case	dm-snap-persistent.c	LVM-VAL-SNAPSHOT-011
+snapshot-store	ordering	same old_chunk twice or old_chunk beyond the origin	candidate	read_exceptions inserts unchecked	The old_chunk (le64 at offset 0) of an exception entry lies inside the origin device and
+snapshot-store	ordering	typical: areas in sequence, entries filled from the start, ended by the first zero new_chunk	case	read_exceptions	LVM-VAL-SNAPSHOT-009
+snapshot-store	ordering	zero new_chunk followed by non-zero entries: later entries ignored	case	read_exceptions	LVM-VAL-SNAPSHOT-023
+snapshot-store	holes-sparse	fresh store: header valid, area 0 all zero	case	dm-snap-persistent.c	LVM-VAL-SNAPSHOT-013
+snapshot-store	holes-sparse	full store, every data chunk allocated	case	dm-snap-persistent.c	LVM-VAL-SNAPSHOT-007
+snapshot-store	holes-sparse	fully merged: header and all-zero area 0	case	dm-snap-persistent.c	LVM-VAL-SNAPSHOT-013
+snapshot-store	holes-sparse	partly merged: last exception cleared to 0,0, earlier intact	case	dm-snap-persistent.c	LVM-VAL-SNAPSHOT-009
+snapshot-store	holes-sparse	typical: fresh cow LV, chunk 0 all zero before first activation	case	lvm2 lvcreate -s	LVM-VAL-SNAPSHOT-005
+snapshot-store	version-feature	magic 0 (unformatted store)	case	dm-snap-persistent.c	LVM-VAL-SNAPSHOT-005
+snapshot-store	version-feature	merge failed state (runtime only, no on-disk change)	n/a	kernel runtime	
+snapshot-store	version-feature	typical: magic SNAP_MAGIC, valid 1, version 1	case	dm-snap-persistent.c	LVM-VAL-SNAPSHOT-009
+snapshot-store	version-feature	valid 0 (invalidated snapshot)	case	dm-snap-persistent.c	LVM-VAL-SNAPSHOT-007
+snapshot-store	version-feature	valid 2 (nonzero, read as valid)	case	dm-snap-persistent.c	LVM-VAL-SNAPSHOT-008
+snapshot-store	version-feature	version other than 1 (0, 2)	case	dm-snap-persistent.c read_header	LVM-CHK-SNAPSHOT-021
+snapshot-store	redundancy	n/a	n/a	a snapshot store has one header and one copy of each area; no second copy	
+snapshot-store	damage-interrupted	chunk_size values refused by lvm2 text import (2048, 4, 12)	candidate	validate_snapshot_chunk_size	A snapshot segment's chunk_size in the VG text is a power of 2 from 8 to 1024 sectors. (3)
+snapshot-store	damage-interrupted	crash leaves out-of-order exceptions	case	dm-snap-persistent.c	LVM-VAL-SNAPSHOT-011
+snapshot-store	damage-interrupted	full store: next write invalidates the snapshot	case	dm-snap-persistent.c	LVM-VAL-SNAPSHOT-007
+snapshot-store	damage-interrupted	header chunk_size damaged (0, 12)	candidate	read_header	LVM-GRD-SNAPSHOT-018 snapshot_disk_header of the snapshot LV
+snapshot-store	damage-interrupted	header magic neither 0 nor SNAP_MAGIC	case	read_header	LVM-CHK-SNAPSHOT-020
+snapshot-store	damage-interrupted	header version damaged	case	read_header	LVM-CHK-SNAPSHOT-021
+snapshot-store	damage-interrupted	merge interrupted: partly merged store	case	dm-snap-persistent.c	LVM-VAL-SNAPSHOT-009
+snapshot-store	damage-interrupted	merge pending into an invalidated snapshot	case	dm-snap.c	LVM-VAL-SNAPSHOT-017
+snapshot-store	damage-interrupted	pending merge with origin in use	case	lvm2 merging	LVM-VAL-SNAPSHOT-003
+snapshot-store	damage-interrupted	typical: valid header, all areas consistent	case	dm-snap-persistent.c	LVM-VAL-SNAPSHOT-009
+thin-metadata	members	thin_disk_superblock, disk_sm_root, node_header, btree_node, disk_device_details, disk_metadata_index, disk_index_entry, disk_bitmap_header	n/a	struct list (dm-thin-metadata.c, dm-space-map-disk.c, dm-btree-internal.h, dm-space-map-common.h)	
+thin-metadata	length-count	btree leaf nr_entries 0 (empty root leaf)	case	dm-btree.c	LVM-VAL-THIN-006,LVM-VAL-THIN-009
+thin-metadata	length-count	btree leaf nr_entries 1	case	dm-btree.c	LVM-VAL-THIN-006
+thin-metadata	length-count	btree leaf nr_entries = max_entries (full node, next insert splits)	case	dm-btree.c	LVM-VAL-THIN-006
+thin-metadata	length-count	data blocks allocated: 0, partial, equal to nr_blocks	candidate	disk_sm_root	LVM-VAL-THIN-005 Data space map root nr_blocks (64:8) equ
+thin-metadata	length-count	data space map index spanning several bitmap blocks	candidate	dm-space-map-disk.c	LVM-VAL-THIN-015 Space map bitmap block: 2-bit entries 0
+thin-metadata	length-count	data_block_size below 128 or above 2097152 sectors	candidate	lvm2 chunk limits	The data_block_size of the thin superblock is within 128..2097152 sectors (the pool's
+thin-metadata	length-count	data_block_size maximum 2097152 sectors	case	lvm2 maximum chunk size	LVM-VAL-THIN-019
+thin-metadata	length-count	data_block_size minimum 128 sectors	case	lvm2 minimum chunk size	LVM-VAL-THIN-019
+thin-metadata	length-count	device population: no thin device; many with sparse ids	case	lvm2 thin	LVM-VAL-THIN-013,LVM-VAL-THIN-038
+thin-metadata	length-count	held_root non-zero (metadata snapshot held)	case	dm-thin-metadata.c reserve_metadata_snap	LVM-VAL-THIN-004
+thin-metadata	length-count	held_root zero (no held snapshot)	case	dm-thin-metadata.c	LVM-VAL-THIN-008
+thin-metadata	length-count	last bitmap block: entries past nr_blocks zero	candidate	dm-space-map-common.c	LVM-VAL-THIN-015 Space map bitmap block: 2-bit entries 0
+thin-metadata	length-count	mapping value packing: block 0 time 0, and maximum block and time (40/24 bits)	case	dm-thin-metadata.c pack_block_time	LVM-VAL-THIN-008
+thin-metadata	length-count	metadata device above the 255-bitmap size, left uncropped (nr_blocks clamped to 4161600)	case	dm-thin clamp; lvm2 thin_pool_crop_metadata=0	LVM-VAL-THIN-003
+thin-metadata	length-count	metadata device needing more than 255 bitmaps	n/a	DM_SM_METADATA_MAX_BLOCKS (pruned: a removed invariant (The metadata space map nr_blocks is ...), pruned.tsv)	
+thin-metadata	length-count	metadata space map index with 1 entry (2 MiB metadata)	candidate	dm-space-map-metadata.c	LVM-VAL-THIN-014 metadata sm index (disk_metadata_index):
+thin-metadata	length-count	metadata space map index with 255 entries (MAX_METADATA_BITMAPS, 16 GiB)	case	dm-space-map-metadata.h	LVM-VAL-THIN-003
+thin-metadata	length-count	metadata space map index with several entries (default size)	candidate	dm-space-map-metadata.c	LVM-VAL-THIN-014 metadata sm index (disk_metadata_index):
+thin-metadata	length-count	nr_entries above max_entries	n/a	no image can show it (LVM-INV-THIN-016, retired): a reader without the check gets the right data, and no other plausible mistake goes wrong here	
+thin-metadata	length-count	refcount 3 or more: bitmap entry 3 and ref_count btree (value_size 4)	candidate	dm-space-map-common.c	LVM-VAL-THIN-016 A block with reference count 3 or more:
+thin-metadata	length-count	space map bitmap entries 0, 1, 2	candidate	dm-space-map-common.c	LVM-VAL-THIN-015 Space map bitmap block: 2-bit entries 0
+thin-metadata	length-count	thin device id 0	case	MAX_DEV_ID	LVM-VAL-THIN-013
+thin-metadata	length-count	thin device id 2^24-1 (maximum)	case	MAX_DEV_ID	LVM-VAL-THIN-013
+thin-metadata	length-count	thin device id above 2^24-1	candidate	MAX_DEV_ID	A thin segment's thin_pool names a thin pool LV and its device_id is at most 16777215
+thin-metadata	length-count	typical: fresh pool, empty trees, one device, nr_allocated partial	case	linux dm-thin-metadata.c	LVM-VAL-THIN-006,LVM-VAL-THIN-009
+thin-metadata	encoding-case	n/a	n/a	binary structures with no character data: the superblock has no names or strings	
+thin-metadata	representation	_tdata/_tmeta on linear, striped, mirrored or raid layouts	case	lvm2	LVM-VAL-THIN-022
+thin-metadata	representation	btree leaf value_size 8 (mapping), 24 (details), 4 (refcount)	case	dm-btree	LVM-VAL-THIN-008,LVM-VAL-THIN-012
+thin-metadata	representation	metadata device above 16 GiB left uncropped	case	THIN_METADATA_MAX_SECTORS_WARNING	LVM-VAL-THIN-003,thin-pool segment key crop_metadata present (1 or 0) and absent; metadata LV larger than
+thin-metadata	representation	metadata device larger than metadata_nr_blocks (_tmeta extended)	case	lvm2 extend	LVM-VAL-THIN-003
+thin-metadata	representation	metadata space map bootstrap layout at format time	candidate	dm-space-map-metadata.c	LVM-VAL-THIN-014 metadata sm index (disk_metadata_index):
+thin-metadata	representation	subtrees shared between snapshot and origin	case	dm_thin_metadata_create_snap	LVM-VAL-THIN-011
+thin-metadata	representation	two-level mapping tree (device id, then block)	case	dm-thin-metadata.c	LVM-VAL-THIN-008
+thin-metadata	representation	typical: metadata_nr_blocks equals the metadata device size	case	dm-thin-metadata.c	LVM-VAL-THIN-003,thin-pool segment key crop_metadata present (1 or 0) and absent; metadata LV larger than
+thin-metadata	representation	unformatted (all-zero) metadata device	case	dm-thin-metadata.c __open_or_format	LVM-VAL-THIN-017
+thin-metadata	nesting-depth	btree cycle; origin chain cycle	candidate	dm-btree, lvm2	LVM-GRD-THIN-046 thin_btree_node of the root internal nod
+thin-metadata	nesting-depth	btree deeper than the cursor or spine maximum	n/a	DM_BTREE_CURSOR_MAX_DEPTH (pruned: a removed invariant (A device's mapping btree is at ...), pruned.tsv)	
+thin-metadata	nesting-depth	per-device mapping tree depth 2	case	dm-btree	LVM-VAL-THIN-007
+thin-metadata	nesting-depth	per-device mapping tree depth 3 and deeper	case	dm-btree	LVM-VAL-THIN-007
+thin-metadata	nesting-depth	snapshot chain depth 2 and 3 or more	case	lvm2 origin	LVM-VAL-THIN-024
+thin-metadata	nesting-depth	typical: depth 1 (top level and per-device trees single leaves)	case	dm-btree	LVM-VAL-THIN-008
+thin-metadata	ordering	keys unsorted or duplicated; internal key differs from child's lowest; child ranges overlap	candidate	thin_check	Keys inside a btree node are strictly ascending,An internal btree node's key is no higher than the lowest key of its child and every key
+thin-metadata	ordering	pending messages numbered non-contiguously	n/a	lvm2 thin-pool segment (pruned: a removed invariant (Each message section of a thin-pool ...), pruned.tsv)	
+thin-metadata	ordering	typical: keys strictly ascending in every node	candidate	dm-btree	Keys inside a btree node are strictly ascending
+thin-metadata	holes-sparse	all hole: device with no mapped blocks	case	dm-thin	LVM-VAL-THIN-009
+thin-metadata	holes-sparse	holes at start, middle and end	case	dm-thin	LVM-VAL-THIN-010
+thin-metadata	holes-sparse	typical: fully provisioned, contiguous mapped blocks	case	dm-thin	LVM-VAL-THIN-010
+thin-metadata	holes-sparse	unmapped blocks read through to an external origin	case	lvm2 external_origin	LVM-VAL-THIN-025
+thin-metadata	version-feature	compat_flags bit set	case	dm-thin-metadata.c	LVM-VAL-THIN-002
+thin-metadata	version-feature	details of plain device vs internal snapshot; details transaction_id vs superblock trans_id	case	dm-thin-metadata.c	LVM-VAL-THIN-012
+thin-metadata	version-feature	incompat_flags or compat_ro_flags bit set	case	dm-thin-metadata.c	LVM-CHK-THIN-041,The compat_ro_flags field of the thin superblock has no bit set outside
+thin-metadata	version-feature	needs_check flag set	case	dm-thin-metadata.c	LVM-VAL-THIN-001
+thin-metadata	version-feature	pool discards passdown, nopassdown, ignore, absent; zero_new_blocks 0, 1, absent	candidate	lvm2 thin-pool segment	thin-pool discards ignore nopassdown passdown; zero_new_blocks 0 and 1; keys absent
+thin-metadata	version-feature	superblock time zero vs non-zero (snapshot taken); details creation and snapshotted time	case	dm-thin-metadata.c	LVM-VAL-THIN-011,LVM-VAL-THIN-012
+thin-metadata	version-feature	trans_id equal to or one ahead of lvm2 transaction_id; thin segment equal, behind, ahead	case	lvm2 thin	LVM-VAL-THIN-023,LVM-VAL-THIN-021,LVM-VAL-THIN-051
+thin-metadata	version-feature	typical: version 2, metadata_block_size 8, flags 0, compat 0	case	thin_disk_superblock	LVM-VAL-THIN-006
+thin-metadata	version-feature	unknown flag bits above bit 0	case	dm-thin-metadata.c	LVM-VAL-THIN-002
+thin-metadata	version-feature	version field other than 2	n/a	no image can show it (LVM-INV-THIN-007, retired): the driver does not look at the version; a reader that does not gets the right data (stands in: LVM-CHK-THIN-041, LVM-INV-THIN-003)	
+thin-metadata	redundancy	bitmaps and index entries nr_free, none_free_before agree	candidate	dm-space-map-common.c	LVM-VAL-THIN-014 metadata sm index (disk_metadata_index):
+thin-metadata	redundancy	disk trans_id differs from lvm2 transaction_id; set-transaction-id refused	candidate	lvm2	The trans_id of the thin superblock equals the transaction_id of the thin-pool segment in
+thin-metadata	redundancy	held metadata snapshot: superblock copy at held_root	case	dm-thin-metadata.c	LVM-VAL-THIN-004
+thin-metadata	redundancy	index entry disagrees with bitmap; mapped_blocks disagrees with leaf count; device in only one of details and mapping tree	n/a	no image can show it (LVM-INV-THIN-027, retired): a reader without the check gets the right data, and no other plausible mistake goes wrong here	
+thin-metadata	redundancy	refcount disagrees with references (too high, too low, leaked); bitmap 3 without ref_count entry; metadata accounting	n/a	thin_check (pruned: a removed invariant (A data space map reference count ...), a removed invariant (A data or metadata space map ...), a removed invariant (A space map bitmap entry is ...), a removed invariant (Every metadata block reachable from the ...), pruned.tsv)	
+thin-metadata	redundancy	typical: no held snapshot, single superblock	case	dm-thin-metadata.c	LVM-VAL-THIN-008
+thin-metadata	damage-interrupted	btree node damage (case form)	case	dm-btree-spine.c	LVM-VAL-THIN-008
+thin-metadata	damage-interrupted	btree node flags, checksum, blocknr, max_entries, value_size wrong	case	dm-btree-spine.c	LVM-CHK-THIN-044,LVM-CHK-CACHE-035,A btree node's blocknr equals the metadata block number where the node is stored,A btree node's max_entries equals the count derived from the block size and value_size a
+thin-metadata	damage-interrupted	btree node header padding non-zero (ignored)	n/a	dm-btree-spine.c; no reader goes wrong over it, or only a writer makes the difference	
+thin-metadata	damage-interrupted	lvm2 segment keys wrong: metadata/pool naming, chunk_size, discards value, merge/origin, duplicate device_id, bad thin_pool	candidate	lvm2 thin segments	The discards key of a thin-pool segment when present is one of the strings passdown,A thin segment that has a merge key also has an origin key naming the same LV.,A thin segment's thin_pool names a thin pool LV and its device_id is at most 16777215
+thin-metadata	damage-interrupted	mapping beyond nr_blocks, to refcount-0 block, time above superblock time	candidate	thin_check	LVM-GRD-THIN-047 thin_btree_node of the first mapping-tre
+thin-metadata	damage-interrupted	non-root node under max_entries/3	n/a	no image can show it (LVM-INV-THIN-059, retired): a reader without the check gets the right data, and no other plausible mistake goes wrong here	
+thin-metadata	damage-interrupted	pending create or delete message in the thin-pool segment (interrupted operation)	case	lvm2 thin-pool segment	LVM-VAL-THIN-021,LVM-VAL-THIN-051
+thin-metadata	damage-interrupted	roots out of range or not btree (mapping, details, held, sm bitmap_root, nr_allocated)	candidate	dm-thin-metadata.c	LVM-GRD-THIN-043 A copy of the top-level mapping node wi
+thin-metadata	damage-interrupted	space map index or bitmap checksum or blocknr mismatch	n/a	dm-space-map-common.c (pruned: a removed invariant (The metadata space map index block ...), a removed invariant (A space map bitmap block has ...), pruned.tsv)	
+thin-metadata	damage-interrupted	superblock magic, checksum, blocknr wrong	case	dm-thin-metadata.c	LVM-CHK-THIN-042,LVM-CHK-CACHE-035,The blocknr field of the thin superblock equals the block's own location 0.
+thin-metadata	damage-interrupted	superblock metadata_block_size not 8 sectors (ignored)	case	dm-thin-metadata.c	LVM-VAL-THIN-028
+thin-metadata	damage-interrupted	typical: undamaged metadata, clean shutdown	case	dm-thin-metadata.c	LVM-VAL-THIN-006
+vdo	members	slab_config, thread_count_config, packed_version_number, packed_header, index_config, volume_region, volume_geometry, volume_geometry_4_0, geometry_block, geometry_block@4, geometry_block@5, block_map_entry, block_map_page_header, block_map_page, block_map_state_2_0, recovery_journal_state_7_0, packed_recovery_journal_entry, packed_recovery_journal_entry_1, packed_journal_header, packed_journal_sector, packed_journal_point, packed_reference_sector, slab_depot_state_2_0, packed_slab_journal_entry, packed_slab_journal_block_header, full_slab_journal_entries, slab_journal_payload, packed_slab_journal_block, slab_summary_entry, layout_3_0, partition_3_0, packed_vdo_config, packed_vdo_component_41_0, super_block, compressed_block_header, compressed_block, uds_layout_header, uds_region_table, uds_index_save_header, uds_config@8, uds_config@6, uds_configuration_8_02, uds_configuration_6_02, uds_index_page_map, uds_delta_index_header, delta_list_save_info, open_chapter_zone_slot	n/a	struct list vdo-layout.tsv (linux drivers/md/dm-vdo encodings.h, types.h, block-map.h, slab-depot, recovery-journal, indexer; vdo userspace)	
+vdo	length-count	block map page with 812 entries; block map tree of 60 roots, some unpopulated	case	VDO_BLOCK_MAP_ENTRIES_PER_PAGE	LVM-VAL-VDO-018,LVM-VAL-VDO-022
+vdo	length-count	compressed block with 2, several and 14 fragments	case	VDO_MAX_COMPRESSION_SLOTS	LVM-VAL-VDO-020
+vdo	length-count	compressed block with a single fragment of 4059 bytes	case	VDO_MAX_COMPRESSED_FRAGMENT_SIZE	LVM-VAL-VDO-020
+vdo	length-count	compressed fragment sizes running past 4060 bytes	case	VDO_COMPRESSED_BLOCK_DATA_SIZE	LVM-CHK-VDO-057
+vdo	length-count	geometry index size set by index_memory_size_mb (256, 512, 768, 1024 and the 0.25/0.5/0.75 GB codes)	case	index_config.mem	LVM-VAL-VDO-009
+vdo	length-count	layout partition_count other than 4	candidate	vdo layout decode	The layout has partition_count 4 with partition ids 0 to 3 each once partitions that do
+vdo	length-count	layout with the required 4 partitions	case	VDO_PARTITION_COUNT	LVM-VAL-VDO-016
+vdo	length-count	logical_blocks above 2^40 or zero	n/a	no image can show it (LVM-INV-VDO-013, retired): no element has an image: the driver makes the volume as large as the super block or the table says and reads the same data, and a size above the maximum gives a reader without the check the right data, too	
+vdo	length-count	logical_blocks smaller than the dm table asks for (kernel grows it) and equal	case	vdo load	LVM-VAL-VDO-030
+vdo	length-count	physical_blocks 2^36+1 or zero	n/a	no image can show it (LVM-INV-VDO-012, retired): a reader without the check gets the right data, and no other plausible mistake goes wrong here	
+vdo	length-count	physical_blocks exactly 2^36 (MAXIMUM_VDO_PHYSICAL_BLOCKS)	case	types.h	LVM-VAL-VDO-020
+vdo	length-count	recovery journal block entry_count 0, 1, 217 (full), last sector short	case	RECOVERY_JOURNAL_ENTRIES_PER_BLOCK	LVM-VAL-VDO-012,LVM-VAL-VDO-041
+vdo	length-count	recovery journal entry_count above the per-block maximum	candidate	recovery journal block check	LVM-GRD-VDO-059 packed_journal_header of recovery journa
+vdo	length-count	recovery journal version 1 block: 311 entries, last sector short	case	RECOVERY_JOURNAL_1_ENTRIES_PER_BLOCK	LVM-CHK-VDO-023
+vdo	length-count	reference count 0, 1, 2, 254 (MAXIMUM_REFERENCE_COUNT), 255 (provisional)	candidate	encodings.h reference counts	Slab reference-count block (8 sectors each: 8-byte commit_point and 504 one-byte counts
+vdo	length-count	sizing keys written: block_map_cache_size_mb, era length, slab_size_mb, minimum_io_size, max_discard	case	lvcreate --vdosettings	LVM-VAL-VDO-004
+vdo	length-count	slab count 1 (smallest volume)	case	slab depot	LVM-VAL-VDO-029
+vdo	length-count	slab count above 8192	n/a	types.h MAX_VDO_SLABS (pruned: a removed invariant (The slab depot state's slab count ...), pruned.tsv)	
+vdo	length-count	slab count exactly 8192 (MAX_VDO_SLABS)	case	types.h MAX_VDO_SLABS	LVM-VAL-VDO-029
+vdo	length-count	slab count several, remainder of the depot partition unused	n/a	slab depot; round 11: its case went by both judges (writer-only or unused state, r11/lvm-verdicts.md): no reader goes wrong over it	
+vdo	length-count	slab depot zone_count 1, 2, 16 (MAX_VDO_PHYSICAL_ZONES)	n/a	physical_threads; round 11: its case went by both judges (writer-only or unused state, r11/lvm-verdicts.md): no reader goes wrong over it	
+vdo	length-count	slab depot zone_count above 16 or zero	n/a	no image can show it (LVM-INV-VDO-054, retired): a reader without the check gets the right data, and no other plausible mistake goes wrong here	
+vdo	length-count	slab journal block entry_count 1 and 1353 (plain entries)	n/a	VDO_SLAB_JOURNAL_ENTRIES_PER_BLOCK; round 11: its case went by both judges (writer-only or unused state, r11/lvm-verdicts.md): no reader goes wrong over it	
+vdo	length-count	slab journal block with block map increments: 1299 entries	n/a	VDO_SLAB_JOURNAL_FULL_ENTRIES_PER_BLOCK; round 11: its case went by both judges (writer-only or unused state, r11/lvm-verdicts.md): no reader goes wrong over it	
+vdo	length-count	slab journal entry_count above the maximum for its form	n/a	slab journal block check (pruned: a removed invariant (Every slab journal block between head ...), pruned.tsv)	
+vdo	length-count	slab_size 2^24 or zero or not a power of two	candidate	vdo_validate_config	LVM-GRD-VDO-053 vsb:vg/vpool_vdata:+76=le64:0
+vdo	length-count	slab_size exactly 2^23 blocks (MAX_VDO_SLAB_BLOCKS)	case	types.h MAX_VDO_SLAB_BLOCKS	LVM-VAL-VDO-029
+vdo	length-count	slab_size exactly 8192 blocks (MIN_VDO_SLAB_BLOCKS)	case	types.h MIN_VDO_SLAB_BLOCKS	LVM-VAL-VDO-029
+vdo	length-count	super block header size 419 or more	candidate	vdo_decode_super_block	LVM-GRD-VDO-050 vsb:vg/vpool_vdata:+12=le64:419
+vdo	length-count	super block header size exactly 418 (VDO_COMPONENT_DATA_SIZE + 4)	case	vdo_decode_super_block	LVM-VAL-VDO-010
+vdo	length-count	thread settings at defaults and at maxima (logical 60, physical 16, others 100)	case	MAX_VDO_LOGICAL_ZONES, MAXIMUM_VDO_THREADS	LVM-VAL-VDO-001
+vdo	length-count	typical: default lvm2 volume: slab_size 2^19 blocks, recovery journal 32768 blocks, slab journal 224 blocks, 60 block map roots	case	vdo_config defaults	LVM-VAL-VDO-010,LVM-VAL-VDO-016,LVM-VAL-VDO-001
+vdo	length-count	vdo-pool header_size 0: no header around the logical blocks	case	lvm2 lib/metadata/vdo_manip.c	LVM-VAL-VDO-034
+vdo	encoding-case	n/a	n/a	binary little-endian structures; the only character data are the 8-byte geometry magic dmvdo001 and fixed labels (a wrong magic is damage), and lvm2 names are classes of lv	
+vdo	representation	UDS config block 6.02 versus 8.02, dense versus sparse index	case	uds_configuration	UDS index region as read at load: uds_layout_header (magic label version 3 or 7 region,LVM-VAL-VDO-009
+vdo	representation	_vdata on striped, mirrored or raid layouts	case	lvm2 vdo-pool over another segment type	LVM-VAL-THIN-022
+vdo	representation	block map entry states: unmapped, uncompressed, compressed slot 0..13; pbn split across high nibble and low word	case	block_map_entry	LVM-VAL-VDO-020
+vdo	representation	block map page not valid (all zero, initialized 0, version, nonce)	case	vdo_validate_block_map_page	LVM-VAL-VDO-019
+vdo	representation	fresh layout: geometry, index region, super block, block map, depot, journal, slab summary	case	layout_3_0	LVM-VAL-VDO-016,LVM-VAL-VDO-017
+vdo	representation	geometry bio_offset non-zero	n/a	no image can show it (LVM-INV-VDO-151, retired): a reader without the check gets the right data, and no other plausible mistake goes wrong here	
+vdo	representation	geometry block version 4.0 (no bio_offset, header 93)	case	volume_geometry_4_0	LVM-VAL-VDO-008
+vdo	representation	header_size 512 versus 1024 and virtual size rounding	case	allocation/vdo_pool_header_size	LVM-VAL-VDO-033
+vdo	representation	recovery journal block types 1 and 3 (entry 11 bytes versus 16)	case	packed_recovery_journal_entry_1	LVM-CHK-VDO-023,LVM-VAL-VDO-024
+vdo	representation	slab geometry derived from slab_size and slab journal size (slab_config)	n/a	vdo_configure_slab; round 11: its case went by both judges (writer-only or unused state, r11/lvm-verdicts.md): no reader goes wrong over it	
+vdo	representation	slab journal payload plain (3-byte entries) versus full entries with a type bitmap	n/a	slab_journal_payload; round 11: its case went by both judges (writer-only or unused state, r11/lvm-verdicts.md): no reader goes wrong over it	
+vdo	representation	typical: kernel-formatted geometry 5.0, bio_offset 0, pool on a linear _vdata	case	vdo_initialize_volume_geometry	LVM-VAL-VDO-007,LVM-VAL-VDO-005
+vdo	representation	userspace vdoformat geometry versus kernel-formatted	case	allocation/vdo_use_kernel_format	LVM-VAL-VDO-007
+vdo	representation	virtual LV vdo_offset 0 versus non-zero	case	vdo segment	LVM-CHK-SEGMENT-011,LVM-VAL-VDO-003
+vdo	representation	zero-block mapping (uncompressed state, pbn 0)	case	VDO_ZERO_BLOCK	LVM-VAL-VDO-021
+vdo	nesting-depth	block map tree interior entry pointing back into its own path (cycle or wrong level)	candidate	block map tree walk	LVM-GRD-VDO-061 block_map_entry 0 of the interior block
+vdo	nesting-depth	compressed block holds fragments flat; no further nesting	n/a	compressed_block	
+vdo	nesting-depth	tree height is fixed at 5: no deeper form exists	n/a	VDO_BLOCK_MAP_TREE_HEIGHT constant, no field	
+vdo	nesting-depth	typical: block map tree of height 5, root, interior and leaf pages, only some roots populated	case	VDO_BLOCK_MAP_TREE_HEIGHT	LVM-VAL-VDO-022
+vdo	ordering	dirty journal: entries beyond the slab journal and block map heads	case	vdo_repair	LVM-VAL-VDO-024
+vdo	ordering	geometry regions out of order or overlapping	candidate	geometry decode	LVM-GRD-VDO-049 volume_geometry of the vdo volume (block
+vdo	ordering	layout partitions overlapping or beyond last_free	candidate	layout decode	The layout has partition_count 4 with partition ids 0 to 3 each once partitions that do
+vdo	ordering	recovery journal sequence numbers non-monotonic or stale recovery_count	candidate	recovery journal scan	LVM-GRD-VDO-059 packed_journal_header of recovery journa
+vdo	ordering	recovery journal wrapped past its size	case	recovery journal	LVM-VAL-VDO-025
+vdo	ordering	reference sector commit_point ahead of, equal to, behind the slab journal applied entries	candidate	slab recovery	Slab reference-count block (8 sectors each: 8-byte commit_point and 504 one-byte counts
+vdo	ordering	slab journal tail wrapped past the journal size	n/a	slab journal; round 11: its case went by both judges (writer-only or unused state, r11/lvm-verdicts.md): no reader goes wrong over it	
+vdo	ordering	typical: journal sequence numbers ascending from 1, block index = sequence mod size, not wrapped	case	RECOVERY_JOURNAL_STARTING_SEQUENCE_NUMBER	LVM-VAL-VDO-010,LVM-VAL-VDO-011
+vdo	holes-sparse	all-zero UDS index region (never opened)	n/a	no image can show it (LVM-INV-VDO-026, retired): the index: no reader of data uses it	
+vdo	holes-sparse	block map pages never written (all zero)	case	block map	LVM-VAL-VDO-019
+vdo	holes-sparse	compressed block with unused fragment slots (size 0)	case	compressed_block_header	LVM-VAL-VDO-020
+vdo	holes-sparse	typical: clean new volume, empty block map, no slab journal blocks	case	state VDO_NEW	LVM-VAL-VDO-011
+vdo	holes-sparse	unmapped entries inside an initialized page; zero-block mappings; partly used logical space	case	block map entry	LVM-VAL-VDO-020,LVM-VAL-VDO-021
+vdo	holes-sparse	unpopulated block map roots	case	block map tree	LVM-VAL-VDO-022
+vdo	holes-sparse	unused tail of the depot partition after the last slab	n/a	slab depot; round 11: its case went by both judges (writer-only or unused state, r11/lvm-verdicts.md): no reader goes wrong over it	
+vdo	holes-sparse	volume with data, cleanly stopped, blocks uncompressed, compressed, shared	case	vdo load	LVM-VAL-VDO-020,LVM-VAL-VDO-021
+vdo	version-feature	UDS layout version 3..7 and config 6.02 versus 8.02	candidate	uds layout	UDS index region as read at load: uds_layout_header (magic label version 3 or 7 region
+vdo	version-feature	complete_recoveries and read_only_recoveries zero versus non-zero	case	packed_vdo_component_41_0	LVM-VAL-VDO-015
+vdo	version-feature	component state VDO_CLEAN	case	packed_vdo_component_41_0.state	LVM-VAL-VDO-010
+vdo	version-feature	component state VDO_DIRTY	case	packed_vdo_component_41_0.state	LVM-VAL-VDO-024
+vdo	version-feature	component state VDO_FORCE_REBUILD	case	packed_vdo_component_41_0.state	LVM-VAL-VDO-041
+vdo	version-feature	component state VDO_NEW	case	packed_vdo_component_41_0.state	LVM-VAL-VDO-011
+vdo	version-feature	component state VDO_READ_ONLY_MODE	case	packed_vdo_component_41_0.state	LVM-VAL-VDO-012
+vdo	version-feature	component state VDO_REBUILD_FOR_UPGRADE	case	packed_vdo_component_41_0.state	LVM-VAL-VDO-041
+vdo	version-feature	component state VDO_RECOVERING	case	packed_vdo_component_41_0.state	LVM-VAL-VDO-013
+vdo	version-feature	component state VDO_REPLAYING	case	packed_vdo_component_41_0.state	LVM-VAL-VDO-014
+vdo	version-feature	compression, deduplication, metadata hints, sparse index written versus absent	case	vdo-pool segment keys	LVM-VAL-VDO-005,LVM-VAL-VDO-009
+vdo	version-feature	geometry 4.0	case	volume_geometry_4_0	LVM-VAL-VDO-008
+vdo	version-feature	recovery journal old format (type 1) versus current (type 3)	case	metadata_type	LVM-CHK-VDO-023
+vdo	version-feature	state value at or above VDO_STATE_COUNT (8)	candidate	vdo_state	The vdo state in the super block component data is below VDO_STATE_COUNT (8)
+vdo	version-feature	typical: geometry 5.0, super block header 12.0, volume version 67.0, component data 41.0	case	encodings.h	LVM-VAL-VDO-007,LVM-VAL-VDO-010
+vdo	version-feature	use_kernel_format and the VDOFORMAT status flag	case	vdo-pool segment	LVM-VAL-VDO-005,LVM-VAL-VDO-006
+vdo	version-feature	version or component version not accepted (major mismatch, newer minor)	case	validate_version	LVM-CHK-VDO-052,LVM-CHK-VDO-048
+vdo	version-feature	write_policy sync, async, async-unsafe, auto written, absent	case	vdo-pool segment	LVM-VAL-VDO-036,LVM-VAL-VDO-001
+vdo	redundancy	block map page pbn differs from its location	candidate	block map page check	A block map page that is initialized has version 4.1 and the volume nonce stores in its
+vdo	redundancy	dm table logical or physical size differs from the super block	case	vdo load	LVM-VAL-VDO-030
+vdo	redundancy	geometry nonce differs from super block nonce	candidate	VDO_BAD_NONCE	The nonce of the vdo component in the super block equals the nonce of the volume geometry
+vdo	redundancy	layout, depot first/last block and block map root_origin agree	case	layout_3_0	LVM-VAL-VDO-016,LVM-VAL-VDO-017
+vdo	redundancy	reference count disagrees with block map references	n/a	no image can show it (LVM-INV-VDO-052, retired): reference counts: no reader of data uses them	
+vdo	redundancy	reference counts agree with block map entries (shared, deduplicated blocks)	candidate	vdoaudit	Slab reference-count block (8 sectors each: 8-byte commit_point and 504 one-byte counts
+vdo	redundancy	slab summary, slab journal and reference blocks agree; summary dirty	n/a	slab summary; round 11: its case went by both judges (writer-only or unused state, r11/lvm-verdicts.md): no reader goes wrong over it	
+vdo	redundancy	slab_config in the super block differs from the computed one	n/a	vdo_configure_slab (pruned: a removed invariant (The slab depot state in the ...), pruned.tsv)	
+vdo	redundancy	typical: geometry nonce equals super block nonce; page and journal nonces agree	case	nonce	LVM-VAL-VDO-007,LVM-VAL-VDO-010,LVM-VAL-VDO-018
+vdo	damage-interrupted	block map entry beyond the physical range	case	block map	LVM-GRD-VDO-056
+vdo	damage-interrupted	block map page never initialized or version or nonce mismatch	case	block map page	LVM-VAL-VDO-019
+vdo	damage-interrupted	block map state flat_page_origin or count wrong	case	block_map_state_2_0	LVM-CHK-VDO-052
+vdo	damage-interrupted	compressed block version or slot invalid	case	compressed block	LVM-CHK-VDO-057
+vdo	damage-interrupted	dirty volume with an empty journal	case	vdo_repair	LVM-VAL-VDO-031
+vdo	damage-interrupted	dirty volume: recovery journal replay at load	case	VDO_DIRTY	LVM-VAL-VDO-024
+vdo	damage-interrupted	geometry checksum wrong	candidate	geometry	The geometry block stores as a little-endian u32 after the last decoded field (block
+vdo	damage-interrupted	geometry header id, version or size wrong	case	geometry	LVM-CHK-VDO-048
+vdo	damage-interrupted	geometry magic wrong	case	geometry	LVM-CHK-VDO-047
+vdo	damage-interrupted	layout header id, version or size wrong	case	layout	LVM-CHK-VDO-052
+vdo	damage-interrupted	pool still VDOFORMAT: _vdata not formatted	case	status flag	LVM-VAL-VDO-006
+vdo	damage-interrupted	recovery interrupted (VDO_RECOVERING) and read-only mode	case	vdo state	LVM-VAL-VDO-013,LVM-VAL-VDO-012
+vdo	damage-interrupted	recovery journal block or sector bad nonce, check byte, recovery_count	candidate	recovery journal	LVM-GRD-VDO-059 packed_journal_header of recovery journa
+vdo	damage-interrupted	recovery journal entry with invalid location	candidate	recovery journal	LVM-GRD-VDO-060 packed_recovery_journal_entry of entry 0
+vdo	damage-interrupted	recovery journal torn block	case	journal sector check	LVM-VAL-VDO-032
+vdo	damage-interrupted	recovery_journal_size not a power of two	candidate	vdo_validate_config	recovery_journal_size in the super block config is a non-zero power of two
+vdo	damage-interrupted	reference commit_point newer than slab journal tail	candidate	slab recovery	Slab reference-count block (8 sectors each: 8-byte commit_point and 504 one-byte counts
+vdo	damage-interrupted	slab journal block bad nonce or entry offset out of range	n/a	slab journal (pruned: a removed invariant (Every slab journal block between head ...), pruned.tsv)	
+vdo	damage-interrupted	slab_journal_blocks above slab_size or no data blocks left	n/a	vdo_validate_config (pruned: a removed invariant (The slab configuration computed from slab_size ...), pruned.tsv)	
+vdo	damage-interrupted	super block checksum wrong	case	super block	LVM-CHK-VDO-051
+vdo	damage-interrupted	super block header id or version wrong	case	super block	LVM-CHK-VDO-052
+vdo	damage-interrupted	typical: cleanly shut down volume, undamaged	case	state VDO_CLEAN	LVM-VAL-VDO-010,LVM-VAL-VDO-020,LVM-VAL-VDO-021
+vdo	damage-interrupted	vdo-pool segment missing a required key	candidate	lvm2 import	A vdo-pool segment carries the keys data header_size virtual_extents minimum_io_size
+vg-text	members	-	n/a	no struct of its own: VG text sections (vg root section (vg name section), physical_volumes section, logical_volumes section, historical_logical_volumes section, pv section keys); text-metadata.tsv groups section, key:root, key:vg, key:pv, key:historical_lv; locators lvm2_text_metadata, pv_text_section; the text is no struct	
+vg-text	length-count	PV id or VG id malformed or not 38 characters	candidate	reader check	Each PV section has a string key id which with dashes removed is exactly 32 characters,The VG section has an id key whose value is 32 characters of 0-9 a-z A-Z ! # once dashes
+vg-text	length-count	PV sections: 1 and 3 (pv0..pvN)	case	import_vsn1.c _read_pvsn	LVM-VAL-SEGMENT-006
+vg-text	length-count	PV sections: none (physical_volumes absent or empty)	n/a	none: treated as corruption; no reader goes wrong over it, or only a writer makes the difference	
+vg-text	length-count	PV tags and VG tags: none, one, several	case	import_vsn1.c	LVM-VAL-PV-003,LVM-VAL-VG-011
+vg-text	length-count	PV with 1 or 2 mdas, the text written to each	case	pvcreate:--pvmetadatacopies	LVM-VAL-MDA-011,LVM-VAL-MDA-002
+vg-text	length-count	VG name failing validate_name	candidate	validate_name	The VG name that opens the metadata text is a valid name: non-empty only alphanumerics
+vg-text	length-count	VG name plain, with - . + _, longest accepted	case	validate_name	LVM-VAL-TEXT-002
+vg-text	length-count	VG with a very large text (many LVs, text beyond 64 KiB)	case	none: from the ring limits	LVM-VAL-TEXT-008
+vg-text	length-count	empty description, plain and non-empty text	case	import_vsn1.c	LVM-VAL-TEXT-001
+vg-text	length-count	extent_size 0, missing or above 4294967295	candidate	reader check	The VG section of the metadata text has an extent_size key with an integer value
+vg-text	length-count	extent_size 4294967295 (MAX_EXTENT_SIZE)	candidate	import_vsn1.c	extent_size 4294967295 (MAX_EXTENT_SIZE the largest u32) in the VG section
+vg-text	length-count	extent_size 8192 and other power-of-two sizes	case	vgcreate:--physicalextentsize	LVM-VAL-VG-004
+vg-text	length-count	extent_size non-power-of-two multiple of 256 sectors, 256 sectors minimum	case	MIN_NON_POWER2_EXTENT_SIZE	LVM-VAL-VG-012
+vg-text	length-count	historical_logical_volumes: one removed LV, several	case	import_vsn1.c _read_historical_lvnames	LVM-VAL-LV-012
+vg-text	length-count	logical_volumes and historical_logical_volumes absent or empty	case	import_vsn1.c	LVM-VAL-LV-005
+vg-text	length-count	max_lv or max_pv missing	candidate	vg_validate; import_vsn1.c reads both	A VG section has both a max_lv key and a max_pv key each with an integer value
+vg-text	length-count	max_lv, max_pv 0 and a limit; text with more PVs or LVs than the limit	case	vgcreate:--maxlogicalvolumes, --maxphysicalvolumes	LVM-VAL-VG-022
+vg-text	length-count	metadata_copies 0, 1, 2, 4294967295	n/a	vgcreate:--vgmetadatacopies; round 11: its case went by both judges (writer-only or unused state, r11/lvm-verdicts.md): no reader goes wrong over it	
+vg-text	length-count	non-zero max_lv or max_pv below the count (reader accepts)	case	field-edit; the limit is enforced only when adding (metadata.c:397)	LVM-VAL-VG-022
+vg-text	length-count	pe_count 0 and typical; pe_start default 2048 and larger	case	pvcreate:--dataalignment	LVM-VAL-PV-008,LVM-VAL-PV-001
+vg-text	length-count	section nesting at depth 129 refused	candidate	config.c	No section of a metadata text is nested more than 128 deep counting the root-level
+vg-text	length-count	section nesting at the last accepted depth 128	n/a	config.c; no reader goes wrong over it, or only a writer makes the difference	
+vg-text	length-count	seqno 1, 5, 4294967295	case	vgcreate, later commits	LVM-VAL-VG-002
+vg-text	length-count	seqno above 4294967295, negative or non-integer	case	import_vsn1.c _read_vg	LVM-VAL-VG-025
+vg-text	length-count	typical: one PV section pv0, VG with 0 LVs, text a few hundred bytes	case	vgcreate default	LVM-VAL-PV-008,LVM-VAL-TEXT-003
+vg-text	encoding-case	CRLF line endings, tabs, blank lines	case	config.c isspace	LVM-VAL-TEXT-004
+vg-text	encoding-case	comments and trailing comments	case	config.c	LVM-VAL-TEXT-003
+vg-text	encoding-case	description with escaped double quotes or non-ASCII bytes	case	import_vsn1.c	LVM-VAL-TEXT-001
+vg-text	encoding-case	empty section identifier; key with no value	candidate	config.c	Every key in a metadata text is followed by '{' or by '=' and a value
+vg-text	encoding-case	float token in a string key position	case	config.c	LVM-VAL-TEXT-004
+vg-text	encoding-case	integer forms: decimal, negative, 0x hex	case	config.c	LVM-VAL-TEXT-004
+vg-text	encoding-case	integer not fully numeric or out of int64	candidate	config.c	Every integer value in a metadata text is an optional sign and decimal digits that
+vg-text	encoding-case	section key written as a double-quoted string	case	config writer	LVM-VAL-TEXT-004
+vg-text	encoding-case	status names in any order	n/a	reader set; no reader goes wrong over it, or only a writer makes the difference	
+vg-text	encoding-case	string with escapes, single-quoted, bare word	case	config grammar	LVM-VAL-TEXT-004
+vg-text	encoding-case	text buffer exactly at raw_locn size vs NUL padding	n/a	config.c; no reader goes wrong over it, or only a writer makes the difference	
+vg-text	encoding-case	typical: ASCII keys and double-quoted ASCII strings	case	writer	LVM-VAL-TEXT-004
+vg-text	encoding-case	unterminated string or section	candidate	config.c	Every double-quoted string and every section of a metadata text is closed before the text
+vg-text	representation	bootloader area ba_start, ba_size present or absent	case	pvcreate --bootloaderareasize	LVM-VAL-PV-002
+vg-text	representation	creation_host_system_id present	case	writer	LVM-VAL-VG-009
+vg-text	representation	creation_time substituted when out of range	case	import_vsn1.c	LVM-VAL-TEXT-009
+vg-text	representation	dev_size present, absent, 0, equal to device	case	import_vsn1.c	LVM-VAL-PV-008,LVM-VAL-PV-004
+vg-text	representation	device_id keys and device hint forms in the PV section	case	lvm2 writer	LVM-VAL-SEGMENT-006,LVM-VAL-TEXT-006
+vg-text	representation	flag name of the other list ignored	case	reader	LVM-VAL-TEXT-005
+vg-text	representation	format = lvm2 or text	case	get_format_by_name	LVM-VAL-VG-003
+vg-text	representation	format lvm1, pool or unknown	n/a	get_format_by_name (pruned: a removed invariant (The format key of a VG ...), pruned.tsv)	
+vg-text	representation	no section at the root	candidate	config.c	A metadata text has at least one root-level section the volume group
+vg-text	representation	orphan PV: no VG text	case	pvcreate	LVM-VAL-PVHEADER-010
+vg-text	representation	root scalar keys before the VG section (backup file form)	case	import_vsn1.c	LVM-VAL-TEXT-006
+vg-text	representation	same bit a different name per object; bit above 32	case	import_vsn1.c	LVM-VAL-PV-005,LVM-VAL-LV-011
+vg-text	representation	status vs flags lists, flags empty or absent	n/a	writer; round 11: its case went by both judges (writer-only or unused state, r11/lvm-verdicts.md): no reader goes wrong over it	
+vg-text	representation	typical: header keys after the VG section as on disk	case	lvm2 writer	LVM-VAL-TEXT-003
+vg-text	nesting-depth	depth 128 accepted, 129 refused	n/a	config.c; no reader goes wrong over it, or only a writer makes the difference	
+vg-text	nesting-depth	typical: sections nested to depth 3 (vg, physical_volumes, pv0)	case	writer	LVM-VAL-PV-008
+vg-text	nesting-depth	unknown sections nested in the VG, ignored	case	import_vsn1.c	LVM-VAL-TEXT-006
+vg-text	ordering	pv0..pvN names out of order or non-contiguous	case	none: treated as corruption	LVM-VAL-PV-009
+vg-text	ordering	status strings in non-table order	n/a	reader set; no reader goes wrong over it, or only a writer makes the difference	
+vg-text	ordering	the same scalar key twice in one section	case	config.c	LVM-VAL-TEXT-007
+vg-text	ordering	two PV sections with the same id	n/a	no image can show it (LVM-INV-PV-002, retired): the driver finds both sections by their id on one disk; a reader by id does the same (stands in: LVM-INV-LV-015, LVM-VAL-VG-027)	
+vg-text	ordering	typical: writer order (VG keys, physical_volumes, logical_volumes, historical)	case	writer	LVM-VAL-TEXT-003
+vg-text	holes-sparse	PV listed in the text with no device (missing PV)	case	reader	LVM-DMG-PV-007
+vg-text	holes-sparse	extents past the device end	candidate	reader	pe_start + pe_count * extent_size past dev_size (PV shrunk or the text edited): the text
+vg-text	holes-sparse	optional keys absent: dev_size, tags, description, flags	case	import_vsn1.c	LVM-VAL-PV-004,LVM-VAL-TEXT-001
+vg-text	holes-sparse	pe_start or pe_count missing	candidate	reader	Every PV section of the VG text carries the keys pe_start and pe_count each with an
+vg-text	holes-sparse	typical: every optional key vgcreate writes present	case	writer	LVM-VAL-PV-008
+vg-text	holes-sparse	unknown keys ignored in every section	case	import_vsn1.c	LVM-VAL-TEXT-006
+vg-text	version-feature	PV internal flags never written	n/a	writer; no reader goes wrong over it, or only a writer makes the difference	
+vg-text	version-feature	PV status ALLOCATABLE, without it, MISSING in flags or status	case	pvchange	LVM-VAL-PV-008,LVM-VAL-PV-005
+vg-text	version-feature	VG exported with PVs exported	case	vgexport	LVM-VAL-VG-015
+vg-text	version-feature	VG exported with PVs not flagged (vgsplit interrupted; vgexport before 2.02.03)	case	vgsplit, vgexport	LVM-VAL-VG-024
+vg-text	version-feature	VG flags WRITE_LOCKED, NOAUTOACTIVATE	case	writer	LVM-VAL-VG-014
+vg-text	version-feature	VG read-only or without READ and WRITE; without RESIZEABLE	candidate	vgchange	VG status without RESIZEABLE
+vg-text	version-feature	VG status bits EXPORTED, RESIZEABLE, READ, WRITE, CLUSTERED, PVMOVE, SHARED	case	vgchange, vgexport	LVM-VAL-TEXT-003,LVM-VAL-VG-013,LVM-VAL-VG-015
+vg-text	version-feature	allocation_policy normal, contiguous, cling, anywhere, inherit	case	vgcreate:--alloc	LVM-VAL-LV-019
+vg-text	version-feature	contents wrong or missing; version other than 1	case	import_vsn1.c	A metadata text has a root key contents whose value is the string "Text Format Volume,LVM-CHK-TEXT-011
+vg-text	version-feature	historical LV forms (origin, descendants, times)	candidate	import_vsn1.c	Historical LV origin forms: no origin origin a live LV origin a historical LV (written,Historical LV (a removed LV kept in the history) with creation_time and removal_time:
+vg-text	version-feature	internal-only status names in a VG, PV or LV	case	reader	LVM-CHK-TEXT-012
+vg-text	version-feature	lock_type sanlock or dlm with lock_args; system_id; profile; pr	case	lvmlockd, systemid	LVM-VAL-VG-009,LVM-VAL-VG-010,VG section holds a profile key (name of a metadata profile attached to the VG),LVM-VAL-TEXT-006
+vg-text	version-feature	old status string PARTIAL	case	import_vsn1.c	LVM-VAL-VG-013
+vg-text	version-feature	typical: contents Text Format Volume Group, version 1, status RESIZEABLE READ WRITE	case	vgcreate	LVM-VAL-TEXT-003
+vg-text	redundancy	PV id in the text and pv_header uuid agree	case	reader	LVM-VAL-PV-008
+vg-text	redundancy	PV id in the text with no matching label; duplicate PV id in two sections	n/a	no image can show it (LVM-INV-PV-002, retired): the driver finds both sections by their id on one disk; a reader by id does the same (stands in: LVM-INV-LV-015, LVM-VAL-VG-027)	
+vg-text	redundancy	VG text written to 2 mdas of a PV	case	pvcreate:--pvmetadatacopies 2	LVM-VAL-MDA-011,LVM-VAL-MDA-002
+vg-text	redundancy	precommitted text in slot 1 with a seqno above slot 0	case	vg_precommit	LVM-VAL-MDA-008
+vg-text	redundancy	typical: one PV, one mda, text in one copy	case	vgcreate	LVM-VAL-PV-008
+vg-text	damage-interrupted	PV id missing or malformed	candidate	import_vsn1.c	Each PV section has a string key id which with dashes removed is exactly 32 characters
+vg-text	damage-interrupted	VG id missing or malformed	candidate	import_vsn1.c	The VG section has an id key whose value is 32 characters of 0-9 a-z A-Z ! # once dashes
+vg-text	damage-interrupted	allocation_policy unknown or cling_by_tags	n/a	import_vsn1.c (pruned: a removed invariant (allocation_policy of a VG section, when ...), pruned.tsv)	
+vg-text	damage-interrupted	dev_size not an integer	candidate	import_vsn1.c	A dev_size key in a PV section when present has an integer value
+vg-text	damage-interrupted	exactly one of ba_start, ba_size non-zero	candidate	import_vsn1.c	In a PV section ba_start and ba_size are both non-zero integers or both count as zero
+vg-text	damage-interrupted	invalid tag	n/a	vg_validate (pruned: a removed invariant (Every string in the tags list ...), pruned.tsv)	
+vg-text	damage-interrupted	lock_type unknown or lock_args mismatch	n/a	vg_validate (pruned: a removed invariant (In a VG section a lock_type ...), pruned.tsv)	
+vg-text	damage-interrupted	status list missing or with non-string element	candidate	import_vsn1.c	Every VG PV and LV section (not a historical LV) has a status key,Every element of a status or flags list in a VG PV or LV section is a string
+vg-text	damage-interrupted	text cut off before its closing brace	candidate	none: treated as corruption	Every double-quoted string and every section of a metadata text is closed before the text
+vg-text	damage-interrupted	typical: well-formed text, all required keys	case	vgcreate	LVM-VAL-TEXT-003
+vg-text	damage-interrupted	unknown status string	case	import_vsn1.c	LVM-CHK-TEXT-012
+writecache	members	wc_memory_superblock, wc_memory_entry	n/a	struct anchors linux:drivers/md/dm-writecache.c:61,66	
+writecache	length-count	block size 1024 or 2048 (between)	case	lvconvert:--cachesettings	LVM-VAL-WRITECACHE-003
+writecache	length-count	block size 4096 (largest, PAGE_SIZE)	case	linux drivers/md/dm-writecache.c BLOCK_SIZE check	LVM-VAL-WRITECACHE-003
+writecache	length-count	block size 512 (smallest)	case	linux drivers/md/dm-writecache.c BLOCK_SIZE check	LVM-VAL-WRITECACHE-003
+writecache	length-count	block size not a power of two, below 512 or above PAGE_SIZE	candidate	linux drivers/md/dm-writecache.c writecache_ctr	The table block size of a writecache is a power of two from 512 to PAGE_SIZE and is not
+writecache	length-count	cache device exactly one metadata block plus one data block (n_blocks 1)	case	linux drivers/md/dm-writecache.c calculate_memory_size	LVM-VAL-WRITECACHE-003
+writecache	length-count	cache device too small for one metadata block plus one data block	case	linux drivers/md/dm-writecache.c calculate_memory_size	LVM-DMG-WRITECACHE-014
+writecache	length-count	segment settings: none set, one set, every named setting set	case	lvm2 writecache segment export	LVM-VAL-WRITECACHE-003,LVM-CHK-SEGMENT-011,LVM-DMG-WRITECACHE-014
+writecache	length-count	superblock n_blocks 0 or below what the device holds (only an upper bound is checked)	case	linux drivers/md/dm-writecache.c init_memory	LVM-VAL-WRITECACHE-001
+writecache	length-count	superblock n_blocks past the device (metadata plus data exceeds it)	candidate	linux drivers/md/dm-writecache.c	LVM-GRD-WRITECACHE-017 writecache_superblock of the cache of LV
+writecache	length-count	superblock n_blocks so large that n_blocks*16 or n_blocks*block_size overflows 64 bits	candidate	linux drivers/md/dm-writecache.c	LVM-GRD-WRITECACHE-018 writecache_superblock of the cache of LV
+writecache	length-count	typical: n_blocks derived from the cache device size, block size 4096	case	linux drivers/md/dm-writecache.c calculate_memory_size	LVM-VAL-WRITECACHE-001,LVM-VAL-WRITECACHE-003
+writecache	length-count	watermark edges: high 100 and low 0	case	lvm2 import	LVM-CHK-SEGMENT-011
+writecache	length-count	watermark pair low > high	case	lvm2 import	LVM-CHK-SEGMENT-011,LVM-DMG-WRITECACHE-014
+writecache	encoding-case	n/a	n/a	fixed binary fields and keyword settings; no character data except the free-form writecache_setting_key/val strings, which are passed through	
+writecache	encoding-case	typical: writecache_setting_key/val generic pair, quoted strings	case	lvm2 writecache segment import	LVM-VAL-WRITECACHE-006
+writecache	representation	layout: entries at 64+16*i, data at metadata_size+i*block_size	case	linux drivers/md/dm-writecache.c	LVM-VAL-WRITECACHE-003
+writecache	representation	origin LV segment type linear, striped or raid1	case	lvm2	LVM-VAL-WRITECACHE-009
+writecache	representation	padding bytes 12..15 and 32..63 zero as init_memory writes them	n/a	linux drivers/md/dm-writecache.c init_memory; no reader goes wrong over it, or only a writer makes the difference	
+writecache	representation	pmem mode (table mode p), read in place via DAX	case	linux drivers/md/dm-writecache.c	LVM-VAL-WRITECACHE-003
+writecache	representation	segment layout in the text: top LV with _wcorig origin and _cvol cache LV, status flags	case	lvm2 text export	LVM-VAL-WRITECACHE-003
+writecache	representation	start_sector nonzero: superblock at that sector offset	case	linux drivers/md/dm-writecache.c start_sector	LVM-VAL-WRITECACHE-006
+writecache	representation	typical: SSD mode (table mode s), superblock at byte 0	case	linux drivers/md/dm-writecache.c	LVM-VAL-WRITECACHE-001
+writecache	representation	uninitialised cachevol: magic 0 and version 0, formatted at the next table load	case	linux drivers/md/dm-writecache.c writecache_read_metadata	LVM-VAL-WRITECACHE-002
+writecache	nesting-depth	n/a	n/a	a flat superblock and entry array; no tree and no parent chain	
+writecache	ordering	superblock seq_count near 2^64 (plain compare, no wrap)	case	linux drivers/md/dm-writecache.c	LVM-VAL-WRITECACHE-020
+writecache	ordering	two committed entries with the same original_sector and the same seq_count	candidate	linux drivers/md/dm-writecache.c	Two committed entries with the same original_sector have different seq_count values (the
+writecache	ordering	two committed entries with the same original_sector, different seq_count (higher wins)	case	linux drivers/md/dm-writecache.c writecache_populate	LVM-VAL-WRITECACHE-013
+writecache	ordering	typical: entries in index order with distinct original_sector	case	linux drivers/md/dm-writecache.c	LVM-VAL-WRITECACHE-001
+writecache	holes-sparse	cleaned cache: every entry freed, superblock seq_count above 0	case	linux drivers/md/dm-writecache.c	LVM-VAL-WRITECACHE-004
+writecache	holes-sparse	discarded range: entries freed with seq_count -1	case	linux drivers/md/dm-writecache.c	LVM-VAL-WRITECACHE-004
+writecache	holes-sparse	free entry: original_sector and seq_count all ones	case	linux drivers/md/dm-writecache.c init_memory	LVM-VAL-WRITECACHE-001
+writecache	holes-sparse	typical: some free, some committed entries	case	linux drivers/md/dm-writecache.c	LVM-VAL-WRITECACHE-001,LVM-VAL-WRITECACHE-003
+writecache	version-feature	cleaner = 1 and max_age (N, 0, absent)	case	lvm2 settings	LVM-CHK-SEGMENT-011
+writecache	version-feature	cleaner and max_age dropped from the table on an older module	case	lvm2 module version check	LVM-CHK-SEGMENT-011
+writecache	version-feature	fua = 1, nofua = 1, neither	case	lvm2 settings	LVM-DMG-WRITECACHE-014
+writecache	version-feature	fua and nofua both set in the text	n/a	lvm2 import (pruned: a removed invariant (A writecache segment's writecache_setting_key names an ...), pruned.tsv)	
+writecache	version-feature	metadata_only and pause_writeback	case	lvm2 settings	LVM-CHK-SEGMENT-011
+writecache	version-feature	typical: version 1, magic 0x23489321	case	linux drivers/md/dm-writecache.c	LVM-VAL-WRITECACHE-001
+writecache	version-feature	version other than 1 (0 with valid magic, or 2)	case	linux drivers/md/dm-writecache.c	LVM-CHK-WRITECACHE-016
+writecache	redundancy	n/a	n/a	one superblock and one entry array; no second copy on the cache device	
+writecache	damage-interrupted	committed entry original_sector beyond the origin end	n/a	no image can show it (LVM-INV-WCACHE-013, retired): the driver keeps the entry and never reads it; no volume has that sector (stands in: LVM-INV-WCACHE-050)	
+writecache	damage-interrupted	entry seq_count above the superblock seq_count: write in flight at a crash, erased at resume	case	linux drivers/md/dm-writecache.c	LVM-VAL-WRITECACHE-004
+writecache	damage-interrupted	entry seq_count below the superblock seq_count (committed)	case	linux drivers/md/dm-writecache.c	LVM-VAL-WRITECACHE-003
+writecache	damage-interrupted	entry seq_count equal to the superblock seq_count (first uncommitted)	case	linux drivers/md/dm-writecache.c	LVM-VAL-WRITECACHE-004
+writecache	damage-interrupted	magic 0 with version non-zero, or the reverse	case	linux drivers/md/dm-writecache.c	LVM-CHK-WRITECACHE-016
+writecache	damage-interrupted	origin or writecache not a string; setting not an integer	candidate	lvm2 import	origin and writecache of a writecache segment are strings,A writecache setting such as high_watermark is an integer
+writecache	damage-interrupted	segment missing origin, writecache or writecache_block_size, or naming a missing LV	candidate	lvm2 import	origin and writecache of a writecache segment are strings
+writecache	damage-interrupted	setting key without value or the reverse	n/a	lvm2 import (pruned: a removed invariant (A writecache segment that has writecache_setting_key ...), pruned.tsv)	
+writecache	damage-interrupted	superblock block_size differs from the table block size	candidate	linux drivers/md/dm-writecache.c	The superblock block_size equals the block size of the dm-writecache table the cachevol
+writecache	damage-interrupted	superblock magic neither the valid one nor all zero	case	linux drivers/md/dm-writecache.c	LVM-CHK-WRITECACHE-015
+writecache	damage-interrupted	typical: committed entry, only copy of the data (dirty, not written back)	case	linux drivers/md/dm-writecache.c	LVM-VAL-WRITECACHE-003

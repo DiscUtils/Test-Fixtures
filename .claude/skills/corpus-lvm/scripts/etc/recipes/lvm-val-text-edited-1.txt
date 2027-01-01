@@ -1,0 +1,36 @@
+purpose: LV sections a writer leaves otherwise: fixed device numbers missing, invalid or not used, an unknown allocation word, the reserved name lvmlock, two segments a reader joins, history without a time.
+disks: 7*100M
+size: each case needs a PV and a group of its own, and a disk takes 8 MiB in the store before its data
+accept: disagreement: {"path": "/main/lv-055", "fact": "segments", "view": 1, "dump": 2} => lvm2 joins contiguous segments of one kind when it reads the text (lib/format_text/import_vsn1.c:626)
+group main 0
+@ LVM-VAL-LV-013
+lv -l 1 -My --minor 100
+edit text:main/logical_volumes/lv-039/major: * =>
+@ -LV-041
+lv -l 1 -My --minor 101
+edit text:main/logical_volumes/lv-041: "FIXED_MINOR",  =>
+@ -LV-055
+lv -l 4
+edit text:main/logical_volumes/lv-055: segment_count = 1 => segment_count = 2 ;; text:main/logical_volumes/lv-055/segment1: * => segment1 {\nstart_extent = 0\nextent_count = 2\n\ntype = "striped"\nstripe_count = 1\n\nstripes = [\n"pv0", 2\n]\n}\nsegment2 {\nstart_extent = 2\nextent_count = 2\n\ntype = "striped"\nstripe_count = 1\n\nstripes = [\n"pv0", 4\n]\n}
+own -LV-040
+lv -l 1 -My --minor 102
+edit text:lv-040/logical_volumes/lv-040/minor: * => minor = 16777216
+own -LV-111
+lv -l 1 -My --minor 103
+edit text:lv-111/logical_volumes/lv-111/major: * => major = "x"
+own LVM-VAL-LV-019
+lv -l 1 --alloc cling
+edit text:lv-112/logical_volumes/lv-112: "cling" => "clinX"
+own LVM-VAL-LV-015
+lv -l 1
+edit text:lv-047/logical_volumes: lv-047 { => lvmlock { ;; text:lv-047/logical_volumes/lvmlock: "WRITE", "VISIBLE" => "WRITE"
+own LVM-VAL-LV-021
+lv -l 1
+edit text:lv-114/logical_volumes: lv-114 { => lvmlock {
+own -LV-061
+mk %_pool --type thin-pool -L 8M --poolmetadatasize 2M -c 64k lv-061
+lv % -V 4M --thinpool %_pool lv-061
+lvcreate -s -n %.gone -kn ^
+lvcreate -s -n %.last -kn ^.gone
+lvremove --config "metadata{record_lvs_history=1}" ^.gone
+edit text:lv-061/historical_logical_volumes/lv-061.gone/removal_time: * =>

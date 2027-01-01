@@ -1,0 +1,151 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "lvm-val-cache-chunks",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-val-cache-chunks-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 29360128,
+      "sha256": "55ee70391f18828014dba3ebcca3442ef591a793c728c78164b2f28c1f33d7b8",
+      "published": {
+        "path": "lvm-5/lvm-val-cache-chunks-img0.vhdx.zst",
+        "bytes": 84719,
+        "sha256": "855de4fa2b982c5e300aaed54f02f5b40a44834296e5058c028f0217c788b5e5"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-val-cache-chunks.view.jsonl",
+      "bytes": 142460,
+      "sha256": "45c0dc40022858cf9100703680291dad05818455085f5f995ad44eff44756656",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-5/lvm-val-cache-chunks.view.jsonl.zst",
+        "bytes": 5677,
+        "sha256": "09472d0ba7ad2b2a44f0e7e31d72ae4b61b56bed218b9dbaeb209380bf5eaac1"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-val-cache-chunks.dump.txt",
+      "bytes": 41726,
+      "sha256": "41dd85ecfd6ddb72c55e36a4540b200e5c3f86667d7c79818139c58f62db6884",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-5/lvm-val-cache-chunks.dump.txt.zst",
+        "bytes": 5033,
+        "sha256": "b5604acca4482cbcd7185808b18a93a2633850bba86a849a5a9028c90cf4a371"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-val-cache-chunks.tally.json",
+      "bytes": 110073,
+      "sha256": "26b439390587993cccc6a02c3ec7a671e776c45ed72af05a67c2c8e81942a820",
+      "published": {
+        "path": "lvm-5/lvm-val-cache-chunks.tally.json.zst",
+        "bytes": 8181,
+        "sha256": "59c6f317e89a49525a8b9f89631f57f3ef94d788bf674e1aa25da1d1c60b00ae"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-VAL-CACHE-007",
+        "class": "VAL",
+        "paths": [
+          "/main/cache-034.big"
+        ],
+        "holds": "lvm:csb.version=2 & lvm:cmap.dirty_words>0 & lvm:cmap.dirty>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that reads the version 2 dirty bitset with the wrong bit order or word size takes dirty blocks for clean ones: blocks that only the cache holds in newer form come out as the origin's old bytes.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-CACHE-019",
+        "class": "VAL",
+        "paths": [
+          "/main/cache-055.vol"
+        ],
+        "holds": "lvm:seg.type=cache & lvm:seg.chunk_size=64 | lvm:seg.type=cache-pool & lvm:seg.chunk_size=64 | lvm:seg.type=cache-pool & lvm:seg.chunk_size=2097152",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that expects a power of two, or at least 64 KiB, refuses the chunk size; the data is whole.",
+        "proven": false,
+        "unproven": "refuses"
+      },
+      {
+        "id": "LVM-VAL-CACHE-029",
+        "class": "VAL",
+        "paths": [
+          "/main/cache-251"
+        ],
+        "holds": "lvm:csb.last_block_cut & lvm:seg.type=cache",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that sizes the volume as whole chunks loses the last 64 KiB.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-THIN-027",
+        "class": "VAL",
+        "paths": [
+          "/main/thin-141_pool"
+        ],
+        "holds": "lvm:tbt.nonroot_84",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that wants non-root nodes more than a third full refuses a leaf of 84 entries; no data differs.",
+        "proven": false,
+        "unproven": "refuses"
+      }
+    ]
+  }
+}

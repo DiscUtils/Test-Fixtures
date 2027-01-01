@@ -1,0 +1,198 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "lvm-val-layers-edited-1",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-val-layers-edited-1-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 23068672,
+      "sha256": "f49a4d9d7ff753a1a1a91a7784c9cfdfc9a5aaa54cbbc73e4670e8c0f09cda9d",
+      "published": {
+        "path": "lvm-5/lvm-val-layers-edited-1-img0.vhdx.zst",
+        "bytes": 163580,
+        "sha256": "26444b619fa001f5c211e3a3164a3e995cfb10a04301a8eef0b6294ed6c65a45"
+      }
+    },
+    {
+      "file": "lvm-val-layers-edited-1-img1.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "be588eff7df0f7cbf5709a1c0a2306c49790ad2fd0da5a740dd1409b2fc36da0",
+      "published": {
+        "path": "lvm-5/lvm-val-layers-edited-1-img1.vhdx.zst",
+        "bytes": 41754,
+        "sha256": "a488108ada63c3717c9a202eb9922ed3069f7bc3b150ef1604215d69dc6b97a2"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-val-layers-edited-1.view.jsonl",
+      "bytes": 137698,
+      "sha256": "20fa7296fc076a736426b032f8c08989d500da45b4611aeddff1b6191f631119",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-5/lvm-val-layers-edited-1.view.jsonl.zst",
+        "bytes": 5517,
+        "sha256": "eb95ba93241315a7881f2fb85bbf5df22219c59bf20687ff238a3874a1abca9e"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-val-layers-edited-1.dump.txt",
+      "bytes": 45706,
+      "sha256": "67c4b2695b1484d50ea3ee9a8407032130983ed79c2735b25f4cb7f058006653",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-5/lvm-val-layers-edited-1.dump.txt.zst",
+        "bytes": 4199,
+        "sha256": "c0129b011ae92004d29b203ec6bbe2dc72a04a8ce86d663040b000e9cde718ce"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-val-layers-edited-1.tally.json",
+      "bytes": 81064,
+      "sha256": "704d0d9f216f90de31f8bded4d079645f0d07857354bc2dd8751c50e55ecc239",
+      "published": {
+        "path": "lvm-5/lvm-val-layers-edited-1.tally.json.zst",
+        "bytes": 7147,
+        "sha256": "85645d2eb3dc0d2272ab6defed6a92142e1c0e23faa456856b9c8c1386d60574"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-VAL-MIRROR-007",
+        "class": "VAL",
+        "paths": [
+          "/main/mirror-016"
+        ],
+        "holds": "lvm:seg.type=mirror & lvm:seg.mirror_log & lvm:mlog.magic_zero",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that keeps the in-sync bits of a log without MiRr magic reads the second leg, which holds older data; the kernel treats the log as new and resyncs from the first.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-MIRROR-008",
+        "class": "VAL",
+        "paths": [
+          "/main/mirror-017"
+        ],
+        "holds": "lvm:mlog.magic_ok & lvm:mlog.version=1",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that knows only mirror log version 2 discards or refuses the version-1 log that the kernel promotes to 2 on a little-endian host: needless resync or refusal.",
+        "proven": false,
+        "unproven": "refuses"
+      },
+      {
+        "id": "LVM-VAL-MIRROR-009",
+        "class": "VAL",
+        "paths": [
+          "/main/mirror-018"
+        ],
+        "holds": "lvm:mlog.magic_ok & lvm:mlog.nr_is=fewer",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that trusts the in-sync bits past the header's nr_regions reads the second leg for regions the kernel clears and resyncs from the first: older data.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-SNAPSHOT-005",
+        "class": "VAL",
+        "paths": [
+          "/main/snap-007.snap"
+        ],
+        "holds": "lvm:snap.segment & lvm:snap.zero",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that goes on to read the exception area of a store whose magic is zero shows the stale chunk.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-SNAPSHOT-008",
+        "class": "VAL",
+        "paths": [
+          "/main/snap-012.snap"
+        ],
+        "holds": "lvm:snap.valid=2",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that tests valid == 1 wrongly refuses or skips the exception areas.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-SNAPSHOT-016",
+        "class": "VAL",
+        "paths": [
+          "/main/snap-098.snap"
+        ],
+        "holds": "lvm:snap.origin_cut & lvm:snap.exceptions>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Reads the whole last chunk or refuses it: the last 64 KiB must be the old bytes.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-WRITECACHE-010",
+        "class": "VAL",
+        "paths": [
+          "/main/wcache-061"
+        ],
+        "holds": "lvm:wc.n_is=fewer",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that works the entry count out from the cachevol size instead of n_blocks takes other entries and another data start.",
+        "proven": true
+      }
+    ]
+  }
+}

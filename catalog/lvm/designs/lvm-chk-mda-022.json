@@ -1,0 +1,181 @@
+{
+ "slug": "lvm-chk-mda-022",
+ "purpose": "The mda_header checksum_xl is the crc32 (INITIAL_CRC) of bytes 4..511 of the header sector",
+ "configuration": {
+  "size": "64M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "--pvmetadatacopies",
+    "2",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "4",
+    "-n",
+    "lv0",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv0",
+    "0:262144",
+    "4128768:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv0"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "4",
+    "-n",
+    "lv1",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv1",
+    "0:262144",
+    "4128768:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv1"
+   ]
+  },
+  {
+   "argv": [
+    "lvrename",
+    "-qq",
+    "-y",
+    "vg",
+    "lv0",
+    "lv2"
+   ]
+  },
+  {
+   "argv": [
+    "lvrename",
+    "-qq",
+    "-y",
+    "vg",
+    "lv1",
+    "lv0"
+   ]
+  },
+  {
+   "argv": [
+    "lvrename",
+    "-qq",
+    "-y",
+    "vg",
+    "lv2",
+    "lv1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CHK-MDA-022"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:# Of the two areas the first one names a text with a higher seqno, in which lv0 and lv1 have each other's extents, and its header has a wrong checksum.\n# The recipe's edit leaves the texts the same, so nothing would tell which of them was read.\nswap = lambda t: t.replace('lv0 {', 'lvX {').replace('lv1 {', 'lv0 {').replace('lvX {', 'lv1 {')\nat = newer(0, 0, swap)\nedit('disk:0:+%d=xor8:1' % at)\n",
+    "--checksum",
+    "stale"
+   ]
+  }
+ ],
+ "content": {
+  "/vg/lv0": [
+   {
+    "offset": 0,
+    "length": 262144,
+    "kind": "content",
+    "identity": "/vg/lv1",
+    "at": 0
+   },
+   {
+    "offset": 262144,
+    "length": 3866624,
+    "kind": "zero"
+   },
+   {
+    "offset": 4128768,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/vg/lv1",
+    "at": 4128768
+   }
+  ],
+  "/vg/lv1": [
+   {
+    "offset": 0,
+    "length": 262144,
+    "kind": "content",
+    "identity": "/vg/lv0",
+    "at": 0
+   },
+   {
+    "offset": 262144,
+    "length": 3866624,
+    "kind": "zero"
+   },
+   {
+    "offset": 4128768,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/vg/lv0",
+    "at": 4128768
+   }
+  ]
+ },
+ "seed": "base-mda2",
+ "accepted": [
+  {
+   "text": "wrong checksum at",
+   "reason": "the checksum is what LVM-CHK-MDA-022 breaks"
+  }
+ ],
+ "shows": {
+  "LVM-CHK-MDA-022": "Loses the group, or leaves lv0 or lv1 out, without a word: the text of either area is whole."
+ }
+}

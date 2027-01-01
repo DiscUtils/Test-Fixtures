@@ -1,0 +1,125 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "lvm-val-vdo-thin",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-val-vdo-thin-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 23068672,
+      "sha256": "f006f836007a97de19f6985187bfcc04c984d40db96bffe24c7224b816ba7866",
+      "published": {
+        "path": "lvm-6/lvm-val-vdo-thin-img0.vhdx.zst",
+        "bytes": 18118,
+        "sha256": "e96429d4e9209d2530be020601d57df0fc5494f7b24253c126fdedca307fa380"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-val-vdo-thin.view.jsonl",
+      "bytes": 26496,
+      "sha256": "de519798c5a1c85cea0a0be68cca5b71b66dede03a2a0ffa758cdc5480ce9a47",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-6/lvm-val-vdo-thin.view.jsonl.zst",
+        "bytes": 2496,
+        "sha256": "043fbda4ecb9617ef9b9be284b7cd2951d2387a6697255d316aae41ead8478dd"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-val-vdo-thin.dump.txt",
+      "bytes": 7170,
+      "sha256": "188e1bc93031304d421054636f8a879dc4b81ec3aaa1251cd1d41497ab372eb4",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-6/lvm-val-vdo-thin.dump.txt.zst",
+        "bytes": 2310,
+        "sha256": "d5c2213ebc2cfa2051a8af32b0a7d314e56b7db8af98aef3a82cd2e25f68850c"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-val-vdo-thin.tally.json",
+      "bytes": 31800,
+      "sha256": "86ef4fa8afa50bc7f5ce59312a7f7dfea4b53859a945b35cb332329c2be22bee",
+      "published": {
+        "path": "lvm-6/lvm-val-vdo-thin.tally.json.zst",
+        "bytes": 5052,
+        "sha256": "42a0eab85fe225b917dcebe20fa2ed9ebe89bff9c60372889037af47c533ad1c"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-VAL-THIN-031",
+        "class": "VAL",
+        "paths": [
+          "/main/thin-305"
+        ],
+        "holds": "lvm:seg.type=vdo & lvm:lv.under.thin-pool",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that reads the data volume's extents as plain blocks, not through the VDO map, returns wrong data.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-VDO-034",
+        "class": "VAL",
+        "paths": [
+          "/main/thin-305"
+        ],
+        "holds": "lvm:seg.type=vdo-pool & lvm:seg.header_size=0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "Skips the usual 512 KiB in front of the volume, whatever header_size says: the thin data at 0 to 320 KiB of it is taken from 512 KiB on, where nothing was written, and comes out as zeros.",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,1204 @@
+{
+ "slug": "lvm-val-layers-edited-1",
+ "purpose": "Mirror logs of version 1, with too few and too many regions and never used; snapshot stores with an odd valid word, chunks out of order and a merge stopped part way or done; writecache superblocks with a large sequence, far fewer blocks and used reserved bytes.",
+ "configuration": {
+  "size": "200M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "200M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "main",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MIRROR-008"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "4",
+    "--type",
+    "mirror",
+    "-m",
+    "1",
+    "--mirrorlog",
+    "disk",
+    "--alloc",
+    "anywhere",
+    "-n",
+    "mirror-017",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MIRROR-008"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/mirror-017"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MIRROR-008"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/mirror-017",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/mirror-017"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MIRROR-009"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "8",
+    "--type",
+    "mirror",
+    "-m",
+    "1",
+    "--mirrorlog",
+    "disk",
+    "--alloc",
+    "anywhere",
+    "--regionsize",
+    "4k",
+    "-n",
+    "mirror-018",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MIRROR-009"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/mirror-018"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MIRROR-009"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/mirror-018",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/mirror-018"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "8",
+    "--type",
+    "mirror",
+    "-m",
+    "1",
+    "--mirrorlog",
+    "disk",
+    "--alloc",
+    "anywhere",
+    "--regionsize",
+    "4k",
+    "-n",
+    "mirror-019",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/mirror-019"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/mirror-019",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/mirror-019"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MIRROR-007"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "4",
+    "--type",
+    "mirror",
+    "-m",
+    "1",
+    "--mirrorlog",
+    "disk",
+    "--alloc",
+    "anywhere",
+    "-n",
+    "mirror-016",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MIRROR-007"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/mirror-016"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MIRROR-007"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/mirror-016",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/mirror-016"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SNAPSHOT-008"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "snap-012",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SNAPSHOT-008"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/snap-012",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/snap-012"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SNAPSHOT-008"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-L",
+    "256K",
+    "-c",
+    "4k",
+    "-n",
+    "snap-012.snap",
+    "main/snap-012"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SNAPSHOT-008"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/snap-012",
+    "0:4096",
+    "20480:4096",
+    "36864:4096",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/snap-012#2"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "snap-017",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/snap-017",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/snap-017"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-L",
+    "256K",
+    "-c",
+    "4k",
+    "-n",
+    "snap-017.snap",
+    "main/snap-017"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/snap-017",
+    "0:4096",
+    "20480:4096",
+    "36864:4096",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/snap-017#2"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "snap-019",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/snap-019",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/snap-019"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-L",
+    "256K",
+    "-c",
+    "4k",
+    "-n",
+    "snap-019.snap",
+    "main/snap-019"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/snap-019",
+    "0:4096",
+    "20480:4096",
+    "36864:4096",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/snap-019#2"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "snap-020",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/snap-020",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/snap-020"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-L",
+    "256K",
+    "-c",
+    "4k",
+    "-n",
+    "snap-020.snap",
+    "main/snap-020"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/snap-020",
+    "0:4096",
+    "20480:4096",
+    "36864:4096",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/snap-020#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SNAPSHOT-005"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "snap-007",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SNAPSHOT-005"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/snap-007",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/snap-007"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SNAPSHOT-005"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-L",
+    "256K",
+    "-c",
+    "4k",
+    "-n",
+    "snap-007.snap",
+    "main/snap-007"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SNAPSHOT-016"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "576K",
+    "-n",
+    "snap-098",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SNAPSHOT-016"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/snap-098",
+    "0:262144",
+    "524288:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/snap-098"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SNAPSHOT-016"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-L",
+    "1M",
+    "-c",
+    "128k",
+    "-n",
+    "snap-098.snap",
+    "main/snap-098"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SNAPSHOT-016"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/snap-098",
+    "524288:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/snap-098#2"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "snap-023",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/snap-023",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/snap-023"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-l",
+    "3",
+    "-c",
+    "64k",
+    "-n",
+    "snap-023.snap",
+    "main/snap-023"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/snap-023",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/snap-023#2"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "wcache-009",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-009",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-009"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-an",
+    "-Zn",
+    "-n",
+    "wcache-009_fast",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "writecache",
+    "--cachevol",
+    "wcache-009_fast",
+    "--cachesettings",
+    "block_size=4096",
+    "main/wcache-009"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-010"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "wcache-061",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-010"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-061",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-061"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-010"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-an",
+    "-Zn",
+    "-n",
+    "wcache-061_fast",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-010"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "writecache",
+    "--cachevol",
+    "wcache-061_fast",
+    "--cachesettings",
+    "block_size=4096",
+    "main/wcache-061"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "wcache-062",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-062",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-062"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-an",
+    "-Zn",
+    "-n",
+    "wcache-062_fast",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "writecache",
+    "--cachevol",
+    "wcache-062_fast",
+    "--cachesettings",
+    "block_size=4096",
+    "main/wcache-062"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-062",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-062#2"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "wcache-068",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-068",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-068"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-an",
+    "-Zn",
+    "-n",
+    "wcache-068_fast",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "writecache",
+    "--cachevol",
+    "wcache-068_fast",
+    "--cachesettings",
+    "block_size=4096",
+    "main/wcache-068"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-068",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-068#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MIRROR-008"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "mlog:main/mirror-017_mlog:version=le32:1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MIRROR-009"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "mlog:main/mirror-018_mlog:nr_regions=le64:64",
+    "lv:main/mirror-018_mimage_1:+458752=old:65536*$SEED*/old/mirror-018"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "mlog:main/mirror-019_mlog:nr_regions=le64:192",
+    "lv:main/mirror-019_mlog:+1040=hex:ffffffffffffffff"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MIRROR-007"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "lv:main/mirror-016_mlog:+0=zero:4",
+    "lv:main/mirror-016_mimage_1:+0=old:262144*$SEED*/old/mirror-016"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SNAPSHOT-008"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "snap:main/snap-012.snap:valid=le32:2"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "lv:main/snap-017.snap:+24576=copy:main/snap-017.snap+12288*4096",
+    "lv:main/snap-017.snap:+12288=copy:main/snap-017.snap+16384*4096",
+    "lv:main/snap-017.snap:+4120=le64:6",
+    "lv:main/snap-017.snap:+4136=le64:3"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "lv:main/snap-019.snap:+4128=zero:16",
+    "lv:main/snap-019:+36864=copy:main/snap-019.snap+16384*4096"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "lv:main/snap-020.snap:+4096=zero:48",
+    "lv:main/snap-020:+0=copy:main/snap-020.snap+8192*4096",
+    "lv:main/snap-020:+20480=copy:main/snap-020.snap+12288*4096",
+    "lv:main/snap-020:+36864=copy:main/snap-020.snap+16384*4096"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SNAPSHOT-005"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "lv:main/snap-007.snap:+0=zero:4096",
+    "lv:main/snap-007.snap:+4096=le64:9",
+    "lv:main/snap-007.snap:+4104=le64:2",
+    "py:edit('lv:main/snap-007.snap:+8192=hex:' + '5a' * 4096)"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "wc:main/wcache-009_fast_cvol:seq_count=le64:0xffffffffffffff00",
+    "lv:main/wcache-009_fast_cvol:+64=le64:8",
+    "lv:main/wcache-009_fast_cvol:+72=le64:0xfffffffffffffeff",
+    "lv:main/wcache-009_fast_cvol:+16384=copy:main/wcache-009_wcorig+0*4096"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-010"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "wc:main/wcache-061_fast_cvol:n_blocks=le64:700",
+    "wc:main/wcache-061_fast_cvol:+24=le64:2",
+    "wc:main/wcache-061_fast_cvol:+64=le64:8",
+    "wc:main/wcache-061_fast_cvol:+72=le64:1",
+    "py:edit('lv:main/wcache-061_fast_cvol:+12288=hex:' + '5a' * 4096)",
+    "lv:main/wcache-061_fast_cvol:+16384=old:4096*$SEED*/old/wcache-061"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "wc:main/wcache-062_fast_cvol:pad=le32:1",
+    "wc:main/wcache-062_fast_cvol:+32=hex:ffffffffffffffff"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "text:main/logical_volumes/wcache-068/segment1: writecache_block_size = 4096 => writecache_block_size = 4096\\nwritecache_setting_val = \"1\""
+   ]
+  }
+ ],
+ "content": {
+  "/main/snap-019": [
+   {
+    "offset": 0,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/main/snap-019#2",
+    "at": 0
+   },
+   {
+    "offset": 4096,
+    "length": 16384,
+    "kind": "content",
+    "identity": "/main/snap-019",
+    "at": 4096
+   },
+   {
+    "offset": 20480,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/main/snap-019#2",
+    "at": 20480
+   },
+   {
+    "offset": 24576,
+    "length": 237568,
+    "kind": "content",
+    "identity": "/main/snap-019",
+    "at": 24576
+   },
+   {
+    "offset": 262144,
+    "length": 196608,
+    "kind": "zero"
+   },
+   {
+    "offset": 458752,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/snap-019",
+    "at": 458752
+   }
+  ],
+  "/main/snap-020": [
+   {
+    "offset": 0,
+    "length": 262144,
+    "kind": "content",
+    "identity": "/main/snap-020",
+    "at": 0
+   },
+   {
+    "offset": 262144,
+    "length": 196608,
+    "kind": "zero"
+   },
+   {
+    "offset": 458752,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/snap-020",
+    "at": 458752
+   }
+  ],
+  "/main/wcache-009": [
+   {
+    "offset": 0,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/main/wcache-009",
+    "at": 0
+   },
+   {
+    "offset": 4096,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/main/wcache-009",
+    "at": 0
+   },
+   {
+    "offset": 8192,
+    "length": 253952,
+    "kind": "content",
+    "identity": "/main/wcache-009",
+    "at": 8192
+   },
+   {
+    "offset": 262144,
+    "length": 196608,
+    "kind": "zero"
+   },
+   {
+    "offset": 458752,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/wcache-009",
+    "at": 458752
+   }
+  ],
+  "/main/wcache-061": [
+   {
+    "offset": 0,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/main/wcache-061",
+    "at": 0
+   },
+   {
+    "offset": 4096,
+    "length": 4096,
+    "kind": "other",
+    "what": "the byte 0x5a, repeated",
+    "byte": 90
+   },
+   {
+    "offset": 8192,
+    "length": 253952,
+    "kind": "content",
+    "identity": "/main/wcache-061",
+    "at": 8192
+   },
+   {
+    "offset": 262144,
+    "length": 196608,
+    "kind": "zero"
+   },
+   {
+    "offset": 458752,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/wcache-061",
+    "at": 458752
+   }
+  ]
+ },
+ "shows": {
+  "LVM-VAL-MIRROR-007": "Takes the region bits of a log whose magic is gone for valid and calls every region in sync, so it may read any leg: the second leg's first 256 KiB hold older data; only the first leg is right.",
+  "LVM-VAL-MIRROR-008": "Refuses version 1 of the log. Both legs are the same, so nothing else can differ.",
+  "LVM-VAL-MIRROR-009": "Takes the regions beyond the log's count as in sync: the second leg's last 64 KiB hold older data, the first leg is right.",
+  "LVM-VAL-SNAPSHOT-005": "Refuses a store without magic, or reads its first exception area by the chunk size of the text: the area holds a stale exception, and chunk 9 of the snapshot comes out as 0x5a in place of the origin.",
+  "LVM-VAL-SNAPSHOT-008": "Takes only 1 for valid: the snapshot is refused or shows the origin's present bytes.",
+  "LVM-VAL-SNAPSHOT-016": "Reads the whole last chunk or refuses it: the last 64 KiB must be the old bytes.",
+  "LVM-VAL-WRITECACHE-010": "Works out the number of entries from the size of the cache volume and starts the data at 16384: bytes 4096-8191 come out as older data. Reading the origin alone gives the origin's own bytes there."
+ },
+ "wrong": {
+  "LVM-VAL-MIRROR-007": "last-leg",
+  "LVM-VAL-MIRROR-009": "last-leg",
+  "LVM-VAL-SNAPSHOT-005": "zero-magic-store",
+  "LVM-VAL-SNAPSHOT-008": "snapshot-ignored",
+  "LVM-VAL-SNAPSHOT-016": "snapshot-ignored",
+  "LVM-VAL-WRITECACHE-010": [
+   "size-count",
+   "origin-only"
+  ]
+ }
+}

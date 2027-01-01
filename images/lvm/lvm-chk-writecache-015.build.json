@@ -1,0 +1,326 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "lvm-chk-writecache-015",
+  "catalog": "lvm",
+  "built_as": "lvm-inv-wcache-004",
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44 (git 78606201edbd)",
+      "role": "format-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5 (git 32d994b7be9a)",
+      "role": "format-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1 (git 53a0f58da4e0)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-23T02:46:33.567Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "256M",
+        "$WORK/lvm-inv-wcache-004-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:46:33.568Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:46:33.687Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-23T02:46:33.765Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/lvm-inv-wcache-004-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "lvm",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "base-writecache",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:46:45.375Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:46:37.474Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T02:46:37.827Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "y"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:46:37.919Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:46:38.280Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "pvcreate",
+        "-qq",
+        "-y",
+        "--norestorefile",
+        "--uuid",
+        "000000-0000-0000-0000-0000-0000-000001",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:46:38.329Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:46:38.681Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgcreate",
+        "-qq",
+        "-y",
+        "-s",
+        "4m",
+        "vg",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:46:38.748Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:46:39.119Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "32M",
+        "-n",
+        "lv0",
+        "vg"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:46:39.182Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:46:39.509Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "vg/lv0",
+        "0:262144",
+        "33488896:65536",
+        "--seed",
+        "base-writecache",
+        "--identity",
+        "/vg/lv0",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:46:39.951Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:46:40.313Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvchange",
+        "-qq",
+        "-y",
+        "-an",
+        "vg/lv0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:46:40.382Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:46:40.724Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "32M",
+        "-an",
+        "-Zn",
+        "-n",
+        "fast",
+        "vg"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:46:40.777Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:46:41.283Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvconvert",
+        "-qq",
+        "-y",
+        "--type",
+        "writecache",
+        "--cachevol",
+        "fast",
+        "vg/lv0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:46:41.387Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:46:41.789Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvchange",
+        "-qq",
+        "-y",
+        "-ay",
+        "vg/lv0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:46:41.857Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:46:42.266Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "vg/lv0",
+        "0:65536",
+        "--seed",
+        "base-writecache",
+        "--identity",
+        "/vg/lv0#2",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:46:42.757Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:46:43.166Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvchange",
+        "-qq",
+        "-y",
+        "-an",
+        "vg/lv0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:46:43.236Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:46:43.710Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "n"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:46:43.772Z"
+    },
+    {
+      "timestamp": "2026-12-23T02:46:45.656Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 lvm warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T02:46:45.760Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: 1cc35361244d17613d499ab579735922ed6e1fea301363869c28218c6314f227, content seed base-writecache: the steps above ran once for every design on this base; the disks are copies of its disks"
+    },
+    {
+      "timestamp": "2026-12-23T02:46:45.891Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py",
+        "$WORK/lvm-inv-wcache-004-img0.dd",
+        "--",
+        "py:C='vg/fast_cvol'\nd=lv(C).read(0,4096)\nmagic,ver,bs=struct.unpack_from('<III',d,0)\nnb,seq=struct.unpack_from('<QQ',d,16)\nassert magic==0x23489321 and ver==1 and bs==4096, (magic,ver,bs)\nsize=lv(C).size\nup=lambda x:(x+bs-1)//bs*bs\ndata=up(64+16*nb)\nassert nb>0 and data+nb*bs<=size\ndef put(o,v): edit('lv:%s:+%d=%s'%(C,o,v))\nput(0,'le32:0x23489322')",
+        "--checksum",
+        "stale"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T02:46:46.080Z",
+      "cases_introduced": [
+        "LVM-INV-WCACHE-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T02:46:46.214Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py $WORK/lvm-inv-wcache-004-img0.dd -- py:C='vg/fast_cvol'\nd=lv(C).read(0,4096)\nmagic,ver,bs=struct.unpack_from('<III',d,0)\nnb,seq=struct.unpack_from('<QQ',d,16)\nassert magic==0x23489321 and ver==1 and bs==4096, (magic,ver,bs)\nsize=lv(C).size\nup=lambda x:(x+bs-1)//bs*bs\ndata=up(64+16*nb)\nassert nb>0 and data+nb*bs<=size\ndef put(o,v): edit('lv:%s:+%d=%s'%(C,o,v))\nput(0,'le32:0x23489322') --checksum stale",
+      "cases_introduced": [
+        "LVM-INV-WCACHE-004"
+      ]
+    }
+  ]
+}

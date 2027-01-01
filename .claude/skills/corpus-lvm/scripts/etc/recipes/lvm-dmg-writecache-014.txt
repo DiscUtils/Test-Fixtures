@@ -1,0 +1,15 @@
+purpose: A snapshot chunk size outside today's range, which lvm2 refuses with the whole group, and a writecache whose one watermark crosses the kernel's default for the other.
+accept: "path": "/snap-100", "fact": "listed" => lvm2 refuses the text over the chunk size (lvm2:lib/snapshot/snapshot.c _snap_text_import)
+accept: "path": "/snap-100/ => lvm2 refuses the text over the chunk size (lvm2:lib/snapshot/snapshot.c _snap_text_import)
+accept: content of /snap-100/ => lvm2 refuses the text over the chunk size (lvm2:lib/snapshot/snapshot.c _snap_text_import)
+disks: 2*100M
+flags: refuses
+own -SNAP-100 LVM-VAL-LV-007
+lv -L 4M
+lvcreate -s -L 8M -c 4k -n %.snap ^
+edit text:snap-100: chunk_size = 8 => chunk_size = 2048 ;; snap:^.snap:chunk_size=le32:2048
+own LVM-DMG-WRITECACHE-014 vg: -s 64k
+lv -L 512K
+mk %_fast -L 4M -an -Zn
+lvchange -an ^
+lvconvert --type writecache --cachevol %_fast --cachesettings low_watermark=60 ^

@@ -1,0 +1,556 @@
+{
+ "slug": "lvm-val-headers-slots-2",
+ "purpose": "Metadata areas and headers in states no image had: a precommitted slot, slot flags 0, a half-done metadataignore, a stale header after pvresize, a text of 7 MiB, a PV uuid newer than the text, a header repaired over a bootloader area.",
+ "size_note": "each case needs a PV and a group of its own, and LVM-VAL-MDA-017 holds a text of 7 MiB",
+ "accepted": [
+  {
+   "text": "current io_memory_size 8192 KiB",
+   "reason": "the warning is about the 7 MiB text of LVM-VAL-MDA-017, which the same scan finds (lvm2:lib/label/label.c:1419)"
+  }
+ ],
+ "configuration": {
+  "size": "100M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "LVM-VAL-MDA-008"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MDA-008"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "mda-027",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MDA-008"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "mda-027",
+    "mda-027"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MDA-008"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "mda-027/mda-027",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/mda-027/mda-027"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MDA-008"
+   ],
+   "argv": [
+    "lvrename",
+    "-qq",
+    "-y",
+    "mda-027",
+    "mda-027",
+    "renamed"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "mda-029",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "mda-029",
+    "mda-029"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "mda-029/mda-029",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/mda-029/mda-029"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000004",
+    "$DEV3"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "mda-206",
+    "$DEV2",
+    "$DEV3"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "mda-206",
+    "mda-206",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "mda-206/mda-206",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/mda-206/mda-206"
+   ]
+  },
+  {
+   "argv": [
+    "pvchange",
+    "-qq",
+    "-y",
+    "--metadataignore",
+    "y",
+    "$DEV2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MDA-016"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000005",
+    "--pvmetadatacopies",
+    "2",
+    "$DEV4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MDA-016"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "mda-207",
+    "$DEV4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MDA-016"
+   ],
+   "argv": [
+    "pvresize",
+    "-qq",
+    "-y",
+    "--setphysicalvolumesize",
+    "80m",
+    "$DEV4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MDA-016"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "mda-207",
+    "mda-207"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MDA-016"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "mda-207/mda-207",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/mda-207/mda-207"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MDA-017"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000006",
+    "--metadatasize",
+    "16m",
+    "$DEV5"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MDA-017"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "mda-208",
+    "$DEV5"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MDA-017"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "mda-208",
+    "mda-208"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MDA-017"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "mda-208/mda-208",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/mda-208/mda-208"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MDA-020"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000007",
+    "--bootloaderareasize",
+    "1m",
+    "$DEV6"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MDA-020"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "mda-211",
+    "$DEV6"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MDA-020"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "mda-211",
+    "mda-211"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MDA-020"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "mda-211/mda-211",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/mda-211/mda-211"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MDA-020"
+   ],
+   "argv": [
+    "vgchange",
+    "-qq",
+    "-y",
+    "-an",
+    "mda-211"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MDA-020"
+   ],
+   "argv": [
+    "vgcfgbackup",
+    "-qq",
+    "-y",
+    "-f",
+    "mda-211.vg",
+    "mda-211"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MDA-020"
+   ],
+   "argv": [
+    "pvck",
+    "-qq",
+    "-y",
+    "--repairtype",
+    "pv_header",
+    "--file",
+    "mda-211.vg",
+    "$DEV6"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MDA-008"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "$IMG5",
+    "$IMG6",
+    "--",
+    "slot:pv0:mda1.slot0=seqno:2",
+    "slot:pv0:mda1.slot1=seqno:3"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "$IMG5",
+    "$IMG6",
+    "--",
+    "slot:pv2:mda1.slot0=seqno:2",
+    "slot:pv2:mda1.slot1=seqno:3",
+    "slot:pv3:mda1.slot0=seqno:2",
+    "slot:pv3:mda1.slot1=seqno:3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-MDA-017"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "$IMG5",
+    "$IMG6",
+    "--",
+    "pad:pv5:mda1=7450538"
+   ]
+  }
+ ],
+ "content": {
+  "/mda-027/mda-027": [
+   {
+    "offset": 0,
+    "length": 262144,
+    "kind": "content",
+    "identity": "/mda-027/mda-027",
+    "at": 0
+   },
+   {
+    "offset": 262144,
+    "length": 720896,
+    "kind": "zero"
+   },
+   {
+    "offset": 983040,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/mda-027/mda-027",
+    "at": 983040
+   }
+  ],
+  "/mda-027/renamed": null
+ },
+ "shows": {
+  "LVM-VAL-MDA-008": "Takes slot 1, the newer text, and shows the LV as 'renamed' instead of mda-027.",
+  "LVM-VAL-MDA-016": "Finds the old mda header by signature at the old place and reads the text with no LV.",
+  "LVM-VAL-MDA-017": "Caps the text at a few MiB or one buffer and refuses it; the data is whole.",
+  "LVM-VAL-MDA-020": "Refuses the header whose area size differs from the mda header's; the data is whole."
+ },
+ "wrong": {
+  "LVM-VAL-MDA-008": "slot-1",
+  "LVM-VAL-MDA-016": "ring-start"
+ }
+}

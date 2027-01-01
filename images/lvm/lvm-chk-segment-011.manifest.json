@@ -1,0 +1,144 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "lvm-chk-segment-011",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-chk-segment-011-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "22da3aef0b6157744e195d81dfd403898697d0934c3ff5634d2026296a961667",
+      "published": {
+        "path": "lvm-5/lvm-chk-segment-011-img0.vhdx.zst",
+        "bytes": 21929,
+        "sha256": "8ff18417f8d8a4d81da7c734cbe791ed6c845852e8426ddd268b47ce00870bed"
+      }
+    },
+    {
+      "file": "lvm-chk-segment-011-img1.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 8388608,
+      "sha256": "3d82ce2b2d17c965b866396d42cbfe2570dc219c55182f5c24b139c9bb304849",
+      "published": {
+        "path": "lvm-5/lvm-chk-segment-011-img1.vhdx.zst",
+        "bytes": 696,
+        "sha256": "26e3e30e21b30491dd85b17b8c3ba1f63e79ceb18ade2ef524c3e04c6e0c6d4c"
+      }
+    },
+    {
+      "file": "lvm-chk-segment-011-img2.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 8388608,
+      "sha256": "d74050a050063e01249b01399f4506495b3c6e8d1e910e67614765368ec564ec",
+      "published": {
+        "path": "lvm-5/lvm-chk-segment-011-img2.vhdx.zst",
+        "bytes": 696,
+        "sha256": "96025d2405dceade20cc5efaa423cce413f7d076720d3abe3ff2c0effeb08e21"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-chk-segment-011.view.jsonl",
+      "bytes": 16062,
+      "sha256": "0ebb62ad6c98441a084b0d0de26c6d9fdc5179b9fdc746cff2a87292c002de52",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-5/lvm-chk-segment-011.view.jsonl.zst",
+        "bytes": 1666,
+        "sha256": "b9bfdf36a0392eefbe02eeebf8cf8552c0420777245c99df92797bd7660e94ee"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-chk-segment-011.dump.txt",
+      "bytes": 7493,
+      "sha256": "40becdb39f2534073a5af0ab7680f7bb884582cccdb9957ada10c25f29a50cf5",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-5/lvm-chk-segment-011.dump.txt.zst",
+        "bytes": 1598,
+        "sha256": "e1fdca168453b74ea526ea00372e7ef6a560728815a4f741ab4b7a88c550f393"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-chk-segment-011.tally.json",
+      "bytes": 12300,
+      "sha256": "0a7d37679e25f86b54c4d115a6163defd960602803c20fb1ed98366e558a2008",
+      "published": {
+        "path": "lvm-5/lvm-chk-segment-011.tally.json.zst",
+        "bytes": 2328,
+        "sha256": "ebdc70ee0d4f02e2f11238bfa123a4c7b10fedba44bc572167e025474840abb8"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-CHK-SEGMENT-011",
+        "class": "CHK",
+        "paths": [
+          "/seg-057/seg-057"
+        ],
+        "edit": "text:seg-057/logical_volumes/seg-057/segment1: type = \"striped\" => type = \"corpusx\"\\nx_array = [1, \"two\"]\\nx_sub {\\nx_key = 7\\n} text:seg-057/logical_volumes/seg-057/segment2: type = \"striped\" => type = \"corpusx\"",
+        "result": "error-on-access",
+        "basis": "defined",
+        "fails": "the content of /seg-057/seg-057",
+        "still_reads": "the other volumes: /seg-057/seg-057.plain",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "A reader that meets an unknown segment type refuses the whole VG or guesses a layout, instead of refusing only that LV and reading the sound one.",
+        "proven": false,
+        "unproven": "refuses"
+      }
+    ]
+  }
+}

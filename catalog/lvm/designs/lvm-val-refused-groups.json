@@ -1,0 +1,637 @@
+{
+ "slug": "lvm-val-refused-groups",
+ "purpose": "Groups that lvm2 finds and does not activate: exported, exported by its own word only, clustered, read-only, a PV marked missing, more extents than fit, a PV that also carries an md superblock.",
+ "size_note": "each needs a group of its own, and a disk takes 8 MiB in the store before its data",
+ "accepted": [
+  {
+   "text": "\"path\": \"/pv-014/pv-014\", \"fact\": \"listed\"",
+   "reason": "lvm2 lists no volume of an exported group (lvm2:tools/toollib.c:232)"
+  },
+  {
+   "text": "content of /pv-014/pv-014:",
+   "reason": "lvm2 lists no volume of an exported group (lvm2:tools/toollib.c:232)"
+  },
+  {
+   "text": "\"path\": \"/vg-109/vg-109\", \"fact\": \"listed\"",
+   "reason": "lvm2 lists no volume of an exported group (lvm2:tools/toollib.c:232)"
+  },
+  {
+   "text": "content of /vg-109/vg-109:",
+   "reason": "lvm2 lists no volume of an exported group (lvm2:tools/toollib.c:232)"
+  },
+  {
+   "text": "\"path\": \"/vg-032/vg-032\", \"fact\": \"listed\"",
+   "reason": "lvm2 lists no volume of an exported group (lvm2:tools/toollib.c:232)"
+  },
+  {
+   "text": "content of /vg-032/vg-032:",
+   "reason": "lvm2 lists no volume of an exported group (lvm2:tools/toollib.c:232)"
+  },
+  {
+   "text": "\"path\": \"/vg-025\", \"fact\": \"listed\"",
+   "reason": "lvm2 reads no clustered group (lvm2:lib/metadata/metadata.c:3719, tools/toollib.c:220)"
+  },
+  {
+   "text": "\"path\": \"/vg-025/vg-025\", \"fact\": \"listed\"",
+   "reason": "lvm2 reads no clustered group (lvm2:lib/metadata/metadata.c:3719, tools/toollib.c:220)"
+  },
+  {
+   "text": "content of /vg-025/vg-025:",
+   "reason": "lvm2 reads no clustered group (lvm2:lib/metadata/metadata.c:3719, tools/toollib.c:220)"
+  },
+  {
+   "text": "\"path\": \"/lv-058\", \"fact\": \"listed\"",
+   "reason": "the segment ends past its PV, so lvm2 reads no such text (lvm2:lib/metadata/pv_manip.c, \"Segment with extent ... not found\")"
+  },
+  {
+   "text": "\"path\": \"/lv-058/lv-058\", \"fact\": \"listed\"",
+   "reason": "the segment ends past its PV, so lvm2 reads no such text (lvm2:lib/metadata/pv_manip.c, \"Segment with extent ... not found\")"
+  },
+  {
+   "text": "content of /lv-058/lv-058:",
+   "reason": "the segment ends past its PV, so lvm2 reads no such text (lvm2:lib/metadata/pv_manip.c, \"Segment with extent ... not found\")"
+  },
+  {
+   "text": "\"path\": \"/pvhdr-063\", \"fact\": \"listed\"",
+   "reason": "the scan leaves out a disk with an md superblock (lvm2:lib/filters/filter-md.c:85)"
+  },
+  {
+   "text": "\"path\": \"/pvhdr-063/pvhdr-063\", \"fact\": \"listed\"",
+   "reason": "the scan leaves out a disk with an md superblock (lvm2:lib/filters/filter-md.c:85)"
+  },
+  {
+   "text": "content of /pvhdr-063/pvhdr-063:",
+   "reason": "the scan leaves out a disk with an md superblock (lvm2:lib/filters/filter-md.c:85)"
+  }
+ ],
+ "refuses": true,
+ "configuration": {
+  "size": "100M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "LVM-VAL-VG-015"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-015"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "vg-032",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-015"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "vg-032",
+    "vg-032"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-015"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "vg-032/vg-032",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg-032/vg-032"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-015"
+   ],
+   "argv": [
+    "vgchange",
+    "-qq",
+    "-y",
+    "-an",
+    "vg-032"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-015"
+   ],
+   "argv": [
+    "vgexport",
+    "-qq",
+    "-y",
+    "vg-032"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-024"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-024"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "vg-109",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-024"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "vg-109",
+    "vg-109"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-024"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "vg-109/vg-109",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg-109/vg-109"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "pv-014",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "pv-014",
+    "pv-014"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "pv-014/pv-014",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/pv-014/pv-014"
+   ]
+  },
+  {
+   "argv": [
+    "vgchange",
+    "-qq",
+    "-y",
+    "-an",
+    "pv-014"
+   ]
+  },
+  {
+   "argv": [
+    "vgexport",
+    "-qq",
+    "-y",
+    "pv-014"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-013"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000004",
+    "$DEV3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-013"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "vg-025",
+    "$DEV3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-013"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "vg-025",
+    "vg-025"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-013"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "vg-025/vg-025",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg-025/vg-025"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-PV-005"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000005",
+    "$DEV4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-PV-005"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "pv-015",
+    "$DEV4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-PV-005"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "pv-015",
+    "pv-015"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-PV-005"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "pv-015/pv-015",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/pv-015/pv-015"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-004"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000006",
+    "$DEV5"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-004"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "lv-058",
+    "$DEV5"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-004"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "lv-058",
+    "lv-058"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-004"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "lv-058/lv-058",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/lv-058/lv-058"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-PVHEADER-013"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000007",
+    "$DEV6"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-PVHEADER-013"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "pvhdr-063",
+    "$DEV6"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-PVHEADER-013"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "pvhdr-063",
+    "pvhdr-063"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-PVHEADER-013"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "pvhdr-063/pvhdr-063",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/pvhdr-063/pvhdr-063"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-024"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "$IMG5",
+    "$IMG6",
+    "--",
+    "text:vg-109: status = [\"RESIZEABLE\", \"READ\", \"WRITE\"] => status = [\"EXPORTED\", \"RESIZEABLE\", \"READ\", \"WRITE\"]"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-013"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "$IMG5",
+    "$IMG6",
+    "--",
+    "text:vg-025: \"READ\", \"WRITE\"] => \"READ\", \"WRITE\", \"CLUSTERED\"]"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-PV-005"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "$IMG5",
+    "$IMG6",
+    "--",
+    "text:pv-015/physical_volumes/pv0: flags = [] => flags = [\"MISSING\"]"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VG-004"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "$IMG5",
+    "$IMG6",
+    "--",
+    "text:lv-058/logical_volumes/lv-058/segment1: extent_count = 1 => extent_count = 4294967295"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-PVHEADER-013"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "$IMG5",
+    "$IMG6",
+    "--",
+    "disk:6:+0=le32:0xa92b4efc"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VAL-PV-005": "Shows zeros for the LV on the PV that is marked missing.",
+  "LVM-VAL-PVHEADER-013": "Takes a member of an md array for a PV.",
+  "LVM-VAL-VG-013": "Refuses the clustered group, as lvm2 does now; the volume in it is a plain linear one.",
+  "LVM-VAL-VG-015": "Refuses or hides an exported group; its volume would read.",
+  "LVM-VAL-VG-024": "Looks for the exported mark on the PVs only: the group's volume is read. lvm2 goes by the group's own status."
+ }
+}

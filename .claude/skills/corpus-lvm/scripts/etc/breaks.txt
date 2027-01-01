@@ -1,0 +1,216 @@
+# Broken forms, one image each. make-designs.py --breaks says how a block is written; the edits are those of catalog/lvm/break-recipes.json.
+# `gone` is for a volume that the driver does not list. One that it lists and cannot activate or read needs no line: its place in the view is empty.
+
+@ LVM-CHK-MDA-022 mda2
+template: second-copy
+py: mda-003.py
+shows: Loses the group, or leaves lv0 or lv1 out, without a word: the text of either area is whole.
+holds lv0 0+256K=lv1 4032K+64K=lv1
+holds lv1 0+256K=lv0 4032K+64K=lv0
+@ LVM-CHK-CACHE-031 cache
+template: contradiction
+shows: Takes version 0 for 1, whose dirty flags stand in the mapping and not in a bitset: every cached block looks clean, and the older bytes of the origin come out. The driver refuses the cache.
+wrong: dirty-by-version
+@ LVM-GRD-SNAPSHOT-022 snapshot
+template: contradiction
+py: snap-014-1.py
+shows: Does not check that the chunk lies in the store: the first chunk of the snapshot comes out as what stands behind the store on the disk, or as zeros. The driver fails the read.
+wrong: unchecked
+@ LVM-CHK-WRITECACHE-016 writecache
+template: contradiction
+shows: Takes the unknown version for an unformatted cache, so the older origin bytes come out with no error.
+wrong: as-empty
+@ LVM-CHK-RAID-067 raid1
+template: refusal
+shows: Gives zeros for /vg/r without an error, or loses the group, because it does not know the feature flag.
+wrong: as-empty
+@ LVM-CHK-INTEGRITY-034 integrity
+template: contradiction
+shows: Finds that the first block is not that of its tag, and gives zeros for it without an error. The driver fails the read of both images.
+@ LVM-CHK-INTEGRITY-031 integrity
+template: refusal
+shows: Takes the unknown version for an unformatted superblock and gives zeros for /vg/r without an error, or gives up the group.
+wrong: as-empty
+
+# ---- the text: the first area's is newer and spoiled --------------------------------------------------------------------------------
+@ LVM-CHK-TEXT-011 pair
+newest: /: version = 1 => version = 2
+why: its key version is 2
+@ LVM-CHK-TEXT-012 pair_cache
+newest: lv/fast_cvol: flags = ["CACHE_VOL"] => flags = ["CACHE_VOL", "FROBNICATE"]
+why: a cache volume's flags have a word nobody knows
+@ LVM-VAL-VG-025 pair
+change: re.sub(r'\n\s*seqno = [^\n]*', '\nseqno = 4294967297', t, count=1)
+why: its seqno is 2^32 + 2, of which the driver takes the low 32 bits
+@ LVM-CHK-CACHE-032 cache
+template: contradiction
+shows: Takes a superblock with another magic for one that was never formatted, and reads the origin: its first blocks are the older bytes. The driver refuses the cache.
+wrong: unchecked
+@ LVM-CHK-CACHE-035 cache
+do: moved("cache", stale=True)
+template: stale-checksum
+shows: Takes an array block without its checksum: the cached blocks 0 and 1 stand in each other's place. The driver refuses the cache.
+accept: wrong checksum at => the checksum is what LVM-CHK-CACHE-035 breaks
+@ LVM-CHK-THIN-041 thin2
+template: refusal
+shows: Gives zeros for origin, snap and thin1 without an error, or loses the group, because it does not know the feature bit.
+wrong: as-empty
+@ LVM-CHK-THIN-042 thin2
+template: refusal
+shows: Refuses the whole volume group for a fault in one pool's superblock, or returns zeros or wrong bytes for the thin volumes without an error.
+wrong: as-empty
+@ LVM-CHK-THIN-044 thin2
+do: m = ld.ThinMeta(lv('vg/pool_tmeta')); r = m.tops()[1]; assert m.node(r, 'mapping')[0] == 1; edit(f'block:vg/pool_tmeta:{r}+4=le32:0:btree')
+template: contradiction
+shows: The root of thin1's mapping tree is marked neither as an internal node nor as a leaf. Takes it for a leaf: the numbers of its two children become mappings to data block 0
+wrong: not-inner-is-leaf
+accept: btree spine: node_check failed => the driver's check of the node, which fails over this break (linux:drivers/md/persistent-data/dm-btree-spine.c)
+accept: btree_node validator check failed => the same check
+accept: dm_thin_find_block() failed => the reads that need the node
+accept: Buffer I/O error on dev => reads that the break makes fail
+
+# ---- the store of a snapshot, a writecache ------------------------------------------------------------------------------------------
+@ LVM-CHK-SNAPSHOT-020 snapshot
+template: contradiction
+shows: Takes a store with another magic for an empty one: the first 16 KiB of the snapshot come out as the origin's new bytes. The driver refuses the snapshot.
+wrong: unchecked
+@ LVM-CHK-SNAPSHOT-021 snapshot
+template: contradiction
+shows: Takes the store for empty, so the first 16 KiB of snap1 come out as the origin's new bytes.
+wrong: as-empty
+@ LVM-VAL-SNAPSHOT-023 snapshot
+right: the driver ends the list of exceptions at the first empty entry, and nobody says that this is wrong
+template: contradiction
+shows: Goes on behind the empty entry and still finds the exceptions there: old bytes of the origin come out. The driver ends the list there and reads the origin's new bytes.
+wrong: unchecked
+holds snap1 0+16K=origin#2 16K+240K=origin@16K 8128K+64K=origin@8128K
+@ LVM-VAL-SNAPSHOT-024 snapshot
+right: the driver goes by the store's chunk size, and nobody says that this is wrong
+template: contradiction
+shows: Goes by the text's chunk size of 4 KiB and not by the store's of 2 MiB: it finds the exceptions, and old bytes of the origin come out. The driver looks for them 2 MiB into the store and finds none.
+wrong: unchecked
+holds snap1 0+16K=origin#2 16K+240K=origin@16K 8128K+64K=origin@8128K
+@ LVM-CHK-WRITECACHE-015 writecache
+template: contradiction
+shows: Takes a superblock with another magic for one that was never formatted and reads the origin: its first 64 KiB are the older bytes. The driver refuses the volume.
+wrong: unchecked
+
+# ---- an integrity volume whose journal is not in the data yet -----------------------------------------------------------------------
+@ LVM-CHK-INTEGRITY-030 integrity_dirty
+first: unreplayed()
+template: contradiction
+shows: Takes leg 0 for one without a journal and reads it: the first 32 KiB of /vg/r are the older bytes (7a8e1b96), with no error.
+wrong: origin-bare
+@ LVM-CHK-INTEGRITY-035 integrity_dirty
+first: unreplayed()
+template: contradiction
+shows: Takes the unknown mode X for a mode without a journal and reads leg 0: the first 32 KiB of /vg/r are the older bytes (7a8e1b96), with no error.
+wrong: origin-bare
+@ LVM-VAL-RAID-070 raid1
+do: [edit(f'rsb:vg/r_rmeta_{k}:+112=le64:0x100000') for k in (0, 1)]
+template: contradiction
+shows: Takes the size of the volume from the superblock and not from the text.
+wrong: unchecked
+
+# ---- VDO: headers, the block map, and a volume that crashed -----------------------------------------------------------------------------
+@ LVM-CHK-VDO-047 vdo_over
+template: refusal
+shows: Takes a block without the magic for an unformatted one and gives zeros for /vg/vdov without an error (vdo.c:542).
+wrong: as-empty
+@ LVM-CHK-VDO-048 vdo_over
+template: refusal
+shows: Gives zeros for /vg/vdov without an error, or loses the group, because it does not know the version of the geometry block.
+wrong: as-empty
+@ LVM-CHK-VDO-051 vdo_over
+do: crashed(); edit(f"lv:vg/vpool_vdata:+{ld.Vdo(lv('vg/vpool_vdata')).sb_at + 44}=le64:7")
+template: stale-checksum
+shows: Finds the super block's checksum wrong, does not go by the number of recoveries in it and replays the recovery journal, without an error: the first 4 MiB are newer than what the super block's own fields give. The driver refuses the volume.
+@ LVM-CHK-VDO-052 vdo_over
+template: refusal
+shows: Gives zeros for /vg/vdov without an error, or loses the group, because it does not know the version of the super block.
+wrong: as-empty
+@ LVM-VAL-VDO-066 vdo_over
+do: head, tail = crashed(); v=ld.Vdo(lv('vg/vpool_vdata')); st,sz=v.partitions[2]; at=lambda n: (st+n%sz)*4096; put=lambda o,x: edit(f'lv:vg/vpool_vdata:+{o}=hex:{x.hex()}'); edit(f"vsb:vg/vpool_vdata:+44=le64:{v.sb['complete_recoveries']+1}")
+right: the driver finds no journal block of this recovery
+template: contradiction
+shows: The first 4 MiB were overwritten, and only the recovery journal knows the newer blocks. Replays a journal of another recovery than the super block says. The driver finds no entry, and all of these blocks are older.
+wrong: unchecked
+accept: content of /vg/vdov at => how much of the data the journal has differs from run to run; the build holds the whole volume against the checked reader (wrong.py)
+@ LVM-VAL-VDO-068 vdo_over
+do: head, tail = crashed(); v=ld.Vdo(lv('vg/vpool_vdata')); st,sz=v.partitions[2]; at=lambda n: (st+n%sz)*4096; put=lambda o,x: edit(f'lv:vg/vpool_vdata:+{o}=hex:{x.hex()}'); put(at(tail-2)+33, struct.pack('<H', 216))
+right: the driver stops after the block that is not full
+template: contradiction
+shows: The first 4 MiB were overwritten, and only the recovery journal knows the newer blocks. Replays the blocks after one that is not full. The driver stops there, and the blocks from there on are older.
+wrong: unchecked
+accept: content of /vg/vdov at => how much of the data the journal has differs from run to run; the build holds the whole volume against the checked reader (wrong.py)
+
+# ---- labels, headers and what is left of the text ------------------------------------------------------------------------------------------
+@ LVM-CHK-MDA-023 pair
+do: newest(); edit('mda1:pv0:+20=le32:2')
+template: second-copy
+shows: Takes the newest text, in the first area, although that area's header has a version that nobody knows: there the volumes a and b have each other's extents. The driver takes the text of the second area.
+wrong: unchecked
+@ LVM-CHK-LABEL-005 linear_boot
+do: s=lambda t: t.replace('lv0 {', 'lvX {').replace('lv1 {', 'lv0 {').replace('lvX {', 'lv1 {'); p=stack().pvs[0]; at,room=p.bootloader[0]; newer(0, 0, s, seqno=-1, area=(at, room)); b=bytearray(p.label['raw']); q=b.index(struct.pack('<QQ', p.mdas[0].offset, p.mdas[0].locn_size)); b[q:q+16]=struct.pack('<QQ', at, room); b[8:16]=bytes(8); b[:8]=b'LABELOFF'; b[16:20]=struct.pack('<I', ld.lvm_crc(bytes(b[20:]))); edit('disk:0:+0=hex:'+b.hex())
+right: lvm2 takes a sector of the right type without a look at its id (lvm2:lib/label/label.c _find_lvm_header)
+template: second-copy
+shows: Refuses the disk, or finds no group, although both labels lead to a whole text.
+accept: reader word of LVM-CHK-LABEL-005: => lvm2 says that it passes over the label in sector 1 (lvm2:lib/label/label.c _find_lvm_header)
+@ LVM-CHK-LABEL-006 linear_boot
+do: s=lambda t: t.replace('lv0 {', 'lvX {').replace('lv1 {', 'lv0 {').replace('lvX {', 'lv1 {'); p=stack().pvs[0]; at,room=p.bootloader[0]; newer(0, 0, s, seqno=-1, area=(at, room)); b=bytearray(p.label['raw']); q=b.index(struct.pack('<QQ', p.mdas[0].offset, p.mdas[0].locn_size)); b[q:q+16]=struct.pack('<QQ', at, room); b[8:16]=bytes(8); b[24:32]=b'LVM1 001'; b[16:20]=struct.pack('<I', ld.lvm_crc(bytes(b[20:]))); edit('disk:0:+0=hex:'+b.hex())
+template: second-copy
+shows: Takes the first label it meets, in sector 0, without a look at its type: it leads to an older text where lv0 and lv1 have each other's extents. The driver goes on to the label in sector 1.
+wrong: unchecked
+accept: reader word of LVM-CHK-LABEL-006: => lvm2 passes over the sector and takes the good label in the next one (lvm2:lib/label/label.c _find_lvm_header)
+@ LVM-VAL-LABEL-008 linear_boot
+do: s=lambda t: t.replace('lv0 {', 'lvX {').replace('lv1 {', 'lv0 {').replace('lvX {', 'lv1 {'); p=stack().pvs[0]; at,room=p.bootloader[0]; newer(0, 0, s, seqno=-1, area=(at, room)); b=bytearray(p.label['raw']); n=len(bytes(b[32:]).rstrip(b'\0'))+16; h=bytearray(b[32:32+n]); q=h.index(struct.pack('<QQ', p.mdas[0].offset, p.mdas[0].locn_size)); h[q:q+16]=struct.pack('<QQ', at, room); o=(32+n+7)//8*8; assert o+len(h)<=512; b[o:o+len(h)]=h; b[20:24]=struct.pack('<I', o); b[16:20]=struct.pack('<I', ld.lvm_crc(bytes(b[20:]))); edit(f"disk:0:+{p.label['at']*512}=hex:"+b.hex())
+right: lvm2 takes the header from where the label says, whatever the number (lvm2:lib/format_text/text_label.c _text_read)
+template: misdirected
+shows: The label header puts the rest of the label further back than byte 32, and there a second one leads to an older text, in which lv0 and lv1 have each other's extents. The driver follows it, too. Looks for the header at byte 32, its usual place, and shows the newer text's volumes.
+wrong: unchecked
+@ LVM-DMG-PVHEADER-021 dup
+do: d=open(disks[0],'rb').read(1<<20); edit('disk:1:+0=hex:'+d.hex()); edit('disk:1:+1048576=old:4194304*$SEED*/old/pvhdr-003')
+template: contradiction
+shows: Two disks hold the same PV id, and their data differ. Takes one of them, here the last: the volume has other data. The driver starts no volume of the group.
+wrong: unchecked
+@ LVM-VAL-PV-014 two_pv
+do: edit('text:vg/physical_volumes: pv1 { => pv0 {'); edit('disk:1:+1048576=old:4194304*$SEED*/old/pv-023')
+right: of two sections with one name lvm2 keeps the last (lvm2:lib/format_text/import_vsn1.c _read_pv), so that lv0 lies on the second disk
+template: contradiction
+shows: Two PV sections have one name. Goes by the first of them: lv0 comes from the first disk. The driver goes by the last, and lv0 has the older bytes of the second disk.
+wrong: unchecked
+@ LVM-CHK-VDO-057 vdo0
+do: P='vg/vpool0_vdata'; v=ld.Vdo(lv(P)); at=lambda n,s: n*4096+36+5*s; ent=lambda b,s: bytes([(b>>32)<<4|s])+struct.pack('<I',b&0xffffffff); put=lambda o,x: edit(f'lv:{P}:+{o}=hex:{x.hex()}'); idx=v.geometry['data_start']-1; assert v.geometry['bio_offset']==0; e=[x for x in v.pages()[1] if x[2]>1]; put(e[0][1]*4096, struct.pack('<I',2))
+template: contradiction
+accept: VDO Status: Compressed block fragment is invalid (1483) => the reads that fail for it (linux:drivers/md/dm-vdo/data-vio.c uncompress_data_vio)
+shows: Gives the compressed block as it is stored, or zeros, without an error, or fails the whole volume.
+wrong: raw-fragments
+@ LVM-VAL-MDA-029 pair
+do: newest(); a=stack().pvs[0].mdas[0]; x=a.text(0); n=a.slots[0]['offset']+len(x)//2//512*512; o=a.slots[0]['offset']; f=n-o; edit(f'disk:0:+{a.offset+512}=hex:{x[f:].hex()}'); edit(f'disk:0:+{a.offset+n}=zero:{len(x)-f}'); edit(f'mda1:pv0:+32=le64:{n}')
+template: contradiction
+right: lvm2 goes by the size in the area's header (lvm2:lib/format_text/format-text.c read_metadata_location_summary)
+shows: The metadata area's header gives it a smaller size than the label does, and the newest text goes on at the area's beginning behind that. Goes by the label's size: the text is not whole, and it takes the older one of the second area, in which the volumes a and b have each other's extents. The driver goes by the header's.
+wrong: unchecked
+accept: reader word of LVM-VAL-MDA-029: warn-continue => the warning is about the older text in the second area, not about the size
+@ LVM-VAL-VG-027 twovg
+template: contradiction
+right: lvm2 shows both groups (lvm2:lib/cache/lvmcache.c, a warning)
+shows: Two groups have one id and different names. Knows a group by its id: one of the two is gone. The driver shows both.
+wrong: unchecked
+@ LVM-GRD-VDO-056 vdo_over
+do: P='vg/vpool_vdata'; v=ld.Vdo(lv(P)); lbn=next(n for n in range(128,16000) if (v.lookup(n) or (0,0))[1]==1); p,s=tree(v,lbn); edit(f'lv:{P}:+{p*4096+36+5*s}=hex:01ffffff7f')
+template: refusal
+accept: read from the block map was invalid => what the driver says of this break (linux:drivers/md/dm-vdo/block-map.c:3163)
+accept: VDO Status: Invalid page mapping => the read that fails for it
+shows: Gives zeros for the bad block without an error, or reads outside the file.
+wrong: unchecked
+@ LVM-DMG-RAID-068 raid5
+template: contradiction
+shows: A careless reader reads a raid5 that has lost two images and returns invented data, where the driver refuses the partial LV.
+wrong: missing-zeros
+@ LVM-CHK-MIRROR-018 mirror
+do: edit('mlog:vg/lv0_mlog:version=le32:3'); edit('lv:vg/lv0_mimage_1:+0=old:65536*$SEED*/old/mirror-009')
+template: second-copy
+right: the driver takes no notice of such a log and copies the first leg over the second (linux:drivers/md/dm-log.c disk_resume)
+shows: Takes the log of a version that nobody knows for a sound one, which says that both legs are the same, and reads the second leg: older bytes. The driver throws the log away and reads the first.
+wrong: last-leg

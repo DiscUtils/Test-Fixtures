@@ -1,0 +1,438 @@
+{
+ "slug": "lvm-val-snap-invalid",
+ "purpose": "Snapshots that no longer read: marked invalid by hand and by an overflow, and one with an exception at the largest chunk number. Their origins read, also the one into which an invalid snapshot was to merge.",
+ "kernel_warnings_expected": true,
+ "configuration": {
+  "size": "200M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SNAPSHOT-007",
+    "LVM-VAL-SNAPSHOT-001"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "snap-011",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SNAPSHOT-007",
+    "LVM-VAL-SNAPSHOT-001"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/snap-011",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/snap-011"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SNAPSHOT-007",
+    "LVM-VAL-SNAPSHOT-001"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-L",
+    "256K",
+    "-c",
+    "4k",
+    "-n",
+    "snap-011.snap",
+    "main/snap-011"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SNAPSHOT-007",
+    "LVM-VAL-SNAPSHOT-001"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/snap-011",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/snap-011#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SNAPSHOT-017"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "snap-101",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SNAPSHOT-017"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/snap-101",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/snap-101"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SNAPSHOT-017"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-L",
+    "256K",
+    "-c",
+    "4k",
+    "-n",
+    "snap-101.snap",
+    "main/snap-101"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SNAPSHOT-017"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/snap-101",
+    "0:4096",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/snap-101#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SNAPSHOT-017"
+   ],
+   "argv": [
+    "dmsetup",
+    "create",
+    "snap-101.hold",
+    "--table",
+    "0 1024 linear /dev/main/snap-101 0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SNAPSHOT-017"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--merge",
+    "main/snap-101.snap"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SNAPSHOT-017"
+   ],
+   "argv": [
+    "dmsetup",
+    "remove",
+    "snap-101.hold"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "snap-022",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/snap-022",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/snap-022"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-L",
+    "64K",
+    "-c",
+    "4k",
+    "-n",
+    "snap-022.snap",
+    "main/snap-022"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/snap-022",
+    "0:4096",
+    "4096:4096",
+    "8192:4096",
+    "12288:4096",
+    "16384:4096",
+    "20480:4096",
+    "24576:4096",
+    "28672:4096",
+    "32768:4096",
+    "36864:4096",
+    "40960:4096",
+    "45056:4096",
+    "49152:4096",
+    "53248:4096",
+    "57344:4096",
+    "61440:4096",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/snap-022#2"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "snap-021",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/snap-021",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/snap-021"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-L",
+    "256K",
+    "-c",
+    "4k",
+    "-n",
+    "snap-021.snap",
+    "main/snap-021"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/snap-021",
+    "0:4096",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/snap-021#2"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/snap-021",
+    "20480:4096",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/snap-021#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SNAPSHOT-007",
+    "LVM-VAL-SNAPSHOT-001"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "snap:main/snap-011.snap:valid=le32:0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SNAPSHOT-017"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "snap:main/snap-101.snap:valid=le32:0"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "lv:main/snap-021.snap:+4104=le64:0x0100000000000002"
+   ]
+  }
+ ],
+ "content": {
+  "/main/snap-101": [
+   {
+    "offset": 0,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/main/snap-101#2",
+    "at": 0
+   },
+   {
+    "offset": 4096,
+    "length": 258048,
+    "kind": "content",
+    "identity": "/main/snap-101",
+    "at": 4096
+   },
+   {
+    "offset": 262144,
+    "length": 196608,
+    "kind": "zero"
+   },
+   {
+    "offset": 458752,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/snap-101",
+    "at": 458752
+   }
+  ],
+  "/main/snap-021.snap": [
+   {
+    "offset": 0,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/main/snap-021",
+    "at": 0
+   },
+   {
+    "offset": 4096,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/main/snap-021",
+    "at": 20480
+   },
+   {
+    "offset": 8192,
+    "length": 253952,
+    "kind": "content",
+    "identity": "/main/snap-021",
+    "at": 8192
+   },
+   {
+    "offset": 262144,
+    "length": 196608,
+    "kind": "zero"
+   },
+   {
+    "offset": 458752,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/snap-021",
+    "at": 458752
+   }
+  ]
+ },
+ "shows": {
+  "LVM-VAL-SNAPSHOT-001": "Stops the exception walk early, or takes a wrong chunk size: chunks that changed after the snapshot show the origin's new bytes.",
+  "LVM-VAL-SNAPSHOT-007": "Shows the snapshot although its header says it is invalid.",
+  "LVM-VAL-SNAPSHOT-017": "Lays the exceptions of the invalid snapshot over the origin it was to merge into: the first 4 KiB come out as older data."
+ },
+ "wrong": {
+  "LVM-VAL-SNAPSHOT-001": "snapshot-ignored",
+  "LVM-VAL-SNAPSHOT-017": "merge-ignores-valid",
+  "LVM-VAL-SNAPSHOT-007": "invalid-ignored"
+ }
+}

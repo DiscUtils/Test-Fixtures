@@ -1,0 +1,142 @@
+{
+ "slug": "lvm-chk-writecache-016",
+ "purpose": "The superblock version is 1 (MEMORY_SUPERBLOCK_VERSION) once the magic is valid",
+ "configuration": {
+  "size": "256M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "32M",
+    "-n",
+    "lv0",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv0",
+    "0:262144",
+    "33488896:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv0"
+   ]
+  },
+  {
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "vg/lv0"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "32M",
+    "-an",
+    "-Zn",
+    "-n",
+    "fast",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "writecache",
+    "--cachevol",
+    "fast",
+    "vg/lv0"
+   ]
+  },
+  {
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-ay",
+    "vg/lv0"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv0",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv0#2"
+   ]
+  },
+  {
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "vg/lv0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-CHK-WRITECACHE-016"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "py:C='vg/fast_cvol'\nd=lv(C).read(0,4096)\nmagic,ver,bs=struct.unpack_from('<III',d,0)\nnb,seq=struct.unpack_from('<QQ',d,16)\nassert magic==0x23489321 and ver==1 and bs==4096, (magic,ver,bs)\nsize=lv(C).size\nup=lambda x:(x+bs-1)//bs*bs\ndata=up(64+16*nb)\nassert nb>0 and data+nb*bs<=size\ndef put(o,v): edit('lv:%s:+%d=%s'%(C,o,v))\nput(4,'le32:2')",
+    "--checksum",
+    "stale"
+   ]
+  }
+ ],
+ "seed": "base-writecache",
+ "shows": {
+  "LVM-CHK-WRITECACHE-016": "Takes the unknown version for an unformatted cache, so the older origin bytes come out with no error."
+ },
+ "wrong": {
+  "LVM-CHK-WRITECACHE-016": "as-empty"
+ }
+}

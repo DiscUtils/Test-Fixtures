@@ -1,0 +1,74 @@
+{
+ "slug": "lvm-val-vdo-008",
+ "purpose": "A VDO volume with a geometry block of version 4.0, as vdo 8.1 writes it.",
+ "size_note": "a formatted VDO pool writes about 10 MiB of its own structures",
+ "writers": {
+  "vdo": "8.1.0.264"
+ },
+ "configuration": {
+  "size": "6G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-008"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128 allocation/vdo_use_kernel_format=0 global/vdo_format_executable=\"/opt/corpus/tools/vdo-8.1.0.264/bin/vdoformat\"",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-032",
+    "main/vdo-032_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-008"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-032",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-032"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VAL-VDO-008": "Refuses the older geometry version, or reads its regions 8 bytes too late."
+ }
+}

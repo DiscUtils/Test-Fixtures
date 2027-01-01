@@ -1,0 +1,551 @@
+{
+ "slug": "lvm-dmg-raid-066",
+ "purpose": "A group of five PVs of which two are blank disks: what lies on the others reads as before, a mirror from the leg that is left and a RAID6 from parity. A small group of two PVs has lost one that held nothing.",
+ "size_note": "raid6 needs five PVs",
+ "accepted": [
+  {
+   "text": "\"path\": \"/main/raid-173\", \"fact\": \"content\"",
+   "reason": "lvmdisk.py rebuilds nothing from P and Q; the ranges of the view say whose bytes the driver returns"
+  },
+  {
+   "text": "\"path\": \"/main/raid-173.ls\", \"fact\": \"content\"",
+   "reason": "lvmdisk.py rebuilds nothing from P and Q; the ranges of the view say whose bytes the driver returns"
+  },
+  {
+   "text": "\"path\": \"/main/raid-078.5\", \"fact\": \"content\"",
+   "reason": "lvmdisk.py rebuilds nothing from parity; the ranges of the view say whose bytes the driver returns"
+  },
+  {
+   "text": "active with 2 out of 3 devices",
+   "reason": "the first PV of raid-078.5 is a blank disk: the case"
+  },
+  {
+   "text": "Failed to read superblock of device at position",
+   "reason": "two PVs are blank disks: the case"
+  },
+  {
+   "text": "active with 1 out of 2 mirrors",
+   "reason": "two PVs are blank disks: the case"
+  },
+  {
+   "text": "active with 3 out of 5 devices",
+   "reason": "two PVs are blank disks: the case"
+  },
+  {
+   "text": "kernel (checked):",
+   "reason": "the checker's copy: pvck --repair writes the blank disks' headers again, so the lost legs come back empty, without superblocks (linux:drivers/md/dm-raid.c super_init_validation)"
+  }
+ ],
+ "configuration": {
+  "size": "200M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "200M"
+   },
+   {
+    "role": "pv",
+    "size": "200M"
+   },
+   {
+    "role": "pv",
+    "size": "200M"
+   },
+   {
+    "role": "pv",
+    "size": "200M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000004",
+    "$DEV3"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000005",
+    "$DEV4"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "main",
+    "$DEV",
+    "$DEV1",
+    "$DEV2",
+    "$DEV3",
+    "$DEV4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-048"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "-n",
+    "raid-078",
+    "main",
+    "$DEV3",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-048"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-078"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-048"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-078",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-078"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-048"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1500K",
+    "--type",
+    "raid6",
+    "-i",
+    "3",
+    "-I",
+    "64k",
+    "-n",
+    "raid-173",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-048"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-173"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-048"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-173",
+    "0:262144",
+    "1470464:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-173"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-048"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-173",
+    "0:983040",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-173#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-048"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1536K",
+    "--type",
+    "raid6_ls_6",
+    "-i",
+    "3",
+    "-I",
+    "64k",
+    "-n",
+    "raid-173.ls",
+    "main",
+    "$DEV1",
+    "$DEV3",
+    "$DEV",
+    "$DEV2",
+    "$DEV4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-048"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-173.ls"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-048"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-173.ls",
+    "0:262144",
+    "1507328:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-173.ls"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-048"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-173.ls",
+    "0:1572864",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-173.ls#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-048"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid5",
+    "-i",
+    "2",
+    "-I",
+    "64k",
+    "-n",
+    "raid-078.5",
+    "main",
+    "$DEV1",
+    "$DEV",
+    "$DEV2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-048"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-078.5"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-048"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-078.5",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-078.5"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-048"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-078.5",
+    "0:1048576",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-078.5#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-066"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid10",
+    "-i",
+    "2",
+    "-m",
+    "1",
+    "-I",
+    "64k",
+    "-n",
+    "raid-312",
+    "main",
+    "$DEV1",
+    "$DEV",
+    "$DEV2",
+    "$DEV3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-066"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/raid-312"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-066"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-312",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-312"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-066"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/raid-312",
+    "0:1048576",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/raid-312#2"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000006",
+    "$DEV5"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000007",
+    "$DEV6"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "mda-039",
+    "$DEV5",
+    "$DEV6"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "mda-039",
+    "mda-039",
+    "$DEV5"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "mda-039/mda-039",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/mda-039/mda-039"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-RAID-048"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "$IMG5",
+    "$IMG6",
+    "--",
+    "disk:1:+0=zero:209715200",
+    "disk:3:+0=zero:209715200"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "$IMG5",
+    "$IMG6",
+    "--",
+    "disk:6:+0=zero:104857600"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-DMG-RAID-048": "Reads the missing images' chunks as zeros, or leaves the missing images out of the list, or takes the exponents of raid6_zr for raid6_ls_6: two of five images are gone.",
+  "LVM-DMG-RAID-066": "Refuses the set for two lost images, or reads the first copy of each chunk only and shows zeros."
+ },
+ "wrong": {
+  "LVM-DMG-RAID-048": "no-parity",
+  "LVM-DMG-RAID-066": "missing-zeros"
+ }
+}

@@ -1,0 +1,71 @@
+{
+ "slug": "lvm-val-text-022",
+ "purpose": "lvm2_text_metadata of VG vg: the status list of the VG section written without commas between its words: [\"RESIZEABLE\" \"READ\" \"WRITE\"]; lvm2 reads it as the list of three words",
+ "configuration": {
+  "size": "64M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "lv0",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv0",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-TEXT-022"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "text:vg: status = [\"RESIZEABLE\", \"READ\", \"WRITE\"] => status = [\"RESIZEABLE\" \"READ\" \"WRITE\"]"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VAL-TEXT-022": "A reader that needs a comma between values refuses the list or reads it as one word: its user sees the group missing or without its flags."
+ }
+}

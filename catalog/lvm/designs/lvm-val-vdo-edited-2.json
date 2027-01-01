@@ -1,0 +1,207 @@
+{
+ "slug": "lvm-val-vdo-edited-2",
+ "purpose": "VDO volumes that say a recovery or a replay was cut off, and one whose super block states fewer logical blocks than the text.",
+ "size_note": "a formatted VDO pool writes about 10 MiB of its own structures",
+ "accepted": [
+  {
+   "text": "\"dump\": \"Unsupported: the VDO volume was not cleanly stopped\"",
+   "reason": "lvmdisk.py does no recovery; the ranges of the view say whose bytes the driver returns"
+  },
+  {
+   "text": "Growing logical size: a logical size of 262400 blocks was specified",
+   "reason": "the state of LVM-VAL-VDO-030 (linux:drivers/md/dm-vdo/dm-vdo-target.c:1386)"
+  }
+ ],
+ "configuration": {
+  "size": "20G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-013"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-043",
+    "main/vdo-043_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-013"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-043",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-043"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-014"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-044",
+    "main/vdo-044_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-014"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-044",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-044",
+    "--fsync"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-014"
+   ],
+   "argv": [
+    "$OPS",
+    "crash-copy",
+    "main/vdo-044",
+    "main/vdo-044_pool_vdata"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-030"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-099",
+    "main/vdo-099_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-030"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-099",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-099"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-013"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "vsb:main/vdo-043_pool_vdata:state=le32:5"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-014"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "vsb:main/vdo-044_pool_vdata:state=le32:6"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-030"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "vsb:main/vdo-099_pool_vdata:logical_blocks=le64:131072"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VAL-VDO-013": "Refuses the volume for its state although the block map is whole.",
+  "LVM-VAL-VDO-014": "Refuses the volume for its state although the block map is whole.",
+  "LVM-VAL-VDO-030": "Shows an LV of the super block's size and not the text's: the end of the LV is missing."
+ },
+ "wrong": {
+  "LVM-VAL-VDO-014": "journal-ignored",
+  "LVM-VAL-VDO-030": "vdo-size-sb"
+ }
+}

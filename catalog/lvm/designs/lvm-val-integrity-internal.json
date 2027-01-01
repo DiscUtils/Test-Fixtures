@@ -1,0 +1,497 @@
+{
+ "slug": "lvm-val-integrity-internal",
+ "purpose": "Superblocks of the internal-metadata layout, each written by the kernel on a data LV under an lvm2 integrity segment without meta_dev: lvm2 imports it and builds no table for it.",
+ "size_note": "five data LVs of 8 MiB and their volumes",
+ "accepted": [
+  {
+   "text": "content of /main/integ-003",
+   "reason": "what dm-integrity wrote, data and tags mixed, through the device that dmsetup made over it"
+  },
+  {
+   "text": "content of /main/integ-003.",
+   "reason": "a part of the device that dmsetup made"
+  },
+  {
+   "text": "content of /main/integ-006",
+   "reason": "what dm-integrity wrote, data and tags mixed, through the device that dmsetup made over it"
+  },
+  {
+   "text": "content of /main/integ-006.",
+   "reason": "a part of the device that dmsetup made"
+  },
+  {
+   "text": "content of /main/integ-011",
+   "reason": "what dm-integrity wrote, data and tags mixed, through the device that dmsetup made over it"
+  },
+  {
+   "text": "content of /main/integ-011.",
+   "reason": "a part of the device that dmsetup made"
+  },
+  {
+   "text": "reader word of LVM-VAL-INTEGRITY-002: refuses",
+   "reason": "lvm2 builds no integrity table without a metadata device (lvm2:libdm/libdm-deptree.c:4161); the kernel alone reads the form, by a table made with dmsetup"
+  },
+  {
+   "text": "reader word of LVM-INTEG-011: refuses",
+   "reason": "lvm2 builds no integrity table without a metadata device (lvm2:libdm/libdm-deptree.c:4161); the kernel alone reads the form, by a table made with dmsetup"
+  },
+  {
+   "text": "reader word of LVM-VAL-INTEGRITY-015: refuses",
+   "reason": "lvm2 builds no integrity table without a metadata device (lvm2:libdm/libdm-deptree.c:4161); the kernel alone reads the form, by a table made with dmsetup"
+  },
+  {
+   "text": "reader word of LVM-INTEG-062: refuses",
+   "reason": "lvm2 builds no integrity table without a metadata device (lvm2:libdm/libdm-deptree.c:4161); the kernel alone reads the form, by a table made with dmsetup"
+  },
+  {
+   "text": "content of /main/integ-058",
+   "reason": "what dm-integrity wrote, data and tags mixed, through the device that dmsetup made over it"
+  },
+  {
+   "text": "content of /main/integ-058.",
+   "reason": "a part of the device that dmsetup made"
+  },
+  {
+   "text": "content of /main/integ-062",
+   "reason": "what dm-integrity wrote, data and tags mixed, through the device that dmsetup made over it"
+  },
+  {
+   "text": "content of /main/integ-062.",
+   "reason": "a part of the device that dmsetup made"
+  }
+ ],
+ "refuses": true,
+ "configuration": {
+  "size": "600M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-002"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "-n",
+    "integ-003",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-002"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8M",
+    "-n",
+    "integ-003.d",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-002"
+   ],
+   "argv": [
+    "dmsetup",
+    "create",
+    "integ-003-i",
+    "--table",
+    "0 2048 integrity /dev/main/integ-003.d 0 4 J 2 block_size:512 internal_hash:crc32c"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-002"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "/dev/mapper/integ-003-i",
+    "0:1048576",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-003"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-002"
+   ],
+   "argv": [
+    "dmsetup",
+    "remove",
+    "integ-003-i"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "-n",
+    "integ-006",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8M",
+    "-n",
+    "integ-006.d",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "dmsetup",
+    "create",
+    "integ-006-i",
+    "--table",
+    "0 2048 integrity /dev/main/integ-006.d 0 4 J 2 internal_hash:crc32c fix_padding"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "/dev/mapper/integ-006-i",
+    "0:1048576",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-006"
+   ]
+  },
+  {
+   "argv": [
+    "dmsetup",
+    "remove",
+    "integ-006-i"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "-n",
+    "integ-011",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8M",
+    "-n",
+    "integ-011.d",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "dmsetup",
+    "create",
+    "integ-011-i",
+    "--table",
+    "0 2048 integrity /dev/main/integ-011.d 0 4 J 3 internal_hash:crc32c interleave_sectors:8 fix_padding"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "/dev/mapper/integ-011-i",
+    "0:1048576",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-011"
+   ]
+  },
+  {
+   "argv": [
+    "dmsetup",
+    "remove",
+    "integ-011-i"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "-n",
+    "integ-062",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8M",
+    "-n",
+    "integ-062.d",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "dmsetup",
+    "create",
+    "integ-062-i",
+    "--table",
+    "0 2048 integrity /dev/main/integ-062.d 0 4 J 1 internal_hash:crc32c"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "/dev/mapper/integ-062-i",
+    "0:1048576",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-062"
+   ]
+  },
+  {
+   "argv": [
+    "dmsetup",
+    "remove",
+    "integ-062-i"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-015"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "-n",
+    "integ-058",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-015"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8M",
+    "-n",
+    "integ-058.d",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-015"
+   ],
+   "argv": [
+    "dmsetup",
+    "create",
+    "integ-058-i",
+    "--table",
+    "0 2048 integrity /dev/main/integ-058.d 0 4 J 3 internal_hash:crc32c interleave_sectors:1024 fix_padding"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-015"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "/dev/mapper/integ-058-i",
+    "0:1048576",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-058"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-015"
+   ],
+   "argv": [
+    "dmsetup",
+    "remove",
+    "integ-058-i"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-002"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "text:main/logical_volumes: integ-003.d { => integ-003_iorig {",
+    "text:main/logical_volumes/integ-003/segment1: type = \"striped\" => type = \"integrity\"\\norigin = \"integ-003_iorig\"\\ndata_sectors = 2048\\nmode = \"J\"\\ntag_size = 4\\nblock_size = 512\\ninternal_hash = \"crc32c\"",
+    "text:main/logical_volumes/integ-003_iorig: , \"VISIBLE\"] => ]"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "text:main/logical_volumes: integ-006.d { => integ-006_iorig {",
+    "text:main/logical_volumes/integ-006/segment1: type = \"striped\" => type = \"integrity\"\\norigin = \"integ-006_iorig\"\\ndata_sectors = 2048\\nmode = \"J\"\\ntag_size = 4\\nblock_size = 512\\ninternal_hash = \"crc32c\"",
+    "text:main/logical_volumes/integ-006_iorig: , \"VISIBLE\"] => ]"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "text:main/logical_volumes: integ-011.d { => integ-011_iorig {",
+    "text:main/logical_volumes/integ-011/segment1: type = \"striped\" => type = \"integrity\"\\norigin = \"integ-011_iorig\"\\ndata_sectors = 2048\\nmode = \"J\"\\ntag_size = 4\\nblock_size = 512\\ninternal_hash = \"crc32c\"",
+    "text:main/logical_volumes/integ-011_iorig: , \"VISIBLE\"] => ]"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "text:main/logical_volumes: integ-062.d { => integ-062_iorig {",
+    "text:main/logical_volumes/integ-062/segment1: type = \"striped\" => type = \"integrity\"\\norigin = \"integ-062_iorig\"\\ndata_sectors = 2048\\nmode = \"J\"\\ntag_size = 4\\nblock_size = 512\\ninternal_hash = \"crc32c\"",
+    "text:main/logical_volumes/integ-062_iorig: , \"VISIBLE\"] => ]"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-015"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "text:main/logical_volumes: integ-058.d { => integ-058_iorig {",
+    "text:main/logical_volumes/integ-058/segment1: type = \"striped\" => type = \"integrity\"\\norigin = \"integ-058_iorig\"\\ndata_sectors = 2048\\nmode = \"J\"\\ntag_size = 4\\nblock_size = 512\\ninternal_hash = \"crc32c\"",
+    "text:main/logical_volumes/integ-058_iorig: , \"VISIBLE\"] => ]"
+   ]
+  }
+ ],
+ "content": {
+  "/main/integ-003": [
+   {
+    "offset": 0,
+    "length": 1048576,
+    "kind": "content",
+    "identity": "/main/integ-003",
+    "at": 0
+   }
+  ],
+  "/main/integ-006": [
+   {
+    "offset": 0,
+    "length": 1048576,
+    "kind": "content",
+    "identity": "/main/integ-006",
+    "at": 0
+   }
+  ],
+  "/main/integ-011": [
+   {
+    "offset": 0,
+    "length": 1048576,
+    "kind": "content",
+    "identity": "/main/integ-011",
+    "at": 0
+   }
+  ],
+  "/main/integ-062": [
+   {
+    "offset": 0,
+    "length": 1048576,
+    "kind": "content",
+    "identity": "/main/integ-062",
+    "at": 0
+   }
+  ],
+  "/main/integ-058": [
+   {
+    "offset": 0,
+    "length": 1048576,
+    "kind": "content",
+    "identity": "/main/integ-058",
+    "at": 0
+   }
+  ]
+ },
+ "shows": {
+  "LVM-VAL-INTEGRITY-002": "A reader that expects data at sector 0 of the data LV reads the superblock and journal; the volume's bytes lie behind them, between tag runs.",
+  "LVM-VAL-INTEGRITY-015": "A reader that pads tag runs to 128 KiB, or takes the data as contiguous, returns tag bytes or data from the wrong place."
+ },
+ "wrong": {
+  "LVM-VAL-INTEGRITY-002": "integrity-flat",
+  "LVM-VAL-INTEGRITY-015": "integrity-pad"
+ }
+}

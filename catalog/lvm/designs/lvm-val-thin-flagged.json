@@ -1,0 +1,270 @@
+{
+ "slug": "lvm-val-thin-flagged",
+ "purpose": "Thin pools with needs_check, which lvm2 has thin_check clear before the kernel looks, or an unknown flag, which it ignores; the fill classes of a data space map, empty, part and full.",
+ "accepted": [
+  {
+   "text": "reader word of LVM-VAL-THIN-001: reads-as-valid, and the catalog expects read-only-only",
+   "reason": "the record's word is for thin_check_options=[\"-q\"]; with lvm2's defaults thin_check clears the flag before the load (lvm2:lib/config/defaults.h)"
+  }
+ ],
+ "configuration": {
+  "size": "100M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000000",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-s",
+    "1m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-001"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "4m",
+    "--poolmetadatasize",
+    "2m",
+    "-c",
+    "64k",
+    "-n",
+    "thin-008",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-001"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-V",
+    "4m",
+    "--thinpool",
+    "main/thin-008",
+    "-n",
+    "thin-008.vol"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/thin-008.vol",
+    "0:1048576",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/thin-008.vol"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "4m",
+    "--poolmetadatasize",
+    "2m",
+    "-c",
+    "64k",
+    "-n",
+    "thin-009",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-V",
+    "4m",
+    "--thinpool",
+    "main/thin-009",
+    "-n",
+    "thin-009.vol"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/thin-009.vol",
+    "0:1048576",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/thin-009.vol"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-005"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "4m",
+    "--poolmetadatasize",
+    "2m",
+    "-c",
+    "64k",
+    "-n",
+    "thin-023.empty",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-005"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "4m",
+    "--poolmetadatasize",
+    "2m",
+    "-c",
+    "64k",
+    "-n",
+    "thin-023.part",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-005"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-V",
+    "4m",
+    "--thinpool",
+    "main/thin-023.part",
+    "-n",
+    "thin-023.part.vol"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/thin-023.part.vol",
+    "0:1048576",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/thin-023.part.vol"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-005"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "4m",
+    "--poolmetadatasize",
+    "2m",
+    "-c",
+    "64k",
+    "-n",
+    "thin-023.full",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-005"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-V",
+    "4m",
+    "--thinpool",
+    "main/thin-023.full",
+    "-n",
+    "thin-023.full.vol"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/thin-023.full.vol",
+    "0:4194304",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/thin-023.full.vol"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-001"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "thin:main/thin-008_tmeta:flags=le32:1"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "thin:main/thin-009_tmeta:flags=le32:2"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VAL-THIN-001": "Refuses the pool for a field that has no part in reading. The volume's bytes are the same either way."
+ }
+}

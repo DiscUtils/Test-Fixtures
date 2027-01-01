@@ -1,0 +1,5495 @@
+# What the `lvm` collection does not cover
+
+Every form on disk that we know of and that has no image of its own, with the reason. Written by `candidates.py report` from `candidates.tsv`: change the table,
+not this text. What makes a form a case, and what valid, damage, guard and check mean, is in `.claude/skills/_shared/case-rules.md`.
+
+| Part | Forms |
+|---|---|
+| To become a case | 4 |
+| Cannot be built | 7 |
+| Not decided | 10 |
+| Left out | 1403 |
+
+## To become a case
+
+The rule book gives these a class. The record or the image is still to be made.
+
+### Other
+
+- **an unclosed quote at the end of the text** (valid): last string without a closing quote
+  - Reason: Not built: our text reader (lvmdisk.Text) stops at an unterminated string unless the case skips TEXT-004, so the tally has no fact for it without a change that no other case yet needs; the edit itself (drop the closing quote of the last string, creation_host) is possible with lvmedit text re:.
+  - Mistake of a careless reader: A reader that needs the closing quote refuses the text.
+  - Where it comes from: lvm2:libdm/libdm-config.c:904 (line to be confirmed on the build)
+- **btree max_entries above the block capacity** (valid): btree node with max_entries beyond what fits
+  - Reason: Not built: a node with another max_entries needs its keys and values moved (values start at 32 + 8\*max_entries) and thin_check agreement is not seen; no lvmedit op does that and nothing was run.
+  - Mistake of a careless reader: A reader that checks the bound refuses a tree that thin_check reads.
+  - Where it comes from: thin-provisioning-tools:src/pdata/btree.rs:100 (line to be confirmed on the build)
+- **one leniency only: # comment in an array** (valid): a # comment between array values
+  - Mistake of a careless reader: A reader that does not skip comments there refuses it.
+  - Where it comes from: lvm2:libdm/libdm-config.c:700 (line to be confirmed on the build)
+- **pvmove destination PV missing** (valid): one pvmove0 over 4 extents, the moved LV LOCKED and its stripes on pvmove0, the destination PV flagged MISSING with its disk zeroed
+  - Reason: The image exists (lvm-val-vg-010) but is not LVM-VAL-LV-008, which is the two-pvmove form on lvm-val-pvmove-running
+  - Mistake of a careless reader: A reader that treats the group as readable ignores the missing destination.
+  - Where it comes from: lvm-val-vg-010 (observed error-on-access)
+
+## Cannot be built
+
+These would be cases, but we have no way to make the disk. The reason says what is missing.
+
+### PV: physical volume section of the text
+
+- **PV status holds MISSING** (valid): status list of a PV section holds MISSING
+  - Reason: Seen: on the built image (edit status = \["ALLOCATABLE", "MISSING"\]) the kernel driver refuses the volume, so lvm2 does not accept it as a whole image; no leniency to record.
+  - Mistake of a careless reader: A reader that takes MISSING in a status list for an unknown word refuses a group that lvm2 reads as having a missing PV.
+  - Where it comes from: lvm2:lib/format_text/flags.c:51
+
+### SEGMENT: segments: linear, striped, and their mapping
+
+- **internal volume named pvmove0 with segment_count = 0** (valid): A volume named pvmove0 with segment_count = 0, which the rule of the segment check allows (merge.c exempts the pvmove names)
+  - Reason: no reference answer: lvm2 2.03.05 refuses such a group and lvs -a of 2.03.44 crashes on it, so there is nothing to record as the right answer
+  - Mistake of a careless reader: A reader that walks the segments of a volume that has none crashes or refuses the group: lvs -a of lvm2 2.03.44 crashes on it
+  - Old name: LVM-INV-SEG-024
+  - Where it comes from: lvm2:lib/metadata/merge.c:866 check_lv_segments_incomplete_vg
+
+### Other
+
+- **a backslash kept in a string** (valid): a string value with a backslash before a letter
+  - Reason: Seen: on the built image (status word written RESIZ\\EABLE with lvmedit) lvm2 2.03.44 does not accept the text: "Bad metadata text", "invalid summary for VG", the group is not found; the form is refused, not accepted.
+  - Mistake of a careless reader: A reader that treats the backslash as an escape changes the string.
+  - Where it comes from: lvm2:libdm/libdm-config.c:904 (line to be confirmed on the build)
+- **a section named twice** (valid): the same section name twice in one parent
+  - Reason: Seen: an image with two lv0 sections in logical_volumes (second with its own id and extent, edit made by lvmedit): the kernel driver refuses the volume, so the original program does not accept it as a whole image.
+  - Mistake of a careless reader: A reader that refuses duplicates refuses a text that lvm2 merges.
+  - Where it comes from: lvm2:libdm/libdm-config.c:626 (line to be confirmed on the build)
+- **raid image list without \_rmeta\_** (valid): a raid segment with only the image list
+  - Reason: Seen: on a built image (raid1 r, "r_rmeta_1" left out of the raids list, edit by lvmedit text) the kernel driver refuses the volume (empty view, no volume), so the original program does not accept it as a whole image.
+  - Mistake of a careless reader: A reader that needs both lists refuses it.
+  - Where it comes from: lvm2:lib/raid/raid.c:100 (line to be confirmed on the build)
+- **segment type names of any kind** (valid): a segment type that lvm2 does not know
+  - Reason: Seen: on the built image (type = "nosuchtype") lvm2 2.03.44 reads the text but warns "Unrecognised segment type nosuchtype" and "Failed to properly detect layout and role for LV vg/lv0"; the volume is unusable, so the group is not accepted as a whole image.
+  - Mistake of a careless reader: A reader that refuses unknown segment names refuses a group lvm2 lists.
+  - Where it comes from: lvm2:lib/metadata/segtype.c:50 (line to be confirmed on the build)
+- **UUID with dashes in other places** (valid): a UUID with its dashes shifted
+  - Reason: Seen: on the built image (PV id written 0000000-000-0000-... with the same 32 characters) the kernel reader reads the volume but lvm2 reports "PV pv0 is missing" (Unsupported), so the readers disagree and lvm2 does not accept the dashes elsewhere as the same id.
+  - Mistake of a careless reader: A reader that checks the dash places refuses the UUID.
+  - Where it comes from: lvm2:lib/uuid/uuid.c:100 (line to be confirmed on the build)
+
+## Not decided
+
+Nobody has judged these yet, or no class of the rule book fits them. The reason says which, where there is one.
+
+### PV: physical volume section of the text
+
+- **pvmove whose destination PV is missing (lvm-val-vg-010 /lv-067)** (valid): a pvmove0 in progress whose destination PV is missing; the group is read in partial mode
+  - Reason: round 11 fifth pass, r10: not LVM-VAL-LV-008 (held on lvm-val-pvmove-running /main/pvmove0) and not LVM-VAL-VG-010; the form has no case of its own; the disk keeps its bytes | round 12 (NOTE-12 7): open, a form that no case holds
+
+### RAID: raid segments and the dm-raid superblock
+
+- **LVM-VAL-RAID-060 raid10 far set with a device count not a** (valid): raid10 far set with a device count not a multiple of far_set_size (5 devices, 2 far copies, layout 0x40201)
+  - Reason: second pass of the last review (2027-01-01): nothing that is compared shows the array. lvm2 has no segment type for it, so the group lists its members as plain linear volumes, which read right whatever a reader knows of far sets; only dmsetup or md puts them together. Open until something lists such an array: a case for a set of md. The disk is in removed/
+  - Mistake of a careless reader: A reader that splits five devices into equal far sets puts the second copy of a chunk on the wrong device.
+  - Old name: LVM-VAL-RAID-060
+  - Where it comes from: linux:drivers/md/raid10.c:605 \__raid10_find_phys
+
+### VDO: VDO pools: geometry, super block, block map, compression
+
+- **LVM-VAL-VDO-037 Past form: geometry block version 2.0 as** (valid): Past form: geometry block version 2.0 as vdo 6.1.0.61 writes it: no magic and no uuid, header (id 5, 2.0, size 69) at byte 0, release version 131337, nonce, 2 regions, index config, CRC32
+  - Reason: second pass of the last review (2026-12-31): no program that we can run returns its data: the kernel module of vdo 6.1 needs a kernel of its time, today's driver refuses the block, and vdoformat alone wrote the volume, so it holds nothing. Open until such a kernel reads one with data; the disk is in removed/
+  - Mistake of a careless reader: Reads the block at its later offsets and takes other bytes for the regions; the driver refuses it for the missing magic.
+  - Old name: LVM-VAL-VDO-037
+  - Where it comes from: vdo:utils/vdo/base/volumeGeometry.c:40@6.1.0.61 GEOMETRY_BLOCK_HEADER_2_0
+
+### VG: volume group section of the text
+
+- **LVM-GRD-VG-026 newest lvm2 text metadata of VG vg (seqn** (valid): newest lvm2 text metadata of VG vg (seqno 6; the other copy keeps seqno 5): vg/extent_size = 2048 -> 0
+  - Reason: last review (2026-12-31): vgcfgrestore of lvm2 2.03.44 writes it: a backup file with extent_size = 0 gives "Restored volume group vg" (exit 0), the text is on the disk, and vgs shows the group with a size of 0 (exit 0). Open: whether a hand-edited backup file is cause enough, and what lvm2 and the kernel then do with the volumes | NOTE-14 (2026-12-31): guard without a realistic cause: the text has a checksum and lvm2 writes it whole, and it never writes this
+  - Mistake of a careless reader: A reader that divides by extent_size crashes, or one that multiplies segment lengths by it maps every LV with size 0, instead of refusing the LVs.
+  - Old name: LVM-GRD-VG-026
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:1195 \_read_vg
+
+### Other
+
+- **ignored-mark-in-second-slot** (valid): the mark "ignored" is set in the second slot of the metadata header
+  - Reason: NOTE-14 (2026-12-31): doubtful in the approved list, no disk; old ids LVM-MDA-032: a missing group, no real reader seen
+  - Mistake of a careless reader: A reader takes the whole area as ignored.
+  - Where it comes from: lvm2:lib/format_text/format-text.c:244 raw_parse_mda_header
+- **quoted-raid-offset** (valid): data_offset of a raid is in quotes
+  - Reason: NOTE-14 (2026-12-31): doubtful in the approved list, no disk; old ids LVM-RAID-301: another source line, but the same mistake as number-in-quotes
+  - Mistake of a careless reader: A reader refuses the group.
+  - Where it comes from: lvm2:lib/raid/raid.c:155
+- **raid-member-header-lost** (damage): the header sector of one raid member is zero
+  - Reason: NOTE-14 (2026-12-31): doubtful in the approved list, no disk; old ids LVM-INV-RAID-050: the old edit cleared 4 bytes only
+  - Mistake of a careless reader: A reader shows its old bytes as good.
+  - Where it comes from: linux:drivers/md/dm-raid.c:2083
+- **two-data-areas-in-label** (valid): the label lists two data areas, the first at another place than the text says
+  - Reason: NOTE-14 (2026-12-31): doubtful in the approved list, no disk; old ids LVM-INV-PVHDR-031: a changed copy of a pointer
+  - Mistake of a careless reader: A reader starts there and returns shifted data.
+  - Where it comes from: lvm2:lib/format_text/text_label.c
+- **VDO pool data LV of the largest size vdo_pool_validate_size accepts (8192 slabs)** (valid): VDO sizing edge: pool data LV of the largest size vdo_pool_validate_size accepts (8192 slabs)
+  - Reason: round 13 (NOTE-13): the second form of LVM-VAL-VDO-029's scenario, cut from it (NOTE-12c 5)
+  - Mistake of a careless reader: Keeps the slab count or the depot size in too few bits and returns wrong data for the last slabs.
+  - Where it comes from: lvm2:lib/metadata/vdo_manip.c:150 vdo_pool_validate_size
+- **write-forbidding-feature** (valid): an unknown feature that forbids only writing
+  - Reason: NOTE-14 (2026-12-31): doubtful in the approved list, no disk; old ids LVM-INV-THIN-003, -INV-CACHE-042: valid if a read-only device gives the data
+  - Mistake of a careless reader: A reader refuses to read.
+  - Where it comes from: linux:drivers/md/dm-thin-metadata.c
+
+## Left out
+
+These were cases once, or say the same as another one. They stay here so that nobody adds them again.
+
+### CACHE: dm-cache volumes and their metadata
+
+- **A btree node of the cache mapping array btree has a csum equal to crc32c of bytes 4..4095**: A btree node of the cache mapping array btree has a csum equal to crc32c of bytes 4..4095 xor 121107, a blocknr equal to its own block, the INTERNAL_NODE or LEAF_NODE flag bit set, value_size (offset 24, 4 bytes) 8, max_entries the derived multiple of 3 (252 for 8-byte values), nr_entries at most max_entries and strictly ascending keys
+  - Reason: rule B-none: r4: max_entries 253 still fits the 4096-byte node, so no length past the container; a careless reader gets shifted values, no cause | r3: Torn with guard zero-size (impossible size); a careless reader gets wrong data but no hang or read outside.
+  - Mistake of a careless reader: A reader that locates btree values by a wrong max_entries reads the wrong array blocks and returns older origin bytes.
+  - Old name: LVM-INV-CACHE-039
+  - Where it comes from: linux:drivers/md/persistent-data/dm-btree-spine.c:42 node_check
+- **A btree node's stored csum equals crc32c of bytes 4 to the block end xor 121107** (check): A btree node's stored csum equals crc32c of bytes 4 to the block end, xor 121107
+  - Reason: Sound leaf with a stale node checksum; a second checksum kind, separate from the superblock's | set merge: Persistent-data metadata block crc32c with xor salt, the same kind as the dm-cache checksum check kept.
+  - Mistake of a careless reader: Takes a mapping leaf without its checksum: the first two blocks of thin1 come out in each other's place
+  - Same as: LVM-CHK-CACHE-035
+  - Old name: LVM-INV-THIN-014
+  - Where it comes from: linux:drivers/md/persistent-data/dm-btree-spine.c:51 node_check
+- **A btree of a dm-cache metadata array (mapping hint dirty bitset discard bitset) has no**: A btree of a dm-cache metadata array (mapping, hint, dirty bitset, discard bitset) has no cycle and is at most 15 nodes deep from root to leaf
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-CACHE-083
+  - Where it comes from: linux:drivers/md/persistent-data/dm-btree.c:1497 push_node
+- **A btree of a dm-cache metadata array (mapping hint dirty bitset discard bitset) has no (2)**: A btree of a dm-cache metadata array (mapping, hint, dirty bitset, discard bitset) has no cycle and is at most 15 nodes deep from root to leaf
+  - Reason: no-effect; a reader without the check gets the right data, and no other plausible mistake goes wrong here
+  - Old name: LVM-INV-CACHE-083
+- **A cache segment of the VG text has a cache_pool key and an origin key each a string** (guard): A cache segment of the VG text has a cache_pool key and an origin key, each a string naming an LV of the VG
+  - Reason: rule 3: r5: refused this copy: lvm2 refuses this text (import error) and uses the older sound text of the other metadata area, or refuses the group; no leniency, round 4 verdict kept | r4: same cache segment pointer-outside as lvm-inv-cache-019, which holds the slot | r3: settled: Same structure and | NOTE-14 (2026-12-31): LVM-GRD-INTEGRITY-033 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a cache's pool is no volume of the group: there the volumes a and b have each other's extents.
+  - Old name: LVM-INV-CACHE-019
+  - Where it comes from: lvm2:lib/cache_segtype/cache.c:447 \_cache_text_import
+- **A cache segment of the VG text that has metadata_start also has metadata_len data_start**: A cache segment of the VG text that has metadata_start also has metadata_len, data_start and data_len
+  - Reason: rule B-none: r5: refused this copy: lvm2 refuses this text (import error) and uses the older sound text of the other metadata area, or refuses the group; no leniency, round 4 verdict kept (missing data_start: 'Couldn't read data_start in', cache.c:488) | r4: missing data_start key in a text whose cr
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a cache on a cache volume has no data_start: there the volumes a and b have each other's extents.
+  - Old name: LVM-INV-CACHE-038
+  - Where it comes from: lvm2:lib/cache_segtype/cache.c:486 \_cache_text_import
+- **A cache-pool segment of the VG text has a data key and a metadata key each a string** (guard): A cache-pool segment of the VG text has a data key and a metadata key, each a string naming an LV of the VG
+  - Reason: Same mistake as LVM-GRD-INTEGRITY-033 (newest text with a dangling LV name, fallback to the older text), another key. | NOTE-14 (2026-12-31): LVM-GRD-INTEGRITY-033 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a cache pool's data is no volume of the group: there the volumes a and b have each other's extents.
+  - Old name: LVM-INV-CACHE-037
+  - Where it comes from: lvm2:lib/cache_segtype/cache.c:211 \_cache_pool_text_import
+- **A dirty state is set only on a mapped (M_VALID) cache block: in version 1 M_DIRTY only**: A dirty state is set only on a mapped (M_VALID) cache block: in version 1 M_DIRTY only with M_VALID, in version 2 a dirty bitset bit only where the mapping entry is valid
+  - Reason: rule B-none: r5: v1 M_DIRTY without M_VALID: the kernel skips entries without M_VALID (dm-cache-metadata :1386); never looked at | r4: v1 M_DIRTY without M_VALID with CLEAN_SHUTDOWN set: no cause leaves it and the kernel skips entries without M_VALID | r3: Same rule and mistake as the v2 image lvm-i
+  - Mistake of a careless reader: A reader that serves dirty cache blocks without testing M_VALID returns cache bytes for an unmapped block over the origin.
+  - Old name: LVM-INV-CACHE-009
+  - Where it comes from: linux:drivers/md/dm-cache-metadata.c:1384 \__load_mapping_v2
+- **A mapping entry of version 1 dm-cache metadata has no flag bits other than M_VALID (0x1)**: A mapping entry of version 1 dm-cache metadata has no flag bits other than M_VALID (0x1) and M_DIRTY (0x2)
+  - Reason: rule E: r5: unknown v1 mapping flag 0x4: the kernel reads only M_VALID and M_DIRTY; never looked at | r4: unknown v1 mapping flag bit 0x4 the kernel ignores; reserved bits no reader acts on | r3: Reserved bits no reader acts on; rule E.
+  - Mistake of a careless reader: A reader that refuses unknown mapping flag bits refuses a cache the kernel activates.
+  - Old name: LVM-INV-CACHE-027
+  - Where it comes from: thin-provisioning-tools:src/cache/check.rs:58 check_flags
+- **A passthrough-mode cache whose superblock has CLEAN_SHUTDOWN set holds no dirty cache**: A passthrough-mode cache whose superblock has CLEAN_SHUTDOWN set holds no dirty cache block
+  - Reason: rule B-none: r4: no traced lvm2 route leaves passthrough with a dirty block after a clean stop; edit (text) and manifest (bitset) differ | r3: No cause leaves passthrough with dirty blocks; edit (text) and manifest_edit (bitset) differ (rule 5 also possible).
+  - Mistake of a careless reader: Reads the origin in passthrough mode without looking for dirty blocks: the first blocks are the older bytes.
+  - Old name: LVM-INV-CACHE-048
+  - Where it comes from: linux:drivers/md/dm-cache-target.c:2836 load_mapping
+- **An array block's max_entries (offset 4 4 bytes) equals (4096 - 24) / value_size 509 for**: An array block's max_entries (offset 4, 4 bytes) equals (4096 - 24) / value_size, 509 for the 8-byte mapping values
+  - Reason: rule 5: Image (508, cache_check passes) and record (510, refused by both) differ; 508 is no guard kind either (B-none).
+  - Mistake of a careless reader: The second array block says that it has room for 508 entries and not 509; a reader numbering entries by it gives each mapping to the cache block before.
+  - Old name: LVM-INV-CACHE-011
+  - Where it comes from: linux:drivers/md/persistent-data/dm-array.c:95 array_block_check
+- **At most one cache segment of the VG text names a given cache pool or cachevol LV in its**: At most one cache segment of the VG text names a given cache pool or cachevol LV in its cache_pool key
+  - Reason: rule B-none: r4: two cache segments naming one pool: no writer or cause, lvm2 refuses the second LV, no hang or crash | r3: Cross-link between LVs: lvm2 refuses the second LV; torn with guard.
+  - Mistake of a careless reader: A reader that activates both LVs reads o2 through cp1's mappings and returns o1's cached blocks inside o2.
+  - Old name: LVM-INV-CACHE-053
+  - Where it comes from: lvm2:lib/metadata/cache_manip.c:335 validate_lv_cache_create_pool
+- **cache_blocks in the dm-cache superblock (offset 240 4 bytes) does not exceed the number**: cache_blocks in the dm-cache superblock (offset 240, 4 bytes) does not exceed the number of cache blocks (data_block_size sectors each) that fit on the cache data device
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-CACHE-049
+  - Where it comes from: linux:drivers/md/dm-cache-metadata.c:1076 dm_cache_resize
+- **cache_blocks in the dm-cache superblock (offset 240 4 bytes) does not exceed the number (2)**: cache_blocks in the dm-cache superblock (offset 240, 4 bytes) does not exceed the number of cache blocks (data_block_size sectors each) that fit on the cache data device
+  - Reason: no-effect; a reader without the check gets the right data, and no other plausible mistake goes wrong here
+  - Old name: LVM-INV-CACHE-049
+- **cache_superblock of the metadata of LV L: mapping_root: le64:0x0000000100000000**: cache_superblock of the metadata of LV L: mapping_root: le64:0x0000000100000000
+  - Reason: no-effect; a reader without the check gets the right data, and no other plausible mistake goes wrong here
+  - Old name: LVM-INV-CACHE-064#0
+- **cache_superblock of the metadata of LV L: metadata_space_map_root.nr_allocated at 72+8:**: cache_superblock of the metadata of LV L: metadata_space_map_root.nr_allocated at 72+8: le64:0x0000000000000000
+  - Reason: write-only; Space map counts are used only by writers and checkers.; kept: LVM-INV-CACHE-014 element 0
+  - Old name: LVM-INV-CACHE-014#1
+- **cache_superblock of the metadata of LV L: the disk_bitmap_header block named by index**: cache_superblock of the metadata of LV L: the disk_bitmap_header block named by index entry 0 of the disk_metadata_index at bitmap_root (offset 80): csum at 0+4: le32:0x00000000
+  - Reason: write-only; One break per structure.; kept: LVM-INV-CACHE-015 element 0
+  - Old name: LVM-INV-CACHE-015#1
+- **compat_flags has a bit set (offset 244): both reference programs ignore it**: compat_flags has a bit set (offset 244): both reference programs ignore it
+  - Reason: rule E: r5: dm-cache never reads the superblock compat_flags word; a field the program never looks at is no leniency | r4: compat_flags bit has no writer and neither the kernel nor cache_check reads it: a flag no reader acts on | r3: settled: compat_flags bit has no writer and is never read; a flag
+  - Mistake of a careless reader: A reader that refuses a dm-cache superblock with an unknown compat_flags bit shows nothing where lvm2 and the kernel activate the cache.
+  - Old name: LVM-CACHE-026
+  - Where it comes from: linux:drivers/md/dm-cache-metadata.c:439 \__check_incompat_features
+- **dm-cache superblock flags with an undefined bit set (0x5: CLEAN_SHUTDOWN plus bit 2)**: dm-cache superblock flags with an undefined bit set (0x5: CLEAN_SHUTDOWN plus bit 2)
+  - Reason: rule E: r5: undefined superblock flag bit: the kernel tests only defined bits and writes it back; never looked at | r4: undefined superblock flag bit the kernel ignores and writes back; reserved bits no reader acts on | r3: Reserved/undefined flag bit no reader acts on; rule E.
+  - Mistake of a careless reader: A reader that refuses unknown superblock flag bits shows nothing where the kernel activates the cache.
+  - Old name: LVM-CACHE-255
+  - Where it comes from: linux:drivers/md/dm-cache-metadata.c:592 read_superblock_fields
+- **Every array block of the mapping array reachable from mapping_root has a correct csum**: Every array block of the mapping array reachable from mapping_root has a correct csum (crc32c over bytes 4..4095 xor 595846735): a damaged block while the superblock is valid is a repairable fault
+  - Reason: same-mistake; Same array block checksum check, on a later block. | NOTE-14 (2026-12-31): LVM-GRD-CACHE-034 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+  - Old name: LVM-INV-CACHE-013
+- **Every child block number in an internal node of a dm-cache array btree is below the block**: Every child block number in an internal node of a dm-cache array btree is below the block count of the metadata device
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-CACHE-081
+  - Where it comes from: linux:drivers/md/persistent-data/dm-btree.c:1558 find_leaf
+- **Every child block number in an internal node of a dm-cache array btree is below the block (2)**: Every child block number in an internal node of a dm-cache array btree is below the block count of the metadata device
+  - Reason: no-effect; a reader without the check gets the right data, and no other plausible mistake goes wrong here
+  - Old name: LVM-INV-CACHE-081
+- **In a version 2 dm-cache superblock (version at offset 40) dirty_root (offset 284 8 bytes)**: In a version 2 dm-cache superblock (version at offset 40) dirty_root (offset 284, 8 bytes) is nonzero: it names the root of the dirty bitset
+  - Reason: rule B-none: r4: dirty_root 0 names the superblock, inside the device, not outside; dirty bits do not change what a reader reads; no cause writes the field alone | r3: Dirty bitset only matters to flushing; torn between guard pointer-outside and rule 1/B-none.
+  - Mistake of a careless reader: A reader that loads the dirty bitset from dirty_root 0 reads the superblock as a bitset and marks blocks dirty at random.
+  - Old name: LVM-INV-CACHE-010
+  - Where it comes from: linux:drivers/md/dm-cache-metadata.c:611 read_superblock_fields
+- **In dm-cache metadata no array block of the discard bitset or of the version 2 dirty**: In dm-cache metadata no array block of the discard bitset, or of the version 2 dirty bitset, starts at or past the bitset's bit count (discard_nr_blocks at superblock offset 224, cache_blocks at offset 240): block i starts at bit i \* max_entries \* 64
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-CACHE-080
+  - Where it comes from: thin-provisioning-tools:src/pdata/bitset.rs:67 visit
+- **In dm-cache metadata no array block of the discard bitset or of the version 2 dirty (2)**: In dm-cache metadata no array block of the discard bitset, or of the version 2 dirty bitset, starts at or past the bitset's bit count (discard_nr_blocks at superblock offset 224, cache_blocks at offset 240): block i starts at bit i \* max_entries \* 64
+  - Reason: no-effect; what the bitset lacks or has too much belongs to no mapped block: readers with and without the bits get the right data
+  - Old name: LVM-INV-CACHE-080
+- **In every dm-array of the dm-cache metadata (mapping hint dirty bitset discard bitset)**: In every dm-array of the dm-cache metadata (mapping, hint, dirty bitset, discard bitset) each array block except the last has nr_entries (offset 8, 4 bytes) equal to max_entries (offset 4; 509 for the 8-byte mappings)
+  - Reason: rule B-none: r5: short middle array block: the cache load walk advances by nr_entries but the kernel's own dm_array lookups index by max_entries (dm-array.c), so the program gives it no single meaning; forbidden state, not a leniency | r4: short middle array block: copy-on-write commits leave no suc
+  - Mistake of a careless reader: A reader that places mappings by index times max_entries gives each mapping from cache block 508 on to another cache block.
+  - Old name: LVM-INV-CACHE-082
+  - Where it comes from: linux:drivers/md/persistent-data/dm-array.c:832 dm_array_get_value
+- **In every dm-array of the dm-cache metadata (the mapping hint dirty bitset and discard**: In every dm-array of the dm-cache metadata (the mapping, hint, dirty bitset and discard bitset arrays), the array block index keys of the btree are contiguous: keys within one leaf have no gap, and a leaf's last key + 1 equals the next leaf's first key
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-CACHE-041
+  - Where it comes from: thin-provisioning-tools:src/pdata/array_walker.rs:84 BlockValueVisitor::visit
+- **In every dm-array of the dm-cache metadata (the mapping hint dirty bitset and discard (2)**: In every dm-array of the dm-cache metadata (the mapping, hint, dirty bitset and discard bitset arrays), the array block index keys of the btree are contiguous: keys within one leaf have no gap, and a leaf's last key + 1 equals the next leaf's first key
+  - Reason: no-effect; a reader that numbers the entries by their array block gets the right data, too: only the last, empty block has another number
+  - Old name: LVM-INV-CACHE-041
+- **In version 2 dm-cache metadata the dirty bitset at dirty_root holds at least cache_blocks**: In version 2 dm-cache metadata the dirty bitset at dirty_root holds at least cache_blocks bits (ceil(cache_blocks/64) 64-bit array entries)
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-CACHE-044
+  - Where it comes from: linux:drivers/md/dm-cache-metadata.c:1477 \__load_mappings
+- **In version 2 dm-cache metadata the dirty bitset at dirty_root holds at least cache_blocks (2)**: In version 2 dm-cache metadata the dirty bitset at dirty_root holds at least cache_blocks bits (ceil(cache_blocks/64) 64-bit array entries)
+  - Reason: no-effect; what the bitset lacks or has too much belongs to no mapped block: readers with and without the bits get the right data
+  - Old name: LVM-INV-CACHE-044
+- **interrupted cachevol uncache: \<lv> has its own segments \<lv>\_corig is VISIBLE and holds a**: interrupted cachevol uncache: \<lv> has its own segments, \<lv>\_corig is VISIBLE and holds a cachevol cache segment with placeholder settings, and \<cachevol>\_cvol keeps CACHE_VOL
+  - Reason: rule 3: r4: cachevol variant of the uncache cut held by LVM-VAL-CACHE-027; same mistake, another layout of it | r3: settled: Cachevol variant of LVM-VAL-CACHE-027 with the same mistake; not a new case.
+  - Mistake of a careless reader: A reader that lists the VISIBLE pending-delete \<lv>\_corig and maps \<lv> through its cache segment shows an invented volume and cache data over \<lv>'s own segments.
+  - Old name: LVM-CACHE-254
+  - Where it comes from: lvm2:lib/metadata/cache_manip.c:680-689 lv_cache_remove
+- **LVM-CACHE-007 a case of an earlier round**: LVM-CACHE-007, a case of an earlier round
+  - Reason: 006 is a cleanly closed version 2 cache too, and its dirty bits are read under this same flag; the unclean side is 008. | round 11: LVM-VAL-CACHE-003 went too, into LVM-VAL-CACHE-020
+  - Same as: LVM-VAL-CACHE-020
+  - Old name: LVM-CACHE-007
+- **LVM-CACHE-010 a case of an earlier round**: LVM-CACHE-010, a case of an earlier round
+  - Reason: The two bits are tested apart: 006 has the clean one, 009 the needs-check one, and a reader that compares the whole word fails on 255. | round 11: LVM-VAL-CACHE-003 went too, into LVM-VAL-CACHE-020
+  - Same as: LVM-VAL-CACHE-020
+  - Old name: LVM-CACHE-010
+- **LVM-CACHE-011 a case of an earlier round**: LVM-CACHE-011, a case of an earlier round
+  - Reason: Only the reuse of hints depends on them; the hint array of 037 is written in the same step as the policy name and hint size, so its superblock has them filled as well. | round 11: LVM-VAL-CACHE-009 went too
+  - Old name: LVM-CACHE-011
+- **LVM-CACHE-012 a case of an earlier round**: LVM-CACHE-012, a case of an earlier round
+  - Reason: The name serves only hint reuse and no mapping depends on it; the cleaner setting that can mislead a reader is on 050. | round 11: LVM-VAL-CACHE-009 went too
+  - Old name: LVM-CACHE-012
+- **LVM-CACHE-013 a case of an earlier round**: LVM-CACHE-013, a case of an earlier round
+  - Reason: No writer makes the unterminated name and no reader returns this field; a fixed-width name in a superblock that a reader skips has no visible effect. | round 11: LVM-VAL-CACHE-009 went too
+  - Old name: LVM-CACHE-013
+- **LVM-CACHE-014 a case of an earlier round**: LVM-CACHE-014, a case of an earlier round
+  - Reason: A reader never opens the hint array, so whether one exists changes nothing; 037 has size 4 with an array and 001 has neither. | round 11: LVM-VAL-CACHE-009 went too
+  - Old name: LVM-CACHE-014
+- **LVM-CACHE-015 a case of an earlier round**: LVM-CACHE-015, a case of an earlier round
+  - Reason: A hand-edited mismatch in a structure that only the driver uses; 037 keeps the plain hint array. | round 11: LVM-VAL-CACHE-009 went too
+  - Old name: LVM-CACHE-015
+- **LVM-CACHE-016 a case of an earlier round**: LVM-CACHE-016, a case of an earlier round
+  - Reason: 043 is the same 128-byte field with the same content, and only a writer needs it. | round 11: LVM-VAL-CACHE-013 went too
+  - Old name: LVM-CACHE-016
+- **LVM-CACHE-017 a case of an earlier round**: LVM-CACHE-017, a case of an earlier round
+  - Reason: 001 is the same metadata state, with the empty mapping array and zero cache blocks.
+  - Same as: LVM-VAL-CACHE-001
+  - Old name: LVM-CACHE-017
+- **LVM-CACHE-018 a case of an earlier round**: LVM-CACHE-018, a case of an earlier round
+  - Reason: 001 has the empty bitset and 036 the filled one, with a check that discarded blocks still return the origin's bytes.
+  - Same as: LVM-VAL-CACHE-008
+  - Old name: LVM-CACHE-018
+- **LVM-CACHE-019 a case of an earlier round**: LVM-CACHE-019, a case of an earlier round
+  - Reason: A hand-edited count that no read depends on; giving discards a meaning for reads already shows on 036.
+  - Same as: LVM-VAL-CACHE-008
+  - Old name: LVM-CACHE-019
+- **LVM-CACHE-020 a case of an earlier round**: LVM-CACHE-020, a case of an earlier round
+  - Reason: 055 has 32 KiB and 1 GiB chunks in the text, and the driver copies that same value to the superblock.
+  - Same as: LVM-VAL-CACHE-019
+  - Old name: LVM-CACHE-020
+- **LVM-CACHE-021 a case of an earlier round**: LVM-CACHE-021, a case of an earlier round
+  - Reason: The disk holds only the value 8 that every cache on every disk holds, so it shows nothing of its own; the other value is a hand edit that was never built, and no source read names a tool that wrote one into cache metadata.; kept: -
+  - Old name: LVM-CACHE-021
+- **LVM-CACHE-022 a case of an earlier round**: LVM-CACHE-022, a case of an earlier round
+  - Reason: The size only limits the space map; the superblock and the trees are found by block number in the same way at every size.; kept: -
+  - Old name: LVM-CACHE-022
+- **LVM-CACHE-023 a case of an earlier round**: LVM-CACHE-023, a case of an earlier round
+  - Reason: 001 has zero, and every used cache such as 039 has a count that bounds the mapping array.
+  - Same as: LVM-VAL-CACHE-001
+  - Old name: LVM-CACHE-023
+- **LVM-CACHE-024 a case of an earlier round**: LVM-CACHE-024, a case of an earlier round
+  - Reason: 040 has the exactly full array block, and 039 has a dirty block at entry 509, the first of the second array block.
+  - Same as: LVM-VAL-CACHE-011
+  - Old name: LVM-CACHE-024
+- **LVM-CACHE-025 a case of an earlier round**: LVM-CACHE-025, a case of an earlier round
+  - Reason: Every cache written by the driver has these zeros, so any mistake with them fails on all cache cases.; kept: -
+  - Old name: LVM-CACHE-025
+- **LVM-CACHE-028 a case of an earlier round**: LVM-CACHE-028, a case of an earlier round
+  - Reason: Every dirty block of 087 is found by unpacking just such an entry, so a wrong shift or mask shows the origin's old bytes there.
+  - Same as: LVM-VAL-CACHE-020
+  - Old name: LVM-CACHE-028
+- **LVM-CACHE-029 a case of an earlier round**: LVM-CACHE-029, a case of an earlier round
+  - Reason: Cache and origin hold the same bytes for a clean block, so nothing shows; the unpacking of version 1 entries is tested by the dirty block of 005.
+  - Same as: LVM-VAL-CACHE-002
+  - Old name: LVM-CACHE-029
+- **LVM-CACHE-030 a case of an earlier round**: LVM-CACHE-030, a case of an earlier round
+  - Reason: 005 is described by this very entry and its disk has newer bytes only in the cache.
+  - Same as: LVM-VAL-CACHE-002
+  - Old name: LVM-CACHE-030
+- **LVM-CACHE-033 a case of an earlier round**: LVM-CACHE-033, a case of an earlier round
+  - Reason: Each entry is tested alone for its valid bit; 087 has mapped and unmapped blocks, 001 has none mapped, and a full array has no other layout.
+  - Same as: LVM-VAL-CACHE-020
+  - Old name: LVM-CACHE-033
+- **LVM-CACHE-035 a case of an earlier round**: LVM-CACHE-035, a case of an earlier round
+  - Reason: 034 has a dirty block in the second, partly used word (block 69 of 70), so a rounded-down word count or a wrong word index fails there; 039 has the exact multiple of 64 with bit 63.
+  - Same as: LVM-VAL-CACHE-007
+  - Old name: LVM-CACHE-035
+- **LVM-CACHE-038 a case of an earlier round**: LVM-CACHE-038, a case of an earlier round
+  - Reason: The array blocks of 039 have this same header, and a wrong field or checksum loses their dirty blocks.
+  - Same as: LVM-VAL-CACHE-010
+  - Old name: LVM-CACHE-038
+- **LVM-CACHE-041 a case of an earlier round**: LVM-CACHE-041, a case of an earlier round
+  - Reason: 039 has three array blocks under one leaf, so keys and values of the leaf are needed to reach its dirty blocks.
+  - Same as: LVM-VAL-CACHE-010
+  - Old name: LVM-CACHE-041
+- **LVM-CACHE-044 a case of an earlier round**: LVM-CACHE-044, a case of an earlier round
+  - Reason: Bitmaps only record which metadata blocks are free; 043 keeps the plain space map. | round 11: LVM-VAL-CACHE-013 went too
+  - Old name: LVM-CACHE-044
+- **LVM-CACHE-053 a case of an earlier round**: LVM-CACHE-053, a case of an earlier round
+  - Reason: 049 has the key with both values, and 005 and 006 have the two formats on disk with dirty data.
+  - Same as: LVM-VAL-CACHE-014
+  - Old name: LVM-CACHE-053
+- **LVM-CACHE-056 a case of an earlier round**: LVM-CACHE-056, a case of an earlier round
+  - Reason: All positions follow from the start and length keys that 051 has; another length goes through the same sum.
+  - Same as: LVM-VAL-CACHE-016
+  - Old name: LVM-CACHE-056
+- **LVM-CACHE-057 a case of an earlier round**: LVM-CACHE-057, a case of an earlier round
+  - Reason: 049 is the unattached pool and 050 the attached one, with the same hidden parts.
+  - Same as: LVM-VAL-CACHE-014
+  - Old name: LVM-CACHE-057
+- **LVM-CACHE-058 a case of an earlier round**: LVM-CACHE-058, a case of an earlier round
+  - Reason: The cache segment names another volume, as in 050, and each origin type has its own kept case; nothing in the mapping changes with the type below. | round 11: LVM-VAL-CACHE-015 went too, into LVM-VAL-CACHE-020
+  - Same as: LVM-VAL-CACHE-020
+  - Old name: LVM-CACHE-058
+- **LVM-CACHE-059 a case of an earlier round**: LVM-CACHE-059, a case of an earlier round
+  - Reason: The pool names its two hidden volumes as in 049, and they read as any raid or striped volume; LVM-VAL-THIN-022 has the mistake of skipping that layer for a pool.
+  - Same as: LVM-VAL-CACHE-014
+  - Old name: LVM-CACHE-059
+- **LVM-CACHE-072 a case of an earlier round**: LVM-CACHE-072, a case of an earlier round
+  - Reason: This describes 006 once more, with entries holding only the valid flag and the dirty bits at the dirty root. | round 11: LVM-VAL-CACHE-003 went too, into LVM-VAL-CACHE-020
+  - Same as: LVM-VAL-CACHE-020
+  - Old name: LVM-CACHE-072
+- **LVM-CACHE-084 a case of an earlier round**: LVM-CACHE-084, a case of an earlier round
+  - Reason: 051 has the same start and length keys on the same kind of volume, and data taken from its start is wrong there.
+  - Same as: LVM-VAL-CACHE-016
+  - Old name: LVM-CACHE-084
+- **LVM-CACHE-088 a case of an earlier round**: LVM-CACHE-088, a case of an earlier round
+  - Reason: 005 has the same dirty flag in the mapping entry, trusted after the same clean shutdown.
+  - Same as: LVM-VAL-CACHE-002
+  - Old name: LVM-CACHE-088
+- **LVM-CACHE-107 a case of an earlier round**: LVM-CACHE-107, a case of an earlier round
+  - Reason: The version only decides whether the driver reuses its hints; the mappings are the same. | round 11: LVM-VAL-CACHE-009 went too
+  - Old name: LVM-CACHE-107
+- **LVM-CACHE-108 a case of an earlier round**: LVM-CACHE-108, a case of an earlier round
+  - Reason: Name and version only decide whether the driver reuses its hints; the mappings are the same. | round 11: LVM-VAL-CACHE-009 went too
+  - Old name: LVM-CACHE-108
+- **LVM-CACHE-115 a case of an earlier round**: LVM-CACHE-115, a case of an earlier round
+  - Reason: The version only decides whether the driver reuses its hints; the mappings are the same. | round 11: LVM-VAL-CACHE-009 went too
+  - Old name: LVM-CACHE-115
+- **LVM-CACHE-116 a case of an earlier round**: LVM-CACHE-116, a case of an earlier round
+  - Reason: Name and version only decide whether the driver reuses its hints; the mappings are the same. | round 11: LVM-VAL-CACHE-009 went too
+  - Old name: LVM-CACHE-116
+- **LVM-CACHE-180 a case of an earlier round**: LVM-CACHE-180, a case of an earlier round
+  - Reason: 171 lacks the policy key too, and the cache mode and metadata format besides, so a reader that requires any of them fails there.
+  - Same as: LVM-VAL-CACHE-022
+  - Old name: LVM-CACHE-180
+- **LVM-CACHE-187 a case of an earlier round**: LVM-CACHE-187, a case of an earlier round
+  - Reason: 171 comes from the same old lvm2 release and image and lacks this key as well.
+  - Same as: LVM-VAL-CACHE-022
+  - Old name: LVM-CACHE-187
+- **LVM-CACHE-220 a case of an earlier round**: LVM-CACHE-220, a case of an earlier round
+  - Reason: The same command of the same old release writes both forms, so the disk of 219 has the two ids; no read needs them.
+  - Same as: LVM-VAL-CACHE-023
+  - Old name: LVM-CACHE-220
+- **LVM-CACHE-243 a case of an earlier round**: LVM-CACHE-243, a case of an earlier round
+  - Reason: Free counts serve only allocation, and no disk holds the case. | round 11: LVM-VAL-CACHE-013 went too
+  - Old name: LVM-CACHE-243
+- **LVM-CACHE-244 a case of an earlier round**: LVM-CACHE-244, a case of an earlier round
+  - Reason: Only hints and a statistics counter differ, which 037 and 027 have, and no disk holds the case. | round 11: LVM-VAL-CACHE-009 went too
+  - Old name: LVM-CACHE-244
+- **LVM-CACHE-246 a case of an earlier round**: LVM-CACHE-246, a case of an earlier round
+  - Reason: A reader that requires the key fails on 171 as well; no writer leaves it out of this kind of segment, and writethrough is meant in both.
+  - Same as: LVM-VAL-CACHE-022
+  - Old name: LVM-CACHE-246
+- **LVM-CACHE-253 a case of an earlier round**: LVM-CACHE-253, a case of an earlier round
+  - Reason: The driver only warns and leaves the excess unused, no mapping lies there, and a reader has no cause to compare the volume's size with that limit.; kept: -
+  - Old name: LVM-CACHE-253
+- **LVM-GRD-CACHE-033 dm_array_block of the metadata of LV L:** (guard): dm_array_block of the metadata of LV L: first array block of the mapping array named through mapping_root of the cache_superblock: nr_entries = le32:0x000001fe
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: the metadata block has a checksum and is written to a new place each time: a bad sector does not pass
+  - Mistake of a careless reader: The first array block says that it holds 510 entries, one more than fit; a reader that counts on reads past the 4096-byte block and shifts the mappings of the second block.
+  - Old name: LVM-GRD-CACHE-033
+  - Where it comes from: linux:drivers/md/persistent-data/dm-array.c:101 array_block_check
+- **LVM-GRD-CACHE-034 dm_array_block of the metadata of LV L:** (guard): dm_array_block of the metadata of LV L: first array block of the mapping array named through mapping_root of the cache_superblock: value_size = le32:0x00000010
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: the metadata block has a checksum and is written to a new place each time: a bad sector does not pass
+  - Mistake of a careless reader: The first array block says that its values have 16 bytes and not 8; a reader that takes every second one maps origin block 1 to the wrong cache block and reads past the block.
+  - Old name: LVM-GRD-CACHE-034
+  - Where it comes from: linux:drivers/md/persistent-data/dm-array.c:69 array_block_check
+- **LVM-GRD-CACHE-036 cache_mapping_entry of the first valid d** (guard): cache_mapping_entry of the first valid dirty cache block, in the metadata of LV L: mapping entry = le64:0xffffffffffff0001
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: the metadata block has a checksum and is written to a new place each time: a bad sector does not pass
+  - Mistake of a careless reader: A reader that trusts a mapping's origin block places a cache block far past the origin end and reads or allocates outside the volume.
+  - Old name: LVM-GRD-CACHE-036
+  - Where it comes from: thin-provisioning-tools:src/cache/check.rs:183 check_oblock
+- **LVM-VAL-CACHE-003 Version 2 dm-cache metadata (MAX_CACHE_VER** (valid): Version 2 dm-cache metadata (MAX_CACHE_VERSION): superblock version 2 with a separate dirty bitset rooted at dirty_root (offset 284, non-zero); the mapping entries carry only M_VALID
+  - Reason: round 11, both judges (r11/lvm-verdicts.md): same mistake as LVM-VAL-CACHE-020, merged into it
+  - Mistake of a careless reader: Reads the origin and ignores the cache, or drops the cache for this field: the cached block comes out as the origin's old bytes; its newer version is in the cache alone.
+  - Same as: LVM-VAL-CACHE-020
+  - Old name: LVM-VAL-CACHE-003
+- **LVM-VAL-CACHE-009 hint array of a dm-cache metadata device:** (valid): hint array of a dm-cache metadata device: hint_root (superblock offset 200) nonzero and policy_hint_size (offset 60) nonzero, the array holding one le32 hint per cache block; the hint values themselves are out of scope
+  - Reason: round 11, both judges (r11/lvm-verdicts.md): policy hints (rule E)
+  - Mistake of a careless reader: Trusts a field that no reader needs (space map, hints, discards, block size) and refuses or misplaces the next one: the three dirty blocks of this cache would then show the origin's old bytes.
+  - Old name: LVM-VAL-CACHE-009
+- **LVM-VAL-CACHE-013 metadata space map of the dm-cache metadat** (valid): metadata space map of the dm-cache metadata device: disk_sm_root (32 bytes: nr_blocks, nr_allocated, bitmap_root, ref_count_root, le64 each) at the start of metadata_space_map_root (superblock offset 64, 128 bytes); bitmap index block and ref-count btree as in thin, shared by the mapping, dirty, discard and hint trees
+  - Reason: round 11, both judges (r11/lvm-verdicts.md): free space map of the metadata, writer-only (rule A1)
+  - Mistake of a careless reader: A reader that takes the 32-byte disk_sm_root at the wrong place or insists on its counts refuses the cache or misplaces the superblock fields that follow it: its user sees the cache volume missing or its mappings wrong.
+  - Old name: LVM-VAL-CACHE-013
+- **LVM-VAL-CACHE-015 segment of type cache (a cached LV) in the** (valid): segment of type cache (a cached LV) in the text metadata: keys cache_pool (name of the pool LV), origin (name of the hidden \<lv>\_corig LV), optional cleaner = 1; the settings chunk_size, cache_mode, policy, metadata_format live on the pool segment
+  - Reason: round 11, both judges (r11/lvm-verdicts.md): same mistake as LVM-VAL-CACHE-020, merged into it
+  - Mistake of a careless reader: Shows the hidden origin's bytes for the cached volume: they differ where the cache is dirty.
+  - Same as: LVM-VAL-CACHE-020
+  - Old name: LVM-VAL-CACHE-015
+- **LVM-VAL-CACHE-017 cache_mode text values writethrough write** (valid): cache_mode text values writethrough, writeback and passthrough on the setting segment (pool segment, or the cache segment for a cachevol); an unselected mode (enum value 0) is written as writethrough once the pool is in use
+  - Reason: round 11, both judges (r11/lvm-verdicts.md): same mistake as LVM-VAL-CACHE-020, merged into it
+  - Mistake of a careless reader: Ignores the cache whatever the mode says: right for writethrough and passthrough, wrong for the writeback caches beside them, whose newer blocks it misses.
+  - Same as: LVM-VAL-CACHE-020
+  - Old name: LVM-VAL-CACHE-017
+- **LVM-VDO-137 a case of an earlier round**: LVM-VDO-137, a case of an earlier round
+  - Reason: LVM-VAL-THIN-022, brought back in step 2, has a pool data volume that is not linear, and LVM-VAL-CACHE-020 tests the newer blocks in the cache.
+  - Same as: LVM-VAL-CACHE-020
+  - Old name: LVM-VDO-137
+- **lvm2_text_metadata of VG vg: logical_volumes/origin/segment1/metadata_len: metadata_len =**: lvm2_text_metadata of VG vg: logical_volumes/origin/segment1/metadata_len: metadata_len = 16384 -> metadata_len = 0
+  - Reason: no-effect; a reader without the check goes by the start alone and gets the right data; kept: LVM-INV-CACHE-072
+  - Old name: LVM-INV-CACHE-072#2
+- **lvm2_text_metadata of VG vg: logical_volumes/origin/segment1/metadata_start:**: lvm2_text_metadata of VG vg: logical_volumes/origin/segment1/metadata_start: metadata_start = 0 -> metadata_start = 2147483648
+  - Reason: no-effect; a reader without the check wraps to the start of the cache volume and gets the right data; kept: LVM-INV-CACHE-072
+  - Old name: LVM-INV-CACHE-072#0
+- **mapping_root of the dm-cache superblock (offset 192 8 bytes) names a block inside the**: mapping_root of the dm-cache superblock (offset 192, 8 bytes) names a block inside the metadata device that holds a btree node of the mapping array
+  - Reason: rule B-none: r4: root 0 is inside the device; the kernel refuses at node_check; no hang, crash or outside read seen, no cause | r3: settled: Root 0 lies inside the device: a careless walk reads wrong data, no outside read, hang or crash.
+  - Mistake of a careless reader: A reader that walks mapping_root without checking the node takes the superblock for a btree node and follows garbage block numbers.
+  - Old name: LVM-INV-CACHE-064
+  - Where it comes from: linux:drivers/md/dm-cache-metadata.c:1419 \__load_mappings
+- **No two valid mapping entries of the dm-cache mapping array hold the same origin block**: No two valid mapping entries of the dm-cache mapping array hold the same origin block
+  - Reason: rule B-none: r4: dm-cache metadata is copy-on-write and committed by the superblock, so no crash leaves a doubled origin block; the kernel was not seen to hang or crash | r3: Cross-link in the mapping array: kernel passes it, cache_check refuses; torn between guard and out, no cause for damage.
+  - Mistake of a careless reader: Lets one of the two cache blocks for origin block 1 win: the volume is read, with either block's bytes at 64 KiB.
+  - Old name: LVM-INV-CACHE-008
+  - Where it comes from: linux:drivers/md/dm-cache-metadata.c:1494 dm_cache_load_mappings
+- **Superblock statistics read_hits read_misses write_hits write_misses (256 260 264 268)**: Superblock statistics read_hits, read_misses, write_hits, write_misses (256, 260, 264, 268) nonzero
+  - Reason: rule E: r5: hit/miss counters are statistics; the kernel loads any value into its status line and no read depends on them | r4: hit/miss counters are statistics; no reader shows anything wrong by them | r3: Statistics are never a case (E); no mistake sentence exists, and the edit text does not descr
+  - Mistake of a careless reader: Misplaces the fields after the statistics (needs their size): the newer block of the cache is missed.
+  - Old name: LVM-CACHE-027
+  - Where it comes from: linux:drivers/md/dm-cache-metadata.c:660 \__commit_transaction
+- **The checksum of every metadata space map index block (disk_metadata_index offset 0 crc32c**: The checksum of every metadata space map index block (disk_metadata_index, offset 0, crc32c over bytes 4..4095 xor 160478) and bitmap block (disk_bitmap_header, offset 0, xor 240779) is correct
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-CACHE-015
+  - Where it comes from: linux:drivers/md/persistent-data/dm-space-map-common.c:53 index_check
+- **The checksum of every metadata space map index block (disk_metadata_index offset 0 crc32c (2)**: The checksum of every metadata space map index block (disk_metadata_index, offset 0, crc32c over bytes 4..4095 xor 160478) and bitmap block (disk_bitmap_header, offset 0, xor 240779) is correct
+  - Reason: no-effect; a reader without the check gets the right data, and no other plausible mistake goes wrong here
+  - Old name: LVM-INV-CACHE-015
+- **The chunk_size of a cache setting segment in the VG text (a cache-pool segment or the**: The chunk_size of a cache setting segment in the VG text (a cache-pool segment, or the cache segment of a cachevol) is a multiple of 64 sectors from 64 to 2097152
+  - Reason: rule B-none: r4: same as lvm-inv-cache-051; no cause, lvm2 refuses; manifest 4194304 while the edit writes 32 | r3: Same mistake as image lvm-inv-cache-051; manifest gives 4194304 while the edit writes 32. (group of LVM-INV-CACHE-051)
+  - Mistake of a careless reader: A reader that uses a chunk_size outside the allowed range places cache blocks at the wrong offsets and returns wrong data.
+  - Old name: LVM-INV-CACHE-051
+  - Where it comes from: lvm2:lib/metadata/merge.c:420 \_check_lv_segment
+- **The compat_ro_flags field of the dm-cache superblock (offset 248 4 bytes) is 0 as** (check): The compat_ro_flags field of the dm-cache superblock (offset 248, 4 bytes) is 0, as DM_CACHE_FEATURE_COMPAT_RO_SUPP is 0
+  - Reason: Unknown feature of the cache superblock, refused only read-write; one per structure, merged into LVM-CHK-CACHE-031.
+  - Mistake of a careless reader: A reader that refuses a compat_ro bit on a read-only open shows nothing although the metadata reads safely.
+  - Same as: LVM-CHK-CACHE-031
+  - Old name: LVM-INV-CACHE-042
+  - Where it comes from: linux:drivers/md/dm-cache-metadata.c:458 \__check_incompat_features
+- **The csum field of the dm-cache superblock (offset 0 4 bytes) equals crc32c over bytes**: The csum field of the dm-cache superblock (offset 0, 4 bytes) equals crc32c over bytes 4..4095 xor 9031977 (0x89d129)
+  - Reason: rule 3: r4: wrong crc32c over a dm-persistent-data block is one checksum kind, kept on the array block image; the edit here also changes cache_blocks | r3: settled: Same crc32c dm-pd block checksum kind as the array block kept on lvm-chk-cache-035; manifest also differs.
+  - Mistake of a careless reader: Takes the cache superblock without its checksum: with one cache block instead of all, older bytes of the origin come out for the rest.
+  - Old name: LVM-INV-CACHE-003
+  - Where it comes from: linux:drivers/md/dm-cache-metadata.c:198 sb_check
+- **The csum field of the thin superblock equals crc32c over bytes 4..4095 xor 160774.** (check): The csum field of the thin superblock equals crc32c over bytes 4..4095 xor 160774.
+  - Reason: Sound alternative tree under a stale superblock checksum; one check for this checksum kind | set merge: Persistent-data metadata block crc32c with xor salt, the same kind as the dm-cache checksum check kept.
+  - Mistake of a careless reader: Takes the thin superblock without its checksum: each of the two volumes comes out as the other
+  - Same as: LVM-CHK-CACHE-035
+  - Old name: LVM-INV-THIN-005
+  - Where it comes from: linux:drivers/md/dm-thin-metadata.c:289 sb_check
+- **The data_block_size of the dm-cache superblock (offset 232 4 bytes) is a multiple of 64**: The data_block_size of the dm-cache superblock (offset 232, 4 bytes) is a multiple of 64 sectors from 64 to 2097152 and, for a cache LV in use, equals the chunk_size of the VG text; excepted are the temporary \<lv>\_corig cache segment of an interrupted cachevol detach (chunk_size is the filler 2097152) and a cache pool whose metadata was swapped with lvconvert --swapmetadata (with or without --chunksize)
+  - Reason: rule B-none: r4: data_block_size 32 is below what the kernel and lvm2 write and no cause rewrites that field alone with a fresh checksum; not zero or an impossible divisor | r3: Torn between damage d (two copies differ) and out: record names no cause leaving the superblock value; checksum recomputed
+  - Mistake of a careless reader: A reader that takes the cache block size from data_block_size instead of the VG text chunk_size places every cache block at the wrong offset.
+  - Old name: LVM-INV-CACHE-006
+  - Where it comes from: lvm2:lib/metadata/cache_manip.c:380 validate_cache_chunk_size
+- **The discard bitset at discard_root holds at least discard_nr_blocks bits (superblock**: The discard bitset at discard_root holds at least discard_nr_blocks bits (superblock offset 224)
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-CACHE-050
+  - Where it comes from: linux:drivers/md/dm-cache-metadata.c:1198 \__load_discards
+- **The discard bitset at discard_root holds at least discard_nr_blocks bits (superblock (2)**: The discard bitset at discard_root holds at least discard_nr_blocks bits (superblock offset 224)
+  - Reason: no-effect; a reader without the check gets the right data, and no other plausible mistake goes wrong here
+  - Old name: LVM-INV-CACHE-050
+- **The incompat_flags field of the dm-cache superblock (offset 252 4 bytes) is 0 as** (check): The incompat_flags field of the dm-cache superblock (offset 252, 4 bytes) is 0, as DM_CACHE_FEATURE_INCOMPAT_SUPP is 0
+  - Reason: Unknown required feature of the same structure as LVM-CHK-CACHE-031; one per structure.
+  - Mistake of a careless reader: A reader that ignores an unknown incompat_flags bit reads metadata whose layout it does not know and may map cache blocks wrongly.
+  - Same as: LVM-CHK-CACHE-031
+  - Old name: LVM-INV-CACHE-007
+  - Where it comes from: linux:drivers/md/dm-cache-metadata.c:438 \__check_incompat_features
+- **The LV named by cache_pool of a cache segment carries the CACHE_VOL flag only if that**: The LV named by cache_pool of a cache segment carries the CACHE_VOL flag only if that segment has metadata_start
+  - Reason: rule B-none: r4: CACHE_VOL on a real cache pool in a checksummed text: no writer or cause; lvm2 refuses | r3: No cause named, not a guard or check kind.
+  - Mistake of a careless reader: A reader that trusts CACHE_VOL on a cache pool reads cache metadata and data at cachevol offsets and returns wrong data.
+  - Old name: LVM-INV-CACHE-074
+  - Where it comes from: lvm2:lib/metadata/merge.c:420 \_check_lv_segment
+- **The mapping array at mapping_root holds at least cache_blocks entries**: The mapping array at mapping_root holds at least cache_blocks entries
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-CACHE-045
+  - Where it comes from: linux:drivers/md/dm-cache-metadata.c:1462 \__load_mappings
+- **The mapping array at mapping_root holds at least cache_blocks entries (2)**: The mapping array at mapping_root holds at least cache_blocks entries
+  - Reason: no-effect; a reader without the check gets the right data, and no other plausible mistake goes wrong here
+  - Old name: LVM-INV-CACHE-045
+- **The metadata space map root (disk_sm_root at offset 64 of the cache superblock) agrees**: The metadata space map root (disk_sm_root at offset 64 of the cache superblock) agrees with the device and the bitmaps: nr_blocks (offset 64, 8 bytes) is the smaller of the metadata device size in 4096-byte blocks and 4161600 (255 \* 16320) and nr_allocated (offset 72, 8 bytes) is the number of blocks the bitmaps count as in use
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-CACHE-014
+  - Where it comes from: linux:drivers/md/persistent-data/dm-space-map-common.c:1086 sm_ll_open_metadata
+- **The metadata space map root (disk_sm_root at offset 64 of the cache superblock) agrees (2)**: The metadata space map root (disk_sm_root at offset 64 of the cache superblock) agrees with the device and the bitmaps: nr_blocks (offset 64, 8 bytes) is the smaller of the metadata device size in 4096-byte blocks and 4161600 (255 \* 16320) and nr_allocated (offset 72, 8 bytes) is the number of blocks the bitmaps count as in use
+  - Reason: no-effect; the driver does not notice, and no reader of data uses the number
+  - Old name: LVM-INV-CACHE-014
+- **The metadata_start/metadata_len and data_start/data_len ranges (sectors) of a cachevol**: The metadata_start/metadata_len and data_start/data_len ranges (sectors) of a cachevol cache segment are non-empty, lie inside the cachevol LV and do not overlap, except in the temporary cache segment of a \<lv>\_corig LV that an interrupted detach of a cachevol leaves (both starts are 0 there; lvm2 treats that LV as pending delete)
+  - Reason: rule B-none: r5: lvm2 and the kernel use metadata_start as written, so a literal reader reads the same; the partial overlap is a forbidden state lvm2 checks incompletely (cache.c:739), not a leniency | r4: metadata range moved over the data range with an old metadata copy written there: a constructe
+  - Mistake of a careless reader: A reader that takes a metadata range overlapping the data range reads an older cache metadata copy and returns origin block 1 stale.
+  - Old name: LVM-INV-CACHE-072
+  - Where it comes from: linux:drivers/md/dm-table.c:242 device_area_is_invalid
+- **The policy key of a cache-pool or cache segment in the VG text when present is a string**: The policy key of a cache-pool or cache segment in the VG text, when present, is a string
+  - Reason: rule E: r5: refused this copy: lvm2 refuses this text (import error) and uses the older sound text of the other metadata area, or refuses the group; no leniency, round 4 verdict kept (policy as a number: 'policy must be a string') | r4: policy given as a number: a wrong type in text metadata | r3: W
+  - Mistake of a careless reader: A reader that does not test the policy type takes the newest text where lvm2 falls back to the older one, and shows volumes a and b swapped.
+  - Old name: LVM-INV-CACHE-076
+  - Where it comes from: lvm2:lib/cache_segtype/cache.c:137 \_settings_text_import
+- **thin_btree_node of the leaf at mapping_root (cache superblock offset 192) of the metadata**: thin_btree_node of the leaf at mapping_root (cache superblock offset 192) of the metadata of LV L: blocknr: le64: the node's own block number plus 1
+  - Reason: no-effect; a reader without the check gets the right data, and no other plausible mistake goes wrong here
+  - Old name: LVM-INV-CACHE-039#1
+- **thin_btree_node of the leaf at mapping_root (cache superblock offset 192) of the metadata (2)**: thin_btree_node of the leaf at mapping_root (cache superblock offset 192) of the metadata of LV L: flags: le32:0x00000000
+  - Reason: no-effect; a reader without the check gets the right data, and no other plausible mistake goes wrong here
+  - Old name: LVM-INV-CACHE-039#2
+- **thin_btree_node of the leaf at mapping_root (cache superblock offset 192) of the metadata (3)**: thin_btree_node of the leaf at mapping_root (cache superblock offset 192) of the metadata of LV L: nr_entries: le32:0x000000fd
+  - Reason: no-effect; a reader without the check gets the right data, and no other plausible mistake goes wrong here
+  - Old name: LVM-INV-CACHE-039#3
+- **thin_btree_node of the leaf at mapping_root (cache superblock offset 192) of the metadata (4)**: thin_btree_node of the leaf at mapping_root (cache superblock offset 192) of the metadata of LV L: value_size: le32:0x00000004
+  - Reason: no-effect; a reader without the check gets the right data, and no other plausible mistake goes wrong here
+  - Old name: LVM-INV-CACHE-039#5
+- **writecache LV whose cachevol PV image is absent: the VG reads origin and cachevol LVs are** (damage): writecache LV whose cachevol PV image is absent: the VG reads, origin and cachevol LVs are partial, splitting the cache needs --force
+  - Reason: A lost disk is cause b; torn with valid (lvm2's partial-VG handling). | set merge: Same image and mistake: cache LV with its cachevol PV missing not made partial, stale origin returned.
+  - Mistake of a careless reader: A reader that ignores the missing PV activates lv0 and returns zeros or stale origin data instead of refusing the partial LV.
+  - Same as: LVM-DMG-CACHE-256
+  - Old name: LVM-WCACHE-063
+  - Where it comes from: lvm2:test/shell/writecache-split.sh:99 aux-damage
+
+### INTEGRITY: dm-integrity superblock, tags and journal
+
+- **A journal entry in use holds a target sector that is a multiple of sectors_per_block (the**: A journal entry in use holds a target sector that is a multiple of sectors_per_block (the block size in 512-byte sectors)
+  - Reason: rule B-none: r4: misaligned target sector in a journal entry: no cause, and the kernel rounds it down and logs an error, no hang or outside read | r3: Not outside, not loop or size; no cause named; fits no class.
+  - Mistake of a careless reader: A reader that replays a misaligned entry writes the block one sector off.
+  - Old name: LVM-INV-INTEG-021
+  - Where it comes from: linux:drivers/md/dm-integrity.c:3028 do_journal_write
+- **A superblock opened by a table with fix_hmac and a keyed journal_mac has**: A superblock opened by a table with fix_hmac and a keyed journal_mac has SB_FLAG_FIXED_HMAC set
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-INTEG-043
+  - Where it comes from: linux:drivers/md/dm-integrity.c:5281 dm_integrity_ctr
+- **A superblock opened by a table with fix_hmac and a keyed journal_mac has (2)**: A superblock opened by a table with fix_hmac and a keyed journal_mac has SB_FLAG_FIXED_HMAC set
+  - Reason: no-effect; needs a table with journal_mac, which lvm2 never makes (stands in: LVM-INV-INTEG-015); kept: LVM-INV-INTEG-015
+  - Old name: LVM-INV-INTEG-043
+- **An integrity segment in the VG text has a data_sectors key**: An integrity segment in the VG text has a data_sectors key
+  - Reason: rule B-none: r5: refused this copy: lvm2 refuses this text (import error) and uses the older sound text of the other metadata area, or refuses the group; no leniency, round 4 verdict kept (missing data_sectors) | r4: missing data_sectors key in a checksummed text: no cause, not a guard kind | r3: Mi
+  - Mistake of a careless reader: A reader that defaults a missing data_sectors to 0 shows a zero-sized LV instead of refusing.
+  - Old name: LVM-INV-INTEG-025
+  - Where it comes from: lvm2:lib/integrity/integrity.c:67 \_integrity_text_import
+- **Each key of an integrity segment has the value type the importer reads: numbers for**: Each key of an integrity segment has the value type the importer reads: numbers for data_sectors, tag_size and block_size, strings for origin, mode and internal_hash, and, when present, a string for meta_dev and integers for recalculate, journal_sectors, interleave_sectors, buffer_sectors, journal_watermark, commit_time, bitmap_flush_interval, sectors_per_bit and allow_discards
+  - Reason: rule E: r5: refused this copy: lvm2 refuses this text (import error) and uses the older sound text of the other metadata area, or refuses the group; no leniency, round 4 verdict kept (mode as a number reads as absent) | r4: wrong value type in text metadata | r3: Wrong type in text metadata: rule E.
+  - Mistake of a careless reader: Takes the newest text, in the first area, although an integrity volume's mode is a number: there the volumes a and b have each other's extents. The driver takes the text of the second area.
+  - Old name: LVM-INV-INTEG-029
+  - Where it comes from: lvm2:lib/integrity/integrity.c:72 \_integrity_text_import
+- **Every journal sector of the integrity journal ends with a commit_id equal to**: Every journal sector of the integrity journal ends with a commit_id equal to commit_ids\[k\] ^ ((section \<\< 32) ^ sector_in_section) for one of the four sequences k (0x1111111111111111, 0x2222222222222222, 0x3333333333333333, 0x4444444444444444), on a device without journal_crypt (the stored journal is ciphertext, and with a stream cipher (block size 1) the four ids themselves are replaced by their encryption with the journal key), and whose superblock flags do not have SB_FLAG_DIRTY_BITMAP (0x4) set (LVM-VAL-INTEGRITY-004: the first n_bitmap_blocks 4096-byte blocks of the journal area then hold the bitmap)
+  - Reason: rule B-none: r4: eight chosen bytes, not a lost sector: a zeroed journal sector would also zero the unused-entry markers | r3: Eight bytes chosen, not the shape of a lost sector; torn with damage b.
+  - Mistake of a careless reader: A reader that does not check commit ids replays a sector that belongs to no commit and writes wrong data.
+  - Old name: LVM-INV-INTEG-019
+  - Where it comes from: linux:drivers/md/dm-integrity.c:3617 find_commit_seq
+- **flags with undefined bits (0x80 and above) set: the driver tests only the defined bits**: flags with undefined bits (0x80 and above) set: the driver tests only the defined bits
+  - Reason: rule E: r5: integrity superblock flag bits 0x80+ are tested by neither constructor nor superblock_changed; never looked at | r4: reserved flag bits 0x80+ that no writer sets and no reader tests | r3: Reserved flag bits no writer sets and the kernel never tests; rule E. No mistake sentence beyond ref
+  - Mistake of a careless reader: Refuses the image for a field of the integrity superblock. The data is in the origin volume and the same either way.
+  - Old name: LVM-INTEG-034
+  - Where it comes from: linux:drivers/md/dm-integrity.c:89 flag definitions
+- **In inline mode (mode I SB_FLAG_INLINE set) journal_sections in the dm-integrity**: In inline mode (mode I, SB_FLAG_INLINE set) journal_sections in the dm-integrity superblock is 0
+  - Reason: rule B-none: r4: journal_sections nonzero in inline mode: no writer or cause, not a magic, version or checksum check, no hang | r3: Fits no class: not loop/outside/zero/length-past, no cause; torn with check version.
+  - Mistake of a careless reader: A reader that trusts journal_sections in inline mode puts the data behind a journal and reads the wrong sectors.
+  - Old name: LVM-INV-INTEG-010
+  - Where it comes from: linux:drivers/md/dm-integrity.c:5250 dm_integrity_ctr
+- **In the dm-integrity superblock with SB_FLAG_RECALCULATING (flags 0x2) set recalc_sector**: In the dm-integrity superblock with SB_FLAG_RECALCULATING (flags 0x2) set, recalc_sector (byte 32, le64) is a multiple of sectors_per_block (2^log2_sectors_per_block 512-byte sectors)
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-INTEG-059
+  - Where it comes from: linux:drivers/md/dm-integrity.c:597 block_bitmap_op
+- **In the dm-integrity superblock with SB_FLAG_RECALCULATING (flags 0x2) set recalc_sector (2)**: In the dm-integrity superblock with SB_FLAG_RECALCULATING (flags 0x2) set, recalc_sector (byte 32, le64) is a multiple of sectors_per_block (2^log2_sectors_per_block 512-byte sectors)
+  - Reason: no-effect; the driver stops at an assertion and the kernel crashes; a reader without the check gets the right data
+  - Old name: LVM-INV-INTEG-059
+- **integrity_superblock (sector 0 of D): flags at 24+4: le32:0x00000000**: integrity_superblock (sector 0 of D): flags at 24+4: le32:0x00000000
+  - Reason: same-mistake; Same flag mismatch check in the other direction.; kept: LVM-INV-INTEG-014 element 0
+  - Old name: LVM-INV-INTEG-014#1
+- **integrity_tag_area of the integrity image of LV r_rimage_0: tag of data sector 0 first**: integrity_tag_area of the integrity image of LV r_rimage_0: tag of data sector 0, first byte at 0+1: xor 0xFF of the byte read from the base; integrity_tag_area of the integrity image of LV r_rimage_1: tag of data sector 0, first byte at 0+1: xor 0xFF of the byte read from the base
+  - Reason: same-mistake; Same checksum comparison, tag side.
+  - Same as: LVM-CHK-INTEGRITY-034
+  - Old name: LVM-INV-INTEG-037#1
+- **integrity_tag_size in the dm-integrity superblock equals the tag size of the table that**: integrity_tag_size in the dm-integrity superblock equals the tag size of the table that opens it (tag_size of the lvm2 integrity segment)
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-INTEG-008
+  - Where it comes from: linux:drivers/md/dm-integrity.c:5233 dm_integrity_ctr
+- **integrity_tag_size in the dm-integrity superblock equals the tag size of the table that (2)**: integrity_tag_size in the dm-integrity superblock equals the tag size of the table that opens it (tag_size of the lvm2 integrity segment)
+  - Reason: no-effect; a reader without the check gets the right data, also when it does not hold the data against the tags: it replays the journal
+  - Old name: LVM-INV-INTEG-008
+- **journal wrapped so that three or all but one of the four commit sequences appear in**: journal wrapped so that three or all but one of the four commit sequences appear in sections
+  - Reason: rule 3: r5: not a leniency: a journal sequence layout the format defines; round 4 verdict kept (same replay-order mistake as LVM-VAL-INTEGRITY-024) | r4: same replay-order mistake as LVM-VAL-INTEGRITY-024 with another sequence layout | r3: settled: Same replay-order mistake as LVM-VAL-INTEGRITY-024 with another sequence la
+  - Mistake of a careless reader: A reader that does not start replay after the last used sequence replays the sections in the wrong order and ends with the wrong data in sector 8.
+  - Old name: LVM-INTEG-053
+  - Where it comes from: linux:drivers/md/dm-integrity.c:3665 replay_journal
+- **log2_interleave_sectors = 3 (MIN_LOG2_INTERLEAVE_SECTORS 8 sectors per area) internal**: log2_interleave_sectors = 3 (MIN_LOG2_INTERLEAVE_SECTORS, 8 sectors per area), internal metadata with no meta_dev
+  - Reason: rule 3: r4: another interleave value of the internal layout held by LVM-VAL-INTEGRITY-002 | r3: settled: Another interleave value of LVM-VAL-INTEGRITY-002; first judge already merged it there.
+  - Mistake of a careless reader: A reader that expects tags on a separate meta device reads interleaved tag runs as file data in an internal-metadata dm-integrity volume.
+  - Old name: LVM-INTEG-011
+  - Where it comes from: linux:drivers/md/dm-integrity.c:4316 initialize_superblock
+- **LVM-GRD-INTEGRITY-014 journal entry sector_hi = 0 (sector belo** (guard): journal entry sector_hi = 0 (sector below 2^32) versus non-zero (device above 2 TiB)
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: every sector of this journal carries a commit number; the place past the device is chosen
+  - Mistake of a careless reader: A reader that drops sector_hi replays journal entry 0 at sector 8 instead of skipping it as past the end of the device: /main/integ-054 shows other bytes at offset 4096 (512 bytes); one that keeps sector_hi without a bound reads or writes 2 TiB past the end of the 600 MiB PV.
+  - Old name: LVM-GRD-INTEGRITY-014
+  - Where it comes from: linux:drivers/md/dm-integrity.c:102 struct journal_entry
+- **LVM-GRD-INTEGRITY-032 integrity_superblock of the integrity im** (guard): integrity_superblock of the integrity image of LV r_rimage_0 (sector 0 of r_rimage_0_imeta): journal_sections = le32:0x00000000
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: signature and field share one sector, written once at creation: garbage loses the signature first
+  - Mistake of a careless reader: A reader that sizes or walks the journal from journal_sections divides by zero or loops instead of refusing the superblock.
+  - Old name: LVM-GRD-INTEGRITY-032
+  - Where it comes from: linux:drivers/md/dm-integrity.c:5243 dm_integrity_ctr
+- **LVM-GRD-INTEGRITY-033 lvm2_text_metadata of VG vg: logical_vol** (guard): lvm2_text_metadata of VG vg: logical_volumes/r_rimage_0/segment1/origin = origin = "r_rimage_0_iorig" -> origin = "r_rimage_0_xorig"
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: the text has a checksum and lvm2 writes it whole, and it never writes this
+  - Mistake of a careless reader: Takes the newest text (seqno 10, on the first PV) although an integrity volume names an origin that is no volume of the group: there the volumes a and b have each other's extents. The driver takes the seqno-9 text on the second PV.
+  - Old name: LVM-GRD-INTEGRITY-033
+  - Where it comes from: lvm2:lib/integrity/integrity.c:59 \_integrity_text_import
+- **LVM-INTEG-001 a case of an earlier round**: LVM-INTEG-001, a case of an earlier round
+  - Reason: Every integrity volume starts with this magic; 004's disk has the same superblock made by lvm2.
+  - Same as: LVM-VAL-INTEGRITY-003
+  - Old name: LVM-INTEG-001
+- **LVM-INTEG-006 a case of an earlier round**: LVM-INTEG-006, a case of an earlier round
+  - Reason: 058's disk has the padded and the unpadded layout, and there the padding changes the place of the data, which it does not here.
+  - Same as: LVM-VAL-INTEGRITY-015
+  - Old name: LVM-INTEG-006
+- **LVM-INTEG-007 a case of an earlier round**: LVM-INTEG-007, a case of an earlier round
+  - Reason: 029's disk has the same flag and salt in each tag; that a volume's hash needs a key is on 009.
+  - Same as: LVM-VAL-INTEGRITY-010
+  - Old name: LVM-INTEG-007
+- **LVM-INTEG-010 a case of an earlier round**: LVM-INTEG-010, a case of an earlier round
+  - Reason: No writer makes it, and choosing the layout by version instead of by flags already fails on 009, which has version 7 without padding.; kept: -
+  - Old name: LVM-INTEG-010
+- **LVM-INTEG-012 a case of an earlier round**: LVM-INTEG-012, a case of an earlier round
+  - Reason: It is the same volume as 003, whose superblock has the same interleave.
+  - Same as: LVM-VAL-INTEGRITY-002
+  - Old name: LVM-INTEG-012
+- **LVM-INTEG-014 a case of an earlier round**: LVM-INTEG-014, a case of an earlier round
+  - Reason: Every lvm2 integrity volume has the value 0; reading it as the default shifts the content of 004 too.
+  - Same as: LVM-VAL-INTEGRITY-003
+  - Old name: LVM-INTEG-014
+- **LVM-INTEG-015 a case of an earlier round**: LVM-INTEG-015, a case of an earlier round
+  - Reason: 004's disk has crc32c tags of 4 bytes in the same place.
+  - Same as: LVM-VAL-INTEGRITY-003
+  - Old name: LVM-INTEG-015
+- **LVM-INTEG-017 a case of an earlier round**: LVM-INTEG-017, a case of an earlier round
+  - Reason: 074 has sha256 with 32-byte tags as one of its values, with the same lookup and compare.
+  - Same as: LVM-VAL-INTEGRITY-018
+  - Old name: LVM-INTEG-017
+- **LVM-INTEG-019 a case of an earlier round**: LVM-INTEG-019, a case of an earlier round
+  - Reason: The count is taken from the superblock as for any journal, and this one is clean, so even wrong wrap-around code replays nothing; a wrong tag position shows on 065.; kept: -
+  - Old name: LVM-INTEG-019
+- **LVM-INTEG-020 a case of an earlier round**: LVM-INTEG-020, a case of an earlier round
+  - Reason: 065's disk also has a journal size from the text, so assuming the default puts the tags in the wrong place there.
+  - Same as: LVM-VAL-INTEGRITY-017
+  - Old name: LVM-INTEG-020
+- **LVM-INTEG-021 a case of an earlier round**: LVM-INTEG-021, a case of an earlier round
+  - Reason: The inline volume of 008 has exactly this value.
+  - Same as: LVM-VAL-INTEGRITY-005
+  - Old name: LVM-INTEG-021
+- **LVM-INTEG-022 a case of an earlier round**: LVM-INTEG-022, a case of an earlier round
+  - Reason: The ordinary value on every lvm2 integrity volume, 004 included.
+  - Same as: LVM-VAL-INTEGRITY-003
+  - Old name: LVM-INTEG-022
+- **LVM-INTEG-024 a case of an earlier round**: LVM-INTEG-024, a case of an earlier round
+  - Reason: 023 has another wrong value in the same ignored field, and using it instead of the text's size shows there.
+  - Same as: LVM-DMG-INTEGRITY-009
+  - Old name: LVM-INTEG-024
+- **LVM-INTEG-026 a case of an earlier round**: LVM-INTEG-026, a case of an earlier round
+  - Reason: The kernel never clears the flag, so 004's finished volume has it too.
+  - Same as: LVM-VAL-INTEGRITY-003
+  - Old name: LVM-INTEG-026
+- **LVM-INTEG-027 a case of an earlier round**: LVM-INTEG-027, a case of an earlier round
+  - Reason: 132 has the same flag with marked regions, which goes through the same reading and more.
+  - Same as: LVM-VAL-INTEGRITY-023
+  - Old name: LVM-INTEG-027
+- **LVM-INTEG-028 a case of an earlier round**: LVM-INTEG-028, a case of an earlier round
+  - Reason: No writer sets it there, and with a separate metadata volume there are no tag runs among the data that could be padded.; kept: -
+  - Old name: LVM-INTEG-028
+- **LVM-INTEG-031 a case of an earlier round**: LVM-INTEG-031, a case of an earlier round
+  - Reason: The same flag makes the driver refuse one volume on 009, and the mistake, failing the whole group, is the same.; kept: LVM-INTEG-009
+  - Old name: LVM-INTEG-031
+- **LVM-INTEG-032 a case of an earlier round**: LVM-INTEG-032, a case of an earlier round
+  - Reason: A reader that ignores or needs no flag reads it as ever; 003 also has a superblock without flags.; kept: -
+  - Old name: LVM-INTEG-032
+- **LVM-INTEG-033 a case of an earlier round**: LVM-INTEG-033, a case of an earlier round
+  - Reason: 132 is the unclean stop of a bitmap volume made by lvm2, with these flags and a marked region.
+  - Same as: LVM-VAL-INTEGRITY-023
+  - Old name: LVM-INTEG-033
+- **LVM-INTEG-035 a case of an earlier round**: LVM-INTEG-035, a case of an earlier round
+  - Reason: 004 has this block size.
+  - Same as: LVM-VAL-INTEGRITY-003
+  - Old name: LVM-INTEG-035
+- **LVM-INTEG-036 a case of an earlier round**: LVM-INTEG-036, a case of an earlier round
+  - Reason: The same shift by the stored exponent; 038 has the largest value, 4096 bytes.
+  - Same as: LVM-VAL-INTEGRITY-011
+  - Old name: LVM-INTEG-036
+- **LVM-INTEG-037 a case of an earlier round**: LVM-INTEG-037, a case of an earlier round
+  - Reason: The same shift by the stored exponent; 038 has the largest value, 4096 bytes.
+  - Same as: LVM-VAL-INTEGRITY-011
+  - Old name: LVM-INTEG-037
+- **LVM-INTEG-039 a case of an earlier round**: LVM-INTEG-039, a case of an earlier round
+  - Reason: The bitmap volume of 005 has the same stored value.
+  - Same as: LVM-VAL-INTEGRITY-004
+  - Old name: LVM-INTEG-039
+- **LVM-INTEG-040 a case of an earlier round**: LVM-INTEG-040, a case of an earlier round
+  - Reason: 132's disk also has a volume with a stored bit size other than the default; with the default this form needs about half a PiB, and no disk holds it.
+  - Same as: LVM-VAL-INTEGRITY-023
+  - Old name: LVM-INTEG-040
+- **LVM-INTEG-041 a case of an earlier round**: LVM-INTEG-041, a case of an earlier round
+  - Reason: Every superblock has them and nothing reads them.; kept: -
+  - Old name: LVM-INTEG-041
+- **LVM-INTEG-044 a case of an earlier round**: LVM-INTEG-044, a case of an earlier round
+  - Reason: This is the state of every finished lvm2 volume, 004 included; the larger value comes only from an edit and changes no comparison.
+  - Same as: LVM-VAL-INTEGRITY-003
+  - Old name: LVM-INTEG-044
+- **LVM-INTEG-045 a case of an earlier round**: LVM-INTEG-045, a case of an earlier round
+  - Reason: No writer makes it, and a reader only compares sector numbers with the position.; kept: -
+  - Old name: LVM-INTEG-045
+- **LVM-INTEG-046 a case of an earlier round**: LVM-INTEG-046, a case of an earlier round
+  - Reason: 029 has the random salt with the flag, and every other volume the zero salt without it.
+  - Same as: LVM-VAL-INTEGRITY-010
+  - Old name: LVM-INTEG-046
+- **LVM-INTEG-047 a case of an earlier round**: LVM-INTEG-047, a case of an earlier round
+  - Reason: Nothing reads them, and every superblock has them.; kept: -
+  - Old name: LVM-INTEG-047
+- **LVM-INTEG-048 a case of an earlier round**: LVM-INTEG-048, a case of an earlier round
+  - Reason: Replay in 050 must leave out the commit id and restore the last 8 bytes, so a wrong sector layout gives wrong data there.
+  - Same as: LVM-VAL-INTEGRITY-013
+  - Old name: LVM-INTEG-048
+- **LVM-INTEG-049 a case of an earlier round**: LVM-INTEG-049, a case of an earlier round
+  - Reason: 135 has only unused entries too, and its two sequences ask more of the reader.
+  - Same as: LVM-VAL-INTEGRITY-026
+  - Old name: LVM-INTEG-049
+- **LVM-INTEG-051 a case of an earlier round**: LVM-INTEG-051, a case of an earlier round
+  - Reason: The driver commits no section before its entries are finished, so the marker never reaches a disk; no reader of real journals meets it.; kept: -
+  - Old name: LVM-INTEG-051
+- **LVM-INTEG-052 a case of an earlier round**: LVM-INTEG-052, a case of an earlier round
+  - Reason: 050's journal is in just this state, section 0 one sequence ahead, with the same entries to replay.
+  - Same as: LVM-VAL-INTEGRITY-013
+  - Old name: LVM-INTEG-052
+- **LVM-INTEG-055 a case of an earlier round**: LVM-INTEG-055, a case of an earlier round
+  - Reason: The table lvm2 builds is refused as on 009; an error for this volume is right, and failing the whole group is the same mistake.; kept: LVM-INTEG-009
+  - Old name: LVM-INTEG-055
+- **LVM-INTEG-056 a case of an earlier round**: LVM-INTEG-056, a case of an earlier round
+  - Reason: 004 has no journal size in its text either, and its tags are found only with the count from the superblock.
+  - Same as: LVM-VAL-INTEGRITY-003
+  - Old name: LVM-INTEG-056
+- **LVM-INTEG-057 a case of an earlier round**: LVM-INTEG-057, a case of an earlier round
+  - Reason: 050 also has a journal with 4096-byte blocks and several used entries, where unrounded entries are read from the wrong place.
+  - Same as: LVM-VAL-INTEGRITY-013
+  - Old name: LVM-INTEG-057
+- **LVM-INTEG-059 a case of an earlier round**: LVM-INTEG-059, a case of an earlier round
+  - Reason: This is the ordinary layout of lvm2, which 004 has.
+  - Same as: LVM-VAL-INTEGRITY-003
+  - Old name: LVM-INTEG-059
+- **LVM-INTEG-060 a case of an earlier round**: LVM-INTEG-060, a case of an earlier round
+  - Reason: The recalculated tags are ordinary ones, and the state before the recalculation is on 043 and 042.
+  - Same as: LVM-VAL-INTEGRITY-012
+  - Old name: LVM-INTEG-060
+- **LVM-INTEG-063 a case of an earlier round**: LVM-INTEG-063, a case of an earlier round
+  - Reason: Every integrity segment of 083 has this key.
+  - Same as: LVM-VAL-INTEGRITY-019
+  - Old name: LVM-INTEG-063
+- **LVM-INTEG-064 a case of an earlier round**: LVM-INTEG-064, a case of an earlier round
+  - Reason: One more optional number in the same segment, without effect on the data; a strict list of keys already fails on 065.
+  - Same as: LVM-VAL-INTEGRITY-017
+  - Old name: LVM-INTEG-064
+- **LVM-INTEG-066 a case of an earlier round**: LVM-INTEG-066, a case of an earlier round
+  - Reason: No command writes the key, and the superblock's 0 decides; refusing an optional key shows on 065.; kept: -
+  - Old name: LVM-INTEG-066
+- **LVM-INTEG-067 a case of an earlier round**: LVM-INTEG-067, a case of an earlier round
+  - Reason: No command writes it, it changes no data, and a strict list of keys already fails on 065.
+  - Same as: LVM-VAL-INTEGRITY-017
+  - Old name: LVM-INTEG-067
+- **LVM-INTEG-068 a case of an earlier round**: LVM-INTEG-068, a case of an earlier round
+  - Reason: 065's volume has this key.
+  - Same as: LVM-VAL-INTEGRITY-017
+  - Old name: LVM-INTEG-068
+- **LVM-INTEG-069 a case of an earlier round**: LVM-INTEG-069, a case of an earlier round
+  - Reason: 065's volume has this key.
+  - Same as: LVM-VAL-INTEGRITY-017
+  - Old name: LVM-INTEG-069
+- **LVM-INTEG-070 a case of an earlier round**: LVM-INTEG-070, a case of an earlier round
+  - Reason: One more optional tuning number in the same segment; a strict list of keys already fails on 065.
+  - Same as: LVM-VAL-INTEGRITY-017
+  - Old name: LVM-INTEG-070
+- **LVM-INTEG-071 a case of an earlier round**: LVM-INTEG-071, a case of an earlier round
+  - Reason: One more optional number; the bit size itself comes from the superblock, which 132 shows with another value than the default.
+  - Same as: LVM-VAL-INTEGRITY-017
+  - Old name: LVM-INTEG-071
+- **LVM-INTEG-072 a case of an earlier round**: LVM-INTEG-072, a case of an earlier round
+  - Reason: 061 has the key with 1, and there it decides whether discarded blocks read; 130 has the opposite side.
+  - Same as: LVM-VAL-INTEGRITY-016
+  - Old name: LVM-INTEG-072
+- **LVM-INTEG-073 a case of an earlier round**: LVM-INTEG-073, a case of an earlier round
+  - Reason: 005 has mode B and 004 mode J, so a mode read wrongly shows on one of them.
+  - Same as: LVM-VAL-INTEGRITY-004
+  - Old name: LVM-INTEG-073
+- **LVM-INTEG-075 a case of an earlier round**: LVM-INTEG-075, a case of an earlier round
+  - Reason: Every metadata volume of 083 is recognised by the segment that names it.
+  - Same as: LVM-VAL-INTEGRITY-019
+  - Old name: LVM-INTEG-075
+- **LVM-INTEG-076 a case of an earlier round**: LVM-INTEG-076, a case of an earlier round
+  - Reason: Every integrity image of 083 is recognised by its segment type.
+  - Same as: LVM-VAL-INTEGRITY-019
+  - Old name: LVM-INTEG-076
+- **LVM-INTEG-087 a case of an earlier round**: LVM-INTEG-087, a case of an earlier round
+  - Reason: 004 has 512 bytes and 038 has 4096; the two between them use the same shift.
+  - Same as: LVM-VAL-INTEGRITY-011
+  - Old name: LVM-INTEG-087
+- **LVM-INTEG-090 a case of an earlier round**: LVM-INTEG-090, a case of an earlier round
+  - Reason: LVM-VAL-INTEGRITY-018's disk has only sha256 with 32 bytes; its record names sha1 as well, so this disk stays as that value.
+  - Same as: LVM-VAL-INTEGRITY-018
+  - Old name: LVM-INTEG-090
+- **LVM-INTEG-095 a case of an earlier round**: LVM-INTEG-095, a case of an earlier round
+  - Reason: No integrity segment has the key, those of 083 included.
+  - Same as: LVM-VAL-INTEGRITY-019
+  - Old name: LVM-INTEG-095
+- **LVM-INTEG-110 a case of an earlier round**: LVM-INTEG-110, a case of an earlier round
+  - Reason: The driver refuses the volume without the key, as on 009, and no reader without the key can check it; the disk holds it inside a plain linear volume.; kept: LVM-INTEG-009
+  - Old name: LVM-INTEG-110
+- **LVM-INTEG-117 a case of an earlier round**: LVM-INTEG-117, a case of an earlier round
+  - Reason: The group knows only a linear volume, so the integrity structures are its payload, and nothing on disk marks the encryption.; kept: -
+  - Old name: LVM-INTEG-117
+- **LVM-INTEG-122 a case of an earlier round**: LVM-INTEG-122, a case of an earlier round
+  - Reason: The bitmap volume of 005 has the same area, and 132 has bits set in it.
+  - Same as: LVM-VAL-INTEGRITY-004
+  - Old name: LVM-INTEG-122
+- **LVM-INTEG-125 a case of an earlier round**: LVM-INTEG-125, a case of an earlier round
+  - Reason: The form needs a hand edit, and here every tag is good; using a fixed bit size instead of the stored one shows on 132.
+  - Same as: LVM-VAL-INTEGRITY-023
+  - Old name: LVM-INTEG-125
+- **LVM-INTEG-127 a case of an earlier round**: LVM-INTEG-127, a case of an earlier round
+  - Reason: LVM-DMG-INTEGRITY-009 has a wrong value in the same field, too small, and a reader that sizes the volume by it fails there; no writer makes either.
+  - Same as: LVM-DMG-INTEGRITY-009
+  - Old name: LVM-INTEG-127
+- **LVM-INTEG-129 a case of an earlier round**: LVM-INTEG-129, a case of an earlier round
+  - Reason: No writer makes them, and code has no reason to look at reserved bytes.; kept: -
+  - Old name: LVM-INTEG-129
+- **LVM-INTEG-131 a case of an earlier round**: LVM-INTEG-131, a case of an earlier round
+  - Reason: The group knows only a linear volume, so this is its payload; lvm2 cannot name the option, and 009 has the refused volume.; kept: -
+  - Old name: LVM-INTEG-131
+- **LVM-INTEG-136 a case of an earlier round**: LVM-INTEG-136, a case of an earlier round
+  - Reason: A reader that goes by the mode of the text instead of the superblock fails on 137. The disk cannot show the one mistake that would differ: its data was written through the target and only the mode, the flags and one bitmap byte were edited afterwards, so no tag under the set bit is stale.
+  - Same as: LVM-VAL-INTEGRITY-027
+  - Old name: LVM-INTEG-136
+- **LVM-INTEG-138 a case of an earlier round**: LVM-INTEG-138, a case of an earlier round
+  - Reason: 058 has the same interleaved layout, and leaving out tags or padding gives wrong places there.
+  - Same as: LVM-VAL-INTEGRITY-015
+  - Old name: LVM-INTEG-138
+- **lvm2 text: integrity segment on a linear LV that is not an image of a raid1/4/5/6/10 LV:**: lvm2 text: integrity segment on a linear LV that is not an image of a raid1/4/5/6/10 LV: import accepts it, no writer makes it (reader-only, text edit)
+  - Reason: rule 5: Record is about an integrity LV outside a raid image; the edit on this image describes another case; 128 has its own image.
+  - Mistake of a careless reader: Returns the raw bytes of integ-006_iorig (superblock, journal, tags) as the content, or refuses the whole volume group because of this one LV. Failing only this LV is right, as lvm2 does. Ignoring the padding flag is not visible here: the tag run is 131072 bytes with the flag and without it. LVM-INTEG-011 (interleave_sectors 8) shows that mistake.
+  - Old name: LVM-INTEG-128
+  - Where it comes from: lvm2:lib/integrity/integrity.c:37 \_integrity_text_import
+- **lvm2 text: integrity segment with only the keys the importer requires (origin**: lvm2 text: integrity segment with only the keys the importer requires (origin, data_sectors, mode, tag_size, block_size, internal_hash); every optional key (meta_dev, recalculate, journal_sectors, interleave_sectors, buffer_sectors, journal_watermark, commit_time, allow_discards) absent
+  - Reason: rule B-none: r4: no writer leaves an integrity segment without meta_dev and lvm2 refuses to activate it; no cause, and an absent key is not a pointer outside | r3: No writer and lvm2 refuses it; not damage, guard or check; torn with guard pointer-outside (absent reference).
+  - Mistake of a careless reader: A reader that assumes every integrity segment has meta_dev dereferences a missing LV or reads the wrong device.
+  - Old name: LVM-INTEG-062
+  - Where it comes from: lvm2:lib/integrity/integrity.c:53 \_integrity_text_import
+- **lvm2_text_metadata of VG vg: logical_volumes/r_rimage_0/segment1/mode at 0+10: mode = "J"**: lvm2_text_metadata of VG vg: logical_volumes/r_rimage_0/segment1/mode at 0+10: mode = "J" -> mode = "journals"
+  - Reason: same-mistake; Another invalid mode value.
+  - Same as: LVM-CHK-INTEGRITY-035
+  - Old name: LVM-INV-INTEG-047#1
+- **lvm2_text_metadata of VG vg: logical_volumes/r_rimage_0/segment1/mode at 0+10: mode = "J" (2)**: lvm2_text_metadata of VG vg: logical_volumes/r_rimage_0/segment1/mode at 0+10: mode = "J" -> mode = "journal"
+  - Reason: same-mistake; Another invalid mode value.
+  - Same as: LVM-CHK-INTEGRITY-035
+  - Old name: LVM-INV-INTEG-047#2
+- **recalc_sector mid-device with RECALCULATING set (recalculation interrupted): data below** (valid): recalc_sector mid-device with RECALCULATING set (recalculation interrupted): data below it is verified, data above it is not
+  - Reason: Interrupted recalculation marked by recalc_sector; another value of the same mistake as 042, which a real writer state holds.
+  - Mistake of a careless reader: A reader that verifies tags above recalc_sector reports checksum errors on blocks the recalculation has not reached yet.
+  - Same as: LVM-VAL-INTEGRITY-012
+  - Old name: LVM-INTEG-043
+  - Where it comes from: linux:drivers/md/dm-integrity.c:3237 integrity_recalc
+- **SB_FLAG_RECALCULATING in the dm-integrity superblock is set only on a device whose table**: SB_FLAG_RECALCULATING in the dm-integrity superblock is set only on a device whose table has an internal_hash
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-INTEG-035
+  - Where it comes from: linux:drivers/md/dm-integrity.c:5384 dm_integrity_ctr
+- **SB_FLAG_RECALCULATING in the dm-integrity superblock is set only on a device whose table (2)**: SB_FLAG_RECALCULATING in the dm-integrity superblock is set only on a device whose table has an internal_hash
+  - Reason: no-effect; needs a table without internal_hash, which lvm2 never makes
+  - Old name: LVM-INV-INTEG-035
+- **Superblock version 7: DISCARD_KEYED flag (table allow_discards_keyed; lvm2 never writes**: Superblock version 7: DISCARD_KEYED flag (table allow_discards_keyed; lvm2 never writes it)
+  - Reason: rule 2: r4: kernel writer exists, but the record states no mistake a careless reader makes; only lvm2's and the kernel's refusals | r3: Kernel form but the record states no mistake a reader makes on it, only lvm2's refusal; torn with valid or check version.
+  - Mistake of a careless reader: Refuses the whole volume group because of this one volume, or returns bytes other than the written ones without an error (for example data shifted as if the tags were interleaved with it, or zeros). An error on this volume is right, and so is its whole data.
+  - Old name: LVM-INTEG-009
+  - Where it comes from: linux:drivers/md/dm-integrity.c:488 sb_set_version
+- **The block_size of an integrity segment is 512 1024 2048 or 4096**: The block_size of an integrity segment is 512, 1024, 2048 or 4096
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-INTEG-027
+  - Where it comes from: lvm2:lib/metadata/integrity_manip.c:385 \_set_integrity_block_size
+- **The block_size of an integrity segment is 512 1024 2048 or 4096 (2)**: The block_size of an integrity segment is 512, 1024, 2048 or 4096
+  - Reason: no-effect; a reader without the check fails, too: it looks for the journal in the wrong place and finds no commit sequence
+  - Old name: LVM-INV-INTEG-027
+- **The data_sectors of an integrity segment (the table length) is not larger than the**: The data_sectors of an integrity segment (the table length) is not larger than the sectors the integrity device provides (with meta_dev the \_iorig LV size rounded down to block_size)
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-INTEG-039
+  - Where it comes from: linux:drivers/md/dm-integrity.c:5340 dm_integrity_ctr
+- **The data_sectors of an integrity segment (the table length) is not larger than the (2)**: The data_sectors of an integrity segment (the table length) is not larger than the sectors the integrity device provides (with meta_dev the \_iorig LV size rounded down to block_size)
+  - Reason: no-effect; a reader without the check gets the right data, also when it does not hold the data against the tags: it replays the journal
+  - Old name: LVM-INV-INTEG-039
+- **The data_sectors of an integrity segment is not zero**: The data_sectors of an integrity segment is not zero
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-INTEG-045
+  - Where it comes from: lvm2:lib/integrity/integrity.c:302 \_integrity_add_target_line
+- **The data_sectors of an integrity segment is not zero (2)**: The data_sectors of an integrity segment is not zero
+  - Reason: no-effect; a reader without the check gets the right data, also when it does not hold the data against the tags: it replays the journal
+  - Old name: LVM-INV-INTEG-045
+- **The data_sectors of an integrity segment under a raid LV is not smaller than the image**: The data_sectors of an integrity segment under a raid LV is not smaller than the image length (the raid dev_sectors)
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-INTEG-061
+  - Where it comes from: linux:drivers/md/dm-raid.c:1615 \_check_data_dev_sectors
+- **The data_sectors of an integrity segment under a raid LV is not smaller than the image (2)**: The data_sectors of an integrity segment under a raid LV is not smaller than the image length (the raid dev_sectors)
+  - Reason: no-effect; a reader without the check gets the right data, and no other plausible mistake goes wrong here
+  - Old name: LVM-INV-INTEG-061
+- **The journal of a dm-integrity device never holds all four commit sequences at once: the**: The journal of a dm-integrity device never holds all four commit sequences at once: the sections written since the last wrap use at most three consecutive sequences
+  - Reason: rule B-none: r4: all four commit sequences at once: no writer or traced cause leaves it | r3: No writer or cause leaves all four sequences; fits no class.
+  - Mistake of a careless reader: A reader that accepts four sequences picks a wrong replay start and writes stale data.
+  - Old name: LVM-INV-INTEG-020
+  - Where it comes from: linux:drivers/md/dm-integrity.c:3689 replay_journal
+- **The journal of the dm-integrity superblock fits in the metadata device: SB_SECTORS +**: The journal of the dm-integrity superblock fits in the metadata device: SB_SECTORS + journal_section_sectors \* journal_sections + METADATA_PADDING_SECTORS is below the metadata device size in sectors and at most UINT_MAX
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-INTEG-011
+  - Where it comes from: linux:drivers/md/dm-integrity.c:5312 dm_integrity_ctr
+- **The journal of the dm-integrity superblock fits in the metadata device: SB_SECTORS + (2)**: The journal of the dm-integrity superblock fits in the metadata device: SB_SECTORS + journal_section_sectors \* journal_sections + METADATA_PADDING_SECTORS is below the metadata device size in sectors and at most UINT_MAX
+  - Reason: no-effect; a reader without the check fails, too: it looks for the journal in the wrong place and finds no commit sequence
+  - Old name: LVM-INV-INTEG-011
+- **The meta_dev key of an integrity segment when present names an LV that exists in the VG**: The meta_dev key of an integrity segment, when present, names an LV that exists in the VG
+  - Reason: rule 3: r5: refused this copy: lvm2 refuses this text (import error) and uses the older sound text of the other metadata area, or refuses the group; no leniency, round 4 verdict kept | r4: second pointer-outside on the integrity segment; LVM-GRD-INTEGRITY-033 holds the slot | r3: settled: Second pointer
+  - Mistake of a careless reader: A reader that looks up the meta_dev LV without testing it exists crashes or reads nothing instead of refusing the segment.
+  - Old name: LVM-INV-INTEG-026
+  - Where it comes from: lvm2:lib/integrity/integrity.c:104 \_integrity_text_import
+- **The stored journal_sections times the journal section size plus the superblock sectors**: The stored journal_sections times the journal section size, plus the superblock sectors and the tag area for provided_data_sectors, fits the metadata device
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-INTEG-022
+  - Where it comes from: linux:drivers/md/dm-integrity.c:5304 dm_integrity_ctr
+- **The stored journal_sections times the journal section size plus the superblock sectors (2)**: The stored journal_sections times the journal section size, plus the superblock sectors and the tag area for provided_data_sectors, fits the metadata device
+  - Reason: no-effect; a reader without the check fails, too: it looks for the journal in the wrong place and finds no commit sequence
+  - Old name: LVM-INV-INTEG-022
+- **The stored log2_sectors_per_block equals the base-2 logarithm of the table block_size in**: The stored log2_sectors_per_block equals the base-2 logarithm of the table block_size in 512-byte sectors (0 for 512 bytes up to 3 for 4096); a stored value above 3 can match no table
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-INTEG-018
+  - Where it comes from: linux:drivers/md/dm-integrity.c:5238 dm_integrity_ctr
+- **The stored log2_sectors_per_block equals the base-2 logarithm of the table block_size in (2)**: The stored log2_sectors_per_block equals the base-2 logarithm of the table block_size in 512-byte sectors (0 for 512 bytes up to 3 for 4096); a stored value above 3 can match no table
+  - Reason: no-effect; a reader without the check fails, too: it looks for the journal in the wrong place and finds no commit sequence
+  - Old name: LVM-INV-INTEG-018
+- **The stored SB_FLAG_DISCARD_KEYED bit (flags 0x40) is set only when the table has**: The stored SB_FLAG_DISCARD_KEYED bit (flags 0x40) is set only when the table has allow_discards_keyed; lvm2 never passes it, so the bit is clear
+  - Reason: same-mistake; Unexpected feature flag check already tested.; kept: LVM-INV-INTEG-015
+  - Old name: LVM-INV-INTEG-015
+- **The stored SB_FLAG_HAVE_JOURNAL_MAC bit (flags 0x1) is set exactly when the table has a**: The stored SB_FLAG_HAVE_JOURNAL_MAC bit (flags 0x1) is set exactly when the table has a journal_mac key; lvm2 never gives one, so the bit is clear
+  - Reason: rule 3: r4: same: second feature check on the dm-integrity superblock, slot held by the version byte image | r3: settled: Second feature check on the dm-integrity superblock; slot kept on the version-byte image.
+  - Mistake of a careless reader: A reader that ignores HAVE_JOURNAL_MAC replays a journal whose MAC it cannot check.
+  - Old name: LVM-INV-INTEG-015
+  - Where it comes from: linux:drivers/md/dm-integrity.c:5276 dm_integrity_ctr
+- **The tag_size of an integrity segment in the VG text is not 0**: The tag_size of an integrity segment in the VG text is not 0
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-INTEG-048
+  - Where it comes from: linux:drivers/md/dm-integrity.c:4867 dm_integrity_ctr
+- **The tag_size of an integrity segment in the VG text is not 0 (2)**: The tag_size of an integrity segment in the VG text is not 0
+  - Reason: no-effect; a reader without the check fails, too: it looks for the journal in the wrong place and finds no commit sequence
+  - Old name: LVM-INV-INTEG-048
+- **The tag_size of an integrity segment which becomes the dm-integrity table tag size is at**: The tag_size of an integrity segment, which becomes the dm-integrity table tag size, is at most 255
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-INTEG-028
+  - Where it comes from: linux:drivers/md/dm-integrity.c:5032 dm_integrity_ctr
+- **The tag_size of an integrity segment which becomes the dm-integrity table tag size is at (2)**: The tag_size of an integrity segment, which becomes the dm-integrity table tag size, is at most 255
+  - Reason: no-effect; a reader without the check fails, too: it looks for the journal in the wrong place and finds no commit sequence
+  - Old name: LVM-INV-INTEG-028
+- **Under a table with a journal_mac key and a superblock with SB_FLAG_FIXED_HMAC the last**: Under a table with a journal_mac key and a superblock with SB_FLAG_FIXED_HMAC, the last digest-size bytes of superblock sector 0 are the MAC of the bytes before them
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-INTEG-040
+  - Where it comes from: linux:drivers/md/dm-integrity.c:536 sb_mac
+- **Under a table with a journal_mac key and a superblock with SB_FLAG_FIXED_HMAC the last (2)**: Under a table with a journal_mac key and a superblock with SB_FLAG_FIXED_HMAC, the last digest-size bytes of superblock sector 0 are the MAC of the bytes before them
+  - Reason: no-effect; needs a table with journal_mac, which lvm2 never makes (stands in: LVM-INV-INTEG-015); kept: LVM-INV-INTEG-015
+  - Old name: LVM-INV-INTEG-040
+- **Under a table with a journal_mac key the mac bytes of the 8 sectors of every journal**: Under a table with a journal_mac key, the mac bytes of the 8 sectors of every journal section that replay reads hold the MAC computed over that section
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-INTEG-041
+  - Where it comes from: linux:drivers/md/dm-integrity.c:879 rw_section_mac
+- **Under a table with a journal_mac key the mac bytes of the 8 sectors of every journal (2)**: Under a table with a journal_mac key, the mac bytes of the 8 sectors of every journal section that replay reads hold the MAC computed over that section
+  - Reason: no-effect; needs a table with journal_mac, which lvm2 never makes (stands in: LVM-INV-INTEG-019); kept: LVM-INV-INTEG-019
+  - Old name: LVM-INV-INTEG-041
+- **With a separate metadata device (meta_dev the lvm2 layout) log2_interleave_sectors in the**: With a separate metadata device (meta_dev, the lvm2 layout) log2_interleave_sectors in the dm-integrity superblock is 0
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-INTEG-007
+  - Where it comes from: linux:drivers/md/dm-integrity.c:5264 dm_integrity_ctr
+- **With a separate metadata device (meta_dev the lvm2 layout) log2_interleave_sectors in the (2)**: With a separate metadata device (meta_dev, the lvm2 layout) log2_interleave_sectors in the dm-integrity superblock is 0
+  - Reason: no-effect; a reader without the check gets the right data, also when it does not hold the data against the tags: it replays the journal
+  - Old name: LVM-INV-INTEG-007
+- **With internal metadata (no meta_dev) log2_interleave_sectors in the dm-integrity**: With internal metadata (no meta_dev) log2_interleave_sectors in the dm-integrity superblock is between MIN_LOG2_INTERLEAVE_SECTORS (3) and MAX_LOG2_INTERLEAVE_SECTORS (31)
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-INTEG-005
+  - Where it comes from: linux:drivers/md/dm-integrity.c:5258 dm_integrity_ctr
+- **With internal metadata (no meta_dev) log2_interleave_sectors in the dm-integrity (2)**: With internal metadata (no meta_dev) log2_interleave_sectors in the dm-integrity superblock is between MIN_LOG2_INTERLEAVE_SECTORS (3) and MAX_LOG2_INTERLEAVE_SECTORS (31)
+  - Reason: no-effect; the value counts only in a hand-made table without a metadata device; the table that lvm2 makes has one, and the field is 0 there
+  - Old name: LVM-INV-INTEG-005
+
+### LABEL: label sector: place, type, offset of the PV header
+
+- **A label_header that label_remove (pvremove pvcreate over an old PV) must wipe has id**: A label_header that label_remove (pvremove, pvcreate over an old PV) must wipe has id LABELONE with sector_xl equal to its sector, or, where the id is not LABELONE, a type that the labeller accepts (LVM2 001)
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-LABEL-014
+  - Where it comes from: lvm2:lib/label/label.c:146 label_remove id and sector_xl test (sector_xl at :147)
+- **A label_header that label_remove (pvremove pvcreate over an old PV) must wipe has id (2)**: A label_header that label_remove (pvremove, pvcreate over an old PV) must wipe has id LABELONE with sector_xl equal to its sector, or, where the id is not LABELONE, a type that the labeller accepts (LVM2 001)
+  - Reason: no-effect; only pvremove and pvcreate look at it (stands in: LVM-CHK-LABEL-006)
+  - Same as: LVM-CHK-LABEL-006
+  - Old name: LVM-INV-LABEL-014
+- **A PV carries no md DDF anchor header (magic de11de11 correct CRC) in the last 512-byte**: A PV carries no md DDF anchor header (magic de11de11, correct CRC) in the last 512-byte sector or in the sector 257 sectors before the device end (size-131584); a device that has one is taken as an md component, not a PV
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-LABEL-018
+  - Where it comes from: lvm2:lib/device/dev-md.c:122 \_dev_has_ddf_magic
+- **A PV carries no md DDF anchor header (magic de11de11 correct CRC) in the last 512-byte (2)**: A PV carries no md DDF anchor header (magic de11de11, correct CRC) in the last 512-byte sector or in the sector 257 sectors before the device end (size-131584); a device that has one is taken as an md component, not a PV
+  - Reason: no-effect; the driver reads the disk with its default settings; only md_component_checks=full hides it
+  - Old name: LVM-INV-LABEL-018
+- **A PV carries no md IMSM signature ('Intel Raid ISM Cfg Sig. ' with its trailing space 24**: A PV carries no md IMSM signature ('Intel Raid ISM Cfg Sig. ' with its trailing space, 24 bytes) at device size - 1024, or at device size - 8192 when the logical block size is 4096; a device that has one is taken as an md component, not a PV
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-LABEL-019
+  - Where it comes from: lvm2:lib/device/dev-md.c:75 \_dev_has_imsm_magic
+- **A PV carries no md IMSM signature ('Intel Raid ISM Cfg Sig. ' with its trailing space 24 (2)**: A PV carries no md IMSM signature ('Intel Raid ISM Cfg Sig. ' with its trailing space, 24 bytes) at device size - 1024, or at device size - 8192 when the logical block size is 4096; a device that has one is taken as an md component, not a PV
+  - Reason: no-effect; the driver reads the disk with its default settings; only md_component_checks=full hides it
+  - Old name: LVM-INV-LABEL-019
+- **A PV carries no md RAID superblock (magic a92b4efc at byte 0 byte 4096 the 0.90 position**: A PV carries no md RAID superblock (magic a92b4efc at byte 0, byte 4096, the 0.90 position or the 1.0 position); a device that has one is not taken as a PV, even when a PV label and metadata lie on it
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-LABEL-017
+  - Where it comes from: lvm2:lib/device/dev-md.c:263 \_dev_is_md_component_native
+- **A PV carries no md RAID superblock (magic a92b4efc at byte 0 byte 4096 the 0.90 position (2)**: A PV carries no md RAID superblock (magic a92b4efc at byte 0, byte 4096, the 0.90 position or the 1.0 position); a device that has one is not taken as a PV, even when a PV label and metadata lie on it
+  - Reason: no-effect; the driver reads the disk with its default settings; only md_component_checks=full hides it
+  - Old name: LVM-INV-LABEL-017
+- **A PV has a valid label_header (id LABELONE matching sector_xl good crc type LVM2 001) in**: A PV has a valid label_header (id LABELONE, matching sector_xl, good crc, type LVM2 001) in one of sectors 0 to 3 of the device
+  - Reason: same-mistake; A zeroed label is caught by the label magic check in the same scan.
+  - Same as: LVM-CHK-LABEL-005
+  - Old name: LVM-INV-LABEL-005
+- **A PV's label_header lies in one of the first four 512-byte sectors of the device (sectors**: A PV's label_header lies in one of the first four 512-byte sectors of the device (sectors 0 to 3, LABEL_SCAN_SECTORS = 4)
+  - Reason: rule B-none: r4: label at sector 4: lvm2 neither writes nor scans there, and no cause moves a label | r3: lvm2 neither writes nor sees it; no cause; fits no class.
+  - Mistake of a careless reader: A reader that scans past sector 3 finds a PV lvm2 does not see.
+  - Old name: LVM-INV-LABEL-001
+  - Where it comes from: lvm2:lib/label/label.c:285 \_find_lvm_header scan loop
+- **A sector with a valid id but a wrong sector_xl followed by a valid label in a later**: A sector with a valid id but a wrong sector_xl, followed by a valid label in a later sector: the bad one is skipped and not counted as found
+  - Reason: r7 step 3: group out: lvm2 ignores the misplaced sector-0 label and reads the one at sector 1 (label.c), no hang, no wrong data, no cause named, target LVM-INV-LABEL-002 is out (B-none)
+  - Mistake of a careless reader: A reader that does not check sector_xl takes a misplaced label instead of ignoring it.
+  - Old name: LVM-LABEL-018
+  - Where it comes from: lvm2:lib/label/label.c:298 continue
+- **device of PV P: md magic a92b4efc at 104849408+4: le32:0xa92b4efc; lvm2_text_metadata of**: device of PV P: md magic a92b4efc at 104849408+4: le32:0xa92b4efc; lvm2_text_metadata of VG vg: physical_volumes/pv0/dev_size at 0+6: 204800 -> 204784
+  - Reason: same-mistake; A reader that ignores the md magic fails element 0; the dev_size mismatch only drives the lvm2 auto mode.; kept: LVM-INV-LABEL-017 element 0
+  - Old name: LVM-INV-LABEL-017#1
+- **device of PV P: md magic a92b4efc at 104849408+4: le32:0xa92b4efc; lvm2_text_metadata of (2)**: device of PV P: md magic a92b4efc at 104849408+4: le32:0xa92b4efc; lvm2_text_metadata of VG vg: physical_volumes/pv0/device at 0+12: "/dev/loop0" -> "/dev/md127"
+  - Reason: same-mistake; Same mistake; the device name only drives the lvm2 auto mode.; kept: LVM-INV-LABEL-017 element 0
+  - Old name: LVM-INV-LABEL-017#2
+- **label_header of PV P: crc_xl at 16+4: le32:0xdeadbeef**: label_header of PV P: crc_xl at 16+4: le32:0xdeadbeef
+  - Reason: write-only; Writer-only wipe condition; one break per structure.; kept: LVM-INV-LABEL-014 element 0
+  - Old name: LVM-INV-LABEL-014#1
+- **label_header of PV P: offset_xl: le32:0**: label_header of PV P: offset_xl: le32:0
+  - Reason: no-effect; a reader without the check gets the right data, and no other plausible mistake goes wrong here
+  - Old name: LVM-INV-LABEL-009#0
+- **label_header.sector_xl equals the number of the sector the label sits in**: label_header.sector_xl equals the number of the sector the label sits in
+  - Reason: rule B-none: r5: refused this copy: lvm2 ignores the label whose sector_xl is wrong ('Label for sector 0 found at sector 1 - ignoring') and the PV is not seen; no leniency, round 4 verdict kept | r4: sector_xl that does not match the label's own sector: one field outside the crc changed, no cause sh
+  - Mistake of a careless reader: A reader that does not check sector_xl takes the label at sector 0 and lists lv0 and lv1 with each other's extents.
+  - Old name: LVM-INV-LABEL-002
+  - Where it comes from: lvm2:lib/label/label.c:298 sector_xl check
+- **LVM-GRD-LABEL-007 label_header of PV P: offset_xl = le32:4** (guard): label_header of PV P: offset_xl = le32:473
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: the label has a checksum, made right again
+  - Mistake of a careless reader: A reader that does not bound offset_xl reads the pv_header past the end of the label sector.
+  - Old name: LVM-GRD-LABEL-007
+  - Where it comes from: lvm2:lib/format_text/text_label.c:463 label_check_pv_layout
+- **LVM-LABEL-002 a case of an earlier round**: LVM-LABEL-002, a case of an earlier round
+  - Reason: Every other disk of the set has its label there, so a reader that misses it finds nothing at all; 001 and 004 test the other places.
+  - Same as: LVM-VAL-LABEL-001
+  - Old name: LVM-LABEL-002
+- **LVM-LABEL-003 a case of an earlier round**: LVM-LABEL-003, a case of an earlier round
+  - Reason: A reader that reaches sector 3 for 004 passes sector 2 with the same loop.
+  - Same as: LVM-VAL-LABEL-002
+  - Old name: LVM-LABEL-003
+- **LVM-LABEL-005 a case of an earlier round**: LVM-LABEL-005, a case of an earlier round
+  - Reason: It is the only type and stands on every disk of the set.; kept: -
+  - Old name: LVM-LABEL-005
+- **LVM-LABEL-006 a case of an earlier round**: LVM-LABEL-006, a case of an earlier round
+  - Reason: No writer stores another value, so reading and assuming it give the same place on every disk.; kept: -
+  - Old name: LVM-LABEL-006
+- **LVM-LABEL-012 a case of an earlier round**: LVM-LABEL-012, a case of an earlier round
+  - Reason: Nothing has to be read there, and all disks have it.; kept: -
+  - Old name: LVM-LABEL-012
+- **LVM-LABEL-023 a case of an earlier round**: LVM-LABEL-023, a case of an earlier round
+  - Reason: The quick lookup is internal to lvm2; for others it is a label outside sector 1, as in 001 and 004.
+  - Same as: LVM-VAL-LABEL-001
+  - Old name: LVM-LABEL-023
+- **LVM-LABEL-025 a case of an earlier round**: LVM-LABEL-025, a case of an earlier round
+  - Reason: The place is tested by 004; a group member without the used flag is on the old disk of LVM-VAL-MDA-015, whose lvm2 had no such flag.
+  - Same as: LVM-VAL-LABEL-002
+  - Old name: LVM-LABEL-025
+- **LVM-LABEL-027 a case of an earlier round**: LVM-LABEL-027, a case of an earlier round
+  - Reason: It is a property of the device that no image file can hold; there is no disk.; kept: -
+  - Old name: LVM-LABEL-027
+
+### LV: logical volume section of the text
+
+- **A cache segment whose cache_pool is a cache-pool LV (not a cachevol) has no**: A cache segment whose cache_pool is a cache-pool LV (not a cachevol) has no metadata_format, cache_mode, policy or policy_settings key; those settings belong to the pool's segment
+  - Reason: no-effect; Stray settings keys change no mapping; the pool segment and superblock govern.; kept: LVM-INV-CACHE-076
+- **A historical LV has an id its name is not also a live LV name its id is unique and it is**: A historical LV has an id, its name is not also a live LV name, its id is unique, and it is part of an LV chain
+  - Reason: rule 1: r5: refused this copy: lvm2 refuses this text (import error) and uses the older sound text of the other metadata area, or refuses the group; no leniency, round 4 verdict kept | Removed-LV history is not read or listed by a reader.
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a removed volume has no id: there the volumes a and b have each other's extents. The driver takes the text of the second area.
+  - Old name: LVM-INV-LV-021
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:821 log_error("Couldn't read uuid for removed logica
+- **A historical LV's origin and every descendant name a known LV and a descendants list is**: A historical LV's origin and every descendant name a known LV, and a descendants list is not empty
+  - Reason: rule 1: r5: refused this copy: lvm2 refuses this text (import error) and uses the older sound text of the other metadata area, or refuses the group; no leniency, round 4 verdict kept | Removed-LV history is not listed or read by a reader; only lvm2 validates it.
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a removed volume's origin is no volume that it knows: there the volumes a and b have each other's extents. The driver takes the text of the second area.
+  - Old name: LVM-INV-LV-005
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:860 \_read_historical_lvnames_interconnections
+- **A raid image or raid metadata sub-LV of a raid LV without the activation-skip flag is**: A raid image or raid metadata sub-LV of a raid LV without the activation-skip flag is hidden; an image may be visible only if it is not writable
+  - Reason: no-effect; The image is listed as its status says; no data changes.; kept: LVM-INV-LV-011
+- **A segment section has a type key whose value is a string**: A segment section has a type key whose value is a string
+  - Reason: rule E: r5: refused this copy: lvm2 refuses this text (import error) and uses the older sound text of the other metadata area, or refuses the group; no leniency, round 4 verdict kept (type as a number; the one-element list form that lvm2 does accept is in the gaps file) | r4: segment type given as a
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a segment's type is a number: there the volumes a and b have each other's extents. The driver takes the text of the second area.
+  - Old name: LVM-INV-LV-030
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:440 \_read_segment
+- **A segment section holds at least one key**: A segment section holds at least one key
+  - Reason: same-mistake; Same empty segment section as LVM-INV-LV-018.; kept: LVM-INV-LV-018
+  - Old name: LVM-INV-LV-018
+- **A segment section is not empty and holds start_extent and extent_count**: A segment section is not empty and holds start_extent and extent_count
+  - Reason: rule B-none: r5: refused this copy: lvm2 refuses this text (import error) and uses the older sound text of the other metadata area, or refuses the group; no leniency, round 4 verdict kept | r4: missing start_extent in a checksummed text: no cause; also the edit, manifest and break name different seg
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a segment has no start_extent: there the volumes a and b have each other's extents. The driver takes the text of the second area.
+  - Old name: LVM-INV-LV-018
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:416 log_error("Empty segment section.");
+- **a segment whose area names an LV (AREA_LV) instead of a PV: stripes = \["lv0" 0\] in a** (valid): a segment whose area names an LV (AREA_LV) instead of a PV: stripes = \["lv0", 0\] in a linear segment of another LV, as lvm2 writes during pvmove layering, and the same for each stripe area of a striped segment
+  - Reason: pvmove writes this state; no rule 1 or 3 issue. | set merge: Same image and sentence: segment areas naming pvmove0 not resolved, moved LV refused or dropped.
+  - Mistake of a careless reader: A reader that expects every segment area to name a PV fails on areas naming the pvmove0 LV and refuses or drops the LV being moved.
+  - Same as: LVM-VAL-LV-008
+  - Old name: LVM-SEG-013
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:543 text_import_areas
+- **A segment's area count (stripe_count mirror_count) is not zero** (guard): A segment's area count (stripe_count, mirror_count) is not zero
+  - Reason: Zero area count; a divisor or allocation size for the segment; checksums right. | set merge: Second zero-size guard on a segment's area count (mirror_count 0). | NOTE-14 (2026-12-31): LVM-GRD-SEGMENT-016 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a mirror has a mirror_count of 0: there the volumes a and b have each other's extents. The driver takes the text of the second area.
+  - Old name: LVM-INV-LV-032
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:514 text_import_areas
+- **a striped segment mixing a PV area and an LV area: stripe_count = 2 stripes = \["pv0" \<pe>** (valid): a striped segment mixing a PV area and an LV area: stripe_count = 2, stripes = \["pv0", \<pe>, "lv0", 0\]
+  - Reason: Same mistake as LVM-VAL-LV-008 (area naming an LV); the mix adds no new reader error. Torn whether the mix is a case of its own.
+  - Mistake of a careless reader: A reader that expects all areas of a segment to be PVs misresolves the stripe that names an LV.
+  - Same as: LVM-VAL-LV-008
+  - Old name: LVM-SEG-014
+  - Where it comes from: lvm2:lib/striped/striped.c:112 \_striped_segments_compatible
+- **A thin pool metadata LV has \_tmeta in its name and a cache pool metadata LV has \_cmeta**: A thin pool metadata LV has \_tmeta in its name and a cache pool metadata LV has \_cmeta
+  - Reason: no-effect; The reader follows the metadata reference by name; the suffix is irrelevant.; kept: LVM-INV-LV-011
+- **A VG has at most one hidden LV whose name contains \_pmspare**: A VG has at most one hidden LV whose name contains \_pmspare
+  - Reason: rule B-none: r5: refused this copy: lvm2 refuses this text (import error) and uses the older sound text of the other metadata area, or refuses the group; no leniency, round 4 verdict kept (second pmspare refused in \_read_lvnames) | r4: second pmspare LV: only lvm2 policy forbids it and nothing leave
+  - Mistake of a careless reader: Takes the newest text, in the first area, although it has two
+  - Old name: LVM-INV-LV-008
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:765 \_pmspare check
+- **An LV section has creation_time and creation_host together or neither**: An LV section has creation_time and creation_host together, or neither
+  - Reason: rule E: r5: refused this copy: lvm2 refuses this text (import error) and uses the older sound text of the other metadata area, or refuses the group; no leniency, round 4 verdict kept ('Couldn't read creation_host') | r4: creation_host is a hint; the cause-e line covers creation_time out of range, no
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a volume has a creation time and no host: there the volumes a and b have each other's extents. The driver takes the text of the second area.
+  - Old name: LVM-INV-LV-011
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:677 creation_time
+- **An LV section holds at least one key**: An LV section holds at least one key
+  - Reason: same-mistake; An empty LV section is caught by the missing LV id and status checks.; kept: LVM-INV-LV-014
+  - Old name: LVM-INV-LV-014
+- **An LV whose status holds FIXED_MINOR has a minor key**: An LV whose status holds FIXED_MINOR has a minor key
+  - Reason: no-effect; The minor is a device number hint; data and mapping are unaffected.; kept: LVM-INV-LV-011
+- **An LV's first segment has start_extent 0 (each segment begins at the running LE count)**: An LV's first segment has start_extent 0 (each segment begins at the running LE count)
+  - Reason: same-mistake; Identical edit to LVM-INV-LV-003.; kept: LVM-INV-LV-003
+  - Old name: LVM-INV-LV-003
+- **creation_time in an LV section and creation_time and removal_time in a historical LV**: creation_time in an LV section, and creation_time and removal_time in a historical LV section, are integers when present
+  - Reason: no-effect; Creation time is only listed.; kept: LVM-INV-LV-011
+- **Each image sub-LV of a raid1 or mirror LV has \_rimage\_ or \_mimage\_ in its name or**: Each image sub-LV of a raid1 or mirror LV has \_rimage\_ or \_mimage\_ in its name, or \_mimagetmp\_ for the temporary layer of a mirror up-conversion
+  - Reason: no-effect; Reader follows the raids list, so image names do not matter; LVM-INV-LV-011 stays for this structure.; kept: LVM-INV-LV-011
+- **ERROR_WHEN_FULL appears in the flags of an LV only when its segment is of type thin-pool**: ERROR_WHEN_FULL appears in the flags of an LV only when its segment is of type thin-pool
+  - Reason: write-only; The flag only changes behaviour when a pool fills during writes.; kept: LVM-INV-LV-008
+- **Every live LV section of the metadata text is non-empty and carries an id key**: Every live LV section of the metadata text is non-empty and carries an id key
+  - Reason: same-mistake; Same missing LV id edit as LVM-INV-LV-014.; kept: LVM-INV-LV-014
+  - Old name: LVM-INV-LV-014
+- **Every LV section has an id key holding a well-formed lvm2 uuid**: Every LV section has an id key holding a well-formed lvm2 uuid
+  - Reason: rule E: r5: refused this copy: lvm2 refuses this text (import error) and uses the older sound text of the other metadata area, or refuses the group; no leniency, round 4 verdict kept ('Invalid uuid.', import_vsn1.c:122-125) | r4: malformed uuid grammar in text metadata; same sentence as the missing
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a volume has no id: there the volumes a and b have each other's extents. The driver takes the text of the second area.
+  - Old name: LVM-INV-LV-014
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:995 log_error("Couldn't read uuid for logical volume
+- **Historical LV (a removed LV kept in the history) with creation_time and removal_time:**: Historical LV (a removed LV kept in the history) with creation_time and removal_time: both optional, 0, and large
+  - Reason: rule 1: r5: removal_time absent defaults to 0 (import_vsn1.c:841) but belongs to removed-LV history that no reader of names or data meets; nothing a reader returns depends on it. | Removed-LV history and its timestamps are not read by a reader. No sentence.
+  - Mistake of a careless reader: Shows the time as stated, or overflows: lvm2 gives another one.
+  - Old name: LVM-LV-061
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:841-847 removal_time
+- **Historical LV origin forms: no origin origin a live LV origin a historical LV (written**: Historical LV origin forms: no origin, origin a live LV, origin a historical LV (written with the '-' prefix); descendants as a list of live LV names only (a historical descendant is recorded by its own origin key; the key is absent when there is no live descendant)
+  - Reason: rule 1: r5: Historical LV origin forms are writer-made history; no leniency of form, and a reader of names or data meets no historical LV. | History section is skipped by readers. Torn valid vs out 1; image edit shown is for other records (unattributed). No sentence.
+  - Mistake of a careless reader: Looks for the '-' origin of a removed volume among the live ones and refuses the group.
+  - Old name: LVM-LV-033
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:860 \_read_historical_lvnames_interconnections
+- **In a pvmove LV every mirrored segment has 2 areas and every other segment except an error**: In a pvmove LV every mirrored segment has 2 areas and every other segment, except an error segment, has 1 area
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-LV-039
+  - Where it comes from: lvm2:lib/metadata/metadata.c:2552 vg_validate
+- **In a raid1 raid4 raid5 raid6 or raid10 LV each \_rmeta\_ sub-LV is large enough for the**: In a raid1, raid4, raid5, raid6 or raid10 LV each \_rmeta\_ sub-LV is large enough for the raid superblock page, the bitmap superblock and one bitmap bit per region_size of its image
+  - Reason: write-only; Only the bitmap no longer fits; the reader does not need the bitmap.; kept: LVM-INV-RAID-012
+- **In the write-intent bitmap superblock of a cleanly deactivated raid LV events_cleared is**: In the write-intent bitmap superblock of a cleanly deactivated raid LV, events_cleared is not greater than events
+  - Reason: write-only; Bitmap event counters only steer resync.; kept: LVM-INV-RAID-012
+- **LV keys lock_args profile and tags on an LV**: LV keys lock_args, profile and tags on an LV
+  - Reason: rule E: r5: No leniency of form; tags, profile and lock_args are writer-form keys that change no name or data a reader returns. | r4: Tags, profile and lock_args change no name or data a reader returns; no reader-mistake sentence. | r3: Tags, profile and lock args do not change names or data a reade
+  - Mistake of a careless reader: A reader that does not know the tags or profile keys refuses the text; the data is whole.
+  - Old name: LVM-LV-005
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:713 lock_args
+- **LV with FIXED_MINOR: the optional LV-level keys major and minor of a persistent device**: LV with FIXED_MINOR: the optional LV-level keys major and minor of a persistent device number
+  - Reason: rule E: r5: The writer form (FIXED_MINOR with major and minor) holds no leniency; the missing-major default is LVM-VAL-LV-013. A device-number hint, no reader-visible mistake. | r4: Persistent minor is an activation hint that changes no name or data a reader returns; no reader-mistake sentence. | r3: Pe
+  - Mistake of a careless reader: Refuses the unknown status word or keys major and minor; the data is whole.
+  - Old name: LVM-LV-006
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:1007 FIXED_MINOR branch
+- **LVM-GRD-LV-023 lvm2_text_metadata of VG vg (newest text** (guard): lvm2_text_metadata of VG vg (newest text, mda 1): logical_volumes/c/segment_count = segment_count = 2 -> segment_count = 3
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: the text has a checksum and lvm2 writes it whole, and it never writes this
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a volume says that it has three segments and has two: there the volumes a and b have each other's extents. The driver takes the text of the second area.
+  - Old name: LVM-GRD-LV-023
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:605 \_read_segments
+- **LVM-GRD-LV-024 lvm2_text_metadata of VG vg (newest text** (guard): lvm2_text_metadata of VG vg (newest text, mda 1): logical_volumes/c/segment1/stripes = "pv0", 0 -> "c", 0
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: a volume that lies on itself: the text has a checksum and lvm2 writes it whole, and it never writes this
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a volume lies on itself: there the volumes a and b have each other's extents. The driver takes the text of the second area.
+  - Old name: LVM-GRD-LV-024
+  - Where it comes from: lvm2:lib/metadata/lv.c:1884 \_lv_lock_holder
+- **LVM-LV-010 a case of an earlier round**: LVM-LV-010, a case of an earlier round
+  - Reason: LV-014 has eleven segments and SEG-001 one, so a reader that stops after the first segment or ignores the count fails there.
+  - Same as: LVM-VAL-LV-004
+  - Old name: LVM-LV-010
+- **LVM-LV-028 a case of an earlier round**: LVM-LV-028, a case of an earlier round
+  - Reason: The form is the absence of words that no text can hold; its disk is a plain volume like SEG-001's.; kept: -
+  - Old name: LVM-LV-028
+- **LVM-LV-031 a case of an earlier round**: LVM-LV-031, a case of an earlier round
+  - Reason: LVM-VAL-LV-007's disk has hidden pool parts without VISIBLE or role word; LVM-VAL-RAID-001 and MIRROR-001 hold the image, metadata and log parts.
+  - Same as: LVM-VAL-LV-007
+  - Old name: LVM-LV-031
+- **LVM-LV-040 a case of an earlier round**: LVM-LV-040, a case of an earlier round
+  - Reason: The numbers only advise the host that activates the volume; showing the stored number is no mistake, dropping it is a habit of lvm2 with its own host.; kept: -
+  - Old name: LVM-LV-040
+- **LVM-LV-055 a case of an earlier round**: LVM-LV-055, a case of an earlier round
+  - Reason: Size and bytes are the same joined or not, and listing two segments is what the text says; SEG-046 covers adjacent segments that differ.; kept: -
+  - Old name: LVM-LV-055
+- **LVM-LV-058 a case of an earlier round**: LVM-LV-058, a case of an earlier round
+  - Reason: LVM-VAL-LV-022 is past 2^32 sectors, so a 32-bit size product fails there; the maximum count runs past the PV and is refused by lvm2.
+  - Same as: LVM-VAL-LV-022
+  - Old name: LVM-LV-058
+- **LVM-LV-066 a case of an earlier round**: LVM-LV-066, a case of an earlier round
+  - Reason: Resolving an area through the move volume is tested by LVM-VAL-LV-008 and hidden parts by LVM-VAL-LV-007; a reader that follows LV names has nothing new to compute.
+  - Same as: LVM-VAL-LV-008
+  - Old name: LVM-LV-066
+- **LVM-LV-067 a case of an earlier round**: LVM-LV-067, a case of an earlier round
+  - Reason: LVM-VAL-LV-008 shows whether the source is read instead of the destination, LVM-DMG-MIRROR-012 whether a missing second area makes the reader give up.
+  - Same as: LVM-VAL-LV-008
+  - Old name: LVM-LV-067
+- **LVM-LV-068 a case of an earlier round**: LVM-LV-068, a case of an earlier round
+  - Reason: LVM-VAL-LV-008 tests the move mapping, LVM-VAL-VG-010 the lock keys of the group and LV-005 lock_args on a volume.
+  - Same as: LVM-VAL-LV-008
+  - Old name: LVM-LV-068
+- **LVM-LV-111 a case of an earlier round**: LVM-LV-111, a case of an earlier round
+  - Reason: No writer makes a major that is not a number, and what lvm2 puts in its place is the number of its own host.; kept: -
+  - Old name: LVM-LV-111
+- **LVM-MIRROR-116 a case of an earlier round**: LVM-MIRROR-116, a case of an earlier round
+  - Reason: LVM-VAL-WRITECACHE-012 has hidden, unreferenced volumes with an error segment, and 117 has a leftover whose name suggests a mirror image.
+  - Same as: LVM-VAL-LV-020
+  - Old name: LVM-MIRROR-116
+- **LVM-MIRROR-118 a case of an earlier round**: LVM-MIRROR-118, a case of an earlier round
+  - Reason: 117's leftover is visible, unused and named like a mirror part, so a reader that assigns roles by name fails there.
+  - Same as: LVM-VAL-LV-020
+  - Old name: LVM-MIRROR-118
+- **LVM-SEG-073 a case of an earlier round**: LVM-SEG-073, a case of an earlier round
+  - Reason: LVM-VAL-LV-008 has a stripe on a volume, LVM-VAL-THIN-022 a layer that must follow the striping of the volume below; no writer nests like this.
+  - Same as: LVM-VAL-LV-008
+  - Old name: LVM-SEG-073
+- **LVM-TEXT-017 a case of an earlier round**: LVM-TEXT-017, a case of an earlier round
+  - Reason: LVM-VAL-LV-011 builds a cache on a cachevol, whose type string has this suffix, beside two other suffixes.
+  - Same as: LVM-VAL-LV-011
+  - Old name: LVM-TEXT-017
+- **LVM-VAL-LV-002 LV key allocation_policy with a recognised va** (valid): LV key allocation_policy with a recognised value
+  - Reason: round 11, both judges (r11/lvm-verdicts.md): writer policy key or hint (rule A1, E; import_vsn1.c:718-749, 1206-1237)
+  - Mistake of a careless reader: Ignores allocation_policy and shows the volume as inheriting it.
+  - Old name: LVM-VAL-LV-002
+- **LVM-VAL-LV-003 LV key read_ahead as written by lvcreate --re** (valid): LV key read_ahead as written by lvcreate --readahead
+  - Reason: round 11, both judges (r11/lvm-verdicts.md): writer policy key or hint (rule A1, E; import_vsn1.c:718-749, 1206-1237)
+  - Mistake of a careless reader: Ignores read_ahead and shows auto.
+  - Old name: LVM-VAL-LV-003
+- **LVM-VG-019 a case of an earlier round**: LVM-VG-019, a case of an earlier round
+  - Reason: lvm2 never writes the word; a reader whose word list lacks it and refuses is caught by the unknown word of LVM-VAL-LV-019.
+  - Same as: LVM-VAL-LV-019
+  - Old name: LVM-VG-019
+- **LVM-VG-052 a case of an earlier round**: LVM-VG-052, a case of an earlier round
+  - Reason: LVM-VAL-LV-005 shows a group with no volumes; lvm2 leaves the section out and a loop over no children needs no own code.
+  - Same as: LVM-VAL-LV-005
+  - Old name: LVM-VG-052
+- **lvm2_text_metadata of VG vg: historical_logical_volumes/H/descendants at 0+25:**: lvm2_text_metadata of VG vg: historical_logical_volumes/H/descendants at 0+25: descendants = \["\<known>"\] -> descendants = \["nosuchlv"\]
+  - Reason: same-mistake; Same dangling name lookup as the origin.; kept: LVM-INV-LV-005 element 0
+  - Old name: LVM-INV-LV-005#1
+- **lvm2_text_metadata of VG vg: historical_logical_volumes/H/descendants at 0+25: (2)**: lvm2_text_metadata of VG vg: historical_logical_volumes/H/descendants at 0+25: descendants = \["\<known>"\] -> descendants = \[\]
+  - Reason: no-effect; An empty descendant list is just listed as empty.; kept: LVM-INV-LV-005 element 0
+  - Old name: LVM-INV-LV-005#2
+- **lvm2_text_metadata of VG vg: historical_logical_volumes/H2/id at 0+40: "\<H2 uuid>" ->**: lvm2_text_metadata of VG vg: historical_logical_volumes/H2/id at 0+40: "\<H2 uuid>" -> "\<H1 uuid>"
+  - Reason: same-mistake; Duplicate id mistake is the one LVM-INV-LV-015 catches.; kept: LVM-INV-LV-021 element 0
+  - Old name: LVM-INV-LV-021#1
+- **lvm2_text_metadata of VG vg: logical_volumes/lv0/creation_time at 0+19: creation_time =**: lvm2_text_metadata of VG vg: logical_volumes/lv0/creation_time at 0+19: creation_time = \<n> -> (line removed)
+  - Reason: no-effect; Creation time is informational, same structure.; kept: LVM-INV-LV-011 element 0
+  - Old name: LVM-INV-LV-011#1
+- **lvm2_text_metadata of VG vg: logical_volumes/lv0/segment1 at 0+1: (all keys of segment1**: lvm2_text_metadata of VG vg: logical_volumes/lv0/segment1 at 0+1: (all keys of segment1 removed)
+  - Reason: same-mistake; An empty section is caught by the missing key checks.; kept: LVM-INV-LV-018 element 0
+  - Old name: LVM-INV-LV-018#2
+- **lvm2_text_metadata of VG vg: logical_volumes/lv0/segment1/stripes: "pv0" 0 -> "lv1" 0**: lvm2_text_metadata of VG vg: logical_volumes/lv0/segment1/stripes: "pv0", 0 -> "lv1", 0
+  - Reason: no-effect; a reader without the check never ends or fails, too
+  - Old name: LVM-INV-LV-036#1
+- **lvm2_text_metadata of VG vg: logical_volumes/lv0/segment1/type at 0+16: type = "striped"**: lvm2_text_metadata of VG vg: logical_volumes/lv0/segment1/type at 0+16: type = "striped" -> typx = "striped"
+  - Reason: same-mistake; Missing type is the same kind of mistake as a wrong type.; kept: LVM-INV-LV-030 element 0
+  - Old name: LVM-INV-LV-030#1
+- **major and minor keys on an LV without FIXED_MINOR: the reader ignores them**: major and minor keys on an LV without FIXED_MINOR: the reader ignores them
+  - Reason: rule B-none: r5: major and minor are read only under FIXED_MINOR (import_vsn1.c:1007); here the program never looks at them. | r4: Major and minor without FIXED_MINOR are hints nobody reads. | r3: Hint keys that nobody reads. No sentence.
+  - Mistake of a careless reader: Refuses the volume for the key, or shows the stated numbers: lvm2 gives its default.
+  - Old name: LVM-LV-041
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:1007 if (lv->status \& FIXED_MINOR) {
+- **Mirror reduction from three to two images stopped between commits: visible LV** (valid): Mirror reduction from three to two images stopped between commits: visible LV lv0_mimage_2 with one error segment, used by no segment, beside the two-image mirror lv0 with a disk log
+  - Reason: State committed by lvconvert before removal; observed by a run on held-open devices. | set merge: Same sentence: a reader not knowing the error segment type refuses the whole VG.
+  - Mistake of a careless reader: A reader that does not know the error segment type refuses the VG or returns zeros for lv0_mimage_2, where lvm2 reads lv0 as a two-image mirror and fails reads of lv0_mimage_2 with EIO.
+  - Same as: LVM-VAL-LV-020
+  - Old name: LVM-MIRROR-117
+  - Where it comes from: lvm2:lib/metadata/mirror.c:1056-1066 \_remove_mirror_images
+- **No two live LVs of a VG have the same id**: No two live LVs of a VG have the same id
+  - Reason: rule B-none: r5: duplicate LV id: lvm2 uses the id as the dm uuid and silently loses lv0, and its own vg_validate calls it an internal error; a collision the program forbids, not a meaning it gives | r4: duplicate LV id: no writer or cause; lvm2 silently drops lv0 but does not hang or crash | r3: Re
+  - Mistake of a careless reader: A reader that finds LVs by id shows one of two LVs with one id and silently drops the other (lvm2 makes only lv1 a device).
+  - Old name: LVM-INV-LV-015
+  - Where it comes from: lvm2:lib/metadata/metadata.c:2528 log_error(INTERNAL_ERROR "Duplicate LV id %s det
+- **Past form: linear LV whose status list holds NOTSYNCED after conversion from a --nosync**: Past form: linear LV whose status list holds NOTSYNCED after conversion from a --nosync raid1 or mirror LV
+  - Reason: rule E: r5: NOTSYNCED is a known status word that has no effect on a linear LV; looks and nothing a user sees depends on it. | r4: NOTSYNCED on a linear LV is written by lvm2 2.02.93 but no reader acts on it for a linear LV; the record has no reader-mistake sentence. | r3: Real older writer, but a f
+  - Mistake of a careless reader: A reader with a closed list of status words refuses a linear LV that carries NOTSYNCED.
+  - Old name: LVM-LV-115
+  - Where it comes from: lvm2:WHATS_NEW:2780 Clear LV_NOSYNCED flag when a RAID1 LV is converted to linear (2.02.98)
+- **The daemon_sleep of the md bitmap superblock of a raid LV activated by lvm2 (whose table**: The daemon_sleep of the md bitmap superblock of a raid LV activated by lvm2 (whose table passes no daemon_sleep) is at least 1
+  - Reason: write-only; daemon_sleep is a writer timer.; kept: LVM-INV-RAID-012
+- **The first segment of an LV has start_extent 0**: The first segment of an LV has start_extent 0
+  - Reason: rule B-none: r4: first segment at extent 1: same start_extent mistake, no cause, lvm2 refuses | r3: Same ignore-start_extent mistake as LVM-INV-LV-002; wrong data only, no cause, no guard kind.
+  - Mistake of a careless reader: Puts the segments behind each other without looking at start_extent: lv0 is half as long and begins with the bytes of its second half. The driver refuses the group.
+  - Old name: LVM-INV-LV-003
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:420 \_read_segment start_extent
+- **The LV a cache segment names as origin is not itself a cache cache-pool or mirror LV**: The LV a cache segment names as origin is not itself a cache, cache-pool or mirror LV
+  - Reason: no-effect; Wrong origin target is caught by resolving origin; stacking refusal is lvm2 policy.; kept: LVM-INV-CACHE-076
+- **The LV section names within logical_volumes are distinct**: The LV section names within logical_volumes are distinct
+  - Reason: rule B-none: r5: refused this copy: lvm2 refuses this text (import error) and uses the older sound text of the other metadata area, or refuses the group; no leniency, round 4 verdict kept ('Duplicate LV name') | r4: duplicate LV section name: no writer or cause, lvm2 refuses | r3: Missing or doubled
+  - Mistake of a careless reader: Takes the newest text, in the first area, although two volumes have one name: there the volumes a and b have each other's extents. The driver takes the text of the second area.
+  - Old name: LVM-INV-LV-026
+  - Where it comes from: lvm2:lib/metadata/lv.c:1736 lv_set_name
+- **The message sections of one thin-pool segment name no LV in two create keys and no device**: The message sections of one thin-pool segment name no LV in two create keys and no device id in two delete keys.
+  - Reason: no-effect; Duplicate pending messages do not affect reading.; kept: LVM-INV-THIN-038
+- **The name key of a historical LV section when present equals the section's key**: The name key of a historical LV section, when present, equals the section's key
+  - Reason: rule 1: r5: refused this copy: lvm2 refuses this text (import error) and uses the older sound text of the other metadata area, or refuses the group; no leniency, round 4 verdict kept | Removed-LV history is not read or listed by a reader.
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a removed volume's key name differs from its section's: there the volumes a and b have each other's extents. The driver takes the text of the second area.
+  - Old name: LVM-INV-LV-048
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:827 if (dm_config_get_str(hlvn, "name", \&str)) {
+- **The region_size of a raid segment (not raid0) is at least the LV length in sectors**: The region_size of a raid segment (not raid0) is at least the LV length in sectors divided by 2^21
+  - Reason: write-only; region_size minimum concerns bitmap size only.; kept: LVM-INV-RAID-012
+- **The region_size of a raid segment (not raid0) is at most the LV length in sectors and at**: The region_size of a raid segment (not raid0) is at most the LV length in sectors and at least the chunk size
+  - Reason: write-only; region_size only sizes the resync bitmap.; kept: LVM-INV-RAID-012
+- **The state word of the md bitmap superblock of a raid LV does not have the**: The state word of the md bitmap superblock of a raid LV does not have the BITMAP_WRITE_ERROR bit (bit 2, value 0x4) set
+  - Reason: write-only; Bitmap write error state only forces resync.; kept: LVM-INV-RAID-012
+- **The VG text has a physical_volumes section and every PV section in it has keys**: The VG text has a physical_volumes section and every PV section in it has keys
+  - Reason: rule B-none: r5: refused this copy: lvm2 refuses this text (import error) and uses the older sound text of the other metadata area, or refuses the group; no leniency, round 4 verdict kept ('Empty pv section.') | r4: empty PV section in a checksummed text: no cause, not a guard kind | r3: Empty pv0 s
+  - Mistake of a careless reader: Takes the newest text, in the first area, although it has no physical_volumes: there the volumes a and b have each other's extents. The driver takes the text of the second area.
+  - Old name: LVM-INV-LV-004
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:1239 \_read_vg
+- **The write_behind of the md bitmap superblock of a raid LV is at most 16383 (COUNTER_MAX)**: The write_behind of the md bitmap superblock of a raid LV is at most 16383 (COUNTER_MAX)
+  - Reason: write-only; write_behind limit concerns writes only.; kept: LVM-INV-RAID-012
+- **VG allocation_policy with an unknown word: warning VG policy read as normal** (valid): VG allocation_policy with an unknown word: warning, VG policy read as normal
+  - Reason: settled: same leniency as LVM-VAL-LV-019, one case per leniency | r5: An unknown VG policy word falls back to normal with a warning; allocation policy steers only writers, the VG reads the same. | Allocation policy matters only when allocating extents; no reader reads data differently. Also an odd value
+  - Mistake of a careless reader: A reader that refuses an unknown allocation_policy refuses a VG whose data is readable.
+  - Same as: LVM-VAL-LV-019
+  - Old name: LVM-VG-107
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:1218-1224 \_read_vg
+- **Within an LV each segment's start_extent plus extent_count equals the next segment's**: Within an LV each segment's start_extent plus extent_count equals the next segment's start_extent, and the last equals the LV's extent total: no gap and no overlap
+  - Reason: rule B-none: r5: refused this copy: lvm2 refuses this text (import error) and uses the older sound text of the other metadata area, or refuses the group; no leniency, round 4 verdict kept (segment overlap: check_lv_segments refuses) | r4: segment overlap in a checksummed text: no cause, lvm2 refuses
+  - Mistake of a careless reader: Takes the newest text, in the first area, although there is a gap between two segments of a volume: there the volumes a and b have each other's extents. The driver takes
+  - Old name: LVM-INV-LV-002
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:420 \_read_segment start_extent
+
+### MDA: metadata area: header, raw locations, ring buffer, checksums
+
+- **A raw_locn offset is 0 (empty slot) or at least MDA_HEADER_SIZE (512)**: A raw_locn offset is 0 (empty slot) or at least MDA_HEADER_SIZE (512)
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-MDA-016
+  - Where it comes from: lvm2:lib/format_text/format-text.c:455 vg_read_raw_area
+- **A raw_locn offset is 0 (empty slot) or at least MDA_HEADER_SIZE (512) (2)**: A raw_locn offset is 0 (empty slot) or at least MDA_HEADER_SIZE (512)
+  - Reason: no-effect; the driver takes the offset as it stands; so does every reader (stands in: LVM-GRD-MDA-026, LVM-GRD-MDA-027) | NOTE-14 (2026-12-31): LVM-GRD-MDA-026 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+  - Old name: LVM-INV-MDA-016
+- **A raw_locn slot with a non-zero offset has a size of at least 2: it covers a whole**: A raw_locn slot with a non-zero offset has a size of at least 2: it covers a whole metadata text
+  - Reason: rule B-none: r5: refused this copy: text checksum error for size 1, 'Bad metadata text', the area is dropped; no leniency, round 4 verdict kept | r4: raw_locn size 1 with header checksum right but text crc wrong: not a clean guard (text crc stale) and not the shape of a torn header | r3: Torn guard
+  - Mistake of a careless reader: The slot of the first area gives its text a size of 1. Reads to the text's end all the same and takes it for the newest. There the volumes a and b have each other's extents. The driver takes the text of the second area.
+  - Old name: LVM-INV-MDA-035
+  - Where it comes from: lvm2:lib/format_text/format-text.c:455 \_vg_read_raw_area
+- **A raw_locn slot with offset 0 is empty: its size and checksum are 0**: A raw_locn slot with offset 0 is empty: its size and checksum are 0
+  - Reason: rule B-none: r5: refused this copy: slot 0 with offset 0 yields no VG from this area; no leniency, round 4 verdict kept | r4: Slot 0 with offset 0 but size and checksum kept, header checksum made right: not the LVM-VAL-MDA-008 shape (slot 0 empty); offset 0 points into the area itself, no read outside;
+  - Mistake of a careless reader: The first slot of the first area has a size and no offset. Goes on to the second slot, which names a newer text that was never committed. There the volumes a and b have each other's extents. The driver takes the text of the second area.
+  - Old name: LVM-INV-MDA-036
+  - Where it comes from: lvm2:lib/format_text/format-text.c:1524 read_metadata_location_summary
+- **A VG has at least one mda on some PV of it whose header and text are usable**: A VG has at least one mda, on some PV of it, whose header and text are usable
+  - Reason: same-mistake; No usable mda is the same header checksum check as the rule it was merged into.
+  - Same as: LVM-CHK-MDA-022
+  - Old name: LVM-INV-MDA-003
+- **At least one metadata area of a VG's PVs has RAW_LOCN_IGNORED clear in raw_locn slot 0**: At least one metadata area of a VG's PVs has RAW_LOCN_IGNORED clear in raw_locn slot 0
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-MDA-015
+  - Where it comes from: lvm2:lib/format_text/text_label.c:377 \_read_mda_header_and_metadata
+- **At least one metadata area of a VG's PVs has RAW_LOCN_IGNORED clear in raw_locn slot 0 (2)**: At least one metadata area of a VG's PVs has RAW_LOCN_IGNORED clear in raw_locn slot 0
+  - Reason: no-effect; the driver takes no area then, as if there were none; a reader that ignores the flag gets the right text (stands in: LVM-INV-MDA-034, LVM-INV-MDA-037); kept: LVM-INV-MDA-034,LVM-INV-MDA-037
+  - Old name: LVM-INV-MDA-015
+- **Crash state of vgreduce between the commit of the reduced VG and the pv_write of the** (valid): Crash state of vgreduce between the commit of the reduced VG and the pv_write of the removed PV: the removed PV's slot 0 still names the old VG text (seqno N, listing it) while the other PV holds seqno N+1 without it
+  - Reason: Higher seqno wins; vgreduce cut. Torn valid vs damage a.
+  - Mistake of a careless reader: A reader that takes the first area it finds instead of the highest seqno shows the old group.
+  - Same as: LVM-VAL-MDA-012
+  - Old name: LVM-MDA-078
+  - Where it comes from: lvm2:lib/metadata/vg.c:769 vgreduce_single vg_commit
+- **Every in-use metadata area of a VG has a valid mda header so no copy needs repair with** (check): Every in-use metadata area of a VG has a valid mda header, so no copy needs repair with vgck --updatemetadata
+  - Reason: Same edit as LVM-CHK-MDA-022: one check per kind of checksum.
+  - Mistake of a careless reader: Takes the metadata header of the second area without its checksum: it names a text with the highest seqno, where lv0 and lv1 have each other's extents. The driver takes the text of the first area. The reader also leaves out the check of LVM-CHK-MDA-022, which this break fails too.
+  - Same as: LVM-CHK-MDA-022
+  - Old name: LVM-INV-MDA-009
+  - Where it comes from: lvm2:lib/metadata/metadata.c:4054 mda ignored list
+- **label_header.crc_xl equals the crc32 (INITIAL_CRC) of the bytes from offset_xl to the end** (check): label_header.crc_xl equals the crc32 (INITIAL_CRC) of the bytes from offset_xl to the end of the 512-byte label sector
+  - Reason: Stale crc over a label, sound label follows; one check per checksum kind. | set merge: Label, mda header and text all use lvm2's one crc32 (calc_crc); one checksum check per kind.
+  - Mistake of a careless reader: A reader that does not check the label crc takes the sector 0 label and lists lv0 and lv1 with each other's extents.
+  - Same as: LVM-CHK-MDA-022
+  - Old name: LVM-INV-LABEL-003
+  - Where it comes from: lvm2:lib/label/label.c:305 calc_crc compare
+- **LVM-GRD-MDA-021 mda_header 0 of PV P: size = le64:511; m** (guard): mda_header 0 of PV P: size = le64:511; mda_header 0 of PV P: checksum_xl = le32:\<crc32 (INITIAL_CRC) of mda_header bytes 4..511 after the edits>
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: the header has a checksum, made right again
+  - Mistake of a careless reader: Goes by the size of the area in the label, where the header gives one below its own length: finds the newer text there, in which a and b have changed places. The driver takes the text of the second area.
+  - Old name: LVM-GRD-MDA-021
+  - Where it comes from: lvm2:lib/format_text/format-text.c:244 raw_parse_mda_header
+- **LVM-GRD-MDA-024 disk_locn 0 of the mda list of the pv_he** (guard): disk_locn 0 of the mda list of the pv_header of PV P: offset = le64:104857600 (the device size: the header would start at the device end); label_header of PV P: crc_xl = le32:\<crc32 over offset_xl .. end of the label sector after the edit>
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: the label has a checksum, made right again
+  - Mistake of a careless reader: Does not follow the label to the metadata area: it takes the old header at byte 4096 and shows vg/lv0, or takes the failed read past the end for an empty area and shows an unused disk without a report.
+  - Old name: LVM-GRD-MDA-024
+  - Where it comes from: lvm2:lib/format_text/format-text.c:265 BAD_MDA_READ \_raw_read_mda_header
+- **LVM-GRD-MDA-025 Header of the first metadata area of PV** (guard): Header of the first metadata area of PV 0: raw_locn slots 1 to 18: offset = le64:512, so the list has no end; slot 0 names the newest text, and the second area holds another one
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: the header has a checksum, made right again
+  - Mistake of a careless reader: Takes the newest text, in the first area, although the header's list of texts has no end: there the volumes a and b have each other's extents. The driver takes the text of the second area.
+  - Old name: LVM-GRD-MDA-025
+  - Where it comes from: lvm2:lib/format_text/format-text.c:199 \_xlate_mdah
+- **LVM-GRD-MDA-026 raw_locn slot 0 of mda header 0 of PV P:** (guard): raw_locn slot 0 of mda header 0 of PV P: offset = le64:1044480 (equal to the mda size: first offset the reader refuses); mda_header 0 of PV P: checksum_xl = le32:\<crc32 (INITIAL_CRC) of mda_header bytes 4..511 after the edits>; disk byte 1048576 (mda start + mda size): a copy of the seqno-6 text, so the slot's crc matches what lies at the out-of-bounds offset
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: the header has a checksum, made right again
+  - Mistake of a careless reader: Takes the newest text, in the first area, although it lies past the end of the area: there the volumes a and b have each other's extents. The driver takes the text of the second area.
+  - Old name: LVM-GRD-MDA-026
+  - Where it comes from: lvm2:lib/format_text/format-text.c:455 \_vg_read_raw_area bounds
+- **LVM-GRD-MDA-027 raw_locn slot 0 of mda header 0 of PV P:** (guard): raw_locn slot 0 of mda header 0 of PV P: size = le64:1043969; mda_header 0 of PV P: checksum_xl = le32:\<crc32 (INITIAL_CRC) of mda_header bytes 4..511 after the edits>; raw_locn slot 0 of mda header 0 of PV P: checksum = le32:\<crc32 of the 1043969 bytes read from offset 8704 with the wrap>
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: the header has a checksum, made right again
+  - Mistake of a careless reader: Takes the newest text, in the first area, although its size is more than the area can hold: there the volumes a and b have each other's extents. The driver takes the text of the second area.
+  - Old name: LVM-GRD-MDA-027
+  - Where it comes from: lvm2:lib/format_text/format-text.c:456 vg_read_raw_area
+- **LVM-GRD-MDA-028 raw_locn slot 0 of mda header 0 of PV P:** (guard): raw_locn slot 0 of mda header 0 of PV P: size = le64:(2^32) + n, n = the byte length of the text; mda_header 0 of PV P: checksum_xl = le32:\<crc32 (INITIAL_CRC) of mda_header bytes 4..511 after the edits>
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: the header has a checksum, made right again
+  - Mistake of a careless reader: Takes the newest text, in the first area, although it is said to be 4 GiB longer than it is, of which a reader of 32 bits sees nothing: there the volumes a and b have each other's extents. The driver takes the text of the second area.
+  - Old name: LVM-GRD-MDA-028
+  - Where it comes from: lvm2:lib/format_text/format-text.c:457 vg_read_raw_area
+- **LVM-LABEL-024 a case of an earlier round**: LVM-LABEL-024, a case of an earlier round
+  - Reason: LVM-VAL-MDA-015 has an area at byte 2048 written by an old lvm2, so a reader that looks at 4096 instead of the list fails there.
+  - Same as: LVM-VAL-MDA-015
+  - Old name: LVM-LABEL-024
+- **LVM-MDA-002 a case of an earlier round**: LVM-MDA-002, a case of an earlier round
+  - Reason: 027 has the same header with slot 1 filled as well, so a reader that takes slot 1 fails visibly there.
+  - Same as: LVM-VAL-MDA-008
+  - Old name: LVM-MDA-002
+- **LVM-MDA-004 a case of an earlier round**: LVM-MDA-004, a case of an earlier round
+  - Reason: Either slot gives the same group, so no wrong choice can show.; kept: -
+  - Old name: LVM-MDA-004
+- **LVM-MDA-005 a case of an earlier round**: LVM-MDA-005, a case of an earlier round
+  - Reason: No writer leaves it, and a reader that prefers slot 1 fails on 027.; kept: -
+  - Old name: LVM-MDA-005
+- **LVM-MDA-006 a case of an earlier round**: LVM-MDA-006, a case of an earlier round
+  - Reason: 044 has the same slots with a whole text behind slot 1, so a reader that falls back to it shows a group.
+  - Same as: LVM-VAL-MDA-008
+  - Old name: LVM-MDA-006
+- **LVM-MDA-008 a case of an earlier round**: LVM-MDA-008, a case of an earlier round
+  - Reason: 009's area of 32 KiB differs from the default too, and is the smallest.
+  - Same as: LVM-VAL-MDA-001
+  - Old name: LVM-MDA-008
+- **LVM-MDA-010 a case of an earlier round**: LVM-MDA-010, a case of an earlier round
+  - Reason: Both slots are empty, so nothing is read from the area, and no writer makes one this small.; kept: -
+  - Old name: LVM-MDA-010
+- **LVM-MDA-012 a case of an earlier round**: LVM-MDA-012, a case of an earlier round
+  - Reason: 014 has this layout, and only its second area holds the current text.
+  - Same as: LVM-VAL-MDA-002
+  - Old name: LVM-MDA-012
+- **LVM-MDA-013 a case of an earlier round**: LVM-MDA-013, a case of an earlier round
+  - Reason: 035 has such a disk in its group, with a volume lying on it.
+  - Same as: LVM-VAL-MDA-011
+  - Old name: LVM-MDA-013
+- **LVM-MDA-015 a case of an earlier round**: LVM-MDA-015, a case of an earlier round
+  - Reason: No writer fills it, and code that takes the last filled slot fails on 027.; kept: -
+  - Old name: LVM-MDA-015
+- **LVM-MDA-016 a case of an earlier round**: LVM-MDA-016, a case of an earlier round
+  - Reason: 053's header has the same zero tail, so a checksum over fewer bytes refuses it.
+  - Same as: LVM-VAL-MDA-013
+  - Old name: LVM-MDA-016
+- **LVM-MDA-017 a case of an earlier round**: LVM-MDA-017, a case of an earlier round
+  - Reason: A start counted from the disk instead of the area fails on 018 as well, and there the text has moved.
+  - Same as: LVM-VAL-MDA-003
+  - Old name: LVM-MDA-017
+- **LVM-MDA-023 a case of an earlier round**: LVM-MDA-023, a case of an earlier round
+  - Reason: A reader that searches the ring instead of following slot 0 already fails on 026.
+  - Same as: LVM-VAL-MDA-003
+  - Old name: LVM-MDA-023
+- **LVM-MDA-024 a case of an earlier round**: LVM-MDA-024, a case of an earlier round
+  - Reason: 208 has a text of more than 7 MiB, so fixed buffers that would cut half a MiB fail there too.
+  - Same as: LVM-VAL-MDA-017
+  - Old name: LVM-MDA-024
+- **LVM-MDA-028 a case of an earlier round**: LVM-MDA-028, a case of an earlier round
+  - Reason: 027 also has the newer, uncommitted text in the ring, so a reader that takes the newest text fails there.
+  - Same as: LVM-VAL-MDA-008
+  - Old name: LVM-MDA-028
+- **LVM-MDA-029 a case of an earlier round**: LVM-MDA-029, a case of an earlier round
+  - Reason: Every ordinary disk has it.; kept: -
+  - Old name: LVM-MDA-029
+- **LVM-MDA-031 a case of an earlier round**: LVM-MDA-031, a case of an earlier round
+  - Reason: 030 tests the same bit of slot 0, both for skipping the area and for counting it.
+  - Same as: LVM-VAL-MDA-009
+  - Old name: LVM-MDA-031
+- **LVM-MDA-032 a case of an earlier round**: LVM-MDA-032, a case of an earlier round
+  - Reason: No writer sets it, and a reader that is too free with the flags fails on 033, now kept.; kept: LVM-MDA-033
+  - Old name: LVM-MDA-032
+- **LVM-MDA-036 a case of an earlier round**: LVM-MDA-036, a case of an earlier round
+  - Reason: 035 has three areas with the same text on two disks, so a reader that lists a group per copy fails there.
+  - Same as: LVM-VAL-MDA-011
+  - Old name: LVM-MDA-036
+- **LVM-MDA-038 a case of an earlier round**: LVM-MDA-038, a case of an earlier round
+  - Reason: 209 has two texts with one sequence number, written by lvm2, and shows a merge or a wrong choice; no writer leaves this within one disk.
+  - Same as: LVM-DMG-MDA-018
+  - Old name: LVM-MDA-038
+- **LVM-MDA-040 a case of an earlier round**: LVM-MDA-040, a case of an earlier round
+  - Reason: The disk itself names only one group, and a reader has no older knowledge to prefer; leftover texts are in 026.; kept: -
+  - Old name: LVM-MDA-040
+- **LVM-MDA-041 a case of an earlier round**: LVM-MDA-041, a case of an earlier round
+  - Reason: A checksum over one byte less fails on every disk with a group, and following slot 0 after a second write is 018.
+  - Same as: LVM-VAL-MDA-003
+  - Old name: LVM-MDA-041
+- **LVM-MDA-048 a case of an earlier round**: LVM-MDA-048, a case of an earlier round
+  - Reason: A first area that isn't at 4096 is in 130, and areas near the disk end are in 014.
+  - Same as: LVM-VAL-MDA-015
+  - Old name: LVM-MDA-048
+- **LVM-MDA-052 a case of an earlier round**: LVM-MDA-052, a case of an earlier round
+  - Reason: Every disk has them.; kept: -
+  - Old name: LVM-MDA-052
+- **LVM-MDA-054 a case of an earlier round**: LVM-MDA-054, a case of an earlier round
+  - Reason: Writers use two slots at most, and the ordinary ending is on every disk.; kept: -
+  - Old name: LVM-MDA-054
+- **LVM-MDA-065 a case of an earlier round**: LVM-MDA-065, a case of an earlier round
+  - Reason: 021 tests joining the two parts and 027 staying with slot 0; choosing and joining are separate steps.
+  - Same as: LVM-VAL-MDA-005
+  - Old name: LVM-MDA-065
+- **LVM-MDA-068 a case of an earlier round**: LVM-MDA-068, a case of an earlier round
+  - Reason: It is the same CRC with the same start value as in 053, and wrapped parts are in 021.
+  - Same as: LVM-VAL-MDA-013
+  - Old name: LVM-MDA-068
+- **LVM-MDA-074 a case of an earlier round**: LVM-MDA-074, a case of an earlier round
+  - Reason: 030's group also has one ignored and one used area.
+  - Same as: LVM-VAL-MDA-009
+  - Old name: LVM-MDA-074
+- **LVM-MDA-075 a case of an earlier round**: LVM-MDA-075, a case of an earlier round
+  - Reason: Its on-disk result is the ignored flag of 030, and the key itself is LVM-VAL-VG-007.
+  - Same as: LVM-VAL-MDA-009
+  - Old name: LVM-MDA-075
+- **LVM-MDA-081 a case of an earlier round**: LVM-MDA-081, a case of an earlier round
+  - Reason: A fixed 4096 fails on 130, and the list entry leads to any other place in the same way.
+  - Same as: LVM-VAL-MDA-015
+  - Old name: LVM-MDA-081
+- **LVM-MDA-082 a case of an earlier round**: LVM-MDA-082, a case of an earlier round
+  - Reason: 059 has empty slots over a whole old text, which a scanning reader would show.
+  - Same as: LVM-VAL-MDA-014
+  - Old name: LVM-MDA-082
+- **LVM-MDA-083 a case of an earlier round**: LVM-MDA-083, a case of an earlier round
+  - Reason: The same two reads as in 021; writers start a text only at multiples of 512.
+  - Same as: LVM-VAL-MDA-005
+  - Old name: LVM-MDA-083
+- **LVM-MDA-084 a case of an earlier round**: LVM-MDA-084, a case of an earlier round
+  - Reason: Every disk has it.; kept: -
+  - Old name: LVM-MDA-084
+- **LVM-MDA-089 a case of an earlier round**: LVM-MDA-089, a case of an earlier round
+  - Reason: 026 has an older copy before the current one, and a reader that follows slot 0 isn't touched by their number.
+  - Same as: LVM-VAL-MDA-003
+  - Old name: LVM-MDA-089
+- **LVM-MDA-090 a case of an earlier round**: LVM-MDA-090, a case of an earlier round
+  - Reason: No writer makes them, and code has no reason to look behind the end of the list.; kept: -
+  - Old name: LVM-MDA-090
+- **LVM-MDA-146 a case of an earlier round**: LVM-MDA-146, a case of an earlier round
+  - Reason: Refusing it is the expected answer, which any reader that checks the sum gives, and no disk exists.; kept: -
+  - Old name: LVM-MDA-146
+- **LVM-MDA-202 a case of an earlier round**: LVM-MDA-202, a case of an earlier round
+  - Reason: A reader that takes the text at byte 512 fails on 018, where the current text has moved on.
+  - Same as: LVM-VAL-MDA-003
+  - Old name: LVM-MDA-202
+- **LVM-MDA-203 a case of an earlier round**: LVM-MDA-203, a case of an earlier round
+  - Reason: Slot 0 gives the place as in 018; how the writer chose it is not visible to a reader.
+  - Same as: LVM-VAL-MDA-003
+  - Old name: LVM-MDA-203
+- **LVM-MDA-206 a case of an earlier round**: LVM-MDA-206, a case of an earlier round
+  - Reason: Slot 0 against slot 1 is 027 and skipping the ignored area is 030; both tests are made one after the other.
+  - Same as: LVM-VAL-MDA-008
+  - Old name: LVM-MDA-206
+- **LVM-PVHDR-008 a case of an earlier round**: LVM-PVHDR-008, a case of an earlier round
+  - Reason: MDA-035 has such a disk as a member that carries a volume.
+  - Same as: LVM-VAL-MDA-011
+  - Old name: LVM-PVHDR-008
+- **LVM-PVHDR-009 a case of an earlier round**: LVM-PVHDR-009, a case of an earlier round
+  - Reason: It is the default layout, on 027 and nearly every other disk.
+  - Same as: LVM-VAL-MDA-008
+  - Old name: LVM-PVHDR-009
+- **LVM-PVHDR-010 a case of an earlier round**: LVM-PVHDR-010, a case of an earlier round
+  - Reason: 014 has the same list, and the group can be read rightly only from the second entry.
+  - Same as: LVM-VAL-MDA-002
+  - Old name: LVM-PVHDR-010
+- **LVM-PVHDR-045 a case of an earlier round**: LVM-PVHDR-045, a case of an earlier round
+  - Reason: A reader that looks at 4096 instead of the list fails on 130.
+  - Same as: LVM-VAL-MDA-015
+  - Old name: LVM-PVHDR-045
+- **LVM-PVHDR-110 a case of an earlier round**: LVM-PVHDR-110, a case of an earlier round
+  - Reason: 044 has the used flag, an area without a committed text and no group, so a reader that calls the disk free fails there.
+  - Same as: LVM-VAL-MDA-008
+  - Old name: LVM-PVHDR-110
+- **LVM-TEXT-011 a case of an earlier round**: LVM-TEXT-011, a case of an earlier round
+  - Reason: MDA-035 has disks with 0, 1 and 2 areas, so a reader that counts one area on each fails there; MDA-014 needs the second area.
+  - Same as: LVM-VAL-MDA-011
+  - Old name: LVM-TEXT-011
+- **LVM-VAL-MDA-007 Old text copies left in the circular buf** (valid): Old text copies left in the circular buffer after the current one: slot 0 points at the newest text, older texts stay as unreferenced bytes in the ring
+  - Reason: round 13 (NOTE-13): merged into LVM-VAL-MDA-003: the same mistake (the text at the ring's start) on the same two disks and PVs
+  - Mistake of a careless reader: Takes the first text found in the ring instead of the one slot 0 names, and shows the group without its latest volumes.
+  - Same as: LVM-VAL-MDA-003
+  - Old name: LVM-VAL-MDA-007
+  - Where it comes from: lvm2:lib/format_text/format-text.c:780 vg_write_raw
+- **LVM-VG-031 a case of an earlier round**: LVM-VG-031, a case of an earlier round
+  - Reason: LVM-VAL-MDA-008 has the same state, a newer text that only slot 1 names, and shows a changed name to a reader that takes it.
+  - Same as: LVM-VAL-MDA-008
+  - Old name: LVM-VG-031
+- **lvm2_text_metadata of VG vg: vg (section name) at 0+2: vg -> -g**: lvm2_text_metadata of VG vg: vg (section name) at 0+2: vg -> -g
+  - Reason: no-effect; Another character-set variant of the same name.; kept: LVM-INV-MDA-037 element 0
+  - Old name: LVM-INV-MDA-037#1
+- **raw_locn slot 0 of mda header 0 of PV P: offset at 0+8: le64:1044481 (one above the mda**: raw_locn slot 0 of mda header 0 of PV P: offset at 0+8: le64:1044481 (one above the mda size); mda_header 0 of PV P: checksum_xl at 0+4: le32:\<crc32 (INITIAL_CRC) of mda_header bytes 4..511 after the edits>
+  - Reason: same-mistake; Same too-large offset as break 0. | NOTE-14 (2026-12-31): LVM-GRD-MDA-026 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+  - Old name: LVM-INV-MDA-011#1
+- **raw_locn slot 0 of mda header 0 of PV P: size at 8+8: le64:0; mda_header 0 of PV P:**: raw_locn slot 0 of mda header 0 of PV P: size at 8+8: le64:0; mda_header 0 of PV P: checksum_xl at 0+4: le32:\<crc32 (INITIAL_CRC) of mda_header bytes 4..511 after the edits>
+  - Reason: same-mistake; Size 0 and size 1 are one kind, below the minimum of 2, in the same field.; kept: LVM-INV-MDA-035 element 0
+  - Old name: LVM-INV-MDA-035#1
+- **raw_locn.flags with a reserved bit set and bit 0 clear (0x2): only bit 0**: raw_locn.flags with a reserved bit set and bit 0 clear (0x2): only bit 0 (RAW_LOCN_IGNORED) is interpreted
+  - Reason: rule E: r5: Only bit 0 of raw_locn.flags is tested (format-text.c:74-77); bit 0x2 is never looked at. | r4: Reserved raw_locn flag bit 0x2 that no writer sets and both readers ignore. | r3: Reserved bits are never a case. No sentence.
+  - Mistake of a careless reader: Takes any flag for "ignored": the only area is left out and the group is missing.
+  - Old name: LVM-MDA-033
+  - Where it comes from: lvm2:lib/format_text/format-text.c:76 rlocn_is_ignored
+- **raw_locn.offset + size one byte past mdah->size: text wraps by 1 byte to the start of the** (valid): raw_locn.offset + size one byte past mdah->size: text wraps by 1 byte to the start of the circular buffer
+  - Reason: Wrap by one byte is another length of the wrapped-text case.
+  - Mistake of a careless reader: A reader that ignores the wrap reads the text straight past the area end and refuses the group or parses garbage.
+  - Same as: LVM-VAL-MDA-005
+  - Old name: LVM-MDA-020
+  - Where it comes from: lvm2:lib/format_text/format-text.c:466 vg_read_raw_area
+- **Reappeared PV: the newest VG text (seqno N+1) flags PV Q MISSING while Q is present and** (valid): Reappeared PV: the newest VG text (seqno N+1) flags PV Q MISSING while Q is present and its mda still holds the older text (seqno N)
+  - Reason: Real writer leaves it; subject LV reads from the newer text, same mistake as LVM-VAL-MDA-012.
+  - Mistake of a careless reader: A reader that takes the first area it finds instead of the highest seqno shows the old group.
+  - Same as: LVM-VAL-MDA-012
+  - Old name: LVM-MDA-205
+  - Where it comes from: lvm2:lib/metadata/metadata.c:3583 \_set_pv_device previously-updated warning
+- **Slot 0 empty slot 1 holds the text location: the state after vg_precommit and before** (valid): Slot 0 empty, slot 1 holds the text location: the state after vg_precommit and before vg_commit of a first commit; a read that asks for precommitted metadata uses slot 1
+  - Reason: Same slot-1 mistake as LVM-VAL-MDA-008.
+  - Mistake of a careless reader: A reader that takes slot 1 (precommitted) instead of slot 0 shows a group that was never committed.
+  - Same as: LVM-VAL-MDA-008
+  - Old name: LVM-MDA-044
+  - Where it comes from: lvm2:lib/format_text/format-text.c:340 \_read_metadata_location_vg
+- **The committed and precommitted texts of an mda (slots 0 and 1) do not overlap in the**: The committed and precommitted texts of an mda (slots 0 and 1) do not overlap in the circular buffer
+  - Reason: write-only; A normal read never uses slot 1; attach, read and data ran as unbroken.
+  - Same as: LVM-CHK-MDA-022
+- **The current metadata texts in all non-ignored mdas of one PV carry the same VG id**: The current metadata texts in all non-ignored mdas of one PV carry the same VG id
+  - Reason: rule B-none: r5: VG id differing between the two mdas: lvm2 logs internal errors (lvmcache no vginfo) and reads the base; the program treats it as an error, it gives the value no meaning | r4: the \[likely\] d line (same seqno, different text) does not show any cause changing the VG id between the two
+  - Mistake of a careless reader: Stays with the group id of the disk's first area and drops the newer text in the second as another group's: the volumes a and b then have each other's extents. The driver takes the newer text.
+  - Old name: LVM-INV-MDA-034
+  - Where it comes from: lvm2:lib/cache/lvmcache.c:1770 \_lvmcache_update_vgid
+- **The mda header sector of a PV that lists an mda is a valid header (checksum magic version**: The mda header sector of a PV that lists an mda is a valid header (checksum, magic, version, start, size), never all zeros
+  - Reason: same-mistake; A zeroed header is caught by the magic check on the same path.; kept: LVM-INV-MDA-004
+  - Old name: LVM-INV-MDA-004
+- **The mda_header magic is FMTT_MAGIC (16 bytes)**: The mda_header magic is FMTT_MAGIC (16 bytes)
+  - Reason: rule 3: r5: refused this copy: lvm2 drops the mda with BAD_MDA_MAGIC; no leniency, round 4 verdict kept | r4: LVM's one not-this-format magic check is kept on the label id; the mda magic is a second one | r3: settled: LVM has one format magic check, kept on the label id (LVM-CHK-LABEL-005); mda magi
+  - Mistake of a careless reader: Takes the newest text, in the first area, although that area's header has another magic: there the volumes a and b have each other's extents. The driver takes the text of the second area.
+  - Old name: LVM-INV-MDA-004
+  - Where it comes from: lvm2:lib/format_text/format-text.c:224 BAD_MDA_MAGIC raw_parse_mda_header
+- **The mda_header size field is a multiple of the 512-byte sector**: The mda_header size field is a multiple of the 512-byte sector
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-MDA-058
+  - Where it comes from: lvm2:lib/format_text/format-text.c:244 raw_parse_mda_header
+- **The mda_header size field is a multiple of the 512-byte sector (2)**: The mda_header size field is a multiple of the 512-byte sector
+  - Reason: no-effect; the size of an area counts only where a text wraps (stands in: LVM-VAL-MDA-029)
+  - Same as: LVM-VAL-MDA-029
+  - Old name: LVM-INV-MDA-058
+- **The mda_header start field equals the offset of the mda in the pv_header metadata-area**: The mda_header start field equals the offset of the mda in the pv_header metadata-area list (the absolute byte offset of the header)
+  - Reason: rule B-none: r5: refused this copy: lvm2 drops the mda with BAD_MDA_START and uses another area or finds no VG; no leniency, round 4 verdict kept | r4: mda_header start that does not match pv_header with checksum_xl right: pvresize leaves consistent headers, no cause writes start alone; not a magic,
+  - Mistake of a careless reader: Takes the newest text, in the first area, although that area's header says it lies elsewhere: there the volumes a and b have each other's extents. The driver takes the text of the second area.
+  - Old name: LVM-INV-MDA-002
+  - Where it comes from: lvm2:lib/format_text/format-text.c:237 BAD_MDA_START raw_parse_mda_header
+- **The metadata area at the start of a PV (mda0) ends at or before the data area start: its (2)**: The metadata area at the start of a PV (mda0) ends at or before the data area start: its disk_locn offset plus size is at most pe_start in bytes, where pe_start is not 0
+  - Reason: no-effect; the text lies before the overlap; a reader of the volumes sees nothing of it (stands in: LVM-VAL-MDA-029)
+  - Same as: LVM-VAL-MDA-029
+  - Old name: LVM-INV-PVHDR-018
+- **The raw_locn checksum is the crc32 (INITIAL_CRC) of the text it points to wrapped parts** (check): The raw_locn checksum is the crc32 (INITIAL_CRC) of the text it points to, wrapped parts joined
+  - Reason: Wrong text checksum over sound text; a kind apart from the header checksum. | set merge: Label, mda header and text all use lvm2's one crc32 (calc_crc); one checksum check per kind.
+  - Mistake of a careless reader: Takes the text although its checksum is another: in it lv0 and lv1 have each other's extents. The disk has one area with one text, so there is no other to fall back on. The driver shows nothing.
+  - Same as: LVM-CHK-MDA-022
+  - Old name: LVM-INV-MDA-014
+  - Where it comes from: lvm2:lib/format_text/format-text.c:1614 text_read_metadata_summary
+- **The VG name that opens the metadata text is a valid name: non-empty only alphanumerics**: The VG name that opens the metadata text is a valid name: non-empty, only alphanumerics and . \_ - +, not starting with '-', not '.' or '..', at most 127 characters
+  - Reason: rule E: r5: refused this copy (lvm2 takes the older sound text from another metadata area, or refuses the group); no leniency: the program does not use the changed value. r4 kept: Odd grammar of the VG name in text metadata (v\*); a reader that accepts it shows nothing wrong in the data; no cause. |
+  - Mistake of a careless reader: Takes the newest text, in the first area, although it names a group v\*, which no group can be called: there the volumes a and b have each other's extents. The driver takes the text of the second area.
+  - Old name: LVM-INV-MDA-037
+  - Where it comes from: lvm2:lib/format_text/format-text.c:1627 read_metadata_location_summary
+- **When the mda header is valid the text at raw_locn parses as VG metadata**: When the mda header is valid, the text at raw_locn parses as VG metadata
+  - Reason: rule B-none: r4: garbage text with every checksum right: a lost sector would fail the text crc (LVM-CHK-MDA-022), so no cause leaves this shape | r3: Garbage text with right checksums: no cause, no class; no mistake sentence in the record.
+  - Mistake of a careless reader: Shows a volume although the text begins with 16 bytes of 0xff. The disk has one area with one text, so there is no other to fall back on. The driver shows nothing.
+  - Old name: LVM-INV-MDA-024
+  - Where it comes from: lvm2:lib/format_text/text_label.c:423 Bad metadata text
+
+### MIRROR: old mirror segments and their log
+
+- **A disk log device is at least round_up(1024 + bitset_size logical block size) bytes where**: A disk log device is at least round_up(1024 + bitset_size, logical block size) bytes, where bitset_size is region_count rounded up to a multiple of the long width, in bytes
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-MIRROR-010
+  - Where it comes from: linux:drivers/md/dm-log.c:459 create_log_context
+- **A disk log device is at least round_up(1024 + bitset_size logical block size) bytes where (2)**: A disk log device is at least round_up(1024 + bitset_size, logical block size) bytes, where bitset_size is region_count rounded up to a multiple of the long width, in bytes
+  - Reason: no-effect; the driver refuses it for the size of the log only: 33 GiB of disk for a form that no reader of data can get wrong (stands in: LVM-VAL-MIRROR-006)
+  - Same as: LVM-VAL-MIRROR-006
+  - Old name: LVM-INV-MIRROR-010
+- **A mirror segment has a mirror_count**: A mirror segment has a mirror_count
+  - Reason: rule B-none: r5: refused this copy (lvm2 takes the older sound text from another metadata area, or refuses the group); no leniency: the program does not use the changed value. r4 kept: One text key changed with raw_locn and mda_header checksums made right; no causes line writes that key alone and no
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a mirror has no mirror_count: volumes a and b have each other's extents; the driver takes the text of the second area.
+  - Old name: LVM-INV-MIRROR-006
+  - Where it comes from: lvm2:lib/mirror/mirrored.c:67 \_mirrored_text_import_area_count
+- **A mirror segment has a mirrors array**: A mirror segment has a mirrors array
+  - Reason: rule 3: r5: refused this copy (lvm2 takes the older sound text from another metadata area, or refuses the group); no leniency: the program does not use the changed value. r4 kept: Mirrors-array count/length slot is held by LVM-GRD-SEGMENT-017; a missing array is another form of the same mistake. | r4
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a mirror has no list of images: volumes a and b have each other's extents; the driver takes the text of the second area.
+  - Old name: LVM-INV-MIRROR-005
+  - Where it comes from: lvm2:lib/mirror/mirrored.c:121 \_mirrored_text_import
+- **A mirror segment that has a mirror_log key also has a non-zero region_size**: A mirror segment that has a mirror_log key also has a non-zero region_size
+  - Reason: rule B-none: r5: refused this copy (lvm2 takes the older sound text from another metadata area, or refuses the group); no leniency: the program does not use the changed value. r4 kept: Missing region_size: lvm2 refuses at import, no reader seen to divide by it or crash; a data reader need not use it
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a mirror has a log and no region_size: volumes a and b have each other's extents; the driver takes the text of the second area.
+  - Old name: LVM-INV-MIRROR-003
+  - Where it comes from: lvm2:lib/mirror/mirrored.c:114 \_mirrored_text_import
+- **A mirror segment that is not a pvmove segment has a non-zero region_size**: A mirror segment that is not a pvmove segment has a non-zero region_size
+  - Reason: same-mistake; Same missing region_size mistake in the mirror segment.; kept: LVM-INV-MIRROR-003
+  - Old name: LVM-INV-MIRROR-003
+- **In a pvmove LV every mirrored segment has 2 areas and every other segment except an error (2)**: In a pvmove LV every mirrored segment has 2 areas and every other segment, except an error segment, has 1 area
+  - Reason: no-effect; the driver reads the one area that is left; so does every reader (stands in: LVM-VAL-MIRROR-014)
+  - Same as: LVM-VAL-MIRROR-014
+  - Old name: LVM-INV-LV-039
+- **LVM-GRD-MIRROR-019 lvm2_text_metadata current text of VG vg** (guard): lvm2_text_metadata current text of VG vg (pv0, seqno 6), segment1 of m: logical_volumes/m/segment1/mirrors\[1\] offset = "m_mimage_1", 0 -> "m_mimage_1", 4
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: the text has a checksum and lvm2 writes it whole, and it never writes this
+  - Mistake of a careless reader: Falls back to the older text, in the second area, because a mirror's second image begins behind the end of its volume: there the volumes a and b have each other's extents. The newest text can be read, so it counts, and the driver refuses the whole group.
+  - Old name: LVM-GRD-MIRROR-019
+  - Where it comes from: lvm2:lib/metadata/merge.c:668 \_check_lv_segment_areas
+- **LVM-GRD-MIRROR-020 lvm2_text_metadata current text of VG vg** (guard): lvm2_text_metadata current text of VG vg (pv0, seqno 6), segment1 of m_mimage_0: logical_volumes/m_mimage_0/segment1/extent_count = 4 -> 3
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: the text has a checksum and lvm2 writes it whole, and it never writes this
+  - Mistake of a careless reader: Falls back to the older text, in the second area, because a mirror's image is shorter than the mirror: there the volumes a and b have each other's extents. The newest text can be read, so it counts, and the driver refuses the whole group.
+  - Old name: LVM-GRD-MIRROR-020
+  - Where it comes from: lvm2:lib/metadata/merge.c:680 \_check_lv_segment_areas
+- **LVM-LV-045 a case of an earlier round**: LVM-LV-045, a case of an earlier round
+  - Reason: MIRROR-001's text has a mirror segment and no such word, so a reader that waits for the word takes the volume for plain there; LVM-VAL-RAID-001 does it for raid.
+  - Same as: LVM-VAL-MIRROR-001
+  - Old name: LVM-LV-045
+- **LVM-MIRROR-002 a case of an earlier round**: LVM-MIRROR-002, a case of an earlier round
+  - Reason: One more leg in the same list; a reader that adds leg sizes or takes legs for stripes already fails on the two legs of 001, and the third leg holds the same data.
+  - Same as: LVM-VAL-MIRROR-001
+  - Old name: LVM-MIRROR-002
+- **LVM-MIRROR-005 a case of an earlier round**: LVM-MIRROR-005, a case of an earlier round
+  - Reason: It is the same text as 001, where a reader that waits for a status word also lists the images as user volumes.
+  - Same as: LVM-VAL-MIRROR-001
+  - Old name: LVM-MIRROR-005
+- **LVM-MIRROR-006 a case of an earlier round**: LVM-MIRROR-006, a case of an earlier round
+  - Reason: It is the same text as 001, whose log volume a reader must hide without a status word too.
+  - Same as: LVM-VAL-MIRROR-001
+  - Old name: LVM-MIRROR-006
+- **LVM-MIRROR-007 a case of an earlier round**: LVM-MIRROR-007, a case of an earlier round
+  - Reason: It is the same text as 001; the segment type says mirror there as well.
+  - Same as: LVM-VAL-MIRROR-001
+  - Old name: LVM-MIRROR-007
+- **LVM-MIRROR-009 a case of an earlier round**: LVM-MIRROR-009, a case of an earlier round
+  - Reason: The log of MIRROR-008's disk also holds a region count of all ones, checked on the disk, and an all-clear bitmap is a form of LVM-VAL-MIRROR-010.
+  - Same as: LVM-VAL-MIRROR-004
+  - Old name: LVM-MIRROR-009
+- **LVM-MIRROR-014 a case of an earlier round**: LVM-MIRROR-014, a case of an earlier round
+  - Reason: 021 names one region as a variant but takes it from this record, so its disk stays for that value; no reader mistake is its own beyond the bitmap size in 021.
+  - Same as: LVM-VAL-MIRROR-011
+  - Old name: LVM-MIRROR-014
+- **LVM-MIRROR-015 a case of an earlier round**: LVM-MIRROR-015, a case of an earlier round
+  - Reason: The bitmap of 020 stands behind this same header, so a reader that misreads magic, version or count fails there.
+  - Same as: LVM-VAL-MIRROR-010
+  - Old name: LVM-MIRROR-015
+- **LVM-MIRROR-019 a case of an earlier round**: LVM-MIRROR-019, a case of an earlier round
+  - Reason: MIRROR-008's log has a stored count far above the real one and comes from lvm2 itself, so a reader that refuses or follows a too large count fails there.
+  - Same as: LVM-VAL-MIRROR-004
+  - Old name: LVM-MIRROR-019
+- **LVM-MIRROR-022 a case of an earlier round**: LVM-MIRROR-022, a case of an earlier round
+  - Reason: 020 has a mixed bitmap over legs that differ in the first 32 KiB, the same choice of leg.
+  - Same as: LVM-VAL-MIRROR-010
+  - Old name: LVM-MIRROR-022
+- **LVM-MIRROR-023 a case of an earlier round**: LVM-MIRROR-023, a case of an earlier round
+  - Reason: Header and bitmap start at the same places in both; every ordinary log volume is already far larger than its bitmap.; kept: -
+  - Old name: LVM-MIRROR-023
+- **LVM-MIRROR-025 a case of an earlier round**: LVM-MIRROR-025, a case of an earlier round
+  - Reason: 061 has an image that no direct jump to a disk area can read, so images must be opened as volumes, and 016 tests a volume of two segments.
+  - Same as: LVM-VAL-MIRROR-016
+  - Old name: LVM-MIRROR-025
+- **LVM-MIRROR-027 a case of an earlier round**: LVM-MIRROR-027, a case of an earlier round
+  - Reason: Only the disk name in the log volume's area differs, and nobody has a reason to compare it with the images' disks.; kept: -
+  - Old name: LVM-MIRROR-027
+- **LVM-MIRROR-031 a case of an earlier round**: LVM-MIRROR-031, a case of an earlier round
+  - Reason: The three kinds are the kept forms 003, 001 and 004; nothing else about the kind is stored.
+  - Same as: LVM-VAL-MIRROR-002
+  - Old name: LVM-MIRROR-031
+- **LVM-MIRROR-039 a case of an earlier round**: LVM-MIRROR-039, a case of an earlier round
+  - Reason: 020's disk comes from an activated mirror and has the real region count and this bitmap place.
+  - Same as: LVM-VAL-MIRROR-010
+  - Old name: LVM-MIRROR-039
+- **LVM-MIRROR-040 a case of an earlier round**: LVM-MIRROR-040, a case of an earlier round
+  - Reason: The argument lives in the kernel table only; what it leaves on disk is the header and bitmap of 008 and 020.; kept: -
+  - Old name: LVM-MIRROR-040
+- **LVM-MIRROR-045 a case of an earlier round**: LVM-MIRROR-045, a case of an earlier round
+  - Reason: The log is one contiguous volume read from its start; more extents change no offset, and bitmaps longer than one word are in 021.; kept: -
+  - Old name: LVM-MIRROR-045
+- **LVM-MIRROR-047 a case of an earlier round**: LVM-MIRROR-047, a case of an earlier round
+  - Reason: On disk it is an all-clear bitmap, one of 020's forms, where the first leg must be read.
+  - Same as: LVM-VAL-MIRROR-010
+  - Old name: LVM-MIRROR-047
+- **LVM-MIRROR-049 a case of an earlier round**: LVM-MIRROR-049, a case of an earlier round
+  - Reason: The missing log is 003 and the status word NOTSYNCED is 008; the two keys are read independently.
+  - Same as: LVM-VAL-MIRROR-002
+  - Old name: LVM-MIRROR-049
+- **LVM-MIRROR-051 a case of an earlier round**: LVM-MIRROR-051, a case of an earlier round
+  - Reason: An all-set bitmap is a form of 020 and the 64 and 65 region limits are in 021; both legs hold the same data here.
+  - Same as: LVM-VAL-MIRROR-010
+  - Old name: LVM-MIRROR-051
+- **LVM-MIRROR-052 a case of an earlier round**: LVM-MIRROR-052, a case of an earlier round
+  - Reason: A bitmap with set and clear bits, as on 020's disk, where a clear region on the second leg also holds older data.
+  - Same as: LVM-VAL-MIRROR-010
+  - Old name: LVM-MIRROR-052
+- **LVM-MIRROR-053 a case of an earlier round**: LVM-MIRROR-053, a case of an earlier round
+  - Reason: 061 forces the reader to open images as volumes instead of disk areas, and 004 tests the striping inside such a volume.
+  - Same as: LVM-VAL-MIRROR-016
+  - Old name: LVM-MIRROR-053
+- **LVM-MIRROR-062 a case of an earlier round**: LVM-MIRROR-062, a case of an earlier round
+  - Reason: LVM-VAL-SNAPSHOT-012, kept, has a snapshot over an origin that is not linear, and 001 tests the mirror itself.
+  - Same as: LVM-VAL-MIRROR-001
+  - Old name: LVM-MIRROR-062
+- **LVM-MIRROR-066 a case of an earlier round**: LVM-MIRROR-066, a case of an earlier round
+  - Reason: The same mirror list names volumes in 001 and disks in 011, and 011 tests which side holds the valid data.
+  - Same as: LVM-VAL-MIRROR-001
+  - Old name: LVM-MIRROR-066
+- **LVM-MIRROR-107 a case of an earlier round**: LVM-MIRROR-107, a case of an earlier round
+  - Reason: lvm2 refuses the group, so a reader that misses the key is not wrong; one that reads on can only take the wrong side of the move, which is 011.
+  - Same as: LVM-VAL-MIRROR-005
+  - Old name: LVM-MIRROR-107
+- **LVM-MIRROR-115 a case of an earlier round**: LVM-MIRROR-115, a case of an earlier round
+  - Reason: An error on the volume and its whole data are both accepted, and both legs are equal, so no wrong content can show.; kept: -
+  - Old name: LVM-MIRROR-115
+- **LVM-MIRROR-119 a case of an earlier round**: LVM-MIRROR-119, a case of an earlier round
+  - Reason: A mirror without mirror_log is 003, a visible unused leftover part is 117, and LVM-VAL-LV-009 shows the skip flag.
+  - Same as: LVM-VAL-MIRROR-002
+  - Old name: LVM-MIRROR-119
+- **LVM-SEG-069 a case of an earlier round**: LVM-SEG-069, a case of an earlier round
+  - Reason: The result is the text of MIRROR-001, a mirror whose areas name hidden image volumes.
+  - Same as: LVM-VAL-MIRROR-001
+  - Old name: LVM-SEG-069
+- **LVM-SEG-077 a case of an earlier round**: LVM-SEG-077, a case of an earlier round
+  - Reason: The volume moved on LVM-VAL-MIRROR-014's disk names pvmove0 at the starts 0, 2 and 5, checked in its text, so a reader that ignores the start returns the first piece there too.
+  - Same as: LVM-VAL-MIRROR-014
+  - Old name: LVM-SEG-077
+- **The extents_moved of a mirror segment when present is an unsigned 32-bit integer**: The extents_moved of a mirror segment, when present, is an unsigned 32-bit integer
+  - Reason: rule E: r5: refused this copy (lvm2 takes the older sound text from another metadata area, or refuses the group); no leniency: the program does not use the changed value. r4 kept: Wrong type (string) of extents_moved in text metadata; refused at import; no cause. | r4: Wrong type (string) of extents
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a mirror's extents_moved is a string: volumes a and b have each other's extents; the driver takes the text of the second area.
+  - Old name: LVM-INV-MIRROR-008
+  - Where it comes from: lvm2:lib/mirror/mirrored.c:81 \_mirrored_text_import
+- **The mirror_count of a mirror segment equals the number of entries of its mirrors array** (guard): The mirror_count of a mirror segment equals the number of entries of its mirrors array
+  - Reason: r5: refused this copy (lvm2 takes the older sound text from another metadata area, or refuses the group); no leniency: the program does not use the changed value. r4 kept: Count below the array stays inside the list; another value of the mistake held by the kept element of LVM-GRD-SEGMENT-017. | r4: | NOTE-14 (2026-12-31): LVM-GRD-SEGMENT-017 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a mirror says that it has three images and lists two: volumes a and b have each other's extents; the driver takes the text of the second area.
+  - Old name: LVM-INV-MIRROR-007
+  - Where it comes from: lvm2:lib/mirror/mirrored.c:128 text_import_areas
+- **The mirror_log of a mirror segment names a log LV used by that segment alone and not a**: The mirror_log of a mirror segment names a log LV used by that segment alone, and not a mirror image
+  - Reason: rule B-none: r5: refused this copy (lvm2 takes the older sound text from another metadata area, or refuses the group); no leniency: the program does not use the changed value. r4 kept: One text key changed with raw_locn and mda_header checksums made right; no causes line writes that key alone and no
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a mirror's log is one of its images: volumes a and b have each other's extents; the driver takes the text of the second area.
+  - Old name: LVM-INV-MIRROR-019
+  - Where it comes from: lvm2:lib/mirror/mirrored.c:103 \_mirrored_text_import
+- **The mirror_log of a mirror segment names an LV of the same volume group**: The mirror_log of a mirror segment names an LV of the same volume group
+  - Reason: rule 1: r5: refused this copy (lvm2 takes the older sound text from another metadata area, or refuses the group); no leniency: the program does not use the changed value. r4 kept: settled: mirror_log is read only for resync; a reader of names or data never follows it, so no guard. | settled: mirror\_
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a mirror's log is no volume of the group: volumes a and b have each other's extents; the driver takes the text of the second area.
+  - Old name: LVM-INV-MIRROR-004
+  - Where it comes from: lvm2:lib/mirror/mirrored.c:104 \_mirrored_text_import
+- **The number of mirror images of a mirror segment mirror_count is at most MAX_NR_MIRRORS (9)**: The number of mirror images of a mirror segment, mirror_count, is at most MAX_NR_MIRRORS (9)
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-MIRROR-017
+  - Where it comes from: linux:drivers/md/dm-raid1.c:1097 mirror_ctr
+- **The number of mirror images of a mirror segment mirror_count is at most MAX_NR_MIRRORS (9) (2)**: The number of mirror images of a mirror segment, mirror_count, is at most MAX_NR_MIRRORS (9)
+  - Reason: no-effect; a reader without the check gets the right data, and no other plausible mistake goes wrong here
+  - Old name: LVM-INV-MIRROR-017
+- **The region count of a mirror log ceil(target length in sectors / region_size) is at most**: The region count of a mirror log, ceil(target length in sectors / region_size), is at most UINT_MAX (4294967295)
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-MIRROR-011
+  - Where it comes from: linux:drivers/md/dm-log.c:404 create_log_context
+- **The region count of a mirror log ceil(target length in sectors / region_size) is at most (2)**: The region count of a mirror log, ceil(target length in sectors / region_size), is at most UINT_MAX (4294967295)
+  - Reason: no-effect; the same check of the same field as MIRROR-010, on a disk of 5 TiB
+  - Old name: LVM-INV-MIRROR-011
+- **The region_size of a mirror segment is a power of two of at least 2 sectors**: The region_size of a mirror segment is a power of two of at least 2 sectors
+  - Reason: rule B-none: r4: region_size 3 or 1 is no zero divisor and only the kernel dm-log refuses; data reader unaffected; one key, checksums made right, no cause. | r3: Torn with guard zero-size (impossible divisor); 3 or 1 does not make a careless reader crash or loop.
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a mirror's region_size is 3: volumes a and b have each other's extents; the driver refuses the whole group.
+  - Old name: LVM-INV-MIRROR-002
+  - Where it comes from: linux:drivers/md/dm-log.c:349 \_check_region_size
+- **The region_size of a mirror segment is not larger than the length in sectors of the**: The region_size of a mirror segment is not larger than the length in sectors of the mirror LV
+  - Reason: rule B-none: r4: region_size above LV length matters only to the dirty log; a data reader of leg 0 reads right; no hang or outside read; one key with checksums made right, no cause. | r3: One text field with checksums recomputed, no cause; torn between out and guard length-past, but no reader hangs,
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a mirror's region is larger than the mirror: volumes a and b have each other's extents; the driver refuses the whole group.
+  - Old name: LVM-INV-MIRROR-001
+  - Where it comes from: linux:drivers/md/dm-log.c:351 \_check_region_size
+- **The region_size of a mirror segment when present is an unsigned integer**: The region_size of a mirror segment, when present, is an unsigned integer
+  - Reason: same-mistake; Wrong type and missing region_size are one kind.; kept: LVM-INV-MIRROR-003
+  - Old name: LVM-INV-MIRROR-003
+
+### PV: physical volume section of the text
+
+- **A dev_size key in a PV section when present has an integer value**: A dev_size key in a PV section, when present, has an integer value
+  - Reason: rule E: r5: refused this copy (lvm2 takes the older sound text from another metadata area, or refuses the group); no leniency: the program does not use the changed value. r4 kept: Wrong type (quoted string) of dev_size in text metadata; no cause. | r4: Wrong type (quoted string) of dev_size in text
+  - Mistake of a careless reader: Takes the newest text, in the first area, although the disk's dev_size is a string: volumes a and b have each other's extents; the driver takes the text of the second area.
+  - Old name: LVM-INV-PV-006
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:227 \_read_pv
+- **A missing PV (flag MISSING): the striped segment area on it and the LV read with** (damage): A missing PV (flag MISSING): the striped segment area on it, and the LV read with --partial where the missing extents are served by error segments
+  - Reason: Lost disk is cause b; torn with valid (lvm2 marks MISSING and allows partial activation). | set merge: Same image and mistake: an absent PV not noticed, its LV data returned as zeros.
+  - Mistake of a careless reader: A reader that does not notice the absent PV maps its stripe to zeros or another disk and returns wrong data silently instead of reporting the missing PV.
+  - Same as: LVM-DMG-PV-007
+  - Old name: LVM-SEG-037
+  - Where it comes from: lvm2:lib/striped/striped.c:85 \_striped_text_import stripes
+- **A striped segment with stripe_count greater than 1 and an area on a DAX (pmem) PV has a**: A striped segment with stripe_count greater than 1 and an area on a DAX (pmem) PV has a stripe_size of at least the page size in sectors
+  - Reason: no-effect; The DAX page size limit is a kernel constraint; the reader maps any chunk size.; kept: LVM-INV-SEG-057
+- **Each PV section has a string key id which with dashes removed is exactly 32 characters**: Each PV section has a string key id which, with dashes removed, is exactly 32 characters from 0-9, a-z, A-Z, '!' and '#'
+  - Reason: rule B-none: r5: refused this copy (lvm2 takes the older sound text from another metadata area, or refuses the group); no leniency: the program does not use the changed value. r4 kept: One text key changed with raw_locn and mda_header checksums made right; no causes line writes that key alone and no
+  - Mistake of a careless reader: Takes the newest text, in the first area, although the disk has no id: volumes a and b have each other's extents; the driver takes the text of the second area.
+  - Old name: LVM-INV-PV-004
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:208 \_read_pv
+- **Every PV section of the VG text carries the keys pe_start and pe_count each with an**: Every PV section of the VG text carries the keys pe_start and pe_count, each with an integer value
+  - Reason: rule B-none: r5: refused this copy (lvm2 takes the older sound text from another metadata area, or refuses the group); no leniency: the program does not use the changed value. r4 kept: One text key changed with raw_locn and mda_header checksums made right; no causes line writes that key alone and no
+  - Mistake of a careless reader: Takes the newest text, in the first area, although the disk has no pe_start in it: volumes a and b have each other's extents; the driver takes the text of the second area.
+  - Old name: LVM-INV-PV-001
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:254 \_read_pv
+- **In a PV section ba_start and ba_size are both non-zero integers or both count as zero**: In a PV section ba_start and ba_size are both non-zero integers or both count as zero (absent)
+  - Reason: rule 1: r5: refused this copy (lvm2 takes the older sound text from another metadata area, or refuses the group); no leniency: the program does not use the changed value. r4 kept: Bootloader area is not read for names or data; and one text key, no cause. | Bootloader area is not read for names or da
+  - Mistake of a careless reader: Takes the newest text, in the first area, although the disk's boot loader area has a start and no size: volumes a and b have each other's extents; the driver takes the text of the second area.
+  - Old name: LVM-INV-PV-008
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:276 \_read_pv
+- **LVM-GRD-PV-012 lvm2_text_metadata of VG vg (raw_locn sl** (guard): lvm2_text_metadata of VG vg (raw_locn slot 0 of mda header 0 of PV pv0): logical_volumes/c/segment2/stripes = "pv0", 3 -> "pv0", 61 (pe_count 61)
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: the text has a checksum and lvm2 writes it whole, and it never writes this
+  - Mistake of a careless reader: Takes the newest text, in the first area, although volume c has an area that ends behind the last extent of the PV: there the volumes a and b have each other's extents. The driver cannot import that text and takes the text of the second area.
+  - Old name: LVM-GRD-PV-012
+  - Where it comes from: lvm2:lib/metadata/pv_manip.c:418 check_pv_segments
+- **LVM-GRD-PV-013 lvm2_text_metadata of VG vg (raw_locn sl** (guard): lvm2_text_metadata of VG vg (raw_locn slot 0 of mda header 0 of PV pv0): physical_volumes/pv0/pe_start = 2048 -> -2048
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: the text has a checksum and lvm2 writes it whole, and it never writes this
+  - Mistake of a careless reader: Takes pe_start = -2048 as an unsigned number or as a place before the disk and reads lv0 or lv1 from outside its place, or gives zeros without an error.
+  - Old name: LVM-GRD-PV-013
+  - Where it comes from: lvm2:libdm/libdm-config.c:1294 dm_config_get_uint32
+- **LVM-GRD-PV-015 lvm2_text_metadata of VG vg (raw_locn sl** (guard): lvm2_text_metadata of VG vg (raw_locn slot 0 of mda header 0 of PV pv0): physical_volumes/pv0/pe_count = 63 -> 70; lvm2_text_metadata of VG vg (raw_locn slot 0 of mda header 0 of PV pv0): logical_volumes/lv1/segment1/stripes = "pv0", 4 -> "pv0", 62
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: the text has a checksum and lvm2 writes it whole, and it never writes this
+  - Mistake of a careless reader: Reads lv1 past the end of its disk. The driver does not start the volume.
+  - Old name: LVM-GRD-PV-015
+  - Where it comes from: linux:drivers/md/dm-table.c:242 device_area_is_invalid
+- **LVM-MDA-039 a case of an earlier round**: LVM-MDA-039, a case of an earlier round
+  - Reason: LVM-DMG-PV-007 is the same pair with one disk withheld, and a reader that refuses the group fails there.
+  - Same as: LVM-DMG-PV-007
+  - Old name: LVM-MDA-039
+- **LVM-PV-001 a case of an earlier round**: LVM-PV-001, a case of an earlier round
+  - Reason: PV-019 has the same id key and compares the same PV uuid.
+  - Same as: LVM-VAL-PV-008
+  - Old name: LVM-PV-001
+- **LVM-PV-005 a case of an earlier round**: LVM-PV-005, a case of an earlier round
+  - Reason: PV-019's default PV has dev_size 204800, equal to its device.
+  - Same as: LVM-VAL-PV-008
+  - Old name: LVM-PV-005
+- **LVM-PV-007 a case of an earlier round**: LVM-PV-007, a case of an earlier round
+  - Reason: PV-019 has the typical count of 24, and LVM-VAL-PVHEADER-007 in the label area is a grouped PV with no extents at all.
+  - Same as: LVM-VAL-PV-008
+  - Old name: LVM-PV-007
+- **LVM-PV-013 a case of an earlier round**: LVM-PV-013, a case of an earlier round
+  - Reason: PV-019's status list is exactly this word, and LVM-VAL-PV-006 shows the other side.
+  - Same as: LVM-VAL-PV-008
+  - Old name: LVM-PV-013
+- **LVM-PV-017 a case of an earlier round**: LVM-PV-017, a case of an earlier round
+  - Reason: The form is the absence of words that no text can hold; its disk is a default PV like PV-019's.; kept: -
+  - Old name: LVM-PV-017
+- **LVM-VAL-PV-006 PV status without ALLOCATABLE: allocation pro** (valid): PV status without ALLOCATABLE: allocation prohibited (pvchange -x n)
+  - Reason: round 11, both judges (r11/lvm-verdicts.md): writer policy key or hint (rule A1, E)
+  - Mistake of a careless reader: Takes every PV for allocatable.
+  - Old name: LVM-VAL-PV-006
+- **lvm2_text_metadata of VG vg (raw_locn slot 0 of mda header 0 of PV pv0):**: lvm2_text_metadata of VG vg (raw_locn slot 0 of mda header 0 of PV pv0): physical_volumes/pv0/id at 223+1: first character of the pv0 id -> \_
+  - Reason: no-effect; Odd character only makes the device lookup fail, which is correct.; kept: LVM-INV-PV-004 element 1
+  - Old name: LVM-INV-PV-004#0
+- **lvm2_text_metadata of VG vg (raw_locn slot 0 of mda header 0 of PV pv0): (2)**: lvm2_text_metadata of VG vg (raw_locn slot 0 of mda header 0 of PV pv0): physical_volumes/pv0/ba_start at 370+16: ba_start = 2048\\n -> (removed)
+  - Reason: write-only; Same reservation pair; one break per structure.; kept: LVM-INV-PV-008 element 0
+  - Old name: LVM-INV-PV-008#1
+- **lvm2_text_metadata of VG vg (raw_locn slot 0 of mda header 0 of PV pv0): (3)**: lvm2_text_metadata of VG vg (raw_locn slot 0 of mda header 0 of PV pv0): logical_volumes/lv1/segment1/stripes at 0+8: "pv0", 4 -> "pv0", 2
+  - Reason: write-only; Partial overlap is an allocation fault; mapping is unaffected. | NOTE-14 (2026-12-31): LVM-GRD-PV-012 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+  - Old name: LVM-INV-PV-019#1
+- **lvm2_text_metadata of VG vg (raw_locn slot 0 of mda header 0 of PV pv0): (4)**: lvm2_text_metadata of VG vg (raw_locn slot 0 of mda header 0 of PV pv0): physical_volumes/pv0/pe_count: 24 -> 4294967320
+  - Reason: no-effect; no reader of data uses pe_count | NOTE-14 (2026-12-31): LVM-GRD-PV-013 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+  - Old name: LVM-INV-PV-021#0
+- **lvm2_text_metadata of VG vg (raw_locn slot 0 of mda header 0 of PV pv0): (5)**: lvm2_text_metadata of VG vg (raw_locn slot 0 of mda header 0 of PV pv0): physical_volumes/pv0/pe_count: 24 -> -1
+  - Reason: no-effect; no reader of data uses pe_count | NOTE-14 (2026-12-31): LVM-GRD-PV-013 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+  - Old name: LVM-INV-PV-021#1
+- **lvm2_text_metadata of VG vg: logical_volumes/lv0/segment1/stripes at 0+5: "pv1" -> "pv0"**: lvm2_text_metadata of VG vg: logical_volumes/lv0/segment1/stripes at 0+5: "pv1" -> "pv0"
+  - Reason: write-only; Two stripes on one extent is an allocation fault; mapping is unaffected. | NOTE-14 (2026-12-31): LVM-GRD-PV-012 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+  - Old name: LVM-INV-PV-019#4
+- **lvm2_text_metadata of VG vg: logical_volumes/lv0/segment1/stripes at 0+8: "pv0" 0 ->**: lvm2_text_metadata of VG vg: logical_volumes/lv0/segment1/stripes at 0+8: "pv0", 0 -> "pv0", \<pe_count - 1>
+  - Reason: same-mistake; Same past-the-end mistake as break 2. | NOTE-14 (2026-12-31): LVM-GRD-PV-012 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+  - Old name: LVM-INV-PV-019#3
+- **No LV that a segment names in an area list has the same section key as a PV section of**: No LV that a segment names in an area list has the same section key as a PV section of the VG
+  - Reason: rule B-none: r4: LV renamed to a PV section key in a re-checksummed text; no writer makes it (generated suffixes), no cause; lvm2 refuses on pe_alloc_count, no hang or outside read. | r3: Name collision resolved by lookup order fits no class; checksums recomputed, no cause.
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a mirror's image has the name of a disk: volumes a and b have each other's extents; the driver refuses the whole group.
+  - Old name: LVM-INV-PV-011
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:548 text_import_areas
+- **No two PV sections of one VG carry the same id**: No two PV sections of one VG carry the same id
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-PV-002
+  - Where it comes from: lvm2:lib/metadata/metadata.c:2346 vg_validate
+- **Outside an interrupted vgsplit (LVM-VAL-VG-021) or vgmerge or stale metadata on a PV that**: Outside an interrupted vgsplit (LVM-VAL-VG-021) or vgmerge, or stale metadata on a PV that was absent when its VG was changed, a PV id is not listed in a VG's text while the metadata on that PV itself belongs to a different VG
+  - Reason: rule B-none: r4: Not the vgsplit-cut shape of causes a line 14 (there both texts name the same moved LV and vh is EXPORTED; here vg adds a PV section and moves lva onto vh's lvb); no stale-PV or cause e line fits. | r3: Cause d or a not evident: the edit is not what vgsplit or a stale text leaves. T
+  - Mistake of a careless reader: Does not ask which group the disk itself belongs to: lva has the data of vh's lvb. The driver lists vg and does not start lva.
+  - Old name: LVM-INV-PV-012
+  - Where it comes from: lvm2:lib/cache/lvmcache.c:2308 lvmcache_update_vg_from_read
+- **pe_start + pe_count \* extent_size past dev_size (PV shrunk or the text edited): the text**: pe_start + pe_count \* extent_size past dev_size (PV shrunk, or the text edited): the text is read and extents lie past the device end
+  - Reason: rule 1: r5: No leniency of form: pe_count beyond the device is taken without a check, but no LV uses the extents past the end, so no reader result differs. | No reader of names or data returns anything wrong; torn with valid (stale text after pvresize). No mistake sentence exists.
+  - Mistake of a careless reader: Refuses the group for a limit, order or gap that lvm2 accepts.
+  - Old name: LVM-PV-033
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:302 vg->extent_count += pv->pe_count;
+- **The dev_size of a PV section is not larger than the size of its device in 512-byte**: The dev_size of a PV section is not larger than the size of its device in 512-byte sectors, unless pvcreate or pvresize --setphysicalvolumesize recorded a larger size
+  - Reason: no-effect; dev_size is a hint the reader does not map with.; kept: LVM-INV-PV-006
+- **The writecache cache device is small enough that its metadata bitmap has at most 2^31**: The writecache cache device is small enough that its metadata bitmap has at most 2^31 bits (metadata bytes / 65536; SSD mode)
+  - Reason: same-mistake; Huge extent count is caught by the past-the-PV check; bitmap limit is kernel memory. | NOTE-14 (2026-12-31): LVM-GRD-PV-012 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+  - Old name: LVM-INV-PV-019
+
+### PVHEADER: PV header on the disk, its area lists and extension
+
+- **A PV of a VG whose pv_header_extension has version 2 or later has PV_EXT_USED (bit 0) set**: A PV of a VG whose pv_header_extension has version 2 or later has PV_EXT_USED (bit 0) set in flags, except foreign or shared VGs, which lvm2 does not check
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-PVHDR-008
+  - Where it comes from: lvm2:lib/metadata/metadata.c:86 \_check_pv_ext
+- **A PV of a VG whose pv_header_extension has version 2 or later has PV_EXT_USED (bit 0) set (2)**: A PV of a VG whose pv_header_extension has version 2 or later has PV_EXT_USED (bit 0) set in flags, except foreign or shared VGs, which lvm2 does not check
+  - Reason: no-effect; a flag for pvcreate and pvs only (stands in: LVM-VAL-PVHEADER-016)
+  - Same as: LVM-VAL-PVHEADER-016
+  - Old name: LVM-INV-PVHDR-008
+- **Each of the 32 bytes of pv_header.pv_uuid is one of 0-9 a-z A-Z '!' or '#'**: Each of the 32 bytes of pv_header.pv_uuid is one of 0-9, a-z, A-Z, '!' or '#'
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-PVHDR-001
+  - Where it comes from: lvm2:lib/format_text/text_label.c:541 id_valid
+- **Each of the 32 bytes of pv_header.pv_uuid is one of 0-9 a-z A-Z '!' or '#' (2)**: Each of the 32 bytes of pv_header.pv_uuid is one of 0-9, a-z, A-Z, '!' or '#'
+  - Reason: no-effect; a reader without the check fails to find the disk by its id, too
+  - Old name: LVM-INV-PVHDR-001
+- **extension flags with unknown bits (here 0x80000000): kept in lvmcache and written back**: extension flags with unknown bits (here 0x80000000): kept in lvmcache and written back with the PV_EXT_USED bit adjusted
+  - Reason: rule E: r5: Unknown extension flag bits are stored and written back but given no meaning. | r4: Reserved pv_header extension flag bits no writer sets and no reader acts on. | r3: Rule E: reserved bits and flags no reader acts on; record itself says no writer sets them. No mistake sentence exists.
+  - Mistake of a careless reader: Refuses the extension or the PV for the unknown flag bit, or takes any nonzero flags as "in use" instead of testing bit 0 only.
+  - Old name: LVM-PVHDR-020
+  - Where it comes from: lvm2:lib/format_text/text_label.c:618 set_ext_flags
+- **In a pv_header_extension with a nonzero version the bootloader-area list of**: In a pv_header_extension with a nonzero version, the bootloader-area list of bootloader_areas_xl ends with a zero-offset disk_locn that lies wholly inside the 512-byte label sector
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-PVHDR-024
+  - Where it comes from: lvm2:lib/format_text/text_label.c:496 label_check_pv_layout
+- **In a pv_header_extension with a nonzero version the bootloader-area list of (2)**: In a pv_header_extension with a nonzero version, the bootloader-area list of bootloader_areas_xl ends with a zero-offset disk_locn that lies wholly inside the 512-byte label sector
+  - Reason: no-effect; a reader without the check gets the right data, and no other plausible mistake goes wrong here
+  - Old name: LVM-INV-PVHDR-024
+- **LVM-GRD-PVHEADER-022 pv_header of PV 0: entries 1 to 26 of th** (guard): pv_header of PV 0: entries 1 to 26 of the data-area list: offset = le64:0x100000, so the list does not end in the label sector; bytes 1032 and 1040 of the disk: le64:4096 and le64:1044480, the metadata area behind the list's end
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: the label has a checksum, made right again
+  - Mistake of a careless reader: Walks past the label sector outside its buffer and crashes, or takes stray bytes there for metadata areas.
+  - Old name: LVM-GRD-PVHEADER-022
+  - Where it comes from: lvm2:lib/format_text/text_label.c:478 label_check_pv_layout
+- **LVM-MDA-001 a case of an earlier round**: LVM-MDA-001, a case of an earlier round
+  - Reason: The orphan disk of LVM-VAL-PVHEADER-010 is the same pvcreate and has the same two empty slots.
+  - Same as: LVM-VAL-PVHEADER-010
+  - Old name: LVM-MDA-001
+- **LVM-PV-032 a case of an earlier round**: LVM-PV-032, a case of an earlier round
+  - Reason: LVM-VAL-PVHEADER-010 is the same pvcreate without a group.
+  - Same as: LVM-VAL-PVHEADER-010
+  - Old name: LVM-PV-032
+- **LVM-PVHDR-002 a case of an earlier round**: LVM-PVHDR-002, a case of an earlier round
+  - Reason: 036 is a disk without a group whose size comes from this field, so a wrong unit shows there. | round 11: LVM-VAL-PVHEADER-012 went too, into LVM-VAL-PVHEADER-016
+  - Same as: LVM-VAL-PVHEADER-016
+  - Old name: LVM-PVHDR-002
+- **LVM-PVHDR-003 a case of an earlier round**: LVM-PVHDR-003, a case of an earlier round
+  - Reason: 036 has a stored size of 50 MiB on a disk of 100 MiB, the same difference in the same direction. | round 11: LVM-VAL-PVHEADER-012 went too, into LVM-VAL-PVHEADER-016
+  - Same as: LVM-VAL-PVHEADER-016
+  - Old name: LVM-PVHDR-003
+- **LVM-PVHDR-006 a case of an earlier round**: LVM-PVHDR-006, a case of an earlier round
+  - Reason: No writer stores a size, and this one covers all extents, so using it changes nothing.; kept: -
+  - Old name: LVM-PVHDR-006
+- **LVM-PVHDR-012 a case of an earlier round**: LVM-PVHDR-012, a case of an earlier round
+  - Reason: No writer makes it, and a list that ends at offset 0 is what all disks need.; kept: -
+  - Old name: LVM-PVHDR-012
+- **LVM-PVHDR-013 a case of an earlier round**: LVM-PVHDR-013, a case of an earlier round
+  - Reason: No writer makes it, and all entries name one area, so group and data are the same.; kept: -
+  - Old name: LVM-PVHDR-013
+- **LVM-PVHDR-016 a case of an earlier round**: LVM-PVHDR-016, a case of an earlier round
+  - Reason: 018 needs version and flags of the same extension.
+  - Same as: LVM-VAL-PVHEADER-006
+  - Old name: LVM-PVHDR-016
+- **LVM-PVHDR-017 a case of an earlier round**: LVM-PVHDR-017, a case of an earlier round
+  - Reason: No lvm2 writes it, and to refuse an unknown later version is a deliberate choice, not a slip.; kept: -
+  - Old name: LVM-PVHDR-017
+- **LVM-PVHDR-019 a case of an earlier round**: LVM-PVHDR-019, a case of an earlier round
+  - Reason: 033 is the same pvcreate and shows a free disk.
+  - Same as: LVM-VAL-PVHEADER-010
+  - Old name: LVM-PVHDR-019
+- **LVM-PVHDR-021 a case of an earlier round**: LVM-PVHDR-021, a case of an earlier round
+  - Reason: The empty list is on every ordinary disk.; kept: -
+  - Old name: LVM-PVHDR-021
+- **LVM-PVHDR-025 a case of an earlier round**: LVM-PVHDR-025, a case of an earlier round
+  - Reason: 005 is the same pvcreate with the same data area entry.
+  - Same as: LVM-VAL-PVHEADER-002
+  - Old name: LVM-PVHDR-025
+- **LVM-PVHDR-028 a case of an earlier round**: LVM-PVHDR-028, a case of an earlier round
+  - Reason: A fixed 1 MiB fails on 027, and other area sizes are in MDA-009.
+  - Same as: LVM-VAL-PVHEADER-008
+  - Old name: LVM-PVHDR-028
+- **LVM-PVHDR-037 a case of an earlier round**: LVM-PVHDR-037, a case of an earlier round
+  - Reason: No writer stores it, and the difference is less than a sector.; kept: -
+  - Old name: LVM-PVHDR-037
+- **LVM-PVHDR-054 a case of an earlier round**: LVM-PVHDR-054, a case of an earlier round
+  - Reason: A fixed 1 MiB fails on 027; why the writer moved it does not matter.
+  - Same as: LVM-VAL-PVHEADER-008
+  - Old name: LVM-PVHDR-054
+- **LVM-PVHDR-055 a case of an earlier round**: LVM-PVHDR-055, a case of an earlier round
+  - Reason: 117 has the two sources in conflict in a form lvm2 writes, and only the text gives the right area.
+  - Same as: LVM-VAL-PVHEADER-019
+  - Old name: LVM-PVHDR-055
+- **LVM-PVHDR-056 a case of an earlier round**: LVM-PVHDR-056, a case of an earlier round
+  - Reason: 114 has a header size below that of the text, written by pvresize, and volumes behind it.
+  - Same as: LVM-VAL-PVHEADER-016
+  - Old name: LVM-PVHDR-056
+- **LVM-PVHDR-057 a case of an earlier round**: LVM-PVHDR-057, a case of an earlier round
+  - Reason: No writer stores a size here, and what lvm2 does with it was never settled.; kept: -
+  - Old name: LVM-PVHDR-057
+- **LVM-PVHDR-058 a case of an earlier round**: LVM-PVHDR-058, a case of an earlier round
+  - Reason: No writer makes the overlap; that an area lies where the list says is in 014 and LVM-VAL-MDA-015.; kept: -
+  - Old name: LVM-PVHDR-058
+- **LVM-PVHDR-060 a case of an earlier round**: LVM-PVHDR-060, a case of an earlier round
+  - Reason: It's the same decision, to leave out a raid member; a second raid signature tests raid detection, not reading LVM.
+  - Same as: LVM-VAL-PVHEADER-013
+  - Old name: LVM-PVHDR-060
+- **LVM-PVHDR-064 a case of an earlier round**: LVM-PVHDR-064, a case of an earlier round
+  - Reason: It's the same decision as in 063 with another signature, which tests raid detection, not reading LVM.
+  - Same as: LVM-VAL-PVHEADER-013
+  - Old name: LVM-PVHDR-064
+- **LVM-PVHDR-066 a case of an earlier round**: LVM-PVHDR-066, a case of an earlier round
+  - Reason: Only pvcreate looks for it, before it makes the PV; a reader finds the label as always.; kept: -
+  - Old name: LVM-PVHDR-066
+- **LVM-PVHDR-067 a case of an earlier round**: LVM-PVHDR-067, a case of an earlier round
+  - Reason: Only pvcreate looks for it, and it zeroes those bytes, so no written PV has both.; kept: -
+  - Old name: LVM-PVHDR-067
+- **LVM-PVHDR-109 a case of an earlier round**: LVM-PVHDR-109, a case of an earlier round
+  - Reason: A fixed 1 MiB fails on 027, and MDA-009 has a first extent far below 1 MiB.
+  - Same as: LVM-VAL-PVHEADER-008
+  - Old name: LVM-PVHDR-109
+- **LVM-PVHDR-111 a case of an earlier round**: LVM-PVHDR-111, a case of an earlier round
+  - Reason: A reader without the build machine's paths can only report the duplicate, as in 035; no disk exists.
+  - Same as: LVM-VAL-PVHEADER-011
+  - Old name: LVM-PVHDR-111
+- **LVM-PVHDR-113 a case of an earlier round**: LVM-PVHDR-113, a case of an earlier round
+  - Reason: Someone must type it by hand at pvcreate, and lvm2 can't make a group on such a disk.; kept: -
+  - Old name: LVM-PVHDR-113
+- **LVM-VAL-PVHEADER-001 pv_uuid: 32-character id of the usual fo** (valid): pv_uuid: 32-character id of the usual form, as lvm2 writes
+  - Reason: round 13 (NOTE-13): showing the uuid with or without dashes is display; the disk stores 32 characters and no compared field shows the mistake
+  - Mistake of a careless reader: Shows the PV id as the 32 stored characters without the 6-4-4-4-4-4-6 dashes.
+  - Old name: LVM-VAL-PVHEADER-001
+  - Where it comes from: lvm2:lib/format_text/text_label.c:125 pv_uuid write
+- **LVM-VAL-PVHEADER-012 device_size_xl in the pv_header differs** (valid): device_size_xl in the pv_header differs from the real device size (device grown or shrunk after pvcreate, no pvresize): the reader takes the header value as the PV size
+  - Reason: round 11 sixth pass (round 10, r10-left.tsv, sure=yes): same mistake as LVM-VAL-PVHEADER-016 (bounds the PV by the pv_header size), merged into it
+  - Mistake of a careless reader: A reader that bounds reads by the pv_header device_size refuses or cuts LV data past it on a device grown after pvcreate.
+  - Same as: LVM-VAL-PVHEADER-016
+  - Old name: LVM-VAL-PVHEADER-012
+- **LVM-VAL-PVHEADER-014 Whole device with a partition table that** (valid): Whole device with a partition table that lvm2 treats as partitioned (pvcreate rejects it, scans skip it): MBR with 0xAA55 at offset 0x1FE and at least one entry at 0x1BE with a non-zero sector count and a boot flag of 0 or 0x80, or GPT ('EFI PART' at LBA 1, entry size >= 128, entry array inside the device, at least one non-zero type GUID); a PMBR (type 0xEE) alone does not count
+  - Reason: round 13 (NOTE-13): no reader can fail as described: refusing and reading the whole-disk PV are both accepted, and the record's mistake was the lenient answer; LVM-VAL-PVHEADER-018 and -020 keep the partition-table side where a reader can fail
+  - Mistake of a careless reader: A reader that ignores the MBR partition table reads the whole-disk PV that lvm2 excludes as a partitioned device.
+  - Old name: LVM-VAL-PVHEADER-014
+  - Where it comes from: lvm2:lib/device/dev-type.c:672 \_has_gpt_partition_table
+- **one bootloader area (pvcreate --bootloaderareasize): ba_start = alignment ba_size rounded**: one bootloader area (pvcreate --bootloaderareasize): ba_start = alignment, ba_size rounded up to a multiple of pe_align, pe_start after it; one disk_locn then the terminator
+  - Reason: rule 1: r5: Bootloader area is a writer-made layout with no leniency; a reader of names or data returns nothing wrong by ignoring it. | Real writer state, but no reader of names or data returns anything wrong by ignoring the bootloader area; no sentence in the record.
+  - Mistake of a careless reader: Takes the bootloader area for data or the other way round: the PV's areas differ in the view.
+  - Old name: LVM-PVHDR-022
+  - Where it comes from: lvm2:lib/format_text/format-text.c:1960 ba_start/ba_size
+- **PV whose sector 0 holds 0xAA55 and a used partition entry whose boot flag is neither 0** (valid): PV whose sector 0 holds 0xAA55 and a used partition entry whose boot flag is neither 0 nor 0x80: not counted as partitioned, the label in sector 1 is used
+  - Reason: Same mistake as LVM-VAL-PVHEADER-018 (an MBR lvm2 does not count taken as partitioned); torn whether a distinct case.
+  - Mistake of a careless reader: A reader that only looks for 55 AA and a non-zero sector count hides the PV whose MBR entry has an invalid boot indicator.
+  - Same as: LVM-VAL-PVHEADER-018
+  - Old name: LVM-PVHDR-118
+  - Where it comes from: lvm2:lib/device/dev-type.c:778 \_has_partition_table
+- **pv_header of PV B: pv_uuid at 0+32:**: pv_header of PV B: pv_uuid at 0+32: hex:4141414141414141414141414141414141414141414141414141414141414141
+  - Reason: same-mistake; Same duplicate uuid mistake as break 0, with identical content.
+  - Same as: LVM-DMG-PVHEADER-021
+  - Old name: LVM-INV-PVHDR-003#1
+- **pv_header of PV P: pv_uuid at 0+32:**: pv_header of PV P: pv_uuid at 0+32: hex:0000000000000000000000000000000000000000000000000000000000000000
+  - Reason: no-effect; One no-effect break per structure; duplicate blank ids are covered by LVM-DMG-PVHEADER-021.; kept: LVM-INV-PVHDR-001 element 0
+  - Old name: LVM-INV-PVHDR-001#1
+- **pv_header.device_size_xl is at least 512 so the PV size in sectors is not zero**: pv_header.device_size_xl is at least 512, so the PV size in sectors is not zero
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-PVHDR-030
+  - Where it comes from: lvm2:lib/cache/lvmcache.c:2683 lvmcache_populate_pv_fields
+- **pv_header.device_size_xl is at least 512 so the PV size in sectors is not zero (2)**: pv_header.device_size_xl is at least 512, so the PV size in sectors is not zero
+  - Reason: no-effect; a reader without the check gets the right data, and no other plausible mistake goes wrong here
+  - Old name: LVM-INV-PVHDR-030
+- **The data-area list of pv_header.disk_areas_xl has a first entry with a nonzero offset**: The data-area list of pv_header.disk_areas_xl has a first entry with a nonzero offset
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-PVHDR-005
+  - Where it comes from: lvm2:lib/cache/lvmcache.c:2689 lvmcache_populate_pv_fields
+- **The data-area list of pv_header.disk_areas_xl has a first entry with a nonzero offset (2)**: The data-area list of pv_header.disk_areas_xl has a first entry with a nonzero offset
+  - Reason: no-effect; the disk is in no group and holds no volume (stands in: LVM-GRD-PVHEADER-022) | NOTE-14 (2026-12-31): LVM-GRD-PVHEADER-022 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+  - Old name: LVM-INV-PVHDR-005
+- **The data-area list of pv_header.disk_areas_xl holds at most one disk_locn before its**: The data-area list of pv_header.disk_areas_xl holds at most one disk_locn before its terminator
+  - Reason: rule B-none: r5: Program never looks at the data-area list of a PV in a VG (pe_start comes from the text; the count check at metadata.c:3220 runs only for orphans); nothing a user sees depends on the second entry. | r4: Same sentence as LVM-INV-PVHDR-029 (data start taken from the header, not the te
+  - Mistake of a careless reader: The label lists two data areas, the first of them 4 MiB further on. Takes the start of the data from there, not from the text: lv0 begins with its second half. The driver goes by the text.
+  - Old name: LVM-INV-PVHDR-031
+  - Where it comes from: lvm2:lib/cache/lvmcache.c:2689 lvmcache_populate_pv_fields
+- **The metadata area at the start of a PV (mda0) ends at or before the data area start: its**: The metadata area at the start of a PV (mda0) ends at or before the data area start: its disk_locn offset plus size is at most pe_start in bytes, where pe_start is not 0
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-PVHDR-018
+  - Where it comes from: lvm2:lib/format_text/format-text.c:2369 \_text_pv_add_metadata_area
+- **The metadata-area list of pv_header.disk_areas_xl ends with a zero-offset disk_locn that**: The metadata-area list of pv_header.disk_areas_xl ends with a zero-offset disk_locn that lies wholly inside the 512-byte label sector
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-PVHDR-007
+  - Where it comes from: lvm2:lib/format_text/text_label.c:487 label_check_pv_layout
+- **The metadata-area list of pv_header.disk_areas_xl ends with a zero-offset disk_locn that (2)**: The metadata-area list of pv_header.disk_areas_xl ends with a zero-offset disk_locn that lies wholly inside the 512-byte label sector
+  - Reason: no-effect; a reader without the check gets the right data, and no other plausible mistake goes wrong here
+  - Old name: LVM-INV-PVHDR-007
+- **The pv_header.device_size_xl of a PV in no VG is not larger than the size in bytes of the**: The pv_header.device_size_xl of a PV in no VG is not larger than the size in bytes of the device that holds it, unless pvcreate or pvresize --setphysicalvolumesize was told to record a larger size
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-PVHDR-004
+  - Where it comes from: lvm2:lib/format_text/text_label.c:567 \_text_read
+- **The pv_header.device_size_xl of a PV in no VG is not larger than the size in bytes of the (2)**: The pv_header.device_size_xl of a PV in no VG is not larger than the size in bytes of the device that holds it, unless pvcreate or pvresize --setphysicalvolumesize was told to record a larger size
+  - Reason: no-effect; the disk is in no group and holds no volume
+  - Old name: LVM-INV-PVHDR-004
+
+### RAID: raid segments and the dm-raid superblock
+
+- **A data-offset reshape finds at least MIN_FREE_RESHAPE_SPACE (to_sector(4\*4096) = 32**: A data-offset reshape finds at least MIN_FREE_RESHAPE_SPACE (to_sector(4\*4096) = 32 sectors) of free space on each data device, and a data_offset given for it is 0, or at least that and a multiple of the page size in sectors (8 on 4 KiB pages)
+  - Reason: rule B-none: r4: One text key changed with raw_locn and mda_header checksums made right; no causes line writes that key alone and no cause e is named; lvm2 refuses at import or vg_read, no hang, crash or outside read. | r3: A value lvm2 accepts and the kernel refuses; no cause named, wrong-offset re
+  - Mistake of a careless reader: A careless reader applies the text's data_offset of 8 sectors and reads every chunk 4 KiB off, where the driver refuses the set.
+  - Old name: LVM-INV-RAID-027
+  - Where it comes from: linux:drivers/md/dm-raid.c:26 MIN_FREE_RESHAPE_SPACE
+- **A dm-raid superblock recording a reshape that changes the device count has a**: A dm-raid superblock recording a reshape that changes the device count has a reshape_position at which the stripe written in the new geometry has not reached the first stripe still to be read in the old one (allowing for the data offset difference)
+  - Reason: rule B-none: r4: Equal data offsets with delta_disks +1 at position 0: the writer starts with a lower new_data_offset, so no writer or crash leaves it; no cause; md refuses. | r3: Forged reshape state; the writer starts such a reshape with a lower new_data_offset, so no writer leaves this; no cause.
+  - Mistake of a careless reader: Takes no notice of a reshape from two images to three that has not begun: the first 2 MiB lie in the order of two images, and it reads them in that of three.
+  - Old name: LVM-INV-RAID-039
+  - Where it comes from: linux:drivers/md/raid5.c:8101 raid5_run
+- **A dm-raid superblock with SB_FLAG_RESHAPE_ACTIVE and a reshape_position other than**: A dm-raid superblock with SB_FLAG_RESHAPE_ACTIVE and a reshape_position other than MaxSector is on a level whose md personality can reshape (raid4/5/6 or raid10, never raid1), and on raid4/5/6 new_level equals level
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-RAID-040
+  - Where it comes from: linux:drivers/md/raid5.c:8058 raid5_run
+- **A dm-raid superblock with SB_FLAG_RESHAPE_ACTIVE and a reshape_position other than (2)**: A dm-raid superblock with SB_FLAG_RESHAPE_ACTIVE and a reshape_position other than MaxSector is on a level whose md personality can reshape (raid4/5/6 or raid10, never raid1), and on raid4/5/6 new_level equals level
+  - Reason: no-effect; the driver reads on; the reshape changes nothing yet; the level has no reshape: a reader that takes no notice gets the right data
+  - Old name: LVM-INV-RAID-040
+- **A raid image LV that lvm2 leaves out of the table as extracted (status VISIBLE without**: A raid image LV that lvm2 leaves out of the table as extracted (status VISIBLE without WRITE, passed as '- -') does not carry REBUILD
+  - Reason: same-mistake; The mistake is reading a REBUILD image, caught by the raid1 REBUILD rule.; kept: LVM-INV-RAID-060
+  - Old name: LVM-INV-RAID-060
+- **A raid LV whose images have an integrity layer has no image or metadata sub-LV on a**: A raid LV whose images have an integrity layer has no image or metadata sub-LV on a missing PV
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-RAID-088
+  - Where it comes from: lvm2:lib/metadata/raid_manip.c:8116 partial_raid_lv_supports_degraded_activation
+- **A raid LV whose images have an integrity layer has no image or metadata sub-LV on a (2)**: A raid LV whose images have an integrity layer has no image or metadata sub-LV on a missing PV
+  - Reason: no-effect; the other leg is whole: a reader that takes it gets the right data
+  - Old name: LVM-INV-RAID-088
+- **A raid LV with a sub-LV on a missing PV is not the origin of a thick snapshot whose COW**: A raid LV with a sub-LV on a missing PV is not the origin of a thick snapshot whose COW LV is also on a missing PV
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-RAID-112
+  - Where it comes from: lvm2:tools/toollib.c:804 lv_change_activate
+- **A raid LV with a sub-LV on a missing PV is not the origin of a thick snapshot whose COW (2)**: A raid LV with a sub-LV on a missing PV is not the origin of a thick snapshot whose COW LV is also on a missing PV
+  - Reason: no-effect; the second leg has the right data, and so has the snapshot's origin (stands in: LVM-DMG-RAID-068)
+  - Same as: LVM-DMG-RAID-068
+  - Old name: LVM-INV-RAID-112
+- **A raid segment of the VG text carries one of device_count or stripe_count**: A raid segment of the VG text carries one of device_count or stripe_count
+  - Reason: rule B-none: r5: refused this copy (lvm2 takes the older sound text from another metadata area, or refuses the group); no leniency: the program does not use the changed value. r4 kept: One text key changed with raw_locn and mda_header checksums made right; no causes line writes that key alone and no
+  - Mistake of a careless reader: A careless reader takes the newest text although its raid segment has no device_count, and shows volumes a and b with each other's extents.
+  - Old name: LVM-INV-RAID-002
+  - Where it comes from: lvm2:lib/raid/raid.c:54 \_raid_text_import_area_count
+- **A raid segment of the VG text has its areas list: raids or raid0_lvs for plain raid0**: A raid segment of the VG text has its areas list: raids, or raid0_lvs for plain raid0
+  - Reason: rule B-none: r5: refused this copy (lvm2 takes the older sound text from another metadata area, or refuses the group); no leniency: the program does not use the changed value. r4 kept: One text key changed with raw_locn and mda_header checksums made right; no causes line writes that key alone and no
+  - Mistake of a careless reader: A careless reader takes the newest text although its raid segment has no raids list, and shows volumes a and b with each other's extents.
+  - Old name: LVM-INV-RAID-003
+  - Where it comes from: lvm2:lib/raid/raid.c:171 \_raid_text_import
+- **A raid set whose superblock records a reshape in progress (SB_FLAG_RESHAPE_ACTIVE) has no**: A raid set whose superblock records a reshape in progress (SB_FLAG_RESHAPE_ACTIVE) has no image marked REBUILD in the VG text
+  - Reason: rule B-none: r4: REBUILD added to the text beside a hand-set RESHAPE_ACTIVE: lvchange --rebuild refuses an unsynced array and no repair path is traced; no cause. | r3: Record says lvm2 does not normally write this and the repair path was not traced: cause cannot be named.
+  - Mistake of a careless reader: Takes no notice of a reshape in a set with an image marked for rebuild: chunks in the wrong place, where the driver refuses.
+  - Old name: LVM-INV-RAID-052
+  - Where it comes from: linux:drivers/md/dm-raid.c:2401 super_init_validation
+- **A raid4/5/6 journal meta block that recovery reads has magic 0x6433c509 version 1 seq**: A raid4/5/6 journal meta block that recovery reads has magic 0x6433c509, version 1, seq equal to the expected next sequence, position equal to its own sector, a matching crc32c over the 4096-byte page (checksum field zero) and meta_size at most 4096
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-RAID-032
+  - Where it comes from: linux:drivers/md/raid5-cache.c:1738 r5l_recovery_read_meta_block
+- **A raid4/5/6 journal meta block that recovery reads has magic 0x6433c509 version 1 seq (2)**: A raid4/5/6 journal meta block that recovery reads has magic 0x6433c509, version 1, seq equal to the expected next sequence, position equal to its own sector, a matching crc32c over the 4096-byte page (checksum field zero) and meta_size at most 4096
+  - Reason: no-effect; a log is an md form that lvm2 never makes: no text names one
+  - Old name: LVM-INV-RAID-032
+- **disk_recovery_offset and array_resync_offset of a dm-raid superblock are MaxSector or no**: disk_recovery_offset and array_resync_offset of a dm-raid superblock are MaxSector or no larger than the range md recovers or resyncs (the per-device size; for a raid10 resync the array size)
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-RAID-096
+  - Where it comes from: linux:drivers/md/dm-raid.c:2501 super_validate
+- **disk_recovery_offset and array_resync_offset of a dm-raid superblock are MaxSector or no (2)**: disk_recovery_offset and array_resync_offset of a dm-raid superblock are MaxSector or no larger than the range md recovers or resyncs (the per-device size; for a raid10 resync the array size)
+  - Reason: no-effect; the driver resyncs less than it should; the images are alike (stands in: LVM-VAL-RAID-035)
+  - Same as: LVM-VAL-RAID-035
+  - Old name: LVM-INV-RAID-096
+- **dm_raid_superblock failed_devices: failed_devices bitmap with one bit set (lost image);** (valid): dm_raid_superblock failed_devices: failed_devices bitmap with one bit set (lost image); bits beyond 64 live in extended_failed_devices (120:24) for arrays up to MAX_RAID_DEVICES 253
+  - Reason: Failed leg marked in failed_devices after it returned; same mistake as 052, kept that one.
+  - Mistake of a careless reader: A careless reader reads the image the freshest superblock marks failed and returns its older bytes.
+  - Same as: LVM-VAL-RAID-033
+  - Old name: LVM-RAID-053
+  - Where it comes from: linux:drivers/md/dm-raid.c:2110 super_sync
+- **Each PPL header from offset 0 of a PPL area up to the newest has checksum equal to**: Each PPL header from offset 0 of a PPL area up to the newest has checksum equal to \~crc32c of its 4096 bytes with the checksum field zero and, for native md metadata, signature equal to \~crc32c of the array uuid
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-RAID-034
+  - Where it comes from: linux:drivers/md/raid5-ppl.c:1113 ppl_load_distributed
+- **Each PPL header from offset 0 of a PPL area up to the newest has checksum equal to (2)**: Each PPL header from offset 0 of a PPL area up to the newest has checksum equal to \~crc32c of its 4096 bytes with the checksum field zero and, for native md metadata, signature equal to \~crc32c of the array uuid
+  - Reason: no-effect; a reader without the check gets the right data: the data blocks do not go through the log, and behind the wrong checksum the header is whole, so a replay gives the right parity
+  - Old name: LVM-INV-RAID-034
+- **Each rimage sub-LV of a raid set is at least as large as the per-device data size of the** (guard): Each rimage sub-LV of a raid set is at least as large as the per-device data size of the array, and, when compat_features has FEATURE_FLAG_SUPPORTS_V190 (a pre-1.9.0 superblock without it, LVM-VAL-RAID-036, has no sectors field), the dm-raid superblock's per-device sectors is not zero (except after a finished stripe-removing reshape whose freed images are not yet removed, LVM-VAL-RAID-062)
+  - Reason: Segment size past the sub-LVs that hold it; reader reads outside; text checksums recomputed. | set merge: Image sub-LVs shorter than their segment, reader reads past them: same mistake as the mirror image case. | NOTE-14 (2026-12-31): LVM-GRD-MIRROR-020 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+  - Mistake of a careless reader: Does not see that the images are 4 MiB short, and reads on into the bytes that follow them on the disk.
+  - Old name: LVM-INV-RAID-063
+  - Where it comes from: linux:drivers/md/dm-raid.c:1617 \_check_data_dev_sectors
+- **Every entry of a raid segment's raids or raid0_lvs list is a string**: Every entry of a raid segment's raids or raid0_lvs list is a string
+  - Reason: rule E: r5: refused this copy (lvm2 takes the older sound text from another metadata area, or refuses the group); no leniency: the program does not use the changed value. r4 kept: Wrong type (integer) of a raids list entry in text metadata. | r4: Wrong type (integer) of a raids list entry in text me
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a number stands in the place of a raid's metadata volume: there the volumes a and b have each other's extents.
+  - Old name: LVM-INV-RAID-054
+  - Where it comes from: lvm2:lib/raid/raid.c:85 \_raid_text_import_areas
+- **In a dm-raid superblock of a raid4 raid5 or raid6 set with SB_FLAG_RESHAPE_ACTIVE**: In a dm-raid superblock of a raid4, raid5 or raid6 set with SB_FLAG_RESHAPE_ACTIVE, reshape_position is a multiple of the larger of stripe_sectors and new_stripe_sectors times the new number of data disks
+  - Reason: rule B-none: r4: reshape_position set inside a stripe by hand on all three superblocks; a running reshape records stripe-aligned positions; no cause; md refuses, no hang or crash. | r3: Forged reshape state no writer or named cause leaves; not one of the guard kinds.
+  - Mistake of a careless reader: Takes no notice of a reshape whose position lies inside a stripe. The first 2 MiB lie in the new order already, and a reader that passes over the reshape reads them in the old one: chunks in the wrong place.
+  - Old name: LVM-INV-RAID-037
+  - Where it comes from: linux:drivers/md/raid5.c:8074 raid5_run
+- **In a raid1 raid4 raid5 raid6 or raid10 set that has at least one written dm-raid**: In a raid1, raid4, raid5, raid6 or raid10 set that has at least one written dm-raid superblock, the number of rmeta devices without the DM_RAID_MAGIC equals the number of devices the table marks rebuild or the delta_disks count, or none lack it
+  - Reason: rule B-none: r4: Only the 4-byte magic of one rmeta is zeroed: not the whole-sector shape of causes b line 45 (rmeta superblock zeroed, likely); a leg added by lvm2 carries rebuild or delta_disks. | r3: lvm2 adds legs with rebuild, so no writer; 4 bytes zeroed is not lost-sector shape. Manifest says
+  - Mistake of a careless reader: Does not see that the first image has no superblock, as one that was put in and never rebuilt: its first 64 KiB are older bytes. The driver refuses the set.
+  - Old name: LVM-INV-RAID-050
+  - Where it comes from: linux:drivers/md/dm-raid.c:2382 super_init_validation
+- **In the dm-raid superblocks of a level 10 set with SB_FLAG_RESHAPE_ACTIVE and a**: In the dm-raid superblocks of a level 10 set with SB_FLAG_RESHAPE_ACTIVE and a reshape_position other than MaxSector, near copies (low byte) times far copies (second byte) of layout equals that of new_layout
+  - Reason: rule 5: Edit, title and result describe different fields; the break's crash route is not the edit's restripe either.
+  - Mistake of a careless reader: Takes no notice of a reshape to another number of copies: chunks in the wrong place.
+  - Old name: LVM-INV-RAID-113
+  - Where it comes from: linux:drivers/md/raid10.c:3879 setup_conf
+- **In the dm-raid superblocks of a level 10 set with SB_FLAG_RESHAPE_ACTIVE and a (2)**: In the dm-raid superblocks of a level 10 set with SB_FLAG_RESHAPE_ACTIVE and a reshape_position other than MaxSector, the smallest per-device offset difference in the reshape direction (data_offset - new_data_offset forward, new_data_offset - data_offset backwards) is at least the larger of stripe_sectors times the far copies of layout and new_stripe_sectors times the far copies of new_layout
+  - Reason: rule 5: Manifest and result describe a new_data_offset break the edit does not make.
+  - Mistake of a careless reader: Takes no notice of a reshape without room between the old and new data offsets: chunks in the wrong place.
+  - Old name: LVM-INV-RAID-115
+  - Where it comes from: linux:drivers/md/raid10.c:4094 raid10_run
+- **lv_data_extent 0 of LV j (the r5l meta block at sector 32 of the journal the second meta**: lv_data_extent 0 of LV j (the r5l meta block at sector 32 of the journal, the second meta block with payloads): seq at 16400+8: le64:0x7FFFFFFFFFFFFFFF
+  - Reason: write-only; Journal sequence; structure not reached by the reader.; kept: LVM-INV-RAID-032 element 0
+  - Old name: LVM-INV-RAID-032#2
+- **lv_data_extent 0 of LV j (the r5l meta block at the first block of the journal):**: lv_data_extent 0 of LV j (the r5l meta block at the first block of the journal): meta_size at 12+4: le32:0x00001001
+  - Reason: write-only; Journal meta size; structure not reached by the reader.; kept: LVM-INV-RAID-032 element 0
+  - Old name: LVM-INV-RAID-032#4
+- **lv_data_extent 0 of LV j (the r5l meta block at the first block of the journal): checksum**: lv_data_extent 0 of LV j (the r5l meta block at the first block of the journal): checksum at 4+4: le32:0x00000000
+  - Reason: write-only; Journal checksum; structure not reached by the reader.; kept: LVM-INV-RAID-032 element 0
+  - Old name: LVM-INV-RAID-032#5
+- **lv_data_extent 0 of LV j (the r5l meta block at the first block of the journal): position**: lv_data_extent 0 of LV j (the r5l meta block at the first block of the journal): position at 24+8: le64:0x7FFFFFFFFFFFFFF8
+  - Reason: write-only; Journal position; structure not reached by the reader.; kept: LVM-INV-RAID-032 element 0
+  - Old name: LVM-INV-RAID-032#3
+- **lv_data_extent 0 of LV j (the r5l meta block at the first block of the journal): version**: lv_data_extent 0 of LV j (the r5l meta block at the first block of the journal): version at 8+1: 02
+  - Reason: write-only; Journal version; structure not reached by the reader.; kept: LVM-INV-RAID-032 element 0
+  - Old name: LVM-INV-RAID-032#1
+- **LVM-CACHE-195 a case of an earlier round**: LVM-CACHE-195, a case of an earlier round
+  - Reason: LVM-VAL-RAID-050 has the same history, a flag now in the type suffix that older releases wrote as a status word; here the format also stands in the segment and in the superblock.
+  - Same as: LVM-VAL-RAID-050
+  - Old name: LVM-CACHE-195
+- **LVM-GRD-RAID-069 raid_superblock of the rmeta sub-LV r_rm** (guard): raid_superblock of the rmeta sub-LV r_rmeta_0 of LV r (raid1): data_offset = le64:16384 and new_data_offset = le64:16384 (sectors, exactly the size of the 8 MiB image). Also 65536 other bytes written on disk 0 at byte 13631488, directly after r_rimage_0.
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: a pointer changed to lead elsewhere: the kernel uses it only during a reshape and writes it itself; signature and field share one sector, written once at creation: garbage loses the signature first
+  - Mistake of a careless reader: Goes by a data offset that lies past the end of the first image, and reads what follows the image on the disk: other bytes.
+  - Old name: LVM-GRD-RAID-069
+  - Where it comes from: linux:drivers/md/dm-raid.c:2521 super_validate
+- **LVM-LV-064 a case of an earlier round**: LVM-LV-064, a case of an earlier round
+  - Reason: LVM-VAL-RAID-001's visible volume names hidden images, which lvm2 writes after it, so resolving names while reading fails there too.
+  - Same as: LVM-VAL-RAID-001
+  - Old name: LVM-LV-064
+- **LVM-RAID-002 a case of an earlier round**: LVM-RAID-002, a case of an earlier round
+  - Reason: A fixed count of two images fails on the 64-image raid1 of 154 too; the code that picks a leg is the same.
+  - Same as: LVM-VAL-RAID-044
+  - Old name: LVM-RAID-002
+- **LVM-RAID-003 a case of an earlier round**: LVM-RAID-003, a case of an earlier round
+  - Reason: writebehind is one more optional key of the raid segment as in 029, and the WRITEMOSTLY status is in 035, whose disk even has older data on that leg. | round 11: LVM-VAL-RAID-023 went too
+  - Old name: LVM-RAID-003
+- **LVM-RAID-027 a case of an earlier round**: LVM-RAID-027, a case of an earlier round
+  - Reason: The same key is read and shown as another number; 001 holds 512 KiB and 1 MiB, both different from the default.
+  - Same as: LVM-VAL-RAID-001
+  - Old name: LVM-RAID-027
+- **LVM-RAID-032 a case of an earlier round**: LVM-RAID-032, a case of an earlier round
+  - Reason: Every ordinary parity volume lacks the key; a reader that requires it already fails on 008.
+  - Same as: LVM-VAL-RAID-006
+  - Old name: LVM-RAID-032
+- **LVM-RAID-033 a case of an earlier round**: LVM-RAID-033, a case of an earlier round
+  - Reason: The kept cases hold every spelling: 004 stripe_count with raid0_lvs, 005 stripe_count with raids, 001 device_count with raids.
+  - Same as: LVM-VAL-RAID-002
+  - Old name: LVM-RAID-033
+- **LVM-RAID-034 a case of an earlier round**: LVM-RAID-034, a case of an earlier round
+  - Reason: 001 has the same hidden pairs without a status word, so listing or swapping them shows there.
+  - Same as: LVM-VAL-RAID-001
+  - Old name: LVM-RAID-034
+- **LVM-RAID-050 a case of an earlier round**: LVM-RAID-050, a case of an earlier round
+  - Reason: The activated raid1 of 001 has the same superblock written by the driver; nothing in it is special.
+  - Same as: LVM-VAL-RAID-001
+  - Old name: LVM-RAID-050
+- **LVM-RAID-056 a case of an earlier round**: LVM-RAID-056, a case of an earlier round
+  - Reason: One layout table for all levels gives wrong chunks on the kept cases of each layout: 014 for raid6, 008 for raid5, 022 for raid10.
+  - Same as: LVM-VAL-RAID-012
+  - Old name: LVM-RAID-056
+- **LVM-RAID-057 a case of an earlier round**: LVM-RAID-057, a case of an earlier round
+  - Reason: A reader that takes the chunk from this field in a wrong unit misorders every ordinary parity volume with a superblock, 008 among them.
+  - Same as: LVM-VAL-RAID-006
+  - Old name: LVM-RAID-057
+- **LVM-RAID-058 a case of an earlier round**: LVM-RAID-058, a case of an earlier round
+  - Reason: It equals the volume size that the text gives, so a reader gets the same size from either, and every activated raid disk holds the field.; kept: -
+  - Old name: LVM-RAID-058
+- **LVM-RAID-059 a case of an earlier round**: LVM-RAID-059, a case of an earlier round
+  - Reason: The superblock of LVM-VAL-RAID-025's volume also gives more sectors than the image has data, checked on the disk, so the same check or size fails there.
+  - Same as: LVM-VAL-RAID-025
+  - Old name: LVM-RAID-059
+- **LVM-RAID-060 a case of an earlier round**: LVM-RAID-060, a case of an earlier round
+  - Reason: Every raid superblock on the kept disks has zero here, and a reader has nothing to do with it.; kept: -
+  - Old name: LVM-RAID-060
+- **LVM-RAID-061 a case of an earlier round**: LVM-RAID-061, a case of an earlier round
+  - Reason: The one trap is raid4 stored as level 5 with layout 4, and the superblocks of 006 hold just that; the other levels are on their own layout cases.
+  - Same as: LVM-VAL-RAID-004
+  - Old name: LVM-RAID-061
+- **LVM-RAID-062 a case of an earlier round**: LVM-RAID-062, a case of an earlier round
+  - Reason: Ignoring the flags means one geometry for the whole volume, which gives wrong chunks on 039; the backwards flag is on 038.
+  - Same as: LVM-VAL-RAID-030
+  - Old name: LVM-RAID-062
+- **LVM-RAID-063 a case of an earlier round**: LVM-RAID-063, a case of an earlier round
+  - Reason: 038 has the negative count with the backwards flag, so reading it unsigned or forward fails there; the positive count is on 169.
+  - Same as: LVM-VAL-RAID-029
+  - Old name: LVM-RAID-063
+- **LVM-RAID-065 a case of an earlier round**: LVM-RAID-065, a case of an earlier round
+  - Reason: Each value has its own kept case with other data placement: near 022, far 103, offset 104.
+  - Same as: LVM-VAL-RAID-041
+  - Old name: LVM-RAID-065
+- **LVM-RAID-068 a case of an earlier round**: LVM-RAID-068, a case of an earlier round
+  - Reason: The bitmap only steers the driver's resync; a reader has no use for its version, and 067 keeps the plain bitmap.
+  - Same as: LVM-VAL-RAID-037
+  - Old name: LVM-RAID-068
+- **LVM-RAID-069 a case of an earlier round**: LVM-RAID-069, a case of an earlier round
+  - Reason: The flag asks the driver to resync; both legs hold the same data and 067 keeps the plain bitmap.
+  - Same as: LVM-VAL-RAID-037
+  - Old name: LVM-RAID-069
+- **LVM-RAID-071 a case of an earlier round**: LVM-RAID-071, a case of an earlier round
+  - Reason: No writer sets the bit in this bitmap version and nothing reads it; 067 keeps the plain bitmap.
+  - Same as: LVM-VAL-RAID-037
+  - Old name: LVM-RAID-071
+- **LVM-RAID-072 a case of an earlier round**: LVM-RAID-072, a case of an earlier round
+  - Reason: No writer sets the bit in this bitmap version and nothing reads it; 067 keeps the plain bitmap.
+  - Same as: LVM-VAL-RAID-037
+  - Old name: LVM-RAID-072
+- **LVM-RAID-073 a case of an earlier round**: LVM-RAID-073, a case of an earlier round
+  - Reason: Dirty bits tell the driver what to resync; either leg may be read, so no content depends on them.
+  - Same as: LVM-VAL-RAID-037
+  - Old name: LVM-RAID-073
+- **LVM-RAID-074 a case of an earlier round**: LVM-RAID-074, a case of an earlier round
+  - Reason: These are settings of the writing driver and no property that a reader returns; 067 keeps the plain bitmap.
+  - Same as: LVM-VAL-RAID-037
+  - Old name: LVM-RAID-074
+- **LVM-RAID-075 a case of an earlier round**: LVM-RAID-075, a case of an earlier round
+  - Reason: It only makes the driver mark all regions dirty; the legs are equal and the volume reads the same.
+  - Same as: LVM-VAL-RAID-037
+  - Old name: LVM-RAID-075
+- **LVM-RAID-076 a case of an earlier round**: LVM-RAID-076, a case of an earlier round
+  - Reason: 005 is the same volume type and its metadata volumes have no bitmap either, so a reader that expects one fails there.
+  - Same as: LVM-VAL-RAID-003
+  - Old name: LVM-RAID-076
+- **LVM-RAID-077 a case of an earlier round**: LVM-RAID-077, a case of an earlier round
+  - Reason: It is the form of 004 itself; a reader that looks for a superblock fails there.
+  - Same as: LVM-VAL-RAID-002
+  - Old name: LVM-RAID-077
+- **LVM-RAID-079 a case of an earlier round**: LVM-RAID-079, a case of an earlier round
+  - Reason: Full-size images beside one-extent metadata volumes are on every raid disk: 001 for mirrors, 008 for images smaller than the volume.
+  - Same as: LVM-VAL-RAID-001
+  - Old name: LVM-RAID-079
+- **LVM-RAID-123 a case of an earlier round**: LVM-RAID-123, a case of an earlier round
+  - Reason: A check that both counts are equal, or a count taken from the wrong one, fails on 303, where the text has five images and the superblocks four with no reshape active.
+  - Same as: LVM-VAL-RAID-062
+  - Old name: LVM-RAID-123
+- **LVM-RAID-130 a case of an earlier round**: LVM-RAID-130, a case of an earlier round
+  - Reason: The new\_\* fields are used without looking at the reshape flag, and 129 shows that with new_layout.; kept: LVM-RAID-129 | NOTE-14 (2026-12-31): back by the approved list as LVM-VAL-RAID-073
+  - Same as: LVM-VAL-RAID-073
+  - Old name: LVM-RAID-130
+- **LVM-RAID-138 a case of an earlier round**: LVM-RAID-138, a case of an earlier round
+  - Reason: The bitmap's chunk size serves only the resync; the region size as a property is on 001, and the large limit on 294.
+  - Same as: LVM-VAL-RAID-037
+  - Old name: LVM-RAID-138
+- **LVM-RAID-141 a case of an earlier round**: LVM-RAID-141, a case of an earlier round
+  - Reason: The driver overwrites the field when it loads the bitmap, and no reader needs it.
+  - Same as: LVM-VAL-RAID-037
+  - Old name: LVM-RAID-141
+- **LVM-RAID-153 a case of an earlier round**: LVM-RAID-153, a case of an earlier round
+  - Reason: The size rule of each type is on its plain case: 008 for parity, 001 for mirrors, 004 for raid0.
+  - Same as: LVM-VAL-RAID-006
+  - Old name: LVM-RAID-153
+- **LVM-RAID-155 a case of an earlier round**: LVM-RAID-155, a case of an earlier round
+  - Reason: Only the driver's resync walks the later pages; the volume's data does not depend on them.
+  - Same as: LVM-VAL-RAID-037
+  - Old name: LVM-RAID-155
+- **LVM-RAID-156 a case of an earlier round**: LVM-RAID-156, a case of an earlier round
+  - Reason: A bit without a meaning in a structure that a reader does not need; the driver ignores it too.
+  - Same as: LVM-VAL-RAID-037
+  - Old name: LVM-RAID-156
+- **LVM-RAID-158 a case of an earlier round**: LVM-RAID-158, a case of an earlier round
+  - Reason: The group describes only linear volumes; array and journal are the payload inside them, and a raw read gives the expected bytes.; kept: -
+  - Old name: LVM-RAID-158
+- **LVM-RAID-159 a case of an earlier round**: LVM-RAID-159, a case of an earlier round
+  - Reason: To a reader it is the same state as 053, a raid5 image that the superblocks mark as failed; the clearing is the work of a repair tool.
+  - Same as: LVM-VAL-RAID-033
+  - Old name: LVM-RAID-159
+- **LVM-RAID-163 a case of an earlier round**: LVM-RAID-163, a case of an earlier round
+  - Reason: The journal lies inside a linear volume as payload; lvm2 never makes or describes one.; kept: -
+  - Old name: LVM-RAID-163
+- **LVM-RAID-164 a case of an earlier round**: LVM-RAID-164, a case of an earlier round
+  - Reason: The journal lies inside a linear volume as payload; no LVM reader parses its entries.; kept: -
+  - Old name: LVM-RAID-164
+- **LVM-RAID-165 a case of an earlier round**: LVM-RAID-165, a case of an earlier round
+  - Reason: The volumes are linear and read as their raw bytes; the group says nothing of an array into which a journal could be replayed.; kept: -
+  - Old name: LVM-RAID-165
+- **LVM-RAID-166 a case of an earlier round**: LVM-RAID-166, a case of an earlier round
+  - Reason: Neither lvm2 nor dm-raid makes it; it is a native md structure and payload to LVM, and no disk holds it.; kept: -
+  - Old name: LVM-RAID-166
+- **LVM-RAID-169 a case of an earlier round**: LVM-RAID-169, a case of an earlier round
+  - Reason: Its disk is the very volume of RAID-040 and RAID-037, a raid5 with one image being added, so nothing is tested here that is not tested there.
+  - Same as: LVM-VAL-RAID-031
+  - Old name: LVM-RAID-169
+- **LVM-RAID-170 a case of an earlier round**: LVM-RAID-170, a case of an earlier round
+  - Reason: All seven layouts have their own kept case, 014 to 016 and 018 to 021, each with other data placement.
+  - Same as: LVM-VAL-RAID-012
+  - Old name: LVM-RAID-170
+- **LVM-RAID-171 a case of an earlier round**: LVM-RAID-171, a case of an earlier round
+  - Reason: The three placements are the kept cases 006, 012 and 017.
+  - Same as: LVM-VAL-RAID-004
+  - Old name: LVM-RAID-171
+- **LVM-RAID-172 a case of an earlier round**: LVM-RAID-172, a case of an earlier round
+  - Reason: A healthy read never uses parity; 173 lacks two images for raid6_zr and raid6_ls_6 and so needs both ways of counting the exponents.
+  - Same as: LVM-DMG-RAID-048
+  - Old name: LVM-RAID-172
+- **LVM-RAID-278 a case of an earlier round**: LVM-RAID-278, a case of an earlier round
+  - Reason: 279 has the reshape words in the status list, and 309 has the refusal when the text still asks for a reshape that already runs.
+  - Same as: LVM-VAL-RAID-050
+  - Old name: LVM-RAID-278
+- **LVM-RAID-280 a case of an earlier round**: LVM-RAID-280, a case of an earlier round
+  - Reason: Padding of a structure that a reader does not need; the driver does not read it either.
+  - Same as: LVM-VAL-RAID-037
+  - Old name: LVM-RAID-280
+- **LVM-RAID-281 a case of an earlier round**: LVM-RAID-281, a case of an earlier round
+  - Reason: The structure has no checksum and no length that covers these bytes, so ordinary code never looks at them.; kept: -
+  - Old name: LVM-RAID-281
+- **LVM-RAID-282 a case of an earlier round**: LVM-RAID-282, a case of an earlier round
+  - Reason: The fields count only for a clustered bitmap, and a reader needs none of them.
+  - Same as: LVM-VAL-RAID-037
+  - Old name: LVM-RAID-282
+- **LVM-RAID-285 a case of an earlier round**: LVM-RAID-285, a case of an earlier round
+  - Reason: Judging volumes by raid-like names instead of by the raids list hides or misuses the visible leftovers of 284 too; the superblocks' old device count is caught by 303.
+  - Same as: LVM-VAL-RAID-052
+  - Old name: LVM-RAID-285
+- **LVM-RAID-293 a case of an earlier round**: LVM-RAID-293, a case of an earlier round
+  - Reason: A reader takes one leg and compares nothing; the bytes of either leg are a right answer for the driver as well.; kept: -
+  - Old name: LVM-RAID-293
+- **LVM-RAID-295 a case of an earlier round**: LVM-RAID-295, a case of an earlier round
+  - Reason: Only the driver reads the bitmap, and it takes the first good leg; no data depends on it.
+  - Same as: LVM-VAL-RAID-037
+  - Old name: LVM-RAID-295
+- **LVM-RAID-296 a case of an earlier round**: LVM-RAID-296, a case of an earlier round
+  - Reason: The journal is payload inside a linear volume, lvm2 makes none, and no disk holds the case.; kept: -
+  - Old name: LVM-RAID-296
+- **LVM-RAID-297 a case of an earlier round**: LVM-RAID-297, a case of an earlier round
+  - Reason: The journal is payload inside a linear volume; replaying it belongs to an array that the group does not describe.; kept: -
+  - Old name: LVM-RAID-297
+- **LVM-RAID-298 a case of an earlier round**: LVM-RAID-298, a case of an earlier round
+  - Reason: The journal is payload inside a linear volume, which reads as its raw bytes.; kept: -
+  - Old name: LVM-RAID-298
+- **LVM-RAID-301 a case of an earlier round**: LVM-RAID-301, a case of an earlier round
+  - Reason: No writer puts a string there; the form comes only from a hand edit, and the key with a real number is on 030.; kept: -
+  - Old name: LVM-RAID-301
+- **LVM-RAID-302 a case of an earlier round**: LVM-RAID-302, a case of an earlier round
+  - Reason: lvm2 has always written the matching key, so only a hand edit gives this form; the real keys are on 001, 004 and 005.; kept: - | NOTE-14 (2026-12-31): back by the approved list as LVM-VAL-RAID-072
+  - Same as: LVM-VAL-RAID-072
+  - Old name: LVM-RAID-302
+- **LVM-RAID-304 a case of an earlier round**: LVM-RAID-304, a case of an earlier round
+  - Reason: A healthy read takes only data chunks, and with an image missing the driver returns the same wrong byte as any reader that rebuilds.; kept: -
+  - Old name: LVM-RAID-304
+- **LVM-RAID-305 a case of an earlier round**: LVM-RAID-305, a case of an earlier round
+  - Reason: It is the third field of the same group used without the reshape flag; 129 shows that with new_layout and names new_level as a variant.; kept: LVM-RAID-129 | NOTE-14 (2026-12-31): back by the approved list as LVM-VAL-RAID-073
+  - Same as: LVM-VAL-RAID-073
+  - Old name: LVM-RAID-305
+- **LVM-RAID-306 a case of an earlier round**: LVM-RAID-306, a case of an earlier round
+  - Reason: A healthy read never looks at P or Q; checking and correcting them takes extra code that nobody writes by mistake.; kept: -
+  - Old name: LVM-RAID-306
+- **LVM-RAID-308 a case of an earlier round**: LVM-RAID-308, a case of an earlier round
+  - Reason: 279 has the status-word spelling on an old writer's disk, and 309 has the same cut with the same refusal.
+  - Same as: LVM-VAL-RAID-050
+  - Old name: LVM-RAID-308
+- **LVM-VAL-RAID-023 raid segment with min_recovery_rate and max** (valid): raid segment with min_recovery_rate and max_recovery_rate (--minrecoveryrate, --maxrecoveryrate)
+  - Reason: round 11, both judges (r11/lvm-verdicts.md): writer policy key or hint (rule A1, E)
+  - Mistake of a careless reader: Drops the minimum and maximum recovery rate.
+  - Old name: LVM-VAL-RAID-023
+- **LVM-VAL-RAID-046 raid10 layout word bits 17..18 select fa** (valid): raid10 layout word bits 17..18 select far-set sizing (0 original: far_set_size = raid_disks; 1 old improved: raid_disks/far_copies; 2 improved: far_copies\*near_copies); bit 16 far_offset; low byte near copies; second byte far copies; a layout>>17 other than 0, 1 or 2, or a zero copy count, is invalid; chunk size must be a power of two of at least one page
+  - Reason: round 11 sixth pass (round 10, r10-left.tsv, sure=yes): same mistake as LVM-VAL-RAID-041 (the superblock layout word ignored or cut), merged into it
+  - Mistake of a careless reader: A reader that takes lvm2's raid10 segment as near and ignores the superblock's layout word (0x10201) returns wrong bytes from logical chunk 1 on. A reader that takes only the low two bytes (0x0201: near 1, far 2) reads the offset array as far and returns wrong bytes from logical chunk 4 on.
+  - Same as: LVM-VAL-RAID-041
+  - Old name: LVM-VAL-RAID-046
+- **md_bitmap_superblock of the write-intent bitmap of the rmeta sub-LV r1_rmeta_0 of LV r1:**: md_bitmap_superblock of the write-intent bitmap of the rmeta sub-LV r1_rmeta_0 of LV r1: version at 4+4: le32:0x00000007
+  - Reason: write-only; Bitmap version; bitmap not needed.; kept: LVM-INV-RAID-012 element 0
+  - Old name: LVM-INV-RAID-012#1
+- **md_bitmap_superblock of the write-intent bitmap of the rmeta sub-LV r1_rmeta_0 of LV r1: (2)**: md_bitmap_superblock of the write-intent bitmap of the rmeta sub-LV r1_rmeta_0 of LV r1: chunksize at 52+4: le32:0x00000bb8
+  - Reason: write-only; Bitmap chunksize; bitmap not needed.; kept: LVM-INV-RAID-012 element 0
+  - Old name: LVM-INV-RAID-012#2
+- **On a raid4 raid5 or raid6 set (and raid10 far or offset) the array_position in each rmeta**: On a raid4, raid5 or raid6 set (and raid10 far or offset) the array_position in each rmeta superblock equals the device's slot in the table
+  - Reason: rule B-none: r4: array_position of two superblocks swapped by hand: not a lost-sector or crash shape, no cause e; the kernel refuses, no hang or outside read. | r3: Two chosen fields edited, no checksum; nothing names a cause, not a guard kind.
+  - Mistake of a careless reader: A careless reader takes the image order from the superblocks' array_position and returns the chunks of images 0 and 1 swapped, where the driver refuses.
+  - Old name: LVM-INV-RAID-049
+  - Where it comes from: linux:drivers/md/dm-raid.c:2440 super_init_validation
+- **Outside a running reshape and except after a finished stripe-removing reshape whose freed**: Outside a running reshape, and except after a finished stripe-removing reshape whose freed images are not yet removed (LVM-VAL-RAID-062), the dm_raid_superblock of each rmeta has num_devices equal to the table's device count and array_position below num_devices
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-RAID-007
+  - Where it comes from: linux:drivers/md/dm-raid.c:2426 super_init_validation
+- **Outside a running reshape and except after a finished stripe-removing reshape whose freed (2)**: Outside a running reshape, and except after a finished stripe-removing reshape whose freed images are not yet removed (LVM-VAL-RAID-062), the dm_raid_superblock of each rmeta has num_devices equal to the table's device count and array_position below num_devices
+  - Reason: no-effect; the driver goes by the text's count of images; so does every reader of a mirror (stands in: LVM-INV-RAID-049); a mirror's images are alike, whatever their positions (stands in: LVM-INV-RAID-049); kept: LVM-INV-RAID-049
+  - Old name: LVM-INV-RAID-007
+- **Parity raid (raid5) image with a partial disk_recovery_offset in its dm-raid superblock** (valid): Parity raid (raid5) image with a partial disk_recovery_offset in its dm-raid superblock
+  - Reason: Recovering member marked by disk_recovery_offset, a state of rebuild and repair; parity-raid form kept apart from the mirror one. | set merge: Same mistake: an image read above its disk_recovery_offset returns stale bytes.
+  - Mistake of a careless reader: A careless reader reads the recovering image above its disk_recovery_offset and returns its stale bytes instead of rebuilding them from the other two images.
+  - Same as: LVM-VAL-RAID-034
+  - Old name: LVM-RAID-307
+  - Where it comes from: linux:drivers/md/raid5.c:4787 analyse_stripe recovery_offset test
+- **raid1 segment with region_size 8388608 sectors (4 GiB): the md bitmap superblock's** (valid): raid1 segment with region_size 8388608 sectors (4 GiB): the md bitmap superblock's chunksize is a value the kernel chose, not region_size in bytes
+  - Reason: rule 1: md write-intent bitmap chunksize: the bitmap serves resync only; a reader of a synced raid1 ignores it and reads right, the sentence is a refusal over a field no reader needs
+  - Mistake of a careless reader: Refuses a bitmap chunksize that differs from region_size; the data is whole.
+  - Old name: LVM-RAID-294
+  - Where it comes from: linux:drivers/md/dm-raid.c:994 rs_set_bitmap chunksize = to_bytes(region_size)
+- **raid1 with one image (device_count 1)**: raid1 with one image (device_count 1)
+  - Reason: rule E: r5: Import accepts area_count 1 (raid.c:79) and dm-raid takes it, but no writer commits it and the read is unobserved; not a leniency of form, unsure, so out. | r4: raid1 with one image is committed by no writer and real readers treat it as raid1; no reader-mistake sentence. | r3: Doubt vali
+  - Mistake of a careless reader: A careless reader refuses a raid1 segment with one image.
+  - Old name: LVM-RAID-107
+  - Where it comes from: lvm2:lib/raid/raid.c:299 raid_is_available
+- **raid_superblock of LV r1 (rmeta r1_rmeta_0): sectors: le64:0x0000000000000000**: raid_superblock of LV r1 (rmeta r1_rmeta_0): sectors: le64:0x0000000000000000
+  - Reason: no-effect; a reader without the check gets the right data; one that takes the size from the superblock has the mistake of LVM-VAL-RAID-070
+  - Same as: LVM-VAL-RAID-070
+  - Old name: LVM-INV-RAID-063#1
+- **raid_superblock of the rmeta sub-LV r5_rmeta_0 of LV r5: array_resync_offset at 40+8:**: raid_superblock of the rmeta sub-LV r5_rmeta_0 of LV r5: array_resync_offset at 40+8: le64:0x0000000000100000
+  - Reason: no-effect; Array resync offset steers resync only; all members readable.; kept: LVM-INV-RAID-096 element 0
+  - Old name: LVM-INV-RAID-096#1
+- **raid_superblock of the rmeta sub-LV r_rmeta_0 of LV r: data_offset:**: raid_superblock of the rmeta sub-LV r_rmeta_0 of LV r: data_offset: le64:0x0000000000100000
+  - Reason: no-effect; the driver sets the offset to 0 on a mirror and reads the right data, as LVM-GRD-RAID-069 | NOTE-14 (2026-12-31): LVM-GRD-RAID-069 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+  - Old name: LVM-INV-RAID-094#1
+- **raid_superblock of the rmeta sub-LV r_rmeta_0 of LV r: layout at 52+4: le32:0x00000002**: raid_superblock of the rmeta sub-LV r_rmeta_0 of LV r: layout at 52+4: le32:0x00000002
+  - Reason: no-effect; Layout is unused for raid1 mapping.; kept: LVM-INV-RAID-009 element 0
+  - Old name: LVM-INV-RAID-009#1
+- **raid_superblock of the rmeta sub-LV r_rmeta_0 of LV r: level: le32:0x00000005**: raid_superblock of the rmeta sub-LV r_rmeta_0 of LV r: level: le32:0x00000005
+  - Reason: no-effect; a raid5 of 2 images has the bytes of a mirror; kept: LVM-INV-RAID-009,LVM-INV-RAID-029
+  - Old name: LVM-INV-RAID-009#0
+- **raid_superblock of the rmeta sub-LV r_rmeta_0 of LV r: sectors at 112+8:**: raid_superblock of the rmeta sub-LV r_rmeta_0 of LV r: sectors at 112+8: le64:0x0000000000000000; raid_superblock of the rmeta sub-LV r_rmeta_1 of LV r: sectors at 112+8: le64:0x0000000000000000
+  - Reason: same-mistake; Same zero sectors edit as the other rule. | NOTE-14 (2026-12-31): LVM-GRD-MIRROR-020 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+  - Old name: LVM-INV-RAID-095#1
+- **raid_superblock of the rmeta sub-LV r_rmeta_0 of LV r: stripe_sectors at 56+4:**: raid_superblock of the rmeta sub-LV r_rmeta_0 of LV r: stripe_sectors at 56+4: le32:0x00000080
+  - Reason: no-effect; stripe_sectors is unused for raid1 mapping.; kept: LVM-INV-RAID-009 element 0
+  - Old name: LVM-INV-RAID-009#2
+- **superblock level and layout equal to the table's raid type (match) and a superblock**: superblock level and layout equal to the table's raid type (match), and a superblock new_layout that differs from the table without RESHAPE_ACTIVE
+  - Reason: rule B-none: r5: new_layout from the superblock is overwritten by the table value before any decision (dm-raid.c:3088, 3117); the program does not use the edited value. | r4: new_layout in the superblock is overwritten from the table before use; a field no reader acts on. | r3: No writer, and no rea
+  - Mistake of a careless reader: Uses the new layout or stripe size although no reshape runs: the stripes come out in the wrong order.
+  - Old name: LVM-RAID-129
+  - Where it comes from: linux:drivers/md/dm-raid.c:3117 raid_ctr
+- **The compat_features word of the dm-raid superblock of each rmeta of a raid1 raid4 raid5** (check): The compat_features word of the dm-raid superblock of each rmeta of a raid1, raid4, raid5, raid6 or raid10 set is 0 or FEATURE_FLAG_SUPPORTS_V190 (0x1)
+  - Reason: One version check per structure: kept the incompat_features record 048 for the dm-raid superblock.
+  - Mistake of a careless reader: A careless reader ignores an unknown feature flag of the dm-raid superblock and reads a set the driver refuses to assemble.
+  - Same as: LVM-CHK-RAID-067
+  - Old name: LVM-INV-RAID-021
+  - Where it comes from: linux:drivers/md/dm-raid.c:2476 super_validate
+- **The data_offset of the dm_raid_superblock of each rmeta is 0 or at least 8 sectors plus**: The data_offset of the dm_raid_superblock of each rmeta is 0 or at least 8 sectors plus the size of the internal bitmap (256-byte superblock plus one bit per region, in whole logical blocks), so the bitmap at sector 8 of the rmeta stays below it
+  - Reason: rule 3: r4: Settled: the length-past slot of the dm-raid superblock is held by LVM-VAL-RAID-070. | r3: settled: Length-past slot of the dm-raid superblock is kept on LVM-VAL-RAID-070.
+  - Mistake of a careless reader: Goes by a data offset of 4 sectors, which lies inside the bitmap: every chunk of the first image comes from 2 KiB too far.
+  - Old name: LVM-INV-RAID-068
+  - Where it comes from: linux:drivers/md/md-bitmap.c:472 \__write_sb_page
+- **The device_count or stripe_count of a raid segment is not zero** (guard): The device_count or stripe_count of a raid segment is not zero
+  - Reason: Same mistake as device_count 0 on raid1, another key: one zero-size guard per structure. | NOTE-14 (2026-12-31): LVM-GRD-SEGMENT-016 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+  - Mistake of a careless reader: A careless reader takes the newest text although its raid0 segment has a stripe_count of 0, and shows volumes a and b with each other's extents.
+  - Old name: LVM-INV-RAID-055
+  - Where it comes from: lvm2:lib/raid/raid.c:79 \_raid_text_import_areas
+- **The failed_devices and extended_failed_devices bitmap of the freshest dm-raid superblock**: The failed_devices and extended_failed_devices bitmap of the freshest dm-raid superblock leaves enough members to run the set (raid1 at least one, raid4/5 at most one failed, raid6 at most two, raid10 one live copy of every chunk)
+  - Reason: r7 step 3: group out: failed_devices bits in a hand-edited superblock, kernel refuses at super_init_validation; no guard kind, no cause (B-none)
+  - Mistake of a careless reader: Reads a raid5 whose superblocks call two images failed: the first 64 KiB of one of them are older. The driver refuses the set.
+  - Old name: LVM-INV-RAID-091
+  - Where it comes from: linux:drivers/md/dm-raid.c:2609 analyse_superblocks
+- **The flags word of a dm-raid superblock holds only SB_FLAG_RESHAPE_ACTIVE (0x1) and**: The flags word of a dm-raid superblock holds only SB_FLAG_RESHAPE_ACTIVE (0x1) and SB_FLAG_RESHAPE_BACKWARDS (0x2)
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-RAID-023
+  - Where it comes from: linux:drivers/md/dm-raid.c:2276 super_init_validation
+- **The flags word of a dm-raid superblock holds only SB_FLAG_RESHAPE_ACTIVE (0x1) and (2)**: The flags word of a dm-raid superblock holds only SB_FLAG_RESHAPE_ACTIVE (0x1) and SB_FLAG_RESHAPE_BACKWARDS (0x2)
+  - Reason: no-effect; flags that nobody knows, which the driver does not notice (stands in: LVM-CHK-RAID-067)
+  - Same as: LVM-CHK-RAID-067
+  - Old name: LVM-INV-RAID-023
+- **The images of a raid segment (not raid0) that carry REBUILD in their status are no more**: The images of a raid segment (not raid0) that carry REBUILD in their status are no more than the level can reconstruct (fewer than all for raid1, at most parity_devs for raid4/5/6, fewer than a whole mirror group for raid10)
+  - Reason: r7 step 3: group out: REBUILD set on every image; the md personality refuses (dm-raid.c:1015), no guard kind and no cause, base case out (B-none, same-mistake)
+  - Mistake of a careless reader: A careless reader reads the first of two raid5 images both marked for rebuild and returns its older bytes; the driver refuses.
+  - Old name: LVM-INV-RAID-060
+  - Where it comes from: linux:drivers/md/dm-raid.c:1320 parse_raid_params
+- **The layout and new_layout of a dm-raid superblock are valid for the level: 0 to 5 for**: The layout and new_layout of a dm-raid superblock are valid for the level: 0 to 5 for raid4/5, and 0 to 5, 8 to 10 or 16 to 20 for raid6
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-RAID-041
+  - Where it comes from: linux:drivers/md/raid5.c:7652 setup_conf
+- **The layout and new_layout of a dm-raid superblock are valid for the level: 0 to 5 for (2)**: The layout and new_layout of a dm-raid superblock are valid for the level: 0 to 5 for raid4/5, and 0 to 5, 8 to 10 or 16 to 20 for raid6
+  - Reason: no-effect; the driver does not notice, and the data is the same (stands in: LVM-INV-RAID-039); kept: LVM-INV-RAID-039
+  - Old name: LVM-INV-RAID-041
+- **The level layout and stripe_sectors of the dm_raid_superblock equal those of the table**: The level, layout and stripe_sectors of the dm_raid_superblock equal those of the table, except while a reshape is recorded (RESHAPE_ACTIVE, with the new\_\* and delta_disks fields), or when a takeover or reshape was cut after the VG text commit and before the superblock write: then the superblock is still wholly that of the previous segment, with new_level = level, new_layout = layout and new_stripe_sectors = stripe_sectors
+  - Reason: rule B-none: settled: dm-raid takes its geometry from the superblock over the VG text: it set this copy aside and used another (outcome 3), not a leniency of value formatting; round 4 out kept | r5 valid: A reader that takes the raid5 layout from the VG text instead of the superblocks puts parity an
+  - Mistake of a careless reader: Takes the order of the images from the text and not from the superblocks, which count: parity and chunks change place.
+  - Old name: LVM-INV-RAID-009
+  - Where it comes from: linux:drivers/md/dm-raid.c:1860 rs_check_takeover
+- **The md bitmap superblock of a raid LV has magic 0x6d746962 a version from 3 to 5 (dm-raid**: The md bitmap superblock of a raid LV has magic 0x6d746962, a version from 3 to 5 (dm-raid writes 4) and a chunksize that is a power of two of at least 512 bytes
+  - Reason: rule 1: The write-intent bitmap is a writer structure; ignoring it returns right data, so no user-visible mistake (the record's own sentence says so).
+  - Mistake of a careless reader: Does not look at the magic of the bitmap, and gets the right data. The driver refuses the set.
+  - Old name: LVM-INV-RAID-012
+  - Where it comes from: linux:drivers/md/md-bitmap.c:883 md_bitmap_read_sb
+- **The raid10 layout word of a superblock gives near and far counts that are not zero at**: The raid10 layout word of a superblock gives near and far counts that are not zero, at least 2 and no more than the images in product, not both of bits 17 and 18 (the form of the far sets), and nothing at bit 19 or above
+  - Reason: rule 3: r4: Settled: version/layout check of the dm-raid superblock is held by LVM-CHK-RAID-067. | r3: settled: Version check of the dm-raid superblock is kept on LVM-CHK-RAID-067.
+  - Mistake of a careless reader: A careless reader reads a raid10 with a layout word of one copy as a four-way stripe and returns chunks from the wrong places, where the driver refuses.
+  - Old name: LVM-INV-RAID-117
+  - Where it comes from: linux:drivers/md/raid10.c:3828 setup_conf
+- **The raids list of a raid segment holds area_count pairs of existing sub-LV names each** (guard): The raids list of a raid segment holds area_count pairs of existing sub-LV names, each \_rmeta\_ name followed by its data name
+  - Reason: rule 3: r5: refused this copy (lvm2 takes the older sound text from another metadata area, or refuses the group); no leniency: the program does not use the changed value. r4 kept: Leftover pair stays inside the list; the length-past slot of the raids list is held by lvm-inv-raid-004-1. | r4: Leftove | NOTE-14 (2026-12-31): LVM-GRD-SEGMENT-017 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+  - Mistake of a careless reader: A careless reader takes the newest text although its raids list lacks the data name of the second pair, reads past the list, and shows volumes a and b with each other's extents.
+  - Old name: LVM-INV-RAID-004
+  - Where it comes from: lvm2:lib/raid/raid.c:103 \_raid_text_import_areas
+- **The stripe_sectors of the dm_raid_superblock of a raid4 raid5 or raid6 set is a non-zero**: The stripe_sectors of the dm_raid_superblock of a raid4, raid5 or raid6 set is a non-zero power of two and a multiple of the page size in sectors (8 sectors with 4 KiB pages)
+  - Reason: rule B-none: r4: stripe_sectors 192 in all superblocks is not zero and no reader is seen to hang or read outside; hand edit on three copies, no cause. | r3: Impossible chunk gives wrong data, no hang, crash or outside read; no named cause.
+  - Mistake of a careless reader: A careless reader takes the 96 KiB chunk from the superblocks and reads chunks from the wrong places, where the driver refuses the set.
+  - Old name: LVM-INV-RAID-116
+  - Where it comes from: linux:drivers/md/dm-raid.c:2261 super_init_validation
+- **The stripe_size (chunk) of a raid0 raid0_meta raid4 raid5 raid6 or raid10 segment is at**: The stripe_size (chunk) of a raid0, raid0_meta, raid4, raid5, raid6 or raid10 segment is at least 8 sectors
+  - Reason: rule B-none: r4: One text key changed with raw_locn and mda_header checksums made right; no causes line writes that key alone and no cause e is named; lvm2 refuses at import or vg_read, no hang, crash or outside read. | r3: Too small chunk gives wrong data only; no named cause. Record also says base
+  - Mistake of a careless reader: Reads with stripes of 4 sectors, as the text says: chunks come from the wrong places, where the driver refuses the set.
+  - Old name: LVM-INV-RAID-029
+  - Where it comes from: linux:drivers/md/dm-raid.c:1161 parse_raid_params
+- **While the freshest dm-raid superblock has SB_FLAG_RESHAPE_ACTIVE no image in the VG text**: While the freshest dm-raid superblock has SB_FLAG_RESHAPE_ACTIVE, no image in the VG text carries RESHAPE_DELTA_DISKS_PLUS or RESHAPE_DELTA_DISKS_MINUS, except between lvm2's two metadata commits around the table load that starts a reshape
+  - Reason: rule 3: r4: The crash-window state (causes a line 24) is held by LVM-DMG-RAID-063 with the same mistake. | r3: settled: Same reshape-cut mistake as LVM-DMG-RAID-063, which is kept.
+  - Mistake of a careless reader: Takes no notice of a reshape in the superblock while the text adds an image: chunks in the wrong place. The driver refuses the set.
+  - Old name: LVM-INV-RAID-090
+  - Where it comes from: linux:drivers/md/dm-raid.c:2276 super_init_validation
+- **With compat_features V190 and no reshape recorded array_sectors of a dm-raid superblock**: With compat_features V190 and no reshape recorded, array_sectors of a dm-raid superblock equals the LV size in sectors as of the last activation
+  - Reason: rule B-none: r5: array_sectors is loaded (dm-raid.c:2273) and then recomputed from the table (dm-raid.c:3233); nothing a user sees depends on it; observed same data. | r4: array_sectors is recomputed from the table by the driver (a statistic); smaller value reads nothing outside; no cause. | r3: Sma
+  - Mistake of a careless reader: A careless reader takes the volume size from array_sectors and shows a 2 MiB volume where the LV is 8 MiB.
+  - Old name: LVM-INV-RAID-093
+  - Where it comes from: linux:drivers/md/dm-raid.c:3237 raid_ctr
+
+### SEGMENT: segments: linear, striped, and their mapping
+
+- **A cache segment's cache_pool names a cache pool LV or a cachevol**: A cache segment's cache_pool names a cache pool LV or a cachevol
+  - Reason: rule B-none: r4: One VG text key changed with raw_locn and mda checksums recomputed; lvm2 writes the whole text and its crc together, so no cause a-e leaves one wrong key behind a good checksum, and no guard kind or reader crash applies. | r3: One text key edited with every checksum recomputed; no c
+  - Mistake of a careless reader: Takes the newest text of the first area although a cache's pool is a plain volume, so volumes a and b get each other's extents; the driver takes this text too and refuses the whole group.
+  - Old name: LVM-INV-SEG-051
+  - Where it comes from: lvm2:lib/metadata/merge.c:380 \_check_lv_segment
+- **A cache-pool or cachevol cache segment has a chunk_size of 64 to 2097152 sectors that is**: A cache-pool or cachevol cache segment has a chunk_size of 64 to 2097152 sectors that is a multiple of 64, and its LV carries METADATA_FORMAT only with metadata_format 2
+  - Reason: rule B-none: r4: One VG text key changed with raw_locn and mda checksums recomputed; lvm2 writes the whole text and its crc together, so no cause a-e leaves one wrong key behind a good checksum, and no guard kind or reader crash applies. | r3: One text key edited with every checksum recomputed; no c
+  - Mistake of a careless reader: Takes the newest text although a cache pool carries the METADATA_FORMAT flag with metadata_format 1; the driver refuses the group.
+  - Old name: LVM-INV-SEG-053
+  - Where it comes from: lvm2:lib/metadata/merge.c:421 \_check_lv_segment
+- **A cache-pool segment has metadata_format 1 or 2 where stored and a cachevol cache segment**: A cache-pool segment has metadata_format 1 or 2 where stored and a cachevol cache segment has metadata_format 2, each has, where stored, a cache_mode string naming writethrough, writeback or passthrough (compared case-insensitively), and a cachevol cache segment whose LV another LV uses has a cache_mode and a policy key (a used cache-pool segment may lack them, LVM-VAL-CACHE-022)
+  - Reason: rule B-none: r5: refused this copy (lvm2 takes the older sound text from another metadata area, or refuses the group); no leniency: the program does not use the changed value. r4 kept: cachevol metadata_format 1 in the text, checksums recomputed; no writer or cause leaves it and the import refuses.
+  - Mistake of a careless reader: Takes the newest text although a cachevol has metadata_format 1; the driver refuses it.
+  - Old name: LVM-INV-SEG-052
+  - Where it comes from: lvm2:lib/metadata/merge.c:406 \_check_lv_segment
+- **A parity segment's area count (device_count) is greater than the segment type's**: A parity segment's area count (device_count) is greater than the segment type's parity_devs
+  - Reason: same-mistake; Same raid4 device_count edit as LVM-INV-SEG-048.; kept: LVM-INV-SEG-048
+  - Old name: LVM-INV-SEG-048
+- **A raid segment has at least 1 and at most 64 areas**: A raid segment has at least 1 and at most 64 areas
+  - Reason: rule B-none: r4: Area count over lvm2's limit of 64 stays inside its list; implementation limit, no cause. | r3: Implementation limit, no cause; no guard kind fits (count is within its array).
+  - Mistake of a careless reader: A reader without lvm2's 64-area limit reads a raid1 of 65 images that lvm2 refuses.
+  - Old name: LVM-INV-SEG-032
+  - Where it comes from: lvm2:lib/raid/raid.c:79 \_raid_text_import_areas
+- **A raid segment's data_offset is at most 1 sector unless its segment type carries**: A raid segment's data_offset is at most 1 sector unless its segment type carries RESHAPE_DATA_OFFSET, then it is a multiple of the extent size (raid4/5/6/10); raid0 and raid1 segment types never carry that flag
+  - Reason: r7 step 3: group out: data_offset not a multiple of the extent size, refused at vg_read by a bit mask (merge.c:187); no hang, crash or outside read, no cause (B-none)
+  - Mistake of a careless reader: Takes the newest text although a raid5's data_offset is not a multiple of the extent size; the driver refuses the group.
+  - Old name: LVM-INV-SEG-041
+  - Where it comes from: lvm2:lib/metadata/merge.c:131 \_check_raid0_seg
+- **A raid0 raid0_meta or raid1 segment and a segment of an LV that is not a raid LV raid**: A raid0, raid0_meta or raid1 segment, and a segment of an LV that is not a raid LV, raid image or raid metadata LV, carries none of RESHAPE, RESHAPE_DELTA_DISKS_PLUS and RESHAPE_DELTA_DISKS_MINUS
+  - Reason: r7 step 3: group out: a reshape flag on a linear segment is a flag combination no reader acts on beyond a refusal (rule E, merge.c:476)
+  - Mistake of a careless reader: Takes the newest text although a linear volume is marked for a reshape; the driver refuses the group.
+  - Old name: LVM-INV-SEG-042
+  - Where it comes from: lvm2:lib/metadata/merge.c:133 \_check_raid0_seg
+- **A raid0 raid0_meta raid4 raid5 raid6 or raid10 segment has a stripe_size that is a**: A raid0, raid0_meta, raid4, raid5, raid6 or raid10 segment has a stripe_size that is a non-zero power of two
+  - Reason: rule B-none: r4: stripe_size 0 or not a power of two: lvm2 refuses at vg_read before any divide; no reader seen to crash; one key, checksums made right, no cause. | r3: One text key edited with every checksum recomputed; no cause can be named and no guard kind fits.
+  - Mistake of a careless reader: Takes the newest text although a raid0's stripe_size is not a power of two; the driver refuses the group.
+  - Old name: LVM-INV-SEG-046
+  - Where it comes from: lvm2:lib/metadata/merge.c:178 \_check_raid45610_seg
+- **A raid1 segment has no non-zero stripe_size**: A raid1 segment has no non-zero stripe_size
+  - Reason: rule B-none: r4: One text key changed with raw_locn and mda_header checksums made right; no causes line writes that key alone and no cause e is named; lvm2 refuses at import or vg_read, no hang, crash or outside read. | r3: One text key edited with every checksum recomputed; no cause can be named an
+  - Mistake of a careless reader: Takes the newest text of the first area although a raid1 has a stripe_size, so volumes a and b get each other's extents; the driver takes this text too and refuses the whole group.
+  - Old name: LVM-INV-SEG-045
+  - Where it comes from: lvm2:lib/metadata/merge.c:155 \_check_raid1_seg
+- **A raid10 segment has data_copies of at most 2 and a writebehind that is absent or 0**: A raid10 segment has data_copies of at most 2 and a writebehind that is absent or 0
+  - Reason: rule B-none: r4: One VG text key changed with raw_locn and mda checksums recomputed; lvm2 writes the whole text and its crc together, so no cause a-e leaves one wrong key behind a good checksum, and no guard kind or reader crash applies. | r3: One text key edited with every checksum recomputed; no c
+  - Mistake of a careless reader: Takes the newest text of the first area although a raid10 keeps three copies, so volumes a and b get each other's extents; the driver takes this text too and refuses the whole group.
+  - Old name: LVM-INV-SEG-049
+  - Where it comes from: lvm2:lib/metadata/merge.c:227 \_check_raid45610_seg
+- **A raid4 or raid5 segment has at least 2 areas a raid6 segment at least 5 and a raid10**: A raid4 or raid5 segment has at least 2 areas, a raid6 segment at least 5 and a raid10 segment at least 4
+  - Reason: rule B-none: r5: refused (lvm2 refuses the whole group; no other copy read); no leniency: the program does not use the changed value. r4 kept: raid10 cut to fewer areas in the text with checksums made right; no takeover or reduction cut in causes leaves this shape; lvm2 refuses, nothing hangs. | r4:
+  - Mistake of a careless reader: Takes the newest text although a raid4 has fewer images than it needs; the driver refuses the group.
+  - Old name: LVM-INV-SEG-048
+  - Where it comes from: lvm2:lib/metadata/merge.c:202 \_check_raid45610_seg
+- **A segment type string carries only '+FLAG' suffixes that flags.c knows** (check): A segment type string carries only '+FLAG' suffixes that flags.c knows
+  - Reason: Unknown type of a segment, which carries its own type; lvm2 reads the VG and refuses only lv0. | set merge: Both are an unknown LV segment type in the text; one version check per structure, SEG-057 states the answer clearest.
+  - Mistake of a careless reader: A reader that drops or ignores the unknown +FOO flag maps lv0 as plain striped, or refuses the whole group, where lv0 alone should be refused.
+  - Same as: LVM-CHK-SEGMENT-011
+  - Old name: LVM-INV-LV-019
+  - Where it comes from: lvm2:lib/format_text/flags.c:263 log_warn("WARNING: Unrecognised flag(s) %s.", fl
+- **A segment type string names a segment type this lvm2 registers (compared case sensitively)** (check): A segment type string names a segment type this lvm2 registers (compared case sensitively)
+  - Reason: One check per structure per kind; kept in lvm-val-refused-segments.
+  - Mistake of a careless reader: A reader that meets an unknown segment type refuses the whole VG or guesses a layout, instead of refusing only that LV.
+  - Same as: LVM-CHK-SEGMENT-011
+  - Old name: LVM-INV-SEG-081
+  - Where it comes from: lvm2:lib/metadata/segtype.c:29 get_segtype_from_string
+- **A segment's len equals area_len or area_len times the number of data areas (area_count**: A segment's len equals area_len, or area_len times the number of data areas (area_count minus parity_devs)
+  - Reason: same-mistake; Same striped length contradiction as LVM-INV-SEG-012.; kept: LVM-INV-SEG-012
+  - Old name: LVM-INV-SEG-012
+- **A striped segment with stripe_count greater than 1 carries a stripe_size key**: A striped segment with stripe_count greater than 1 carries a stripe_size key
+  - Reason: rule B-none: r5: refused this copy (lvm2 takes the older sound text from another metadata area, or refuses the group); no leniency: the program does not use the changed value. r4 kept: One text key changed with raw_locn and mda_header checksums made right; no causes line writes that key alone and no
+  - Mistake of a careless reader: Takes the newest text of the first area although a volume of two stripes has no stripe_size, so volumes a and b get each other's extents; the driver takes the older sound text of the second area.
+  - Old name: LVM-INV-SEG-001
+  - Where it comes from: lvm2:lib/striped/striped.c:75 \_striped_text_import
+- **A striped segment with stripe_count greater than 1 has a non-zero stripe_size**: A striped segment with stripe_count greater than 1 has a non-zero stripe_size
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-SEG-020
+  - Where it comes from: linux:drivers/md/dm-stripe.c:107 stripe_ctr
+- **A striped segment with stripe_count greater than 1 has a non-zero stripe_size (2)**: A striped segment with stripe_count greater than 1 has a non-zero stripe_size
+  - Reason: no-effect; a reader without the check fails, too: it divides by the stripe size
+  - Old name: LVM-INV-SEG-020
+- **A striped segment's extent_count is divisible by its stripe_count**: A striped segment's extent_count is divisible by its stripe_count
+  - Reason: rule B-none: r5: refused this copy (lvm2 takes the older sound text from another metadata area, or refuses the group); no leniency: the program does not use the changed value. r4 kept: One text key changed with raw_locn and mda_header checksums made right; no causes line writes that key alone and no
+  - Mistake of a careless reader: Takes the newest text of the first area although a volume of two stripes has three extents, so volumes a and b get each other's extents; the driver takes the older sound text of the second area.
+  - Old name: LVM-INV-SEG-012
+  - Where it comes from: lvm2:lib/striped/striped.c:91 seg->area_len /= seg->area_count
+- **A striped segment's stripe_count is at most MAX_STRIPES (128)**: A striped segment's stripe_count is at most MAX_STRIPES (128)
+  - Reason: same-mistake; Trusting a too-large count past the list is caught by LVM-GRD-SEGMENT-017. | NOTE-14 (2026-12-31): LVM-GRD-SEGMENT-017 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+  - Old name: LVM-INV-SEG-005
+- **A thin segment's thin_pool names a thin pool LV and its device_id is at most 16777215**: A thin segment's thin_pool names a thin pool LV and its device_id is at most 16777215
+  - Reason: rule B-none: r5: refused this copy (lvm2 takes the older sound text from another metadata area, or refuses the group); no leniency: the program does not use the changed value. r4 kept: device_id above 24 bits in text with checksums recomputed; import refuses, no allocation or crash, no cause. | r4:
+  - Mistake of a careless reader: A reader that keeps device_id above 16777215 asks the pool for a thin device that cannot exist; lvm2 refuses at import.
+  - Old name: LVM-INV-SEG-058
+  - Where it comes from: lvm2:lib/metadata/merge.c:527 \_check_lv_segment
+- **A vdo segment has a vdo_pool key naming an LV whose segment is of type vdo-pool**: A vdo segment has a vdo_pool key naming an LV whose segment is of type vdo-pool
+  - Reason: rule B-none: r5: lvm2 does not check what vdo_pool names and maps vdo0 linearly onto the raw data LV (vdo.c:95, 136-144); that is a missing check exposing undecoded VDO blocks, not another way to write a value. | r4: vdo_pool pointed at the pool's data LV in text with checksums recomputed; no cause,
+  - Mistake of a careless reader: Follows the named volume to the VDO pool that has it for its data and decodes that: other bytes than the raw blocks, which the driver shows.
+  - Old name: LVM-INV-SEG-064
+  - Where it comes from: lvm2:lib/metadata/merge.c:598 \_check_lv_segment
+- **All data sub-LVs (raid images) of a raid segment have the same number of extents**: All data sub-LVs (raid images) of a raid segment have the same number of extents
+  - Reason: rule B-none: r4: One text key changed with raw_locn and mda_header checksums made right; no causes line writes that key alone and no cause e is named; lvm2 refuses at import or vg_read, no hang, crash or outside read. | r3: One text key edited with every checksum recomputed; no cause can be named an
+  - Mistake of a careless reader: Takes the newest text of the first area although a raid's images differ in length, so volumes a and b get each other's extents; the driver takes this text too and refuses the whole group.
+  - Old name: LVM-INV-SEG-033
+  - Where it comes from: lvm2:lib/metadata/merge.c:319 \_check_raid_seg
+- **An integrity segment has an origin key naming an LV whose name contains \_iorig**: An integrity segment has an origin key naming an LV whose name contains \_iorig
+  - Reason: rule B-none: r5: refused this copy (lvm2 takes the older sound text from another metadata area, or refuses the group); no leniency: the program does not use the changed value. r4 kept: One VG text key changed with raw_locn and mda checksums recomputed; lvm2 writes the whole text and its crc together
+  - Mistake of a careless reader: Takes the newest text of the first area although an integrity volume has no origin, so volumes a and b get each other's extents; the driver takes the older sound text of the second area.
+  - Old name: LVM-INV-SEG-065
+  - Where it comes from: lvm2:lib/metadata/merge.c:614 \_check_lv_segment
+- **An LV has at least one segment and at least one logical extent unless its name is pvmove**: An LV has at least one segment and at least one logical extent unless its name is pvmove followed by a number
+  - Reason: r7 step 3: group out: extent_count 0 is not a divisor; lvm2 refuses with "has no segment" (merge.c:870) and falls back to the older text, so B-none and not a zero-size guard (SEG-004 holds zero-size of this structure)
+  - Mistake of a careless reader: Takes the newest text of the first area although a volume's only segment has 0 extents; the driver takes the older text of the second area.
+  - Old name: LVM-INV-SEG-024
+  - Where it comes from: lvm2:lib/metadata/merge.c:866 check_lv_segments_incomplete_vg
+- **An LV named pvmove\<N> whose segment is of type error is used by no other LV and has**: An LV named pvmove\<N> whose segment is of type error is used by no other LV and has exactly one segment
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-SEG-067
+  - Where it comes from: lvm2:lib/metadata/merge.c:641 \_check_lv_segment
+- **An LV named pvmove\<N> whose segment is of type error is used by no other LV and has (2)**: An LV named pvmove\<N> whose segment is of type error is used by no other LV and has exactly one segment
+  - Reason: no-effect; the volume stands on an error segment: every reader fails its reads (stands in: LVM-VAL-SEGMENT-009)
+  - Same as: LVM-VAL-SEGMENT-009
+  - Old name: LVM-INV-SEG-067
+- **An LV of type cache cache-pool integrity raid snapshot thin-pool thin VDO pool or VDO has**: An LV of type cache, cache-pool, integrity, raid, snapshot, thin-pool, thin, VDO pool or VDO has exactly one segment
+  - Reason: rule B-none: r4: One VG text key changed with raw_locn and mda checksums recomputed; lvm2 writes the whole text and its crc together, so no cause a-e leaves one wrong key behind a good checksum, and no guard kind or reader crash applies. | r3: One text key edited with every checksum recomputed; no c
+  - Mistake of a careless reader: Takes the newest text of the first area although a thin volume has a second segment, so volumes a and b get each other's extents; the driver takes this text too and refuses the whole group.
+  - Old name: LVM-INV-SEG-050
+  - Where it comes from: lvm2:lib/metadata/merge.c:704 check_lv_segments_complete_vg
+- **An LV's segment sections stand in the text in increasing start_extent order**: An LV's segment sections stand in the text in increasing start_extent order
+  - Reason: rule B-none: r5: refused this copy (lvm2 takes the older sound text from another metadata area, or refuses the group); no leniency: the program does not use the changed value. r4 kept: Segment sections swapped in text with checksums recomputed; no writer emits them out of order and no cause rewrites
+  - Mistake of a careless reader: A reader that concatenates the segment sections in text order maps the LV wrongly; lvm2 refuses 'inconsistent LE count'.
+  - Old name: LVM-INV-SEG-082
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:372 \_insert_segment
+- **Each entry of a stripes array is a string volume name followed by an integer start extent**: Each entry of a stripes array is a string volume name followed by an integer start extent
+  - Reason: rule E: r5: refused this copy (lvm2 takes the older sound text from another metadata area, or refuses the group); no leniency: the program does not use the changed value. r4 kept: Wrong type (non-string name) in a stripes array of text metadata. | r4: Wrong type (non-string name) in a stripes array
+  - Mistake of a careless reader: Takes the newest text of the first area although a number stands in the place of a segment's disk name, so volumes a and b get each other's extents; the driver takes the older sound text of the second area.
+  - Old name: LVM-INV-SEG-006
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:532 text_import_areas
+- **Every area name of a segment is a PV or an LV of the same VG**: Every area name of a segment is a PV or an LV of the same VG
+  - Reason: rule 3: r4: Settled: pointer-outside on the stripes entry is held by lvm-grd-segment-019. | r3: settled: Pointer-outside on the segment stripes entry is held by lvm-grd-segment-019.
+  - Mistake of a careless reader: Reads zeros where a segment of lv1 lies on a disk that the text does not list; the driver refuses the group.
+  - Old name: LVM-INV-SEG-007
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:549 text_import_areas
+- **Every raid segment other than plain raid0 names a metadata sub-LV for each of its images**: Every raid segment other than plain raid0 names a metadata sub-LV for each of its images, except a raid4 or raid5_n segment caught inside the raid4 \<-> raid5_n step of a takeover, which names no metadata sub-LV at all
+  - Reason: rule B-none: r4: One rmeta name dropped from a raid5_ls list: the \_clear_meta_lvs crash form drops all rmetas of a raid4/raid5_n only; no cause for this shape. | r3: Valid only mid raid4/raid5_n takeover; this raid5 is not that, so no writer; torn between valid and out.
+  - Mistake of a careless reader: Takes the newest text of the first area although a raid5's image has no metadata volume, so volumes a and b get each other's extents; the driver takes this text too and refuses the whole group.
+  - Old name: LVM-INV-SEG-047
+  - Where it comes from: lvm2:lib/metadata/merge.c:261 \_check_raid_sublvs
+- **Every striped or linear segment carries a stripe_count key**: Every striped or linear segment carries a stripe_count key
+  - Reason: rule B-none: r5: refused this copy (lvm2 takes the older sound text from another metadata area, or refuses the group); no leniency: the program does not use the changed value. r4 kept: One text key changed with raw_locn and mda_header checksums made right; no causes line writes that key alone and no
+  - Mistake of a careless reader: Takes the newest text of the first area although a striped volume has no stripe_count, so volumes a and b get each other's extents; the driver takes the older sound text of the second area.
+  - Old name: LVM-INV-SEG-002
+  - Where it comes from: lvm2:lib/striped/striped.c:65 \_striped_text_import_area_count
+- **Every striped or linear segment carries a stripes array**: Every striped or linear segment carries a stripes array
+  - Reason: rule B-none: r5: refused this copy (lvm2 takes the older sound text from another metadata area, or refuses the group); no leniency: the program does not use the changed value. r4 kept: One text key changed with raw_locn and mda_header checksums made right; no causes line writes that key alone and no
+  - Mistake of a careless reader: Takes the newest text of the first area although a striped volume has no list of stripes, so volumes a and b get each other's extents; the driver takes the older sound text of the second area.
+  - Old name: LVM-INV-SEG-003
+  - Where it comes from: lvm2:lib/striped/striped.c:85 \_striped_text_import
+- **LVM-GRD-SEGMENT-016 lvm2_text_metadata of VG vg (pv0 seqno** (guard): lvm2_text_metadata of VG vg (pv0, seqno 16): logical_volumes/s/segment1/stripe_count = stripe_count = 2 -> stripe_count = 0
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: the text has a checksum and lvm2 writes it whole, and it never writes this | last review (2026-12-31): tried: vgcfgrestore of lvm2 2.03.44 does not write it either, also with --force: it dies with SIGFPE (exit 136) and leaves the disk as it was
+  - Mistake of a careless reader: A reader that divides the segment length by stripe_count 0 crashes (lvm2 itself dies by SIGFPE) instead of refusing the segment.
+  - Old name: LVM-GRD-SEGMENT-016
+  - Where it comes from: lvm2:lib/striped/striped.c:91 \_striped_text_import
+- **LVM-GRD-SEGMENT-017 lvm2_text_metadata of VG vg: logical_vol** (guard): lvm2_text_metadata of VG vg: logical_volumes/lv0/segment1/stripes = stripes = \[ "pv0", 0, "pv1", 0 \] -> stripes = \[ "pv0", 0 \]
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: the text has a checksum and lvm2 writes it whole, and it never writes this
+  - Mistake of a careless reader: A reader that reads stripe_count pairs from a shorter stripes array reads past the list and crashes or maps the second stripe to garbage.
+  - Old name: LVM-GRD-SEGMENT-017
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:569 text_import_areas count check
+- **LVM-GRD-SEGMENT-018 lvm2_text_metadata of VG vg: logical_vol** (guard): lvm2_text_metadata of VG vg: logical_volumes/lv0/segment1/stripe_size = stripe_size = 128 -> stripe_size = 16384
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: the text has a checksum and lvm2 writes it whole, and it never writes this
+  - Mistake of a careless reader: Reads stripes of 8 MiB although each leg has 4 MiB: the first leg is read past its end, or a stripe comes out where another belongs. The driver does not start the volume.
+  - Old name: LVM-GRD-SEGMENT-018
+  - Where it comes from: linux:drivers/md/dm-stripe.c:119 stripe_ctr sector_div(tmp_len, chunk_size)
+- **LVM-GRD-SEGMENT-019 lvm2_text_metadata of VG vg: logical_vol** (guard): lvm2_text_metadata of VG vg: logical_volumes/lv1/segment1/stripes = \[ "pv0", 4 \] -> \[ "pv0", 4294967296 \]
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: the text has a checksum and lvm2 writes it whole, and it never writes this
+  - Mistake of a careless reader: Keeps the low 32 bits of the start extent and reads extent 0, or with 64 bits reads past the PV; the driver refuses 'Out-of-range offset'.
+  - Old name: LVM-GRD-SEGMENT-019
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:542 text_import_areas
+- **LVM-GRD-SEGMENT-020 newest lvm2 text metadata of VG vg (pv0** (guard): newest lvm2 text metadata of VG vg (pv0, seqno 16; pv1-pv3 keep seqno 15): logical_volumes/r0m/segment1/type = "raid0_meta" -> "raid0"; logical_volumes/r0m/segment1/raids -> raid0_lvs (the list still names r0m_rmeta_0 and r0m_rmeta_1)
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: the text has a checksum and lvm2 writes it whole, and it never writes this | last review (2026-12-31): tried: vgcfgrestore of lvm2 2.03.44 does not write it either, also with --force: it dies with SIGSEGV (exit 139) and leaves the disk as it was
+  - Mistake of a careless reader: Falls back to the older text, in the second area, because a raid0 without metadata names metadata volumes: there the volumes a and b have each other's extents. The newest text can be read, so it counts, and the driver refuses the whole group.
+  - Old name: LVM-GRD-SEGMENT-020
+  - Where it comes from: lvm2:lib/metadata/merge.c:116 \_check_raid0_seg
+- **LVM-GRD-SEGMENT-021 lvm2_text_metadata of VG vg: logical_vol** (guard): lvm2_text_metadata of VG vg: logical_volumes/thin2/segment1/external_origin = external_origin = "ext" -> external_origin = "ext" merge = "ext"
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: the text has a checksum and lvm2 writes it whole, and it never writes this
+  - Mistake of a careless reader: Falls back to the older text, in the second area, because a thin volume is to merge into a plain one: there the volumes a and b have each other's extents. The newest text can be read, so it counts, and the driver refuses the whole group.
+  - Old name: LVM-GRD-SEGMENT-021
+  - Where it comes from: lvm2:lib/metadata/merge.c:536 \_check_lv_segment
+- **LVM-GRD-SEGMENT-022 lvm2_text_metadata of VG vg: logical_vol** (guard): lvm2_text_metadata of VG vg: logical_volumes/snapshot0/segment1/origin = "origin" -> "snapshot0"
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: a snapshot of itself: the text has a checksum and lvm2 writes it whole, and it never writes this
+  - Mistake of a careless reader: Falls back to the older text, in the second area, because a snapshot is its own origin: there the volumes a and b have each other's extents. The newest text can be read, so it counts, and the driver refuses the whole group. Or it follows the self-referencing origin to resolve chunks and recurses without end.
+  - Old name: LVM-GRD-SEGMENT-022
+  - Where it comes from: lvm2:lib/metadata/merge.c:559 \_check_lv_segment
+- **LVM-GRD-SEGMENT-023 text:vg/logical_volumes/lv0/segment1: ex** (guard): text:vg/logical_volumes/lv0/segment1: extent_count = 2 => extent_count = 4294967298
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: a count above 32 bits that lvm2 cuts off: lvm2 never writes it
+  - Mistake of a careless reader: A reader that keeps 64 bits of extent_count sizes the LV at billions of extents past its PV, where lvm2 keeps the low 32 bits and reads 2.
+  - Old name: LVM-GRD-SEGMENT-023
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:420 \_read_segment
+- **LVM-INTEG-126 a case of an earlier round**: LVM-INTEG-126, a case of an earlier round
+  - Reason: 139 has the metadata volume in two pieces far apart, so reading only the first or one run fails there.
+  - Same as: LVM-VAL-SEGMENT-006
+  - Old name: LVM-INTEG-126
+- **LVM-LV-001 a case of an earlier round**: LVM-LV-001, a case of an earlier round
+  - Reason: SEG-001's plain volume carries the same id key, so a wrong or misgrouped volume uuid already shows there.
+  - Same as: LVM-VAL-SEGMENT-001
+  - Old name: LVM-LV-001
+- **LVM-LV-015 a case of an earlier round**: LVM-LV-015, a case of an earlier round
+  - Reason: SEG-001 is the same form, a plain linear volume of one segment, on another disk.
+  - Same as: LVM-VAL-SEGMENT-001
+  - Old name: LVM-LV-015
+- **LVM-LV-016 a case of an earlier round**: LVM-LV-016, a case of an earlier round
+  - Reason: LVM-VAL-SEGMENT-006 is the same form, two linear segments on two disks, on another disk of the set.
+  - Same as: LVM-VAL-SEGMENT-006
+  - Old name: LVM-LV-016
+- **LVM-PV-002 a case of an earlier round**: LVM-PV-002, a case of an earlier round
+  - Reason: A reader that opens PVs by the build host's path instead of the uuid cannot open LVM-VAL-SEGMENT-006's two disks either.
+  - Same as: LVM-VAL-SEGMENT-006
+  - Old name: LVM-PV-002
+- **LVM-PV-011 a case of an earlier round**: LVM-PV-011, a case of an earlier round
+  - Reason: LVM-VAL-SEGMENT-006's volume needs both PV sections, each found by the name in its segment.
+  - Same as: LVM-VAL-SEGMENT-006
+  - Old name: LVM-PV-011
+- **LVM-SEG-005 a case of an earlier round**: LVM-SEG-005, a case of an earlier round
+  - Reason: 006 has 128 stripes on fewer disks, so a reader that wants one disk per stripe or stores starts by disk name fails there.
+  - Same as: LVM-VAL-SEGMENT-004
+  - Old name: LVM-SEG-005
+- **LVM-SEG-007 a case of an earlier round**: LVM-SEG-007, a case of an earlier round
+  - Reason: The same interleaving with another number; the smallest size is 008, and 079 has one beyond the extent size.
+  - Same as: LVM-VAL-SEGMENT-003
+  - Old name: LVM-SEG-007
+- **LVM-SEG-009 a case of an earlier round**: LVM-SEG-009, a case of an earlier round
+  - Reason: 079 has the same stripe size of 1024 sectors, and lvm2 has no limit there.
+  - Same as: LVM-VAL-SEGMENT-014
+  - Old name: LVM-SEG-009
+- **LVM-SEG-010 a case of an earlier round**: LVM-SEG-010, a case of an earlier round
+  - Reason: With one stripe the bytes are the same whatever the stripe size, and no writer leaves the key.; kept: -
+  - Old name: LVM-SEG-010
+- **LVM-SEG-012 a case of an earlier round**: LVM-SEG-012, a case of an earlier round
+  - Reason: 017 has a start at extent 7, so taking the number as sectors gives wrong content there.
+  - Same as: LVM-VAL-SEGMENT-007
+  - Old name: LVM-SEG-012
+- **LVM-SEG-015 a case of an earlier round**: LVM-SEG-015, a case of an earlier round
+  - Reason: Reading segment by segment, needed for 016, gives the same bytes, and lvm2 merges such text only in memory.
+  - Same as: LVM-VAL-SEGMENT-006
+  - Old name: LVM-SEG-015
+- **LVM-SEG-020 a case of an earlier round**: LVM-SEG-020, a case of an earlier round
+  - Reason: 075 has starts 20 and 40, so using one start for all stripes fails there.
+  - Same as: LVM-VAL-SEGMENT-013
+  - Old name: LVM-SEG-020
+- **LVM-SEG-022 a case of an earlier round**: LVM-SEG-022, a case of an earlier round
+  - Reason: No writer leaves the keys, and a reader goes by the type, which 021 and 023 test.; kept: -
+  - Old name: LVM-SEG-022
+- **LVM-SEG-024 a case of an earlier round**: LVM-SEG-024, a case of an earlier round
+  - Reason: 023 tests the read error and 016 that later segments go by their start; each segment is mapped alone.
+  - Same as: LVM-VAL-SEGMENT-006
+  - Old name: LVM-SEG-024
+- **LVM-SEG-029 a case of an earlier round**: LVM-SEG-029, a case of an earlier round
+  - Reason: No command writes them, the content is the same, and an unexpected key is tested by LVM-VAL-TEXT-006.; kept: -
+  - Old name: LVM-SEG-029
+- **LVM-SEG-047 a case of an earlier round**: LVM-SEG-047, a case of an earlier round
+  - Reason: The build is that of 016: a volume that goes on from one disk to the next.
+  - Same as: LVM-VAL-SEGMENT-006
+  - Old name: LVM-SEG-047
+- **LVM-SEG-049 a case of an earlier round**: LVM-SEG-049, a case of an earlier round
+  - Reason: The type word is tested by 002, now kept, and joining two segments by 016; nothing else differs.
+  - Same as: LVM-VAL-SEGMENT-002
+  - Old name: LVM-SEG-049
+- **LVM-SEG-062 a case of an earlier round**: LVM-SEG-062, a case of an earlier round
+  - Reason: 017 has a gap and a reversed order on one disk, so placing areas end to end fails there.
+  - Same as: LVM-VAL-SEGMENT-007
+  - Old name: LVM-SEG-062
+- **LVM-SEG-063 a case of an earlier round**: LVM-SEG-063, a case of an earlier round
+  - Reason: LVM-VAL-PV-006 is the same command and the same empty status list. | round 11: LVM-VAL-PV-006 went too
+  - Old name: LVM-SEG-063
+- **LVM-SEG-071 a case of an earlier round**: LVM-SEG-071, a case of an earlier round
+  - Reason: 046 has two striped segments, and their stripe sizes differ too, so it catches more.
+  - Same as: LVM-VAL-SEGMENT-010
+  - Old name: LVM-SEG-071
+- **LVM-SEG-076 a case of an earlier round**: LVM-SEG-076, a case of an earlier round
+  - Reason: No writer puts them there, and code for a linear segment has no reason to look at reshape or copy counts.; kept: -
+  - Old name: LVM-SEG-076
+- **LVM-SEG-078 a case of an earlier round**: LVM-SEG-078, a case of an earlier round
+  - Reason: 021 tests the zeros and 016 the second segment; each segment is mapped alone.
+  - Same as: LVM-VAL-SEGMENT-006
+  - Old name: LVM-SEG-078
+- **LVM-SEG-080 a case of an earlier round**: LVM-SEG-080, a case of an earlier round
+  - Reason: SEG-006 repeats a disk within one stripe list and LVM-VAL-LV-008 has a volume as a stripe; no writer makes the pair.
+  - Same as: LVM-VAL-SEGMENT-004
+  - Old name: LVM-SEG-080
+- **LVM-VAL-VDO-002 vdo (virtual) LV segment (segtype vdo) with** (valid): vdo (virtual) LV segment (segtype vdo) with vdo_pool = pool LV name and vdo_offset = extent offset in the pool
+  - Reason: round 11, both judges (r11/lvm-verdicts.md): same mistake as LVM-CHK-SEGMENT-011, merged into it
+  - Mistake of a careless reader: A reader that does not follow vdo_pool and vdo_offset to the pool volume gives up the whole group or leaves the virtual volume out, though its data is whole.
+  - Same as: LVM-CHK-SEGMENT-011
+  - Old name: LVM-VAL-VDO-002
+- **LVM-VAL-WRITECACHE-008 Writecache segment with cleaner = 1 (** (valid): Writecache segment with cleaner = 1 (exported only when nonzero) and with max_age (exported whenever set, also 0)
+  - Reason: round 11, both judges (r11/lvm-verdicts.md): same mistake as LVM-CHK-SEGMENT-011, merged into it
+  - Mistake of a careless reader: Refuses the writecache settings cleaner and max_age, or takes a writecache with cleaner set for flushed and reads the origin alone: the first 64 KiB of the volume come out as older data.
+  - Same as: LVM-CHK-SEGMENT-011
+  - Old name: LVM-VAL-WRITECACHE-008
+- **LVM-WCACHE-016 a case of an earlier round**: LVM-WCACHE-016, a case of an earlier round
+  - Reason: One more optional number in the segment that only the driver uses; 022 has such keys and 071 has this one. | round 11: LVM-VAL-WRITECACHE-008 went too, into LVM-CHK-SEGMENT-011
+  - Same as: LVM-CHK-SEGMENT-011
+  - Old name: LVM-WCACHE-016
+- **LVM-WCACHE-017 a case of an earlier round**: LVM-WCACHE-017, a case of an earlier round
+  - Reason: One more optional number in the segment that only the driver uses; 022 has such keys and 071 has this one. | round 11: LVM-VAL-WRITECACHE-008 went too, into LVM-CHK-SEGMENT-011
+  - Same as: LVM-CHK-SEGMENT-011
+  - Old name: LVM-WCACHE-017
+- **LVM-WCACHE-018 a case of an earlier round**: LVM-WCACHE-018, a case of an earlier round
+  - Reason: One more optional number in the segment that only the driver uses; a reader that refuses such keys fails on max_age in 022. | round 11: LVM-VAL-WRITECACHE-008 went too, into LVM-CHK-SEGMENT-011
+  - Same as: LVM-CHK-SEGMENT-011
+  - Old name: LVM-WCACHE-018
+- **LVM-WCACHE-019 a case of an earlier round**: LVM-WCACHE-019, a case of an earlier round
+  - Reason: One more optional number in the segment that only the driver uses; a reader that refuses such keys fails on max_age in 022. | round 11: LVM-VAL-WRITECACHE-008 went too, into LVM-CHK-SEGMENT-011
+  - Same as: LVM-CHK-SEGMENT-011
+  - Old name: LVM-WCACHE-019
+- **LVM-WCACHE-020 a case of an earlier round**: LVM-WCACHE-020, a case of an earlier round
+  - Reason: One more optional number in the segment that only the driver uses; a reader that refuses such keys fails on max_age in 022. | round 11: LVM-VAL-WRITECACHE-008 went too, into LVM-CHK-SEGMENT-011
+  - Same as: LVM-CHK-SEGMENT-011
+  - Old name: LVM-WCACHE-020
+- **LVM-WCACHE-023 a case of an earlier round**: LVM-WCACHE-023, a case of an earlier round
+  - Reason: Both steer only what the driver caches or writes back later; committed entries read the same, and 022 has such keys. | round 11: LVM-VAL-WRITECACHE-008 went too, into LVM-CHK-SEGMENT-011
+  - Same as: LVM-CHK-SEGMENT-011
+  - Old name: LVM-WCACHE-023
+- **LVM-WCACHE-028 a case of an earlier round**: LVM-WCACHE-028, a case of an earlier round
+  - Reason: 022 has the same two keys and relies on this record's volume wcache-028.dirty for the mistake that cleaner means flushed, so that volume must stay. | round 11: LVM-VAL-WRITECACHE-008 went too, into LVM-CHK-SEGMENT-011
+  - Same as: LVM-CHK-SEGMENT-011
+  - Old name: LVM-WCACHE-028
+- **LVM-WCACHE-056 a case of an earlier round**: LVM-WCACHE-056, a case of an earlier round
+  - Reason: A reader never uses the watermarks, so their limits are ordinary numbers to it. | round 11: LVM-VAL-WRITECACHE-008 went too, into LVM-CHK-SEGMENT-011
+  - Same as: LVM-CHK-SEGMENT-011
+  - Old name: LVM-WCACHE-056
+- **lvm2_text_metadata of VG vg: logical_volumes/ext/status at 0+17: "READ" "VISIBLE" ->**: lvm2_text_metadata of VG vg: logical_volumes/ext/status at 0+17: "READ", "VISIBLE" -> "READ", "WRITE", "VISIBLE"
+  - Reason: no-effect; A writable external origin is read the same way. | NOTE-14 (2026-12-31): LVM-GRD-SEGMENT-021 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+  - Old name: LVM-INV-SEG-059#1
+- **lvm2_text_metadata of VG vg: logical_volumes/lv/segment1/data_copies at 0+15: data_copies**: lvm2_text_metadata of VG vg: logical_volumes/lv/segment1/data_copies at 0+15: data_copies = 2 -> data_copies = 2 writebehind = 1
+  - Reason: no-effect; writebehind only affects writes.; kept: LVM-INV-SEG-049 element 0
+  - Old name: LVM-INV-SEG-049#1
+- **lvm2_text_metadata of VG vg: logical_volumes/lv/segment1/device_count at 0+16:**: lvm2_text_metadata of VG vg: logical_volumes/lv/segment1/device_count at 0+16: device_count = 5 -> device_count = 2
+  - Reason: same-mistake; Raid6 shares the parity path and the same too-few-devices mistake.; kept: LVM-INV-SEG-048
+  - Old name: LVM-INV-SEG-048#1
+- **lvm2_text_metadata of VG vg: logical_volumes/lv/segment1/device_count at 0+16: (2)**: lvm2_text_metadata of VG vg: logical_volumes/lv/segment1/device_count at 0+16: device_count = 5 -> device_count = 4; lvm2_text_metadata of VG vg: logical_volumes/lv/segment1/raids at 0+29: ,\\n"lv_rmeta_4", "lv_rimage_4" ->
+  - Reason: no-effect; A four-device raid6 is mappable; the minimum itself is lvm2 policy.; kept: LVM-INV-SEG-048 element 0
+  - Old name: LVM-INV-SEG-048#1
+- **lvm2_text_metadata of VG vg: logical_volumes/lv0 at 0+3: lv0 -> pvmove0 (LV section**: lvm2_text_metadata of VG vg: logical_volumes/lv0 at 0+3: lv0 -> pvmove0 (LV section name); lvm2_text_metadata of VG vg: logical_volumes/pvmove0/status at 0+26: "READ", "WRITE", "VISIBLE" -> "READ", "WRITE", "VISIBLE", "PVMOVE"; lvm2_text_metadata of VG vg: logical_volumes/pvmove0/segment2/type at 0+9: "striped" -> "error"
+  - Reason: same-mistake; Same pvmove error segment handling.; kept: LVM-INV-SEG-067 element 0
+  - Old name: LVM-INV-SEG-067#1
+- **lvm2_text_metadata of VG vg: logical_volumes/lv0/segment1/start_extent at 0+1: 0 -> "0"**: lvm2_text_metadata of VG vg: logical_volumes/lv0/segment1/start_extent at 0+1: 0 -> "0"
+  - Reason: same-mistake; Wrong-typed start_extent is the mistake LVM-INV-LV-018 catches. | NOTE-14 (2026-12-31): LVM-GRD-SEGMENT-023 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+  - Old name: LVM-INV-SEG-073#0
+- **lvm2_text_metadata of VG vg: logical_volumes/lv0/segment1/stripes at 0+22: stripes = \[**: lvm2_text_metadata of VG vg: logical_volumes/lv0/segment1/stripes at 0+22: stripes = \[ "pv0", 0 \] -> stripes = \[ "pv0", "x" \]
+  - Reason: same-mistake; Wrong type of offset is the same kind as a missing offset.; kept: LVM-INV-SEG-006 element 0
+  - Old name: LVM-INV-SEG-006#2
+- **lvm2_text_metadata of VG vg: logical_volumes/origin/segment1/thin_pool at 0+18: thin_pool**: lvm2_text_metadata of VG vg: logical_volumes/origin/segment1/thin_pool at 0+18: thin_pool = "pool" -> thin_pool = "pool_tdata"
+  - Reason: same-mistake; Wrong thin_pool target is already caught.; kept: LVM-INV-SEG-058 element 0
+  - Old name: LVM-INV-SEG-058#3
+- **lvm2_text_metadata of VG vg: logical_volumes/r1/segment1/device_count: device_count = 2**: lvm2_text_metadata of VG vg: logical_volumes/r1/segment1/device_count: device_count = 2 -> device_count = 0
+  - Reason: no-effect; the form of RAID-055 | NOTE-14 (2026-12-31): LVM-GRD-SEGMENT-016 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+  - Old name: LVM-INV-SEG-032#0
+- **lvm2_text_metadata of VG vg: logical_volumes/r5/segment1/device_count at 0+16:**: lvm2_text_metadata of VG vg: logical_volumes/r5/segment1/device_count at 0+16: device_count = 3 -> device_count = 1; lvm2_text_metadata of VG vg: logical_volumes/r5/segment1/raids at 0+28: "r5_rmeta_0", "r5_rimage_0", -> "r5_rmeta_0", "r5_rimage_0"; lvm2_text_metadata of VG vg: logical_volumes/r5/segment1/raids at 0+56: "r5_rmeta_1", "r5_rimage_1",\\n"r5_rmeta_2", "r5_rimage_2" ->
+  - Reason: same-mistake; Same one-device parity edit as LVM-INV-SEG-048. (LVM-INV-SEG-048 tests it.).; kept: LVM-INV-SEG-048 element 1
+  - Old name: LVM-INV-SEG-048#0
+- **lvm2_text_metadata of VG vg: logical_volumes/r_rimage_0/segment1/origin at 0+28: line**: lvm2_text_metadata of VG vg: logical_volumes/r_rimage_0/segment1/origin at 0+28: line `origin = "r_rimage_0_iorig"\n` (27 text bytes + newline) -> (removed)
+  - Reason: same-mistake; Same missing origin key.; kept: LVM-INV-SEG-065 element 0
+  - Old name: LVM-INV-SEG-065#2
+- **lvm2_text_metadata of VG vg: logical_volumes/r_rimage_0_iorig at 0+16: r_rimage_0_iorig**: lvm2_text_metadata of VG vg: logical_volumes/r_rimage_0_iorig at 0+16: r_rimage_0_iorig -> r_rimage_0_xorig (LV section name); lvm2_text_metadata of VG vg: logical_volumes/r_rimage_0/segment1/origin at 0+18: "r_rimage_0_iorig" -> "r_rimage_0_xorig"
+  - Reason: no-effect; The reader follows origin by name; the suffix is irrelevant.; kept: LVM-INV-SEG-065 element 0
+  - Old name: LVM-INV-SEG-065#0
+- **lvm2_text_metadata of VG vg: logical_volumes/vdo0/segment1/vdo_pool: vdo_pool -> vdo_xool**: lvm2_text_metadata of VG vg: logical_volumes/vdo0/segment1/vdo_pool: vdo_pool -> vdo_xool
+  - Reason: no-effect; the form of VDO-102; kept: LVM-INV-VDO-102
+  - Old name: LVM-INV-SEG-064#1
+- **Only a thin-pool segment's LV carries the CROP_METADATA flag**: Only a thin-pool segment's LV carries the CROP_METADATA flag
+  - Reason: rule B-none: r4: One VG text key changed with raw_locn and mda checksums recomputed; lvm2 writes the whole text and its crc together, so no cause a-e leaves one wrong key behind a good checksum, and no guard kind or reader crash applies. | r3: One text key edited with every checksum recomputed; no c
+  - Mistake of a careless reader: Takes the newest text of the first area although a linear volume is marked for cropped pool metadata, so volumes a and b get each other's extents; the driver takes this text too and refuses the whole group.
+  - Old name: LVM-INV-SEG-057
+  - Where it comes from: lvm2:lib/metadata/merge.c:510 \_check_lv_segment
+- **raid image whose \_imeta LV has two or more linear segments on non-adjacent extents:** (valid): raid image whose \_imeta LV has two or more linear segments on non-adjacent extents: superblock, journal and tag area run across the segment boundary
+  - Reason: Same mistake as LVM-VAL-SEGMENT-006/LVM-VAL-SEGMENT-007 (reads a multi-segment LV from its first segment as one run); here the LV is the hidden \_imeta, another position of the same mapping error
+  - Mistake of a careless reader: Reads the metadata LV as one run from its first extent: the tags behind the first piece come from another LV and every check fails.
+  - Same as: LVM-VAL-SEGMENT-006
+  - Old name: LVM-INTEG-139
+  - Where it comes from: lvm2:test/shell/integrity-imeta-segs.sh:169-174 imeta segments
+- **The data LV of a thin-pool or cache-pool segment and its metadata LV are each used by**: The data LV of a thin-pool or cache-pool segment and its metadata LV are each used by that pool segment only
+  - Reason: rule B-none: r4: Two pools naming one data LV in text with checksums recomputed; no lvm2 commit or interruption in causes leaves the cross-link, and the reader refuses without hang. | r3: Cross-link in LV text, no cause and not a FAT chain; no guard kind fits.
+  - Mistake of a careless reader: Takes the newest text of the first area although two thin pools have one data volume, so volumes a and b get each other's extents; the driver takes this text too and refuses the whole group.
+  - Old name: LVM-INV-SEG-054
+  - Where it comes from: lvm2:lib/metadata/merge.c:484 \_check_lv_segment
+
+### SNAPSHOT: old snapshots and their exception store
+
+- **A snapshot cow LV holds at least 2 chunks of its snapshot segment's chunk_size.**: A snapshot cow LV holds at least 2 chunks of its snapshot segment's chunk_size.
+  - Reason: same-mistake; Exception area read past the cow end is caught by the kept rule.
+  - Same as: LVM-GRD-SNAPSHOT-022
+  - Old name: LVM-INV-SNAP-016
+- **A snapshot segment in the VG text names a cow store by cow_store or merging_store.**: A snapshot segment in the VG text names a cow store, by cow_store or merging_store.
+  - Reason: same-mistake; Break 1 of the kept rule is the same missing store key.; kept: LVM-INV-SNAP-022
+  - Old name: LVM-INV-SNAP-022
+- **A snapshot segment in the VG text names cow_store or merging_store not both.**: A snapshot segment in the VG text names cow_store or merging_store, not both.
+  - Reason: rule B-none: r5: refused this copy (lvm2 takes the older sound text from another metadata area, or refuses the group); no leniency: the program does not use the changed value. r4 kept: One VG text key changed with raw_locn and mda checksums recomputed; lvm2 writes the whole text and its crc together
+  - Mistake of a careless reader: Takes the newest text of the first area although a snapshot has a store and one that merges, so volumes a and b get each other's extents; the driver takes the older sound text of the second area.
+  - Old name: LVM-INV-SNAP-005
+  - Where it comes from: lvm2:lib/snapshot/snapshot.c:57 \_snap_text_import
+- **A snapshot segment is the only segment of its LV.**: A snapshot segment is the only segment of its LV.
+  - Reason: rule B-none: r5: refused this copy: lvm2 refuses the newest text ('Only one segment permitted for snapshot', import_vsn1.c:600) and reads the older sound text in the other metadata area; no leniency | r4: One VG text key changed with raw_locn and mda checksums recomputed; lvm2 writes the whole text
+  - Mistake of a careless reader: Takes the newest text of the first area although a snapshot has a second segment; the driver takes the older text of the second area.
+  - Old name: LVM-INV-SNAP-039
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:599 \_read_segments
+- **A snapshot segment of the VG text has an unsigned integer chunk_size exactly one of**: A snapshot segment of the VG text has an unsigned integer chunk_size, exactly one of cow_store and merging_store as a string, and an origin string, and the cow and origin name existing LVs
+  - Reason: rule B-none: r5: refused this copy: lvm2 refuses the newest text (missing cow_store) and reads the older sound text in the other metadata area; no leniency | r4: Missing cow_store key with checksums recomputed; no cause. | r3: Same missing-key mistake as lvm-inv-snap-022; no cause. (group of LVM-INV
+  - Mistake of a careless reader: Takes the newest text of the first area although a snapshot has no store key; the driver takes the older text of the second area.
+  - Old name: LVM-INV-SNAP-022
+  - Where it comes from: lvm2:lib/snapshot/snapshot.c:44 \_snap_text_import: chunk_size missing -> "Snapshot chunk size is missing in"
+- **A snapshot segment's chunk_size in the VG text is a power of 2 from 8 to 1024 sectors.**: A snapshot segment's chunk_size in the VG text is a power of 2 from 8 to 1024 sectors.
+  - Reason: same-mistake; The rule it was merged into breaks the same key the same way.; kept: LVM-INV-SNAP-023
+  - Old name: LVM-INV-SNAP-023
+- **A snapshot segment's chunk_size in the VG text is a power of 2 from 8 to 1024 sectors. (2)**: A snapshot segment's chunk_size in the VG text is a power of 2 from 8 to 1024 sectors.
+  - Reason: same-mistake; The kept rule breaks the same key the same way.; kept: LVM-INV-SNAP-023
+  - Old name: LVM-INV-SNAP-023
+- **A snapshot segment's chunk_size in the VG text is a power of 2 from 8 to 1024 sectors. (3)**: A snapshot segment's chunk_size in the VG text is a power of 2 from 8 to 1024 sectors.
+  - Reason: same-mistake; The kept rule breaks the same key the same way.; kept: LVM-INV-SNAP-023
+  - Old name: LVM-INV-SNAP-023
+- **Each exception area that is full is followed by a next exception-area chunk that lies** (guard): Each exception area that is full is followed by a next exception-area chunk that lies inside the cow device
+  - Reason: r4 back in: Walking the store sends a reader outside the cow device; the also-broken entries 256/257 are the same pointer-outside of the same structure from the one shortening, so it is still one guard; doubt over r3's everything-else-right reading. | r3 out : Would be guard pointer-outside, but the
+  - Mistake of a careless reader: A reader that follows a full exception area to the next area chunk reads past the cow device; the kernel refuses the snapshot.
+  - Same as: LVM-GRD-SNAPSHOT-022
+  - Old name: LVM-INV-SNAP-016
+  - Where it comes from: linux:drivers/md/dm-snap-persistent.c:537 read_exceptions: IS_ERR(area) after dm_bufio_read of the next area's chunk (read at line 536) -> r = PTR_ERR(area), goto ret_destroy_bufio
+- **Each LV is the cow store (cow_store or merging_store) of at most one snapshot segment.**: Each LV is the cow store (cow_store or merging_store) of at most one snapshot segment.
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-SNAP-025
+  - Where it comes from: lvm2:lib/metadata/snapshot_manip.c:291 vg_add_snapshot
+- **Each LV is the cow store (cow_store or merging_store) of at most one snapshot segment. (2)**: Each LV is the cow store (cow_store or merging_store) of at most one snapshot segment.
+  - Reason: no-effect; lvm2 takes the text without a word and the later snapshot has the store; no reader has a check to skip (stands in: LVM-INV-SNAP-026); kept: LVM-INV-SNAP-026
+  - Old name: LVM-INV-SNAP-025
+- **LVM-GRD-SNAPSHOT-018 snapshot_disk_header of the snapshot LV** (guard): snapshot_disk_header of the snapshot LV snap1: chunk_size = le32:0x00000000
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: signature and field share one sector, written once at creation: garbage loses the signature first
+  - Mistake of a careless reader: A reader that divides by the header chunk_size 0 crashes or loops instead of refusing the snapshot.
+  - Old name: LVM-GRD-SNAPSHOT-018
+  - Where it comes from: linux:drivers/md/dm-exception-store.c:166 dm_exception_store_set_chunk_size
+- **LVM-GRD-SNAPSHOT-019 snapshot_disk_header of the snapshot LV** (guard): snapshot_disk_header of the snapshot LV snap1: chunk_size = le32:0x00400000
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: signature and field share one sector, written once at creation: garbage loses the signature first
+  - Mistake of a careless reader: A reader that takes chunk_size 0x00400000 allocates 2 GiB chunk buffers instead of refusing the snapshot.
+  - Old name: LVM-GRD-SNAPSHOT-019
+  - Where it comes from: linux:drivers/md/dm-exception-store.c:180 dm_exception_store_set_chunk_size
+- **LVM-GRD-SNAPSHOT-025 text:vg/logical_volumes/snapshot0/segmen** (guard): text:vg/logical_volumes/snapshot0/segment1: extent_count = 5 => extent_count = 6
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: the text has a checksum and lvm2 writes it whole, and it never writes this
+  - Mistake of a careless reader: A reader that sizes the snapshot from its segment reads past the end of the origin; the kernel refuses 'too small for target'.
+  - Old name: LVM-GRD-SNAPSHOT-025
+  - Where it comes from: linux:drivers/md/dm-table.c:1814 dm_calculate_queue_limits
+- **LVM-LV-029 a case of an earlier round**: LVM-LV-029, a case of an earlier round
+  - Reason: LVM-VAL-SNAPSHOT-001's text has exactly this: a snapshot segment and no role word, so a reader looking for a status name lists a plain volume there.
+  - Same as: LVM-VAL-SNAPSHOT-001
+  - Old name: LVM-LV-029
+- **LVM-SNAP-002 a case of an earlier round**: LVM-SNAP-002, a case of an earlier round
+  - Reason: Another chunk size in the same arithmetic, between the kept limits 001 and 003.
+  - Same as: LVM-VAL-SNAPSHOT-001
+  - Old name: LVM-SNAP-002
+- **LVM-SNAP-008 a case of an earlier round**: LVM-SNAP-008, a case of an earlier round
+  - Reason: 014's store starts with this header, and magic, validity or chunk size misread there hide its three chunks.
+  - Same as: LVM-VAL-SNAPSHOT-009
+  - Old name: LVM-SNAP-008
+- **LVM-SNAP-013 a case of an earlier round**: LVM-SNAP-013, a case of an earlier round
+  - Reason: 095 also has a valid header and an empty exception area, on a store with no room besides.
+  - Same as: LVM-VAL-SNAPSHOT-013
+  - Old name: LVM-SNAP-013
+- **LVM-SNAP-015 a case of an earlier round**: LVM-SNAP-015, a case of an earlier round
+  - Reason: 016 has two full areas and a partly filled one, so going on after a full area is tested; stopping at an empty entry is 014.
+  - Same as: LVM-VAL-SNAPSHOT-010
+  - Old name: LVM-SNAP-015
+- **LVM-SNAP-017 a case of an earlier round**: LVM-SNAP-017, a case of an earlier round
+  - Reason: The stored position must be used as in 014; a reader that relies on the order of entries fails on 038, now kept.
+  - Same as: LVM-VAL-SNAPSHOT-011
+  - Old name: LVM-SNAP-017
+- **LVM-SNAP-018 a case of an earlier round**: LVM-SNAP-018, a case of an earlier round
+  - Reason: They are ordinary pairs on disk; the run count exists only in the kernel's memory.
+  - Same as: LVM-VAL-SNAPSHOT-009
+  - Old name: LVM-SNAP-018
+- **LVM-SNAP-019 a case of an earlier round**: LVM-SNAP-019, a case of an earlier round
+  - Reason: 014's list also ends at the first zero entry, and the state of a merging volume is LVM-VAL-SNAPSHOT-003.
+  - Same as: LVM-VAL-SNAPSHOT-009
+  - Old name: LVM-SNAP-019
+- **LVM-SNAP-020 a case of an earlier round**: LVM-SNAP-020, a case of an earlier round
+  - Reason: A valid header with an empty exception area is what 095 holds.
+  - Same as: LVM-VAL-SNAPSHOT-013
+  - Old name: LVM-SNAP-020
+- **LVM-SNAP-021 a case of an earlier round**: LVM-SNAP-021, a case of an earlier round
+  - Reason: No writer stores the kernel's packed count, and a volume with it returns the store's own header as data.; kept: -
+  - Old name: LVM-SNAP-021
+- **LVM-SNAP-022 a case of an earlier round**: LVM-SNAP-022, a case of an earlier round
+  - Reason: On disk it is the header with valid 0 of 011.
+  - Same as: LVM-VAL-SNAPSHOT-007
+  - Old name: LVM-SNAP-022
+- **LVM-SNAP-023 a case of an earlier round**: LVM-SNAP-023, a case of an earlier round
+  - Reason: 095 is one chunk smaller, so a minimum size check fails there; one entry is read as in 014.
+  - Same as: LVM-VAL-SNAPSHOT-013
+  - Old name: LVM-SNAP-023
+- **LVM-SNAP-024 a case of an earlier round**: LVM-SNAP-024, a case of an earlier round
+  - Reason: The store's size takes no part in finding chunks, and a reader has no reason to compare it with the origin.; kept: -
+  - Old name: LVM-SNAP-024
+- **LVM-SNAP-029 a case of an earlier round**: LVM-SNAP-029, a case of an earlier round
+  - Reason: 003 is the same command, with the same chunk size in text and header.
+  - Same as: LVM-VAL-SNAPSHOT-002
+  - Old name: LVM-SNAP-029
+- **LVM-SNAP-030 a case of an earlier round**: LVM-SNAP-030, a case of an earlier round
+  - Reason: Another chunk size in the same arithmetic, between the kept limits 001 and 003.
+  - Same as: LVM-VAL-SNAPSHOT-001
+  - Old name: LVM-SNAP-030
+- **LVM-SNAP-052 a case of an earlier round**: LVM-SNAP-052, a case of an earlier round
+  - Reason: 053, kept, has a snapshot whose origin is not linear, and LVM-VAL-THIN-008 tests the thin mapping.
+  - Same as: LVM-VAL-SNAPSHOT-012
+  - Old name: LVM-SNAP-052
+- **LVM-SNAP-094 a case of an earlier round**: LVM-SNAP-094, a case of an earlier round
+  - Reason: LVM-VAL-TEXT-010 lacks the flags lists, LVM-VAL-LV-018 the creation keys, and 001 has the snapshot section that must not be listed.
+  - Same as: LVM-VAL-SNAPSHOT-001
+  - Old name: LVM-SNAP-094
+- **LVM-SNAP-099 a case of an earlier round**: LVM-SNAP-099, a case of an earlier round
+  - Reason: Its entries are read exactly like those of 014; only a reader that knows the store is new could skip them, and nothing on disk says so.
+  - Same as: LVM-VAL-SNAPSHOT-009
+  - Old name: LVM-SNAP-099
+- **LVM-SNAP-100 a case of an earlier round**: LVM-SNAP-100, a case of an earlier round
+  - Reason: lvm2 refuses the group, and for a reader that goes on it is one more chunk size; header against text is 009.
+  - Same as: LVM-VAL-SNAPSHOT-002
+  - Old name: LVM-SNAP-100
+- **LVM-VAL-SNAPSHOT-004 One origin with two snapshots: two snaps** (valid): One origin with two snapshots: two snapshot segments naming the same origin, each with its own cow LV and its own chunk size
+  - Reason: round 11 seventh pass (round 10, r10-left.tsv, sure=yes): not held on lvm-val-snap-written: both snapshots were taken before the write, so they held the same bytes and the mistake could not show; rebuilt as LVM-VAL-SNAPSHOT-026 on lvm-val-snapshot-026
+  - Mistake of a careless reader: A reader that holds one snapshot per origin uses the cow of the first snapshot for the second: its user sees the first snapshot's content for both.
+  - Old name: LVM-VAL-SNAPSHOT-004
+- **lvm2_text_metadata of VG vg: logical_volumes/snapshot0/segment1/origin at 0+17: origin =**: lvm2_text_metadata of VG vg: logical_volumes/snapshot0/segment1/origin at 0+17: origin = "origin" -> origin = 5
+  - Reason: same-mistake; Wrong type, same missing origin mistake.; kept: LVM-INV-SNAP-022 element 2
+  - Old name: LVM-INV-SNAP-022#3
+- **No two entries with a nonzero new_chunk in a snapshot exception store name the same**: No two entries with a nonzero new_chunk in a snapshot exception store name the same new_chunk.
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-SNAP-031
+  - Where it comes from: linux:drivers/md/dm-snap-persistent.c:480 insert_exceptions
+- **No two entries with a nonzero new_chunk in a snapshot exception store name the same (2)**: No two entries with a nonzero new_chunk in a snapshot exception store name the same new_chunk.
+  - Reason: no-effect; the driver reads one chunk for both; so does every reader (stands in: LVM-INV-SNAP-020); kept: LVM-INV-SNAP-020
+  - Old name: LVM-INV-SNAP-031
+- **snapshot_disk_exception 0 of exception area 0 of the snapshot LV snap: new_chunk:**: snapshot_disk_exception 0 of exception area 0 of the snapshot LV snap: new_chunk: le64:0x0000000000000001
+  - Reason: no-effect; the driver gives the bytes of that chunk; so does every reader
+  - Same as: LVM-GRD-SNAPSHOT-022
+  - Old name: LVM-INV-SNAP-014#0
+- **snapshot_disk_header of the snapshot LV snap1: chunk_size at 12+4: le32:0x00000004**: snapshot_disk_header of the snapshot LV snap1: chunk_size at 12+4: le32:0x00000004
+  - Reason: same-mistake; Same header versus text disagreement.
+  - Same as: LVM-VAL-SNAPSHOT-024
+  - Old name: LVM-INV-SNAP-018#1
+- **The chunk_size in the exception store header in bytes is a multiple of the logical block**: The chunk_size in the exception store header, in bytes, is a multiple of the logical block size of the cow and origin devices.
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-SNAP-011
+  - Where it comes from: linux:drivers/md/dm-exception-store.c:172 dm_exception_store_set_chunk_size
+- **The chunk_size in the exception store header in bytes is a multiple of the logical block (2)**: The chunk_size in the exception store header, in bytes, is a multiple of the logical block size of the cow and origin devices.
+  - Reason: no-effect; the driver refuses it on disks with sectors of 4096 bytes only, and an image file does not say its sector size (stands in: LVM-GRD-SNAPSHOT-018) | NOTE-14 (2026-12-31): LVM-GRD-SNAPSHOT-018 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+  - Old name: LVM-INV-SNAP-011
+- **The chunk_size of a snapshot segment in VG text of a snapshot made by lvm2 2.01.15 or**: The chunk_size of a snapshot segment in VG text of a snapshot made by lvm2 2.01.15 or later is a power of 2 from 8 to 1024 sectors. Older lvm2 stored twice the -c KiB value without a range check, and a later lvm2 that rewrites the text for such a snapshot keeps the value, so other values there are past forms (such as chunk_size 2048, 1 MiB), which the latest reader refuses
+  - Reason: rule 3: r5: refused this copy: lvm2 refuses the newest text ('Invalid chunk size 4096') and reads the older sound text in the other metadata area; no leniency | r4: Settled: 4096 is another value of the chunk_size past form held by LVM-VAL-SNAPSHOT-006. | r3: settled: Older-lvm2 chunk_size past form is held
+  - Mistake of a careless reader: A reader that enforces lvm2's 8..1024 refuses a snapshot an older lvm2 wrote, where a lenient reader reads it with the stored chunk size.
+  - Old name: LVM-INV-SNAP-023
+  - Where it comes from: lvm2:lib/snapshot/snapshot.c:48 \_snap_text_import: !validate_snapshot_chunk_size -> "Invalid chunk size %u for snapshot in"
+- **The old_chunk (le64 at offset 0) of an exception entry lies inside the origin device and**: The old_chunk (le64 at offset 0) of an exception entry lies inside the origin device and no two entries of the store share an old_chunk
+  - Reason: rule B-none: r4: Settled duplicate old_chunk form: wrong data inside bounds, no hang or crash, no cause. | r3: settled: This image is the duplicate old_chunk form: wrong data inside bounds, no hang or crash, no cause.
+  - Mistake of a careless reader: A reader that indexes by old_chunk 4294967280 writes or reads outside its origin map; the kernel never looks the entry up and shows current origin data.
+  - Old name: LVM-INV-SNAP-020
+  - Where it comes from: linux:drivers/md/dm-snap-persistent.c:480 insert_exceptions: callback(callback_context, e.old_chunk, e.new_chunk) with no check of old_chunk
+- **The origin of a snapshot segment is not another snapshot's cow LV a thin pool or cache**: The origin of a snapshot segment is not another snapshot's cow LV, a thin pool or cache pool or one of their sub-LVs, or a mirror or raid sub-LV.
+  - Reason: rule B-none: r5: merge.c:558 refuses only a snapshot-segment origin, so lvm2 activates a snapshot whose origin is another snapshot's cow (snap1 hidden); that is a missing cross-check on a combination no writer makes, not another way to write a value; no cause | r4: Snapshot origin set to another sna
+  - Mistake of a careless reader: A snapshot's origin is another snapshot's store: reads the blocks it has not saved from that snapshot's content, while the driver reads them from the store itself.
+  - Old name: LVM-INV-SNAP-026
+  - Where it comes from: lvm2:lib/metadata/snapshot_manip.c:420 validate_snapshot_origin
+- **When an exception area is full the next area chunk of the cow device is zero (or holds**: When an exception area is full, the next area chunk of the cow device is zero (or holds only valid entries) before the next exception is committed
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-SNAP-021
+  - Where it comes from: linux:drivers/md/dm-snap-persistent.c:734 persistent_commit_exception: current_committed == exceptions_per_area -> zero_disk_area(ps, current_area + 1)
+- **When an exception area is full the next area chunk of the cow device is zero (or holds (2)**: When an exception area is full, the next area chunk of the cow device is zero (or holds only valid entries) before the next exception is committed
+  - Reason: no-effect; the driver takes the stale entries for valid; so does every reader (stands in: LVM-GRD-SNAPSHOT-022)
+  - Same as: LVM-GRD-SNAPSHOT-022
+  - Old name: LVM-INV-SNAP-021
+
+### TEXT: grammar of the metadata text
+
+- **A metadata text has a root key contents whose value is the string "Text Format Volume**: A metadata text has a root key contents whose value is the string "Text Format Volume Group"
+  - Reason: rule 3: r5: refused this copy: lvm2 refuses the newest text ('unrecognised contents field') and reads the older sound text in the other metadata area; no leniency | r4: Settled: LVM keeps its one magic check on the label id; the contents string would be a second. | r3: settled: LVM has one format ma
+  - Mistake of a careless reader: Takes the newest text, in the first area, although its key contents does not have the one known value: there the volumes a and b have each other's extents
+  - Old name: LVM-INV-TEXT-007
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:75 \_vsn1_check_version
+- **A metadata text has at least one root-level section the volume group**: A metadata text has at least one root-level section, the volume group
+  - Reason: rule B-none: r4: Whole vg section removed with checksums recomputed; a lost text sector fails the crc instead (causes b), so no cause leaves this. | r3: Whole section missing with checksums right: no cause from a-e, not a guard kind, not a check
+  - Mistake of a careless reader: Shows a volume although the text has no section of a group
+  - Old name: LVM-INV-TEXT-006
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:1078 \_read_vg
+- **a scalar where a list is read** (valid): status = "RESIZEABLE" without brackets
+  - Reason: Built and accepted: the kernel reader and vgck read the image (PV status written as one string).
+  - Mistake of a careless reader: A reader that needs a bracket refuses the text.
+  - Same as: LVM-VAL-TEXT-024
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:150 (line to be confirmed on the build)
+- **an integer written with a + sign** (valid): one integer value with a leading +
+  - Reason: Built and accepted: the kernel reader and vgck read the image.
+  - Mistake of a careless reader: A reader that takes + for a bad digit refuses the text.
+  - Same as: LVM-VAL-TEXT-018
+  - Where it comes from: lvm2:libdm/libdm-config.c:760 (line to be confirmed on the build)
+- **Every array in the VG text is closed by '\]' and holds only scalar values**: Every array in the VG text is closed by '\]' and holds only scalar values
+  - Reason: rule E: r5: refused this copy: lvm2 refuses the newest text (unclosed array, 'expected a value') and reads the older sound text in the other metadata area; no leniency | r4: Unclosed array in text metadata; grammar, rule E. | r3: Grammar break in text metadata; rule E
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a list has no closing bracket: there the volumes a and b have each other's extents
+  - Old name: LVM-INV-TEXT-017
+  - Where it comes from: lvm2:libdm/libdm-config.c:714 \_value
+- **Every double-quoted string and every section of a metadata text is closed before the text**: Every double-quoted string and every section of a metadata text is closed before the text ends
+  - Reason: rule E: r5: refused this copy: lvm2 refuses the newest text (1-byte string token, 'expected a string token') and reads the older sound text in the other metadata area; no leniency | r4: Unterminated string in text metadata with crc made right; grammar, no cause. | r3: Grammar break with checksums re
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a string is not closed: there the volumes a and b have each other's extents
+  - Old name: LVM-INV-TEXT-004
+  - Where it comes from: lvm2:libdm/libdm-config.c:500 \_string_tok
+- **Every element of a status or flags list in a VG PV or LV section is a string**: Every element of a status or flags list in a VG, PV or LV section is a string
+  - Reason: rule E: r5: refused this copy: lvm2 refuses the newest text ('Status value is not a string') and reads the older sound text in the other metadata area; no leniency | r4: Wrong value type in a status list of text metadata; rule E. | r3: Wrong value type in text metadata; rule E
+  - Mistake of a careless reader: Takes the newest text, in the first area, although an element of the group's status is a number: there the volumes a and b have each other's extents
+  - Old name: LVM-INV-TEXT-010
+  - Where it comes from: lvm2:lib/format_text/flags.c:191 read_flags
+- **Every element of a tags list (VG PV LV or segment) and of the VG pr list in the VG text**: Every element of a tags list (VG, PV, LV or segment) and of the VG pr list in the VG text is a string
+  - Reason: rule E: r5: refused this copy: lvm2 refuses the newest text ('Found an item that is not a string') and reads the older sound text in the other metadata area; no leniency | r4: Wrong value type in a tags list of text metadata; rule E. | r3: Wrong value type in text metadata; rule E
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a tag is a number: there the volumes a and b have each other's extents
+  - Old name: LVM-INV-TEXT-013
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:162 \_read_str_list
+- **Every integer value in a metadata text is an optional sign and decimal digits that**: Every integer value in a metadata text is an optional sign and decimal digits that strtoll base 0 consumes whole (a leading 0 means octal, so no 8 or 9 follows it; no 0x form) and fits in a signed 64-bit integer; only the range limit is excused under the key creation_time
+  - Reason: rule E: r5: refused this copy: lvm2 refuses the newest text (lone '-' gives 'Failed to read int token') and reads the older sound text in the other metadata area; no leniency | r4: Malformed integer token in text, checksums recomputed; grammar, no cause. | r3: Malformed integer token in text, checks
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a number is a lone minus sign: there the volumes a and b have each other's extents
+  - Old name: LVM-INV-TEXT-005
+  - Where it comes from: lvm2:libdm/libdm-config.c:770 \_type
+- **Every key in a metadata text is followed by '{' or by '=' and a value**: Every key in a metadata text is followed by '{' or by '=' and a value
+  - Reason: rule E: r5: refused this copy: lvm2 refuses the newest text ('expected a value') and reads the older sound text in the other metadata area; no leniency | r4: Grammar error in text metadata with crc made right; no cause. | r3: Grammar error in text metadata with crc32 made right; rule E, and no cause
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a key has no value: there the volumes a and b have each other's extents
+  - Old name: LVM-INV-TEXT-003
+  - Where it comes from: lvm2:libdm/libdm-config.c:819 \_type
+- **Every uuid string in the VG metadata text (the VG PV LV and historical LV id keys a**: Every uuid string in the VG metadata text (the VG, PV, LV and historical LV id keys, a cachevol segment's metadata_id and data_id) holds exactly 32 characters once every '-' is removed
+  - Reason: rule B-none: r5: refused this copy: lvm2 refuses the newest text ('Too many characters to be uuid' (id.c:149)) and reads the older sound text in the other metadata area; no leniency | r4: 33-character uuid with checksums recomputed; no cause and no guard kind. | r3: Wrong string length with checksum
+  - Mistake of a careless reader: Takes the newest text, in the first area, although the group's id has 33 characters: there the volumes a and b have each other's extents
+  - Old name: LVM-INV-TEXT-012
+  - Where it comes from: lvm2:lib/id/id.c:148 \_id_read_format
+- **Every VG PV and LV section (not a historical LV) has a status key**: Every VG, PV and LV section (not a historical LV) has a status key
+  - Reason: rule B-none: r5: refused this copy: lvm2 refuses the newest text ('Could not find status flags') and reads the older sound text in the other metadata area; no leniency | r4: Missing LV status key with checksums recomputed; no cause. | r3: Missing required key with checksums made right; no cause can
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a volume has no status key: there the volumes a and b have each other's extents
+  - Old name: LVM-INV-TEXT-009
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:135 \_read_flag_config
+- **format key in capitals** (valid): format = "LVM2"
+  - Reason: Built and accepted: the kernel reader and vgck read the image (format = "LVM2").
+  - Mistake of a careless reader: A reader that compares exactly refuses the group.
+  - Same as: LVM-VAL-TEXT-026
+  - Where it comes from: lvm2:lib/commands/toolcontext.c:1400 (line to be confirmed on the build)
+- **LVM-CACHE-091 a case of an earlier round**: LVM-CACHE-091, a case of an earlier round
+  - Reason: To a reader these are five unknown keys in a segment, which the text parser skips as in LVM-VAL-TEXT-006, and no lvm2 command is known to write them.
+  - Same as: LVM-VAL-TEXT-006
+  - Old name: LVM-CACHE-091
+- **LVM-LV-059 a case of an earlier round**: LVM-LV-059, a case of an earlier round
+  - Reason: SEG-001's segment lacks both keys, so a reader that requires them fails there; the quoted-number variant comes only from a hand edit. | NOTE-14 (2026-12-31): back by the approved list as LVM-VAL-TEXT-030
+  - Same as: LVM-VAL-TEXT-030
+  - Old name: LVM-LV-059
+- **LVM-PV-003 a case of an earlier round**: LVM-PV-003, a case of an earlier round
+  - Reason: Both keys are advisory; the only visible mistake is refusing a key not known, which LVM-VAL-TEXT-006 tests.
+  - Same as: LVM-VAL-TEXT-006
+  - Old name: LVM-PV-003
+- **LVM-PV-004 a case of an earlier round**: LVM-PV-004, a case of an earlier round
+  - Reason: The word is never interpreted; a reader that has no such key either skips it or fails as on LVM-VAL-TEXT-006.
+  - Same as: LVM-VAL-TEXT-006
+  - Old name: LVM-PV-004
+- **LVM-PV-035 a case of an earlier round**: LVM-PV-035, a case of an earlier round
+  - Reason: An uninterpreted string under a key whose only risk, being unknown, is tested by LVM-VAL-TEXT-006.
+  - Same as: LVM-VAL-TEXT-006
+  - Old name: LVM-PV-035
+- **LVM-TEXT-001 a case of an earlier round**: LVM-TEXT-001, a case of an earlier round
+  - Reason: TEXT-006's text has the same trailing block with both keys.
+  - Same as: LVM-VAL-TEXT-003
+  - Old name: LVM-TEXT-001
+- **LVM-TEXT-007 a case of an earlier round**: LVM-TEXT-007, a case of an earlier round
+  - Reason: TEXT-006's block has the "# Generated by" line, blank lines and trailing comments, so a parser that does not skip them fails there.
+  - Same as: LVM-VAL-TEXT-003
+  - Old name: LVM-TEXT-007
+- **LVM-TEXT-009 a case of an earlier round**: LVM-TEXT-009, a case of an earlier round
+  - Reason: The size in the area header bounds the text and only a NUL or line end is at stake, so no group, value or byte changes.; kept: -
+  - Old name: LVM-TEXT-009
+- **LVM-TEXT-012 a case of an earlier round**: LVM-TEXT-012, a case of an earlier round
+  - Reason: LVM-VAL-PV-006 has an empty status and an empty flags list; LVM-VAL-TEXT-005 has unknown names and LVM-VAL-LV-009 filled LV flags. | round 11: LVM-VAL-PV-006 went too
+  - Old name: LVM-TEXT-012
+- **LVM-TEXT-021 a case of an earlier round**: LVM-TEXT-021, a case of an earlier round
+  - Reason: No lvm2 key holds such a number; a parser too narrow for unwritten value forms is shown by TEXT-008.
+  - Same as: LVM-VAL-TEXT-004
+  - Old name: LVM-TEXT-021
+- **LVM-TEXT-023 a case of an earlier round**: LVM-TEXT-023, a case of an earlier round
+  - Reason: lvm2 can create no name that needs quotes; it is one more accepted, unwritten form in the parser that TEXT-008 tests.
+  - Same as: LVM-VAL-TEXT-004
+  - Old name: LVM-TEXT-023
+- **LVM-TEXT-024 a case of an earlier round**: LVM-TEXT-024, a case of an earlier round
+  - Reason: Real texts nest four levels, and a recursive or looping parser handles 128 without effort, so no visible mistake is likely.; kept: -
+  - Old name: LVM-TEXT-024
+- **LVM-TEXT-025 a case of an earlier round**: LVM-TEXT-025, a case of an earlier round
+  - Reason: LVM-VAL-TEXT-009 has the out-of-range value that old builds really wrote; readers without the replacement time overflow or show nonsense there.
+  - Same as: LVM-VAL-TEXT-009
+  - Old name: LVM-TEXT-025
+- **LVM-TEXT-027 a case of an earlier round**: LVM-TEXT-027, a case of an earlier round
+  - Reason: Usual whitespace tests accept these characters; what is left is a line-based parser, which the multi-line list of TEXT-008 breaks.
+  - Same as: LVM-VAL-TEXT-004
+  - Old name: LVM-TEXT-027
+- **LVM-TEXT-029 a case of an earlier round**: LVM-TEXT-029, a case of an earlier round
+  - Reason: LVM-VAL-TEXT-006 already names the unknown root key at offset 0 as its own form, so the disk stays as that variant.
+  - Same as: LVM-VAL-TEXT-006
+  - Old name: LVM-TEXT-029
+- **LVM-TEXT-035 a case of an earlier round**: LVM-TEXT-035, a case of an earlier round
+  - Reason: Readers look for each word in the list, and nothing in the format suggests a fixed order.; kept: -
+  - Old name: LVM-TEXT-035
+- **LVM-TEXT-080 a case of an earlier round**: LVM-TEXT-080, a case of an earlier round
+  - Reason: The shorthand is a side effect of lvm2's configuration parser that no writer puts in metadata; not knowing it costs no user a group.; kept: - | NOTE-14 (2026-12-31): back by the approved list as LVM-VAL-TEXT-031
+  - Same as: LVM-VAL-TEXT-031
+  - Old name: LVM-TEXT-080
+- **LVM-VG-013 a case of an earlier round**: LVM-VG-013, a case of an earlier round
+  - Reason: A reader does nothing with pr; refusing a group for a key it does not know is LVM-VAL-TEXT-006, and lists of strings are read from the tags of LVM-VAL-VG-011.
+  - Same as: LVM-VAL-TEXT-006
+  - Old name: LVM-VG-013
+- **LVM-VG-022 a case of an earlier round**: LVM-VG-022, a case of an earlier round
+  - Reason: TEXT-006 is a default group with this word, and VG-030 is the group without it.
+  - Same as: LVM-VAL-TEXT-003
+  - Old name: LVM-VG-022
+- **LVM-VG-023 a case of an earlier round**: LVM-VG-023, a case of an earlier round
+  - Reason: TEXT-006 is a default group, whose status list has READ.
+  - Same as: LVM-VAL-TEXT-003
+  - Old name: LVM-VG-023
+- **LVM-VG-024 a case of an earlier round**: LVM-VG-024, a case of an earlier round
+  - Reason: TEXT-006 is a default writable group, and LVM-VAL-VG-014 covers WRITE replaced by WRITE_LOCKED.
+  - Same as: LVM-VAL-TEXT-003
+  - Old name: LVM-VG-024
+- **LVM-VG-039 a case of an earlier round**: LVM-VG-039, a case of an earlier round
+  - Reason: TEXT-006 is made by the same default vgcreate and has the same three words.
+  - Same as: LVM-VAL-TEXT-003
+  - Old name: LVM-VG-039
+- **LVM-VG-097 a case of an earlier round**: LVM-VG-097, a case of an earlier round
+  - Reason: LVM-VAL-TEXT-010 is written by the same lvm2 2.00.15 or 2.02.05, whose text lacks format too, so requiring it fails there.
+  - Same as: LVM-VAL-TEXT-010
+  - Old name: LVM-VG-097
+- **LVM-VG-098 a case of an earlier round**: LVM-VG-098, a case of an earlier round
+  - Reason: LVM-VAL-TEXT-010 is written by the same lvm2 2.00.15 or 2.02.05, whose text lacks metadata_copies too, so requiring it fails there.
+  - Same as: LVM-VAL-TEXT-010
+  - Old name: LVM-VG-098
+- **LVM-WCACHE-068 a case of an earlier round**: LVM-WCACHE-068, a case of an earlier round
+  - Reason: No writer makes it, and to a reader the lone line is a key without use in a segment, skipped as in LVM-VAL-TEXT-006.
+  - Same as: LVM-VAL-TEXT-006
+  - Old name: LVM-WCACHE-068
+- **lvm2_text_metadata of VG vg: logical_volumes/\<lv>/status at 0+9: "VISIBLE" -> "THIN_POOL"**: lvm2_text_metadata of VG vg: logical_volumes/\<lv>/status at 0+9: "VISIBLE" -> "THIN_POOL"
+  - Reason: same-mistake; Same status name lookup as the unknown VG status flag.
+  - Same as: LVM-CHK-TEXT-012
+  - Old name: LVM-INV-TEXT-011#1
+- **lvm2_text_metadata of VG vg: logical_volumes/\<tagged LV>/tags at 0+8: tags = \[ -> tags =**: lvm2_text_metadata of VG vg: logical_volumes/\<tagged LV>/tags at 0+8: tags = \[ -> tags = \[1,
+  - Reason: same-mistake; LV tags are only listed, read by the same string list code.; kept: LVM-INV-TEXT-013 element 0
+  - Old name: LVM-INV-TEXT-013#2
+- **lvm2_text_metadata of VG vg: logical_volumes/lv0/segment1/tags at 0+8: tags = \[ -> tags =**: lvm2_text_metadata of VG vg: logical_volumes/lv0/segment1/tags at 0+8: tags = \[ -> tags = \[1,
+  - Reason: same-mistake; Segment tags are only listed, read by the same string list code.; kept: LVM-INV-TEXT-013 element 0
+  - Old name: LVM-INV-TEXT-013#3
+- **lvm2_text_metadata of VG vg: physical_volumes/pv0/tags at 0+8: tags = \[ -> tags = \[1**: lvm2_text_metadata of VG vg: physical_volumes/pv0/tags at 0+8: tags = \[ -> tags = \[1,
+  - Reason: same-mistake; PV tags are only listed, read by the same string list code.; kept: LVM-INV-TEXT-013 element 0
+  - Old name: LVM-INV-TEXT-013#1
+- **lvm2_text_metadata of VG vg: version at 0+11: version = 1 -> version = "1"**: lvm2_text_metadata of VG vg: version at 0+11: version = 1 -> version = "1"
+  - Reason: same-mistake; Wrong type is the same kind of mistake as a missing version.
+  - Same as: LVM-CHK-TEXT-011
+  - Old name: LVM-INV-TEXT-008#2
+- **lvm2_text_metadata of VG vg: vg/flags at 0+10: flags = \[\] -> flags = \[}**: lvm2_text_metadata of VG vg: vg/flags at 0+10: flags = \[\] -> flags = \[}
+  - Reason: same-mistake; Same array parsing loop and same malformed array mistake.; kept: LVM-INV-TEXT-017 element 0
+  - Old name: LVM-INV-TEXT-017#1
+- **lvm2_text_metadata of VG vg: vg/id at 10+40: "\<vg uuid>" -> "\<vg uuid without its last**: lvm2_text_metadata of VG vg: vg/id at 10+40: "\<vg uuid>" -> "\<vg uuid without its last character>"
+  - Reason: same-mistake; The short VG id is the same edit kind kept in LVM-INV-VG-006.; kept: LVM-INV-TEXT-012 element 0
+  - Old name: LVM-INV-TEXT-012#1
+- **lvm2_text_metadata of VG vg: vg/pr at 0+7: pr = \[ -> pr = \[ 1**: lvm2_text_metadata of VG vg: vg/pr at 0+7: pr = \[ -> pr = \[ 1,
+  - Reason: same-mistake; Reservation list is only listed, read by the same string list code.; kept: LVM-INV-TEXT-013 element 0
+  - Old name: LVM-INV-TEXT-013#4
+- **lvm2_text_metadata of VG vg: vg/seqno at 51+9: seqno = 1 -> seqno 1**: lvm2_text_metadata of VG vg: vg/seqno at 51+9: seqno = 1 -> seqno 1
+  - Reason: same-mistake; Same tokenizer path; a parser tolerating a missing equals sign still reads the same value.; kept: LVM-INV-TEXT-003 element 0
+  - Old name: LVM-INV-TEXT-003#1
+- **lvm2_text_metadata of VG vg: vg/seqno at 51+9: seqno = 1 -> seqno = 08**: lvm2_text_metadata of VG vg: vg/seqno at 51+9: seqno = 1 -> seqno = 08
+  - Reason: same-mistake; Malformed integer token in the same field; element 1 already tests rejecting a bad integer form.; kept: LVM-INV-TEXT-005 element 1
+  - Old name: LVM-INV-TEXT-005#2
+- **lvm2_text_metadata of VG vg: vg/seqno at 51+9: seqno = 1 -> seqno = 0x1**: lvm2_text_metadata of VG vg: vg/seqno at 51+9: seqno = 1 -> seqno = 0x1
+  - Reason: same-mistake; 0x form is again a malformed integer token, same kind as element 1.; kept: LVM-INV-TEXT-005 element 1
+  - Old name: LVM-INV-TEXT-005#3
+- **lvm2_text_metadata of VG vg: vg/status at 77+40: status = \["RESIZEABLE" "READ" "WRITE"\]**: lvm2_text_metadata of VG vg: vg/status at 77+40: status = \["RESIZEABLE", "READ", "WRITE"\] -> status = \["RESIZEABLE", "READ", "WRITE", "ACCESS_NEEDS_SYSTEM_ID"\]; lvm2_text_metadata of VG vg: vg/flags at 0+10: flags = \[\] -> flags = \[\] system_id = "host1"
+  - Reason: same-mistake; An unknown VG status name; LVM-CHK-TEXT-012 points at the rule, not at this element.
+  - Same as: LVM-CHK-TEXT-012
+  - Old name: LVM-INV-TEXT-011#2
+- **missing comma in an array** (valid): two array values separated by a space only
+  - Reason: Built and accepted: the kernel reader and vgck read the image.
+  - Mistake of a careless reader: A reader that needs the comma refuses the text.
+  - Same as: LVM-VAL-TEXT-022
+  - Where it comes from: lvm2:libdm/libdm-config.c:700 (line to be confirmed on the build)
+- **No section of a metadata text is nested more than 128 deep counting the root-level**: No section of a metadata text is nested more than 128 deep, counting the root-level section as 1
+  - Reason: rule B-none: r5: refused this copy: lvm2 refuses the newest text ('maximum section nesting depth exceeded' at depth 129) and reads the older sound text in the other metadata area; no leniency | r4: 129 nested sections: lvm2 stops at a depth limit and no reader was seen to hang or crash at this depth
+  - Mistake of a careless reader: Takes the newest text, in the first area, although it has a section inside 128 others: there the volumes a and b have each other's extents
+  - Old name: LVM-INV-TEXT-001
+  - Where it comes from: lvm2:libdm/libdm-config.c:661 \_section
+- **no whitespace around =** (valid): key=value with no spaces
+  - Reason: Built and accepted: the kernel reader and vgck read the image.
+  - Mistake of a careless reader: A reader that needs a space around = refuses the text.
+  - Same as: LVM-VAL-TEXT-021
+  - Where it comes from: lvm2:libdm/libdm-config.c:560 (line to be confirmed on the build)
+- **one leniency only: trailing comma in an array** (valid): status = \["A", \]
+  - Reason: Built and accepted: the kernel reader and vgck read the image.
+  - Mistake of a careless reader: A reader that needs a value after the comma refuses it.
+  - Same as: LVM-VAL-TEXT-019
+  - Where it comes from: lvm2:libdm/libdm-config.c:700 (line to be confirmed on the build)
+- **root without description** (valid): root of the text without description, creation_host and creation_time
+  - Reason: Built and accepted: the kernel reader and vgck read the image (the description line is gone; creation_host and creation_time are kept).
+  - Mistake of a careless reader: A reader that needs the keys refuses the text.
+  - Same as: LVM-VAL-TEXT-029
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:1313 (line to be confirmed on the build)
+- **The first root node of the VG text that has no value (the first section) is the volume**: The first root node of the VG text that has no value (the first section) is the volume group section
+  - Reason: rule B-none: r5: refused this copy: lvm2 refuses the newest text (section x taken as the VG fails on its uuid) and reads the older sound text in the other metadata area; no leniency | r4: Extra section ahead of the VG section with checksums recomputed; no cause, no guard. | r3: Section order in the
+  - Mistake of a careless reader: Takes the newest text, in the first area, although another section stands before the group's: there the volumes a and b have each other's extents
+  - Old name: LVM-INV-TEXT-016
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:1075 \_read_vg
+- **the VG section has WRITE in status or WRITE_LOCKED in flags;**: the VG section has WRITE in status or WRITE_LOCKED in flags; lvm2:lib/metadata/metadata.c:5151
+  - Reason: write-only; Missing WRITE only makes lvm2 refuse commands and activation; a reader maps the same data and lists what is stored. The case on a VG status with READ only was since removed.
+  - Same as: LVM-CHK-TEXT-012
+- **thin discards in capitals** (valid): discards = "PASSDOWN"
+  - Reason: Built and accepted: the kernel reader and vgck read the image (discards = "PASSDOWN" on a thin pool).
+  - Mistake of a careless reader: A reader that compares exactly refuses or takes another mode.
+  - Same as: LVM-VAL-TEXT-028
+  - Where it comes from: lvm2:lib/metadata/thin_manip.c:980 (line to be confirmed on the build)
+
+### THIN: thin pools and their metadata trees
+
+- **A btree node's blocknr equals the metadata block number where the node is stored**: A btree node's blocknr equals the metadata block number where the node is stored
+  - Reason: rule B-none: r4: A whole leaf copied over another with a right checksum is a misdirected write, not a lost, zeroed or stale block; no cause a-e. | r3: Torn between damage and out: a write to the wrong place is not among causes a-e, and not stale or lost either
+  - Mistake of a careless reader: Takes a mapping leaf that names another block as its own place: thin1 reads as thin2
+  - Old name: LVM-INV-THIN-015
+  - Where it comes from: linux:drivers/md/persistent-data/dm-btree-spine.c:42 node_check
+- **A btree node's max_entries equals the count derived from the block size and value_size a**: A btree node's max_entries equals the count derived from the block size and value_size, a multiple of 3
+  - Reason: rule B-none: r5: the kernel uses max_entries 253 (dm-btree-spine.c:58-66 accepts any that fits) and so reads values shifted by one slot: the image is one edited field over values laid out for 252, wrong data with no cause; the kernel leniency for a consistently written odd max_entries is in the gaps
+  - Mistake of a careless reader: Takes max_entries 253 as given: entry i of the leaf returns the data block of entry i+1 and the last the zero slot after it
+  - Old name: LVM-INV-THIN-017
+  - Where it comes from: linux:drivers/md/persistent-data/dm-btree-spine.c:61
+- **A btree node's nr_entries is at most its max_entries**: A btree node's nr_entries is at most its max_entries
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-THIN-016
+  - Where it comes from: linux:drivers/md/persistent-data/dm-btree-spine.c:67 node_check
+- **A btree node's nr_entries is at most its max_entries (2)**: A btree node's nr_entries is at most its max_entries
+  - Reason: no-effect; a reader without the check gets the right data, and no other plausible mistake goes wrong here
+  - Old name: LVM-INV-THIN-016
+- **A data block referenced by a mapping has a non-zero reference count in the data space map.**: A data block referenced by a mapping has a non-zero reference count in the data space map.
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-THIN-025
+  - Where it comes from: linux:drivers/md/persistent-data/dm-space-map-common.c:861
+- **A data block referenced by a mapping has a non-zero reference count in the data space map. (2)**: A data block referenced by a mapping has a non-zero reference count in the data space map.
+  - Reason: no-effect; a reader without the check gets the right data, and no other plausible mistake goes wrong here
+  - Old name: LVM-INV-THIN-025
+- **A thin LV and a thin-pool LV each have exactly one segment and the pool a thin LV names**: A thin LV and a thin-pool LV each have exactly one segment, and the pool a thin LV names has a segment of type thin-pool.
+  - Reason: rule B-none: r4: Pool segment type renamed in text with checksums recomputed; a cross-reference to the wrong kind of LV, no cause. | r3: Not an unknown type but a cross-reference to the wrong kind of LV; no cause, no guard kind
+  - Mistake of a careless reader: Takes the newest text, in the first area, although the pool that a thin volume names is a volume of zeros: there the volumes a and b have each other's extents
+  - Old name: LVM-INV-THIN-121
+  - Where it comes from: lvm2:lib/metadata/merge.c:528
+- **A thin segment has the keys thin_pool (string) transaction_id (integer) and device_id**: A thin segment has the keys thin_pool (string), transaction_id (integer) and device_id (integer).
+  - Reason: same-mistake; The kept rule, LVM-INV-THIN-115 and LVM-INV-THIN-114 cover the same three keys one by one.; kept: LVM-INV-THIN-120
+  - Old name: LVM-INV-THIN-120
+- **A thin segment of the VG text has a device_id key with an integer value.**: A thin segment of the VG text has a device_id key with an integer value.
+  - Reason: rule B-none: r5: refused this copy: lvm2 refuses the newest text (missing device_id) and reads the older sound text in the other metadata area; no leniency | r4: Missing device_id key with checksums recomputed; no cause. | r3: Missing key with checksums made right; no cause and not a guard kind
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a thin volume has no device_id: there the volumes a and b have each other's extents
+  - Old name: LVM-INV-THIN-115
+  - Where it comes from: lvm2:lib/thin/thin.c:496 \_thin_text_import
+- **A thin segment of the VG text has a thin_pool key with a string value.**: A thin segment of the VG text has a thin_pool key with a string value.
+  - Reason: rule B-none: r5: refused this copy: lvm2 refuses the newest text (missing thin_pool, 'Thin pool must be a string') and reads the older sound text in the other metadata area; no leniency | r4: Missing thin_pool key with checksums recomputed; no cause. | r3: Missing key with checksums made right; no c
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a thin volume names no pool: there the volumes a and b have each other's extents
+  - Old name: LVM-INV-THIN-120
+  - Where it comes from: lvm2:lib/thin/thin.c:472 \_thin_text_import
+- **A thin segment of the VG text has a transaction_id key with an integer value.**: A thin segment of the VG text has a transaction_id key with an integer value.
+  - Reason: rule B-none: r5: refused this copy: lvm2 refuses the newest text (missing transaction_id) and reads the older sound text in the other metadata area; no leniency | r4: Missing transaction_id key with checksums recomputed; no cause. | r3: Missing key with checksums made right; no cause and not a guard
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a thin volume has no transaction_id: there the volumes a and b have each other's extents
+  - Old name: LVM-INV-THIN-114
+  - Where it comes from: lvm2:lib/thin/thin.c:478 \_thin_text_import
+- **A thin segment that has a merge key also has an origin key naming the same LV.**: A thin segment that has a merge key also has an origin key naming the same LV.
+  - Reason: rule 2: r5: lvm2 imports merge without origin unchecked and starts polling, but this is a missing cross-check on a combination no writer makes, not a lenient form of a value; the record still has no mistake sentence | r4: No sentence of what a reader does wrong; vgck alone reports it and activation
+  - Mistake of a careless reader: A thin snapshot has a merge key and no origin key. Overlooks the merge and shows the origin as it was. The driver shows the snapshot in its place.
+  - Old name: LVM-INV-THIN-041
+  - Where it comes from: lvm2:lib/thin/thin.c:481
+- **A thin-pool segment has the keys metadata and pool (strings naming LVs) transaction_id**: A thin-pool segment has the keys metadata and pool (strings naming LVs), transaction_id (integer) and chunk_size (integer).
+  - Reason: rule E: r5: refused this copy: lvm2 refuses the newest text (quoted chunk_size, dm_config_get_uint32 needs DM_CFG_INT (libdm-config.c:1290)) and reads the older sound text in the other metadata area; no leniency | r4: Wrong value type (quoted chunk_size) in text metadata; rule E. | r3: Wrong value t
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a thin pool's chunk_size is a string: there the volumes a and b have each other's extents
+  - Old name: LVM-INV-THIN-078
+  - Where it comes from: lvm2:lib/thin/thin.c:90 \_thin_pool_text_import
+- **A thin-pool segment of the VG text has a metadata key and a pool key each a string naming** (guard): A thin-pool segment of the VG text has a metadata key and a pool key, each a string naming an existing LV of the VG.
+  - Reason: rule B-none: r5: refused this copy: lvm2 refuses the newest text ('Unknown metadata pool_tmetx') and reads the older sound text in the other metadata area; no leniency | r4: Missing metadata key with checksums recomputed; no cause. | r3: Missing key with checksums made right; no cause and not a guar | NOTE-14 (2026-12-31): LVM-GRD-INTEGRITY-033 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+  - Mistake of a careless reader: Looks up the pool's metadata volume by a name no volume has and goes on with nothing: it crashes or shows the pool empty
+  - Old name: LVM-INV-THIN-036
+  - Where it comes from: lvm2:lib/thin/thin.c:90 \_thin_pool_text_import
+- **An internal btree node's key is no higher than the lowest key of its child and every key**: An internal btree node's key is no higher than the lowest key of its child, and every key of that child is below the node's next key.
+  - Reason: rule B-none: r4: Same key-order mistake as lvm-inv-thin-021 on a leaf key; quiet wrong data, no cause. | r3: Same record and mistake as the root-key image; quiet wrong data, no cause (group of LVM-INV-THIN-021)
+  - Mistake of a careless reader: Reads on without checking the child's key range against the parent's: the data read is wrong
+  - Old name: LVM-INV-THIN-021
+  - Where it comes from: thin-provisioning-tools:src/thin/check.rs:449 get_and_check_sum
+- **Every non-root node of the details tree and the top-level mapping tree and every non-root**: Every non-root node of the details tree and the top-level mapping tree, and every non-root internal node of a device's mapping tree, holds at least max_entries/3 entries.
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-THIN-059
+  - Where it comes from: thin-provisioning-tools:src/pdata/btree.rs:173
+- **Every non-root node of the details tree and the top-level mapping tree and every non-root (2)**: Every non-root node of the details tree and the top-level mapping tree, and every non-root internal node of a device's mapping tree, holds at least max_entries/3 entries.
+  - Reason: no-effect; a reader without the check gets the right data, and no other plausible mistake goes wrong here
+  - Old name: LVM-INV-THIN-059
+- **Every root and child block number of a thin metadata btree is below the nr_blocks of the**: Every root and child block number of a thin metadata btree is below the nr_blocks of the metadata space map.
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-THIN-075
+  - Where it comes from: thin-provisioning-tools:src/thin/check.rs:385 read_internal_nodes
+- **Every root and child block number of a thin metadata btree is below the nr_blocks of the (2)**: Every root and child block number of a thin metadata btree is below the nr_blocks of the metadata space map.
+  - Reason: no-effect; a reader without the check fails, too: the block that the root or the child names lies past the end of the metadata
+  - Old name: LVM-INV-THIN-075
+- **In the data space map root of the thin superblock nr_allocated does not exceed nr_blocks**: In the data space map root of the thin superblock nr_allocated does not exceed nr_blocks and bitmap_root names a valid btree node inside the metadata device, the root of the btree of disk_index_entry values (value_size 16) keyed by bitmap index.
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-THIN-012
+  - Where it comes from: linux:drivers/md/persistent-data/dm-space-map-common.h:101 disk_sm_root
+- **In the data space map root of the thin superblock nr_allocated does not exceed nr_blocks (2)**: In the data space map root of the thin superblock nr_allocated does not exceed nr_blocks and bitmap_root names a valid btree node inside the metadata device, the root of the btree of disk_index_entry values (value_size 16) keyed by bitmap index.
+  - Reason: no-effect; a count that only writers use
+  - Old name: LVM-INV-THIN-012
+- **Keys inside a btree node are strictly ascending**: Keys inside a btree node are strictly ascending
+  - Reason: rule B-none: r4: Equal keys in a mapping leaf with checksum recomputed: quiet wrong data, no cause named, no outside read. | r3: Quiet wrong data with no nameable cause; rule B sends it to candidates
+  - Mistake of a careless reader: Takes either of two equal keys in a mapping leaf: a block reads as other or zero data
+  - Old name: LVM-INV-THIN-020
+  - Where it comes from: thin-provisioning-tools:src/thin/check.rs:724 examine_leaf\_
+- **LVM-CACHE-089 a case of an earlier round**: LVM-CACHE-089, a case of an earlier round
+  - Reason: Stopping after one internal level fails on LVM-VAL-THIN-007, which has three levels in the same tree format, and the second level of the cache array comes with the mended CACHE-042; a disk would need 256 MiB of metadata.
+  - Same as: LVM-VAL-THIN-007
+  - Old name: LVM-CACHE-089
+- **LVM-DMG-THIN-049 thin_superblock of the metadata of LV po** (damage): thin_superblock of the metadata of LV pool_tmeta: data_block_size = le32:0x00000100
+  - Reason: last review (2026-12-31): the same disagreement as LVM-DMG-THIN-040 with the two sizes the other way round, and that disk was written by lvm2 itself
+  - Mistake of a careless reader: Goes by the superblock's block size of 128 KiB, though the text says 64 KiB: the mapped blocks lie elsewhere
+  - Same as: LVM-DMG-THIN-040
+  - Old name: LVM-DMG-THIN-049
+  - Where it comes from: linux:drivers/md/dm-thin-metadata.c:705 \__open_metadata
+- **LVM-GRD-THIN-043 A copy of the top-level mapping node wi** (guard): A copy of the top-level mapping node, with the mapping roots of thin1 and thin2 swapped, is written to a free block x of LV pool_tmeta. thin_superblock of LV pool_tmeta: data_mapping_root = a 64-bit block number beyond the end of the metadata device, whose low 32 bits are x. The superblock checksum is recomputed.
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: the metadata block has a checksum and is written to a new place each time: a bad sector does not pass
+  - Mistake of a careless reader: Keeps the low 32 bits of the block number of the mapping tree: it finds a tree there in which thin1 and thin2 have each other's mappings
+  - Old name: LVM-GRD-THIN-043
+  - Where it comes from: linux:drivers/md/dm-thin-metadata.c:124
+- **LVM-GRD-THIN-045 thin_btree_node of a mapping-tree leaf n** (guard): thin_btree_node of a mapping-tree leaf node of LV pool_tmeta: value_size = le32:0x00000010
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: the metadata block has a checksum and is written to a new place each time: a bad sector does not pass
+  - Mistake of a careless reader: The leaf of snap's mappings says that its values have 16 bytes and not 8. Takes every second one: block 1 of snap reads as block 2
+  - Old name: LVM-GRD-THIN-045
+  - Where it comes from: linux:drivers/md/persistent-data/dm-btree-spine.c:61 node_check
+- **LVM-GRD-THIN-046 thin_btree_node of the root internal nod** (guard): thin_btree_node of the root internal node of a device's mapping tree of LV pool_tmeta: values\[0\] = le64: the node's own block number
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: a loop: the metadata block has a checksum and is written to a new place each time: a bad sector does not pass
+  - Mistake of a careless reader: Follows a child pointer back to the same node and loops or overflows its stack
+  - Old name: LVM-GRD-THIN-046
+  - Where it comes from: linux:drivers/md/persistent-data/dm-btree.c:164 MAX_SPINE_DEPTH
+- **LVM-GRD-THIN-047 thin_btree_node of the first mapping-tre** (guard): thin_btree_node of the first mapping-tree leaf of thin device 1 (thin1) in LV pool_tmeta: values\[0\] = le64: ((2^32 + the data block of origin's first mapping) \<\< 24) | the time of origin's first mapping; the checksum is recomputed. The block is far beyond the 448 blocks of the data space map.
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: the metadata block has a checksum and is written to a new place each time: a bad sector does not pass
+  - Mistake of a careless reader: Keeps the low 32 bits of the number of a data block: the first block of thin1 comes out as that of origin
+  - Old name: LVM-GRD-THIN-047
+  - Where it comes from: linux:drivers/md/persistent-data/dm-space-map-common.h:102 nr_blocks
+- **LVM-GRD-THIN-048 lvm2_text_metadata of VG vg: logical_vol** (guard): lvm2_text_metadata of VG vg: logical_volumes/pool/segment1/chunk_size = chunk_size = 128 -> chunk_size = 0
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: the text has a checksum and lvm2 writes it whole, and it never writes this
+  - Mistake of a careless reader: A reader that takes the newest text (first area of pv0, seqno 17) without checking the pool's chunk_size takes 0, divides by it when it maps a thin block, and crashes; the driver skips that text and uses the older one (seqno 16), where a and b keep their own extents.
+  - Old name: LVM-GRD-THIN-048
+  - Where it comes from: lvm2:lib/thin/thin.c:111
+- **LVM-GRD-THIN-050 thin_btree_node of the internal root of** (guard): thin_btree_node of the internal root of a device's mapping tree of LV pool_tmeta: nr_entries = le32:0x0
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: the metadata block has a checksum and is written to a new place each time: a bad sector does not pass
+  - Mistake of a careless reader: Finds no entry in an internal node of the mapping tree and takes the volume for unmapped: older bytes come out, those of its external origin
+  - Old name: LVM-GRD-THIN-050
+  - Where it comes from: linux:drivers/md/persistent-data/dm-btree.c:359 btree_lookup_raw
+- **LVM-LV-030 a case of an earlier round**: LVM-LV-030, a case of an earlier round
+  - Reason: THIN-059 holds a thin-pool segment without a role word in status; THIN-072 and LVM-VAL-RAID-001 do the same for thin and raid volumes.
+  - Same as: LVM-VAL-THIN-018
+  - Old name: LVM-LV-030
+- **LVM-THIN-001 a case of an earlier round**: LVM-THIN-001, a case of an earlier round
+  - Reason: 029 has a new pool with empty trees as its value 0, with the same superblock fields.
+  - Same as: LVM-VAL-THIN-006
+  - Old name: LVM-THIN-001
+- **LVM-THIN-005 a case of an earlier round**: LVM-THIN-005, a case of an earlier round
+  - Reason: The pool of 038 has had a snapshot, so its counter is not 0 either.
+  - Same as: LVM-VAL-THIN-011
+  - Old name: LVM-THIN-005
+- **LVM-THIN-006 a case of an earlier round**: LVM-THIN-006, a case of an earlier round
+  - Reason: Every pool in which lvm2 made a thin volume has it, that of 072 included.
+  - Same as: LVM-VAL-THIN-023
+  - Old name: LVM-THIN-006
+- **LVM-THIN-009 a case of an earlier round**: LVM-THIN-009, a case of an earlier round
+  - Reason: No writer sets such a bit; refusing an unknown superblock bit that the driver ignores shows on 011, and the known bit of this word is on 008.
+  - Same as: LVM-VAL-THIN-002
+  - Old name: LVM-THIN-009
+- **LVM-THIN-012 a case of an earlier round**: LVM-THIN-012, a case of an earlier round
+  - Reason: 060's pools have the same two chunk sizes, and the superblock holds the same number as the text.
+  - Same as: LVM-VAL-THIN-019
+  - Old name: LVM-THIN-012
+- **LVM-THIN-013 a case of an earlier round**: LVM-THIN-013, a case of an earlier round
+  - Reason: Every pool has the value; taking the field seriously fails on 144, which has 4096.; kept: -
+  - Old name: LVM-THIN-013
+- **LVM-THIN-014 a case of an earlier round**: LVM-THIN-014, a case of an earlier round
+  - Reason: THIN-016's pool was formatted with the smallest size, 512 blocks, and THIN-066's metadata volume has exactly the largest, 4161600 blocks, checked in its listing.
+  - Same as: LVM-VAL-THIN-003
+  - Old name: LVM-THIN-014
+- **LVM-THIN-015 a case of an earlier round**: LVM-THIN-015, a case of an earlier round
+  - Reason: THIN-016 also has a metadata volume whose size differs from the superblock's count, and no reader has a reason to refuse a metadata volume for being larger than 16 GiB.
+  - Same as: LVM-VAL-THIN-003
+  - Old name: LVM-THIN-015
+- **LVM-THIN-017 a case of an earlier round**: LVM-THIN-017, a case of an earlier round
+  - Reason: Every ordinary pool has 0 there, so following it as a block number fails on 032 too.
+  - Same as: LVM-VAL-THIN-008
+  - Old name: LVM-THIN-017
+- **LVM-THIN-020 a case of an earlier round**: LVM-THIN-020, a case of an earlier round
+  - Reason: Swapping the two roots makes the volumes of 032 unreadable.
+  - Same as: LVM-VAL-THIN-008
+  - Old name: LVM-THIN-020
+- **LVM-THIN-021 a case of an earlier round**: LVM-THIN-021, a case of an earlier round
+  - Reason: Only allocation needs the space map; nothing reads the undefined bytes, and 023 has the plain root.
+  - Same as: LVM-VAL-THIN-005 Data space map root nr_blocks (64:8) equ
+  - Old name: LVM-THIN-021
+- **LVM-THIN-022 a case of an earlier round**: LVM-THIN-022, a case of an earlier round
+  - Reason: Only allocation needs the space map; nothing reads the undefined bytes, and 023 has the plain root.
+  - Same as: LVM-VAL-THIN-005 Data space map root nr_blocks (64:8) equ
+  - Old name: LVM-THIN-022
+- **LVM-THIN-025 a case of an earlier round**: LVM-THIN-025, a case of an earlier round
+  - Reason: Only allocation needs them; 023 has the plain root with different numbers of used blocks.
+  - Same as: LVM-VAL-THIN-005 Data space map root nr_blocks (64:8) equ
+  - Old name: LVM-THIN-025
+- **LVM-THIN-026 a case of an earlier round**: LVM-THIN-026, a case of an earlier round
+  - Reason: 031 has such nodes in trees of two and three levels.
+  - Same as: LVM-VAL-THIN-007
+  - Old name: LVM-THIN-026
+- **LVM-THIN-027 a case of an earlier round**: LVM-THIN-027, a case of an earlier round
+  - Reason: Values start behind the room for all keys in every leaf, so 032 gives wrong blocks if they are sought behind the used keys; 039 has the 24-byte values.
+  - Same as: LVM-VAL-THIN-008
+  - Old name: LVM-THIN-027
+- **LVM-THIN-028 a case of an earlier round**: LVM-THIN-028, a case of an earlier round
+  - Reason: Every node of 032 has it, so a missing constant refuses that pool as well.
+  - Same as: LVM-VAL-THIN-008
+  - Old name: LVM-THIN-028
+- **LVM-THIN-030 a case of an earlier round**: LVM-THIN-030, a case of an earlier round
+  - Reason: The two small volumes of 032 have just this shape.
+  - Same as: LVM-VAL-THIN-008
+  - Old name: LVM-THIN-030
+- **LVM-THIN-033 a case of an earlier round**: LVM-THIN-033, a case of an earlier round
+  - Reason: 038's first value is a snapshot that still shares its blocks and tree nodes with its origin.
+  - Same as: LVM-VAL-THIN-011
+  - Old name: LVM-THIN-033
+- **LVM-THIN-034 a case of an earlier round**: LVM-THIN-034, a case of an earlier round
+  - Reason: Splitting at another bit gives a wrong block for every block above 0 already, and 032 maps the pool's first block at time 0, the all-zero value.
+  - Same as: LVM-VAL-THIN-008
+  - Old name: LVM-THIN-034
+- **LVM-THIN-036 a case of an earlier round**: LVM-THIN-036, a case of an earlier round
+  - Reason: Taking the pool's data as one straight run fails on 037 and 038; a full map adds nothing to the lookup.
+  - Same as: LVM-VAL-THIN-010
+  - Old name: LVM-THIN-036
+- **LVM-THIN-040 a case of an earlier round**: LVM-THIN-040, a case of an earlier round
+  - Reason: Only the driver uses them, to decide whether a write must copy a block.
+  - Same as: LVM-VAL-THIN-012
+  - Old name: LVM-THIN-040
+- **LVM-THIN-041 a case of an earlier round**: LVM-THIN-041, a case of an earlier round
+  - Reason: It has the same four fields as in 039, and the snapshot's content is on 038.
+  - Same as: LVM-VAL-THIN-012
+  - Old name: LVM-THIN-041
+- **LVM-THIN-042 a case of an earlier round**: LVM-THIN-042, a case of an earlier round
+  - Reason: Nothing compares it with the pool's; 039 has the ordinary entry, and 043 has a device that the text does not name.
+  - Same as: LVM-VAL-THIN-012
+  - Old name: LVM-THIN-042
+- **LVM-THIN-046 a case of an earlier round**: LVM-THIN-046, a case of an earlier round
+  - Reason: Only allocation walks the index; 045 has the plain block.
+  - Same as: LVM-VAL-THIN-014 metadata sm index (disk_metadata_index):
+  - Old name: LVM-THIN-046
+- **LVM-THIN-047 a case of an earlier round**: LVM-THIN-047, a case of an earlier round
+  - Reason: They are hints for finding free blocks, which a reader never does.
+  - Same as: LVM-VAL-THIN-014 metadata sm index (disk_metadata_index):
+  - Old name: LVM-THIN-047
+- **LVM-THIN-048 a case of an earlier round**: LVM-THIN-048, a case of an earlier round
+  - Reason: The number of used blocks stands ready in the root, on 023, so counting bitmaps is needed only for allocation.
+  - Same as: LVM-VAL-THIN-015 Space map bitmap block: 2-bit entries 0
+  - Old name: LVM-THIN-048
+- **LVM-THIN-051 a case of an earlier round**: LVM-THIN-051, a case of an earlier round
+  - Reason: A reader finds each block by its pointer, wherever the formatter put it.
+  - Same as: LVM-VAL-THIN-014 metadata sm index (disk_metadata_index):
+  - Old name: LVM-THIN-051
+- **LVM-THIN-061 a case of an earlier round**: LVM-THIN-061, a case of an earlier round
+  - Reason: 131 has this word as one of its values.; kept: LVM-THIN-131
+  - Old name: LVM-THIN-061
+- **LVM-THIN-062 a case of an earlier round**: LVM-THIN-062, a case of an earlier round
+  - Reason: 131 has this word as one of its values.; kept: LVM-THIN-131
+  - Old name: LVM-THIN-062
+- **LVM-THIN-063 a case of an earlier round**: LVM-THIN-063, a case of an earlier round
+  - Reason: 131 has this word as one of its values.; kept: LVM-THIN-131
+  - Old name: LVM-THIN-063
+- **LVM-THIN-064 a case of an earlier round**: LVM-THIN-064, a case of an earlier round
+  - Reason: 131 has the pool without the key, with the same default.; kept: LVM-THIN-131
+  - Old name: LVM-THIN-064
+- **LVM-THIN-065 a case of an earlier round**: LVM-THIN-065, a case of an earlier round
+  - Reason: 131 has the three forms of the key.; kept: LVM-THIN-131
+  - Old name: LVM-THIN-065
+- **LVM-THIN-073 a case of an earlier round**: LVM-THIN-073, a case of an earlier round
+  - Reason: A number behind the pool's is what lvm2 writes, as on 072; the other two need an edit, and nothing compares them.
+  - Same as: LVM-VAL-THIN-023
+  - Old name: LVM-THIN-073
+- **LVM-THIN-076 a case of an earlier round**: LVM-THIN-076, a case of an earlier round
+  - Reason: Each level is one origin key and one own tree as in 074; the depth is never followed to read data.
+  - Same as: LVM-VAL-THIN-024
+  - Old name: LVM-THIN-076
+- **LVM-THIN-078 a case of an earlier round**: LVM-THIN-078, a case of an earlier round
+  - Reason: No thin volume has such a word, that of 072 included.
+  - Same as: LVM-VAL-THIN-023
+  - Old name: LVM-THIN-078
+- **LVM-THIN-079 a case of an earlier round**: LVM-THIN-079, a case of an earlier round
+  - Reason: 043 has ids 0, middle and largest, so counting positions finds the wrong device, and 314 has a 20 MiB volume in a 10 MiB pool.
+  - Same as: LVM-VAL-THIN-013
+  - Old name: LVM-THIN-079
+- **LVM-THIN-081 a case of an earlier round**: LVM-THIN-081, a case of an earlier round
+  - Reason: Only allocation needs reference counts; 050 has the tree with entries.
+  - Same as: LVM-VAL-THIN-016 A block with reference count 3 or more:
+  - Old name: LVM-THIN-081
+- **LVM-THIN-082 a case of an earlier round**: LVM-THIN-082, a case of an earlier round
+  - Reason: Only allocation looks at free entries.
+  - Same as: LVM-VAL-THIN-015 Space map bitmap block: 2-bit entries 0
+  - Old name: LVM-THIN-082
+- **LVM-THIN-100 a case of an earlier round**: LVM-THIN-100, a case of an earlier round
+  - Reason: It is the form of 035, an own tree that is an empty leaf.
+  - Same as: LVM-VAL-THIN-009
+  - Old name: LVM-THIN-100
+- **LVM-THIN-139 a case of an earlier round**: LVM-THIN-139, a case of an earlier round
+  - Reason: 314 has read-only thin volumes, and LVM-VAL-LV-010 the plain read-only volume; the status list is read the same way.
+  - Same as: LVM-VAL-THIN-038
+  - Old name: LVM-THIN-139
+- **LVM-THIN-142 a case of an earlier round**: LVM-THIN-142, a case of an earlier round
+  - Reason: LVM-VAL-THIN-022 has a raid data volume under a pool and LVM-VAL-INTEGRITY-019 integrity under a raid; lvm2 refuses to make the chain.
+  - Same as: LVM-VAL-THIN-022
+  - Old name: LVM-THIN-142
+- **LVM-THIN-143 a case of an earlier round**: LVM-THIN-143, a case of an earlier round
+  - Reason: The driver refuses the pool, and only the repair tool picks a root; the rule for the superblock's magic has the damage.; kept: -
+  - Old name: LVM-THIN-143
+- **LVM-THIN-145 a case of an earlier round**: LVM-THIN-145, a case of an earlier round
+  - Reason: Nothing uses the field, and code has no reason to demand zeros in a uuid.; kept: -
+  - Old name: LVM-THIN-145
+- **LVM-THIN-296 a case of an earlier round**: LVM-THIN-296, a case of an earlier round
+  - Reason: Only allocation uses the count; no disk holds the form.
+  - Same as: LVM-VAL-THIN-015 Space map bitmap block: 2-bit entries 0
+  - Old name: LVM-THIN-296
+- **LVM-THIN-297 a case of an earlier round**: LVM-THIN-297, a case of an earlier round
+  - Reason: Refusing is the right answer and the checksum rules have it; no disk holds the form.; kept: -
+  - Old name: LVM-THIN-297
+- **LVM-THIN-298 a case of an earlier round**: LVM-THIN-298, a case of an earlier round
+  - Reason: No writer makes it, and code has no reason to look at padding.; kept: -
+  - Old name: LVM-THIN-298
+- **LVM-THIN-299 a case of an earlier round**: LVM-THIN-299, a case of an earlier round
+  - Reason: Only allocation reads the block, and it does not look there either.
+  - Same as: LVM-VAL-THIN-014 metadata sm index (disk_metadata_index):
+  - Old name: LVM-THIN-299
+- **LVM-THIN-300 a case of an earlier round**: LVM-THIN-300, a case of an earlier round
+  - Reason: The kernel itself leaves such bytes on ordinary pools, and nothing reads them.; kept: -
+  - Old name: LVM-THIN-300
+- **LVM-THIN-301 a case of an earlier round**: LVM-THIN-301, a case of an earlier round
+  - Reason: No writer makes them, and only the checksum covers them, which is taken over the whole block anyway.; kept: -
+  - Old name: LVM-THIN-301
+- **LVM-THIN-302 a case of an earlier round**: LVM-THIN-302, a case of an earlier round
+  - Reason: Only allocation reads the bitmap, and it stops at the end.
+  - Same as: LVM-VAL-THIN-015 Space map bitmap block: 2-bit entries 0
+  - Old name: LVM-THIN-302
+- **LVM-THIN-303 a case of an earlier round**: LVM-THIN-303, a case of an earlier round
+  - Reason: Only allocation reads the block, and it ignores the field.
+  - Same as: LVM-VAL-THIN-015 Space map bitmap block: 2-bit entries 0
+  - Old name: LVM-THIN-303
+- **LVM-THIN-308 a case of an earlier round**: LVM-THIN-308, a case of an earlier round
+  - Reason: Only the space map differs from a new pool; it holds no volume, and 023 and 029 have the empty pool.
+  - Same as: LVM-VAL-THIN-005 Data space map root nr_blocks (64:8) equ
+  - Old name: LVM-THIN-308
+- **LVM-THIN-315 a case of an earlier round**: LVM-THIN-315, a case of an earlier round
+  - Reason: No writer makes it, and applying a pending message at all is the mistake that 069 shows.; kept: -
+  - Old name: LVM-THIN-315
+- **LVM-THIN-316 a case of an earlier round**: LVM-THIN-316, a case of an earlier round
+  - Reason: Nothing compares the two numbers; 039 has the ordinary entry.
+  - Same as: LVM-VAL-THIN-012
+  - Old name: LVM-THIN-316
+- **LVM-THIN-319 a case of an earlier round**: LVM-THIN-319, a case of an earlier round
+  - Reason: Only a program that allocates or walks the whole map notices; mapped blocks read as ever.
+  - Same as: LVM-VAL-THIN-005 Data space map root nr_blocks (64:8) equ
+  - Old name: LVM-THIN-319
+- **LVM-VAL-THIN-005 Data space map root nr_blocks (64:8) equ** (valid): Data space map root nr_blocks (64:8) equals the data device size in data blocks; nr_allocated (72:8) is 0, partial, or equal to nr_blocks (pool full)
+  - Reason: round 13 (NOTE-13): the mistake shows only in the pool's used share (lvm:data_percent), a value of the running kernel that is never compared
+  - Mistake of a careless reader: Counts nr_blocks instead of nr_allocated as used, so empty and part-filled pools show as full.
+  - Old name: LVM-VAL-THIN-005
+  - Where it comes from: linux:drivers/md/persistent-data/dm-space-map-common.h:102 nr_blocks
+- **LVM-VAL-THIN-014 metadata sm index (disk_metadata_index):** (valid): metadata sm index (disk_metadata_index): checksum xor 160478, blocknr, array of 16-byte disk_index_entry
+  - Reason: round 13 (NOTE-13): the mistake shows only in the pool's usage, a value of the running kernel that is never compared
+  - Mistake of a careless reader: Checks the index block with the btree checksum constant, refuses the space map and shows no usage.
+  - Old name: LVM-VAL-THIN-014
+  - Where it comes from: linux:drivers/md/persistent-data/dm-space-map-common.c:23 INDEX_CSUM_XOR
+- **LVM-VAL-THIN-015 Space map bitmap block: 2-bit entries 0** (valid): Space map bitmap block: 2-bit entries 0 (free), 1, 2 and 3 (meaning overflow into the ref-count btree), header csum xor 240779
+  - Reason: round 13 (NOTE-13): a reader of data never opens the space map bitmaps; wrong sharing shows in no compared field
+  - Mistake of a careless reader: A reader that reads the 2-bit bitmap entries from the wrong bit positions or checks the header checksum with another seed takes free blocks for used or refuses the metadata: its user sees the pool refused or wrong sharing.
+  - Old name: LVM-VAL-THIN-015
+  - Where it comes from: linux:drivers/md/persistent-data/dm-space-map-common.c:73 BITMAP_CSUM_XOR
+- **LVM-VAL-THIN-016 A block with reference count 3 or more:** (valid): A block with reference count 3 or more: bitmap entry 3 plus the real count (32-bit value) in the ref_count_root btree
+  - Reason: round 13 (NOTE-13): a reader of data never needs a reference count; only a checker could refuse, and none is compared
+  - Mistake of a careless reader: A reader that takes bitmap entry 3 for a count of 3 and never reads the ref_count_root btree counts a block with more references wrongly: its user sees a pool that a checker refuses, or wrong sharing.
+  - Old name: LVM-VAL-THIN-016
+  - Where it comes from: linux:drivers/md/persistent-data/dm-space-map-common.c:422 sm_ll_insert
+- **LVM-WCACHE-060 a case of an earlier round**: LVM-WCACHE-060, a case of an earlier round
+  - Reason: Reading the pool's data volume by arithmetic instead of through its own segment type fails on LVM-VAL-THIN-031, whose data volume also lies on a layer that changes content, and WCACHE-006 tests that the newest blocks come from the writecache.
+  - Same as: LVM-VAL-THIN-031
+  - Old name: LVM-WCACHE-060
+- **lvm2_text_metadata of VG vg: logical_volumes/pool/segment1/discards at 0+21: discards =**: lvm2_text_metadata of VG vg: logical_volumes/pool/segment1/discards at 0+21: discards = "passdown" -> discards = 1
+  - Reason: no-effect; Same field, nothing depends on it. (LVM-INV-CACHE-076 tests it.).; kept: LVM-INV-CACHE-076
+  - Old name: LVM-INV-THIN-038#1
+- **lvm2_text_metadata of VG vg: logical_volumes/pool/segment1/metadata at 0+10: metadata =**: lvm2_text_metadata of VG vg: logical_volumes/pool/segment1/metadata at 0+10: metadata = -> metadatx =
+  - Reason: same-mistake; Missing metadata key is caught by LVM-GRD-INTEGRITY-033 break 0.; kept: LVM-INV-THIN-078 element 0
+  - Old name: LVM-INV-THIN-078#0
+- **lvm2_text_metadata of VG vg: logical_volumes/pool/segment1/pool at 0+6: pool = -> pooj =**: lvm2_text_metadata of VG vg: logical_volumes/pool/segment1/pool at 0+6: pool = -> pooj =
+  - Reason: same-mistake; Missing pool key is caught by LVM-GRD-INTEGRITY-033 break 3.; kept: LVM-INV-THIN-078 element 0
+  - Old name: LVM-INV-THIN-078#1
+- **lvm2_text_metadata of VG vg: logical_volumes/pool/segment1/transaction_id at 0+18:**: lvm2_text_metadata of VG vg: logical_volumes/pool/segment1/transaction_id at 0+18: transaction_id = 0 -> transaction_id = "0"
+  - Reason: no-effect; Reader does not act on the pool transaction_id type.; kept: LVM-INV-THIN-078 element 0
+  - Old name: LVM-INV-THIN-078#2
+- **lvm2_text_metadata of VG vg: logical_volumes/snap/segment1/merge at 0+15: merge = "thin1"**: lvm2_text_metadata of VG vg: logical_volumes/snap/segment1/merge at 0+15: merge = "thin1" -> merge = "thinx"
+  - Reason: same-mistake; Another listed name lookup, same code as origin.; kept: LVM-INV-THIN-080 element 0
+  - Old name: LVM-INV-THIN-080#1
+- **lvm2_text_metadata of VG vg: logical_volumes/thin1/segment1/device_id at 0+13: device_id**: lvm2_text_metadata of VG vg: logical_volumes/thin1/segment1/device_id at 0+13: device_id = 1 -> device_id = "1"
+  - Reason: same-mistake; Wrong type is the same missing-value mistake.; kept: LVM-INV-THIN-115 element 0
+  - Old name: LVM-INV-THIN-115#1
+- **lvm2_text_metadata of VG vg: logical_volumes/thin1/segment1/thin_pool at 0+18: thin_pool**: lvm2_text_metadata of VG vg: logical_volumes/thin1/segment1/thin_pool at 0+18: thin_pool = "pool" -> thin_pool = 1
+  - Reason: same-mistake; Wrong type is the same missing-value mistake.; kept: LVM-INV-THIN-120 element 0
+  - Old name: LVM-INV-THIN-120#1
+- **lvm2_text_metadata of VG vg: logical_volumes/thin1/segment1/transaction_id at 0+18:**: lvm2_text_metadata of VG vg: logical_volumes/thin1/segment1/transaction_id at 0+18: transaction_id = 0 -> transaction_id = "0"
+  - Reason: no-effect; Same unused key.; kept: LVM-INV-THIN-114 element 0
+  - Old name: LVM-INV-THIN-114#1
+- **lvm2_text_metadata of VG vg: logical_volumes/thin1/segment_count: segment_count = 1 ->**: lvm2_text_metadata of VG vg: logical_volumes/thin1/segment_count: segment_count = 1 -> segment_count = 2
+  - Reason: no-effect; the form of SEG-050; kept: LVM-INV-SEG-050
+  - Old name: LVM-INV-THIN-121#1
+- **The blocknr field of the thin superblock equals the block's own location 0.**: The blocknr field of the thin superblock equals the block's own location, 0.
+  - Reason: rule B-none: r4: The metadata snapshot's superblock written whole into block 0 is a misdirected write, not among causes a-e; blocknr is no guard kind. | r3: No cause from a-e makes a whole snapshot superblock land in block 0; blocknr is not one of the guard kinds
+  - Mistake of a careless reader: Block 0 holds the superblock of the metadata snapshot, sound but for its block number. Goes on without a look at that number: thin1 comes out as it was at the snapshot and the later volume is missing
+  - Old name: LVM-INV-THIN-006
+  - Where it comes from: linux:drivers/md/dm-thin-metadata.c:272 sb_check
+- **The chunk_size of a thin-pool segment is not larger than the size of the pool's data LV**: The chunk_size of a thin-pool segment is not larger than the size of the pool's data LV (data extents times extent_size), except where lvconvert --poolmetadata --chunksize set it while swapping the metadata LV of a pool with no thin volumes.
+  - Reason: same-mistake; Too-large chunk size already caught by break 2 of the kept rule. | NOTE-14 (2026-12-31): LVM-GRD-THIN-048 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+  - Old name: LVM-INV-THIN-037
+- **The compat_ro_flags field of the thin superblock has no bit set outside**: The compat_ro_flags field of the thin superblock has no bit set outside THIN_FEATURE_COMPAT_RO_SUPP (0).
+  - Reason: rule 3: r5: dm-thin-metadata.c:676 reads the compat_ro feature bit only to refuse a read-write open; a read-only reader sees the same data, and the feature check of the thin superblock is held once | r4: Settled: second feature check of the thin superblock; one per structure. | r3: settled: Second f
+  - Mistake of a careless reader: Refuses a read-only open of the pool because of an unknown compat_ro bit, though only writing is forbidden: the user loses the thin volumes
+  - Old name: LVM-INV-THIN-003
+  - Where it comes from: linux:drivers/md/dm-thin-metadata.c:661 \__check_incompat_features
+- **The data_block_size of the thin superblock is within 128..2097152 sectors (the pool's**: The data_block_size of the thin superblock is within 128..2097152 sectors (the pool's chunk size limits).
+  - Reason: rule B-none: r4: Same superblock-versus-text block size mistake as lvm-dmg-thin-049; another value of it (rule 3 also applies). | r3: Same mistake as LVM-DMG-THIN-049 (superblock block size against the text's); one field with checksum right and no cause (group of LVM-DMG-THIN-049)
+  - Mistake of a careless reader: Goes by the superblock's block size of 32 KiB, which is less than a pool can have: the mapped blocks lie elsewhere
+  - Old name: LVM-INV-THIN-008
+  - Where it comes from: lvm2:lib/metadata/thin_manip.c:1114 validate_thin_pool_chunk_size
+- **The device details tree and the top level of the mapping tree hold the same set of device**: The device details tree and the top level of the mapping tree hold the same set of device ids.
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-THIN-029
+  - Where it comes from: linux:drivers/md/dm-thin-metadata.c:1070 \__open_device
+- **The device details tree and the top level of the mapping tree hold the same set of device (2)**: The device details tree and the top level of the mapping tree hold the same set of device ids.
+  - Reason: no-effect; a reader without the check gets the right data, and no other plausible mistake goes wrong here; a volume without details cannot be looked up: a reader without the check fails, too
+  - Old name: LVM-INV-THIN-029
+- **The discards key of a thin-pool segment when present is one of the strings passdown**: The discards key of a thin-pool segment, when present, is one of the strings passdown, nopassdown or ignore.
+  - Reason: rule B-none: r5: refused this copy: lvm2 refuses the newest text (thin_manip.c:980 matches only passdown/nopassdown/ignore without case; 'passdowx' is 'unknown') and reads the older sound text in the other metadata area; no leniency | r4: Unknown discards word: not a structure version or type, no ca
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a thin pool's discards has a word nobody knows: there the volumes a and b have each other's extents
+  - Old name: LVM-INV-THIN-038
+  - Where it comes from: lvm2:lib/thin/thin.c:114
+- **The held_root field of the thin superblock is 0 or the block number of a valid superblock**: The held_root field of the thin superblock is 0 or the block number of a valid superblock copy inside the metadata device.
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-THIN-010
+  - Where it comes from: linux:drivers/md/dm-thin-metadata.c:1421 \__release_metadata_snap
+- **The held_root field of the thin superblock is 0 or the block number of a valid superblock (2)**: The held_root field of the thin superblock is 0 or the block number of a valid superblock copy inside the metadata device.
+  - Reason: no-effect; a reader without the check gets the right data, and no other plausible mistake goes wrong here
+  - Old name: LVM-INV-THIN-010
+- **The mapped_blocks of a device details entry does not exceed the nr_blocks of the data**: The mapped_blocks of a device details entry does not exceed the nr_blocks of the data space map.
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-THIN-105
+  - Where it comes from: thin-provisioning-tools:src/thin/check.rs:1014 check_mapped_blocks
+- **The mapped_blocks of a device details entry does not exceed the nr_blocks of the data (2)**: The mapped_blocks of a device details entry does not exceed the nr_blocks of the data space map.
+  - Reason: no-effect; a reader without the check gets the right data, and no other plausible mistake goes wrong here
+  - Old name: LVM-INV-THIN-105
+- **The mapped_blocks of a device details entry equals the number of mappings in that**: The mapped_blocks of a device details entry equals the number of mappings in that device's mapping tree.
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-THIN-027
+  - Where it comes from: linux:drivers/md/dm-thin-metadata.c:1093 \__open_device
+- **The mapped_blocks of a device details entry equals the number of mappings in that (2)**: The mapped_blocks of a device details entry equals the number of mappings in that device's mapping tree.
+  - Reason: no-effect; a reader without the check gets the right data, and no other plausible mistake goes wrong here
+  - Old name: LVM-INV-THIN-027
+- **The nr_blocks of the metadata space map root in the thin superblock does not exceed the**: The nr_blocks of the metadata space map root in the thin superblock does not exceed the size of the metadata device in 4096-byte blocks.
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-THIN-073
+  - Where it comes from: linux:drivers/md/dm-thin.c:3519 maybe_resize_metadata_dev
+- **The nr_blocks of the metadata space map root in the thin superblock does not exceed the (2)**: The nr_blocks of the metadata space map root in the thin superblock does not exceed the size of the metadata device in 4096-byte blocks.
+  - Reason: no-effect; a reader without the check gets the right data, and no other plausible mistake goes wrong here
+  - Old name: LVM-INV-THIN-073
+- **The origin keys of thin segments form no cycle: following origin from a thin LV never**: The origin keys of thin segments form no cycle: following origin from a thin LV never returns to that LV.
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-THIN-040
+  - Where it comes from: lvm2:lib/thin/thin.c:481
+- **The origin keys of thin segments form no cycle: following origin from a thin LV never (2)**: The origin keys of thin segments form no cycle: following origin from a thin LV never returns to that LV.
+  - Reason: no-effect; the driver reads both volumes: no reader looks at the origin of a volume in the same pool (stands in: LVM-VAL-THIN-030)
+  - Same as: LVM-VAL-THIN-030
+  - Old name: LVM-INV-THIN-040
+- **The origin merge and external_origin keys of a thin segment when present are strings**: The origin, merge and external_origin keys of a thin segment, when present, are strings naming an LV of the VG.
+  - Reason: rule B-none: r5: refused this copy: lvm2 refuses the newest text ('Unknown external origin') and reads the older sound text in the other metadata area; no leniency | r4: Dangling external_origin name with checksums recomputed; no cause. | r3: Same mistake as the origin image of this record; dangling
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a thin volume's external origin is no volume of the group: there the volumes a and b have each other's extents
+  - Old name: LVM-INV-THIN-080
+  - Where it comes from: lvm2:lib/thin/thin.c:485 \_thin_text_import
+- **The thin LVs of one pool have distinct device_id values in their thin segments.**: The thin LVs of one pool have distinct device_id values in their thin segments.
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-THIN-042
+  - Where it comes from: lvm2:lib/thin/thin.c:496
+- **The thin LVs of one pool have distinct device_id values in their thin segments. (2)**: The thin LVs of one pool have distinct device_id values in their thin segments.
+  - Reason: no-effect; both volumes name one device and show its data; so in every reader
+  - Old name: LVM-INV-THIN-042
+- **The trans_id of the thin superblock equals the transaction_id of the thin-pool segment in**: The trans_id of the thin superblock equals the transaction_id of the thin-pool segment in the lvm2 metadata, or is one below it (the state while the segment's messageN sections are pending, LVM-VAL-THIN-021).
+  - Reason: rule 5: Torn between damage b (lost metadata commit) and out 5: one behind is the allowed state of the rule, so result and image disagree
+  - Mistake of a careless reader: Does not compare the pool's transaction number with the text's: the thin volume is read through the older mapping and its first 256 KiB come out as the older bytes
+  - Old name: LVM-INV-THIN-001
+  - Where it comes from: lvm2:lib/thin/thin.c:108 transaction_id
+- **The version field of the thin superblock is 2 (THIN_VERSION) or 1 on metadata written by**: The version field of the thin superblock is 2 (THIN_VERSION), or 1 on metadata written by an older writer (LVM-VAL-THIN-029, LVM-VAL-THIN-028).
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-THIN-007
+  - Where it comes from: thin-provisioning-tools:src/thin/superblock.rs:55 unpack
+- **The version field of the thin superblock is 2 (THIN_VERSION) or 1 on metadata written by (2)**: The version field of the thin superblock is 2 (THIN_VERSION), or 1 on metadata written by an older writer (LVM-VAL-THIN-029, LVM-VAL-THIN-028).
+  - Reason: no-effect; the driver does not look at the version; a reader that does not gets the right data (stands in: LVM-CHK-THIN-041, LVM-INV-THIN-003)
+  - Same as: LVM-CHK-THIN-041
+  - Old name: LVM-INV-THIN-007
+- **thin-pool discards ignore nopassdown passdown; zero_new_blocks 0 and 1; keys absent**: thin-pool discards ignore, nopassdown, passdown; zero_new_blocks 0 and 1; keys absent
+  - Reason: rule 1: r5: zero_new_blocks 0 and absent both import as no zeroing (thin.c:128-132), but zeroing changes only how new blocks are provisioned on write, not what a reader returns. | r4: Zeroing and discard keys change writes, not what a reader returns. | r3: Zeroing and discards change writes, not rea
+  - Mistake of a careless reader: Takes the presence of the key for yes; reading does not depend on it. Unwritten blocks read as zeros either way.
+  - Old name: LVM-THIN-131
+  - Where it comes from: lvm2:lib/thin/thin.c:114 discards
+- **thin-pool segment key crop_metadata present (1 or 0) and absent; metadata LV larger than**: thin-pool segment key crop_metadata present (1 or 0) and absent; metadata LV larger than the blocks the kernel uses, cropped or not
+  - Reason: rule 5: r5: No leniency in this line: crop_metadata is a writer form, and the edit shown on this record changes transaction_id of other LVs, so record and image do not match. | Torn between valid (crop_metadata form is lvm2-written) and out 5: the edit on this record describes another thing
+  - Mistake of a careless reader: Does not split the segment type at '+', so 'thin-pool+CROP_METADATA' is unknown and the group is refused.
+  - Old name: LVM-THIN-066
+  - Where it comes from: lvm2:lib/thin/thin.c:134 crop_metadata
+- **thin_btree_node of a mapping-tree leaf node of LV pool_tmeta: flags: le32:0x00000006**: thin_btree_node of a mapping-tree leaf node of LV pool_tmeta: flags: le32:0x00000006
+  - Reason: no-effect; the driver looks at two bits of the flags and reads on
+  - Same as: LVM-CHK-THIN-044
+  - Old name: LVM-INV-THIN-013#1
+- **thin_btree_node of a mapping-tree leaf node of LV pool_tmeta: keys\[1\] at 40+8: le64: the**: thin_btree_node of a mapping-tree leaf node of LV pool_tmeta: keys\[1\] at 40+8: le64: the value of keys\[2\] plus 1
+  - Reason: same-mistake; Descending and duplicate keys are one kind of order violation in the same node format.; kept: LVM-INV-THIN-020 element 0
+  - Old name: LVM-INV-THIN-020#1
+- **thin_btree_node of the root internal node of a device's mapping tree of LV pool_tmeta:**: thin_btree_node of the root internal node of a device's mapping tree of LV pool_tmeta: keys\[0\]: le64: the value of keys\[0\] plus 1
+  - Reason: no-effect; the driver reads on and says nothing, with the same data; kept: LVM-INV-THIN-021
+  - Old name: LVM-INV-THIN-021#1
+- **thin_superblock of LV pool_tmeta (data_space_map_root at 64 disk_sm_root.bitmap_root at**: thin_superblock of LV pool_tmeta (data_space_map_root at 64, disk_sm_root.bitmap_root at +16): bitmap_root at 80+8: le64:0xffffffff
+  - Reason: write-only; Space map root fields are used only for allocation.; kept: LVM-INV-THIN-012 element 0
+  - Old name: LVM-INV-THIN-012#1
+- **thin_superblock of LV pool_tmeta: device_details_root: le64:0x0**: thin_superblock of LV pool_tmeta: device_details_root: le64:0x0
+  - Reason: no-effect; a reader without the check gets the right data, and no other plausible mistake goes wrong here
+  - Old name: LVM-INV-THIN-011#1
+- **vdo pool whose \_vdata is a striped or raid LV: geometry block 0 and every later VDO block** (valid): vdo pool whose \_vdata is a striped or raid LV: geometry block 0 and every later VDO block reached through that LV's mapping, not a linear one
+  - Reason: Same mistake as LVM-VAL-THIN-022 (takes a striped or raid hidden data LV of a pool for linear and reads past its first stripe); vdo-pool instead of thin-pool is another position
+  - Mistake of a careless reader: Takes the pool's data for linear: finds no VDO structures behind the first stripe.
+  - Same as: LVM-VAL-THIN-022
+  - Old name: LVM-VDO-135
+  - Where it comes from: linux:drivers/md/dm-vdo/encodings.h:92 volume_geometry
+- **Where the thin target lacks external_origin_extend (target below 1.13 or the feature**: Where the thin target lacks external_origin_extend (target below 1.13, or the feature disabled in lvm2), the size of a thin LV's external origin is a multiple of the pool chunk_size and not smaller than it.
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-THIN-087
+  - Where it comes from: lvm2:lib/metadata/thin_manip.c:453 thin_pool_supports_external_origin
+- **Where the thin target lacks external_origin_extend (target below 1.13 or the feature (2)**: Where the thin target lacks external_origin_extend (target below 1.13, or the feature disabled in lvm2), the size of a thin LV's external origin is a multiple of the pool chunk_size and not smaller than it.
+  - Reason: no-effect; needs a target before 1.13; the newer ones read the form as a valid one (stands in: LVM-VAL-THIN-025)
+  - Same as: LVM-VAL-THIN-025
+  - Old name: LVM-INV-THIN-087
+
+### VDO: VDO pools: geometry, super block, block map, compression
+
+- **A block map page that is initialized has version 4.1 and the volume nonce stores in its**: A block map page that is initialized, has version 4.1 and the volume nonce stores in its header pbn the number of the block it is read from
+  - Reason: rule B-none: r5: the driver reads the page pbn to refuse the page (VDO_BAD_PAGE, read-only or zeros); it gives the wrong value no meaning, so no leniency; no cause for a copied tree page | r4: An interior page holding another tree page is a misdirected write, not on the cause list; no stale or lost
+  - Mistake of a careless reader: Takes a page of the block map's tree that says it is another block: a part of the volume reads as another part.
+  - Old name: LVM-INV-VDO-019
+  - Where it comes from: linux:drivers/md/dm-vdo/encodings.c:412 vdo_validate_block_map_page
+- **A block map tree entry above the leaf level is unmapped with pbn 0 or is mapped**: A block map tree entry above the leaf level is unmapped with pbn 0, or is mapped uncompressed to a data block of a slab (never compressed, never the zero block)
+  - Reason: rule B-none: r4: Tree entry naming the zero block gives zeros; no cause, no guard kind. | r3: Tree entry to the zero block: wrong data, not a guard kind; no cause.
+  - Mistake of a careless reader: Gives zeros under an entry in the block map's tree that names block 0. The driver fails the reads and goes read-only.
+  - Old name: LVM-INV-VDO-057
+  - Where it comes from: linux:drivers/md/dm-vdo/block-map.c:1780 is_invalid_tree_entry
+- **A compressed-block fragment once located LZ4-decompresses to exactly one 4096-byte block**: A compressed-block fragment, once located, LZ4-decompresses to exactly one 4096-byte block
+  - Reason: rule E: r4: Corrupt LZ4 token is the inside of a compression codec; a one-byte edit is not the whole-sector shape of a lost block either. | r3: Corrupt LZ4 stream is the inside of a compression codec (E).
+  - Mistake of a careless reader: Does not see that a fragment gives fewer than 4096 bytes: the block begins with bytes of another block, and zeros follow. The driver fails the read.
+  - Old name: LVM-INV-VDO-119
+  - Where it comes from: linux:drivers/md/dm-vdo/data-vio.c:1440 uncompress_data_vio
+- **A recovery journal entry of operation BLOCK_MAP_REMAPPING maps an uncompressed nonzero**: A recovery journal entry of operation BLOCK_MAP_REMAPPING maps an uncompressed, nonzero pbn and unmaps pbn 0 in state UNMAPPED
+  - Reason: rule B-none: r5: validate_recovery_journal_entry refuses a compressed state in a tree mapping (read-only); no lenient meaning, no cause | r4: Compressed state in a tree remapping entry is a one-field edit no cause leaves; no guard kind. | r3: Wrong mapping state in an entry: no guard kind, no cause.
+  - Mistake of a careless reader: Replays a journal with an entry for the block map's tree that says 'compressed'. The driver replays nothing and goes read-only: all of these blocks are older.
+  - Old name: LVM-INV-VDO-072
+  - Where it comes from: linux:drivers/md/dm-vdo/repair.c:769 validate_recovery_journal_entry
+- **A saved UDS delta index header starts with the magic DI-00002**: A saved UDS delta index header starts with the magic DI-00002
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-VDO-088
+  - Where it comes from: linux:drivers/md/dm-vdo/indexer/delta-index.c:864 uds_start_restoring_delta_index
+- **A saved UDS delta index header starts with the magic DI-00002 (2)**: A saved UDS delta index header starts with the magic DI-00002
+  - Reason: no-effect; the index: no reader of data uses it
+  - Old name: LVM-INV-VDO-088
+- **A slab summary entry's tail_block_offset is less than the slab journal size**: A slab summary entry's tail_block_offset is less than the slab journal size (slab_journal_blocks)
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-VDO-147
+  - Where it comes from: linux:drivers/md/dm-vdo/slab-depot.c:2584 load_slab_journal
+- **A slab summary entry's tail_block_offset is less than the slab journal size (2)**: A slab summary entry's tail_block_offset is less than the slab journal size (slab_journal_blocks)
+  - Reason: no-effect; the slab summary: no reader of data uses it
+  - Old name: LVM-INV-VDO-147
+- **A UDS chapter index page carries the volume nonce a list count that fits the page a first**: A UDS chapter index page carries the volume nonce, a list count that fits the page, a first list starting right after the list headers, ordered list starts, a last list ending before the guard bytes, and 7 guard bytes of all ones
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-VDO-094
+  - Where it comes from: linux:drivers/md/dm-vdo/indexer/delta-index.c:517 uds_initialize_delta_index_page
+- **A UDS chapter index page carries the volume nonce a list count that fits the page a first (2)**: A UDS chapter index page carries the volume nonce, a list count that fits the page, a first list starting right after the list headers, ordered list starts, a last list ending before the guard bytes, and 7 guard bytes of all ones
+  - Reason: no-effect; the index: no reader of data uses it
+  - Old name: LVM-INV-VDO-094
+- **A vdo segment carries vdo_pool as a string and vdo_offset as an integer**: A vdo segment carries vdo_pool as a string and vdo_offset as an integer
+  - Reason: rule B-none: r5: refused this copy: lvm2 refuses the newest text (missing vdo_offset) and reads the older sound text in the other metadata area; no leniency | r4: Missing vdo_offset key with text checksums made right; no cause, no guard kind. | r3: Missing key in text, checksums recomputed, no cause
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a VDO volume has no vdo_offset: there the volumes a and b have each other's extents. The driver takes the text of the second area.
+  - Old name: LVM-INV-VDO-102
+  - Where it comes from: lvm2:lib/vdo/vdo.c:35 \_bad_field
+- **A vdo-pool segment carries the keys data header_size virtual_extents minimum_io_size**: A vdo-pool segment carries the keys data, header_size, virtual_extents, minimum_io_size, block_map_cache_size_mb, block_map_era_length, index_memory_size_mb, max_discard, slab_size_mb, ack_threads, bio_threads, bio_rotation, cpu_threads, hash_zone_threads, logical_threads and physical_threads
+  - Reason: rule B-none: r5: refused this copy: lvm2 refuses the newest text (missing data key) and reads the older sound text in the other metadata area; no leniency | r4: Missing data key in a text with checksums made right; no cause leaves a sound checksum over a broken text, no guard kind. | r3: Missing key
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a VDO pool names no data volume: there the volumes a and b have each other's extents. The driver takes the text of the second area.
+  - Old name: LVM-INV-VDO-050
+  - Where it comes from: lvm2:lib/vdo/vdo.c:227 \_vdo_pool_text_import
+- **All recovery journal blocks in the replay range of a dirty volume (from the lower of the** (valid): All recovery journal blocks in the replay range of a dirty volume (from the lower of the two heads to the last block) have the same metadata_type as the block at the head
+  - Reason: Mixed type 1/3 journal is the mixed variant of LVM-CHK-VDO-023 (older writer form); valid vs out B-none.
+  - Mistake of a careless reader: Replays a journal whose blocks are of two formats. The driver replays nothing and goes read-only: all of these blocks are older.
+  - Same as: LVM-CHK-VDO-023
+  - Old name: LVM-INV-VDO-069
+  - Where it comes from: linux:drivers/md/dm-vdo/repair.c:1577 parse_journal_for_recovery
+- **At least one save slot of the UDS index holds a valid save (region table type save**: At least one save slot of the UDS index holds a valid save (region table type save, nonzero timestamp, and a save nonce matching the volume nonce, save data and slot start block), except in a new index that has not yet been saved, whose slots are all of type unsaved (the form of a new VDO volume that is running or crashed before its first clean stop)
+  - Reason: write-only; Index save validity affects deduplication only.; kept: LVM-INV-VDO-079
+- **block_map_entry 0 of the interior block map page at height 2 above logical block 128 of**: block_map_entry 0 of the interior block map page at height 2 above logical block 128 of the vdo volume (found from root page 0): pbn_low_word: le32: the block_map_page_header.pbn of this same page
+  - Reason: no-effect; the driver reads the entry from the page that is named twice; what a reader makes of a wrong page is in LVM-GRD-VDO-061 | NOTE-14 (2026-12-31): LVM-GRD-VDO-061 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+  - Old name: LVM-INV-VDO-055#0
+- **block_map_entry of slot 0 of root page 0 (the first block of the block map partition) of**: block_map_entry of slot 0 of root page 0 (the first block of the block map partition) of the vdo volume of LV pool0: mapping_state: hex:02
+  - Reason: no-effect; a reader without the check gets the right data, and no other plausible mistake goes wrong here
+  - Old name: LVM-INV-VDO-057#0
+- **block_map_entry of slot 0 of the interior block map page named by slot 0 of root page 0**: block_map_entry of slot 0 of the interior block map page named by slot 0 of root page 0 (the first block of the block map partition) of the vdo volume of LV pool0: pbn_low_word at 1+4: le32:1
+  - Reason: same-mistake; Interior entry pointing outside slab data is the wrong target that LVM-GRD-VDO-061 break 1 already catches. | NOTE-14 (2026-12-31): LVM-GRD-VDO-061 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+  - Old name: LVM-INV-VDO-057#0
+- **block_map_entry of slot 560 of the leaf block map page of logical page 3228 of the vdo**: block_map_entry of slot 560 of the leaf block map page of logical page 3228 of the vdo volume of LV vpool0_vdata: mapping_state and pbn at 0+5: 0100000000; packed_vdo_component_41_0 of the super block of the vdo volume (super block bytes 40:68): state at 0+4: le32:4 (VDO_FORCE_REBUILD)
+  - Reason: no-effect; Same slot, only with a forced rebuild flag; nothing else to read wrongly.; kept: LVM-INV-VDO-167 element 0
+  - Old name: LVM-INV-VDO-167#1
+- **block_map_state_2_0 of the super block of the vdo volume (super block bytes 402:32):**: block_map_state_2_0 of the super block of the vdo volume (super block bytes 402:32): flat_page_origin at 0+8: le64:2
+  - Reason: no-effect; Flat pages are unused, so no reader acts on the origin.; kept: LVM-INV-VDO-074
+  - Old name: LVM-INV-VDO-018#0
+- **block_map_state_2_0 of the super block of the vdo volume (super block bytes 402:32): (2)**: block_map_state_2_0 of the super block of the vdo volume (super block bytes 402:32): flat_page_count at 8+8: le64:1
+  - Reason: no-effect; Flat page count is unused by any mapping.; kept: LVM-INV-VDO-074
+  - Old name: LVM-INV-VDO-018#1
+- **block_map_state_2_0 of the vdo volume of LV vpool0_vdata: root_count: le64:61**: block_map_state_2_0 of the vdo volume of LV vpool0_vdata: root_count: le64:61
+  - Reason: no-effect; the roots past the partition's end belong to blocks that nothing maps | NOTE-14 (2026-12-31): LVM-GRD-VDO-067 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+  - Old name: LVM-INV-VDO-160#1
+- **delta_page_header of index page 0 of chapter c of the volume of the UDS index region of**: delta_page_header of index page 0 of chapter c of the volume of the UDS index region of the vdo volume of LV pool0: list_count at 18+2: le16: 0xffff
+  - Reason: write-only; Same unused structure.; kept: LVM-INV-VDO-094 element 0
+  - Old name: LVM-INV-VDO-094#1
+- **Each of use_compression use_deduplication use_metadata_hints use_sparse_index and**: Each of use_compression, use_deduplication, use_metadata_hints, use_sparse_index and use_kernel_format in a vdo-pool segment, when present, is an integer
+  - Reason: rule E: r5: refused this copy: lvm2 refuses the newest text (string where int stands, \_import_bool needs DM_CFG_INT (vdo.c:45)) and reads the older sound text in the other metadata area; no leniency | r4: A string where an integer stands in text metadata is a wrong type, never a case. | r3: Wrong ty
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a VDO pool's use_compression is a string: there the volumes a and b have each other's extents. The driver takes the text of the second area.
+  - Old name: LVM-INV-VDO-103
+  - Where it comes from: lvm2:lib/vdo/vdo.c:45 \_import_bool
+- **Each saved UDS volume sub index header has the magic MI5-0005 the volume nonce and the**: Each saved UDS volume sub index header has the magic MI5-0005, the volume nonce, and the same virtual_chapter_high in all zone streams
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-VDO-095
+  - Where it comes from: linux:drivers/md/dm-vdo/indexer/volume-index.c:838 start_restoring_volume_sub_index
+- **Each saved UDS volume sub index header has the magic MI5-0005 the volume nonce and the (2)**: Each saved UDS volume sub index header has the magic MI5-0005, the volume nonce, and the same virtual_chapter_high in all zone streams
+  - Reason: no-effect; the index: no reader of data uses it
+  - Old name: LVM-INV-VDO-095
+- **Every slab journal block between head and tail has metadata_type 2**: Every slab journal block between head and tail has metadata_type 2 (VDO_METADATA_SLAB_JOURNAL)
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-VDO-143
+  - Where it comes from: linux:drivers/md/dm-vdo/slab-depot.c:2936 apply_journal_entries
+- **Every slab journal block between head and tail has metadata_type 2 (2)**: Every slab journal block between head and tail has metadata_type 2 (VDO_METADATA_SLAB_JOURNAL)
+  - Reason: no-effect; slab journals: no reader of data uses them
+  - Old name: LVM-INV-VDO-143
+- **geometry_block of the vdo volume (block 0 of \_vdata): header.size at 20+8: le64:100**: geometry_block of the vdo volume (block 0 of \_vdata): header.size at 20+8: le64:100
+  - Reason: no-effect; Fixed layout; no reader steps by the header size.; kept: LVM-INV-VDO-170
+  - Old name: LVM-INV-VDO-003#3
+- **In a dirty volume's recovery journal block_map_head and slab_journal_head are not beyond**: In a dirty volume's recovery journal, block_map_head and slab_journal_head are not beyond the last usable block's sequence number
+  - Reason: rule B-none: r5: validate_heads reads block_map_head and refuses ('Journal tail too early', read-only); no lenient meaning, no cause for the one field | r4: Head one past the tail in an unchecksummed journal block field; the driver stops with read-only, no hang or outside read; no cause writes the o
+  - Mistake of a careless reader: Replays a journal whose head lies past its tail. The driver replays nothing and goes read-only: all of these blocks are older.
+  - Old name: LVM-INV-VDO-070
+  - Where it comes from: linux:drivers/md/dm-vdo/repair.c:1433 validate_heads
+- **In a record page of a closed UDS chapter for every record N all names in the subtree at**: In a record page of a closed UDS chapter, for every record N all names in the subtree at 2N+1 are not above, and all names in the subtree at 2N+2 are not below, the name of record N (memcmp of 16 bytes)
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-VDO-173
+  - Where it comes from: linux:drivers/md/dm-vdo/indexer/volume.c:481 search_record_page
+- **In a record page of a closed UDS chapter for every record N all names in the subtree at (2)**: In a record page of a closed UDS chapter, for every record N all names in the subtree at 2N+1 are not above, and all names in the subtree at 2N+2 are not below, the name of record N (memcmp of 16 bytes)
+  - Reason: no-effect; the index: no reader of data uses it
+  - Old name: LVM-INV-VDO-173
+- **In the vdo super block the block count of the recovery journal partition (id 2) in**: In the vdo super block, the block count of the recovery journal partition (id 2) in layout_3_0 equals recovery_journal_size in packed_vdo_config
+  - Reason: rule B-none: r5: The kernel takes the journal length from recovery_journal_size in the config, not from the partition count edited here; the field is not used to read, and no writer makes the mismatch. | r4: Journal partition count differs from the config with crc made right; every writer keeps them
+  - Mistake of a careless reader: Takes the journal's size from the partition table, which says 3, and does not find them. The driver takes it from the configuration.
+  - Old name: LVM-INV-VDO-162
+  - Where it comes from: linux:drivers/md/dm-vdo/dm-vdo-target.c:1447 decode_vdo
+- **initialized VDO block map page with non-zero unused header bytes (unused_long_word at**: initialized VDO block map page with non-zero unused header bytes (unused_long_word at header offset 16, unused_byte1 at 25, unused_byte2 at 26, unused_byte3 at 27): not checked
+  - Reason: rule E: r5: vdo_validate_block_map_page never reads the unused header bytes; reserved, never looked at. | r4: Unused header bytes of a block map page are reserved; no reader takes them for content. | r3: Unused header bytes of a block map page are reserved/padding (E).
+  - Mistake of a careless reader: Refuses a block map page for bytes that no reader looks at: 256 KiB of data are missing.
+  - Old name: LVM-VDO-325
+  - Where it comes from: linux:drivers/md/dm-vdo/encodings.c:407 vdo_validate_block_map_page
+- **layout_3_0 partition entry with a non-zero base (partition_3_0 base at 9:8 unused kept**: layout_3_0 partition entry with a non-zero base (partition_3_0 base at 9:8, unused, kept for backwards compatibility): skipped on read
+  - Reason: rule E: r5: The partition base field is stepped over unread by the kernel and the tools. | r4: Partition base is an unused compatibility field every reader steps over. | r3: partition base is an unused field kept for compatibility, stepped over by every reader: reserved (E). No reader sentence.
+  - Mistake of a careless reader: Adds the partition's unused base to its offset and reads every block from the wrong place.
+  - Old name: LVM-VDO-342
+  - Where it comes from: linux:drivers/md/dm-vdo/encodings.c:1110 decode_layout
+- **logical_blocks in the super block config is from 1 to 2^40 (MAXIMUM_VDO_LOGICAL_BLOCKS)**: logical_blocks in the super block config is from 1 to 2^40 (MAXIMUM_VDO_LOGICAL_BLOCKS) and not larger than the logical size the dm table gives (virtual_extents x extent_size + 2 x header_size), except after the userspace vdoformat route without --virtualsize, where lvm2 rounds virtual_extents down to whole extents
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-VDO-013
+  - Where it comes from: linux:drivers/md/dm-vdo/encodings.c:1318 vdo_validate_config
+- **logical_blocks in the super block config is from 1 to 2^40 (MAXIMUM_VDO_LOGICAL_BLOCKS) (2)**: logical_blocks in the super block config is from 1 to 2^40 (MAXIMUM_VDO_LOGICAL_BLOCKS) and not larger than the logical size the dm table gives (virtual_extents x extent_size + 2 x header_size), except after the userspace vdoformat route without --virtualsize, where lvm2 rounds virtual_extents down to whole extents
+  - Reason: no-effect; no element has an image: the driver makes the volume as large as the super block or the table says and reads the same data, and a size above the maximum gives a reader without the check the right data, too
+  - Old name: LVM-INV-VDO-013
+- **lv_data_extent holding block 1 of LV vpool0_vdata (UDS layout header: region table then**: lv_data_extent holding block 1 of LV vpool0_vdata (UDS layout header: region table, then layout super block): regions\[2\].block_count (sub index) at 80+8: le64:1
+  - Reason: write-only; Same unused structure.; kept: LVM-INV-VDO-079 element 0
+  - Old name: LVM-INV-VDO-079#2
+- **lv_data_extent holding block 1 of LV vpool0_vdata (UDS layout header: region table then (2)**: lv_data_extent holding block 1 of LV vpool0_vdata (UDS layout header: region table, then layout super block): regions\[1\].start_block (config) at 48+8: le64:0
+  - Reason: write-only; Same unused structure.; kept: LVM-INV-VDO-079 element 0
+  - Old name: LVM-INV-VDO-079#3
+- **lv_data_extent holding block 1 of LV vpool0_vdata (UDS layout header: region table then (3)**: lv_data_extent holding block 1 of LV vpool0_vdata (UDS layout header: region table, then layout super block): regions\[1\].kind at 68+2: le16:0
+  - Reason: write-only; Same unused structure.; kept: LVM-INV-VDO-079 element 0
+  - Old name: LVM-INV-VDO-079#4
+- **lv_data_extent holding block 1 of LV vpool0_vdata (UDS layout header: region table then (4)**: lv_data_extent holding block 1 of LV vpool0_vdata (UDS layout header: region table, then layout super block): regions\[1\].instance at 70+2: le16:0
+  - Reason: write-only; Same unused structure.; kept: LVM-INV-VDO-079 element 0
+  - Old name: LVM-INV-VDO-079#5
+- **lv_data_extent holding block 1 of LV vpool0_vdata (UDS layout header: region table then (5)**: lv_data_extent holding block 1 of LV vpool0_vdata (UDS layout header: region table, then layout super block): version at 264+4: le32:4
+  - Reason: write-only; Same unused structure.; kept: LVM-INV-VDO-080 element 0
+  - Old name: LVM-INV-VDO-080#1
+- **lv_data_extent holding index page 0 of chapter c of the volume of the UDS index region of**: lv_data_extent holding index page 0 of chapter c of the volume of the UDS index region of LV pool0: guard byte at 32761+1: hex:00
+  - Reason: write-only; Same unused structure.; kept: LVM-INV-VDO-094 element 0
+  - Old name: LVM-INV-VDO-094#2
+- **lv_data_extent holding the first block of the newest valid save slot (largest timestamp)**: lv_data_extent holding the first block of the newest valid save slot (largest timestamp) (region table type 2) of the index region of LV vpool0_vdata: regions\[1\].start_block (index page map) at 48+8: le64:0
+  - Reason: write-only; Same unused structure.; kept: LVM-INV-VDO-079 element 0
+  - Old name: LVM-INV-VDO-079#7
+- **lv_data_extent holding the sub_index_data header at the start of the volume index zone 0**: lv_data_extent holding the sub_index_data header at the start of the volume index zone 0 region of the latest UDS index save of LV vpool0_vdata: volume_nonce at 8+8: le64: the base value plus 1
+  - Reason: write-only; Same unused structure.; kept: LVM-INV-VDO-095 element 0
+  - Old name: LVM-INV-VDO-095#1
+- **lv_data_extent holding the sub_index_data header at the start of the volume index zone 1**: lv_data_extent holding the sub_index_data header at the start of the volume index zone 1 region of the latest UDS index save of LV vpool0_vdata: virtual_chapter_high at 24+8: le64: the base value plus 1
+  - Reason: write-only; Same unused structure.; kept: LVM-INV-VDO-095 element 0
+  - Old name: LVM-INV-VDO-095#2
+- **LVM-CHK-VDO-054 header of the fixed layout component in** (check): header of the fixed layout component in the super block of the vdo volume (super block byte 108): id = le32:2 (was 1), checksum recomputed.
+  - Reason: last review (2026-12-31): the same mistake as LVM-CHK-VDO-052: one block, one check of a header (vdo_validate_header), one answer
+  - Mistake of a careless reader: Does not check the component id of the layout: the volume is read. The driver refuses it.
+  - Same as: LVM-CHK-VDO-052
+  - Old name: LVM-CHK-VDO-054
+  - Where it comes from: linux:drivers/md/dm-vdo/encodings.c:176 vdo_validate_header
+- **LVM-CHK-VDO-055 header of the block map component in the** (check): header of the block map component in the super block of the vdo volume (super block byte 382): id = le32:3 (was 4), checksum recomputed.
+  - Reason: last review (2026-12-31): the same mistake as LVM-CHK-VDO-052: one block, one check of a header (vdo_validate_header), one answer
+  - Mistake of a careless reader: Does not check the component id of the block map: the volume is read. The driver refuses it.
+  - Same as: LVM-CHK-VDO-052
+  - Old name: LVM-CHK-VDO-055
+  - Where it comes from: linux:drivers/md/dm-vdo/encodings.c:435 decode_block_map_state_2_0
+- **LVM-CHK-VDO-062 packed_header of the recovery journal co** (check): packed_header of the recovery journal component of the super block of the vdo volume (super block bytes 245:20): version.major_version = le32:8
+  - Reason: last review (2026-12-31): the same mistake as LVM-CHK-VDO-052: one block, one check of a header (vdo_validate_header), one answer
+  - Mistake of a careless reader: Does not check the version of the journal component: the volume is read. The driver refuses it.
+  - Same as: LVM-CHK-VDO-052
+  - Old name: LVM-CHK-VDO-062
+  - Where it comes from: linux:drivers/md/dm-vdo/encodings.c:177 vdo_validate_header
+- **LVM-CHK-VDO-063 packed_header of the slab depot componen** (check): packed_header of the slab depot component of the super block of the vdo volume (super block bytes 289:20): size = le64:74
+  - Reason: last review (2026-12-31): the same mistake as LVM-CHK-VDO-052: one block, one check of a header (vdo_validate_header), one answer
+  - Mistake of a careless reader: Does not check the size of the slab depot component: the volume is read. The driver refuses it.
+  - Same as: LVM-CHK-VDO-052
+  - Old name: LVM-CHK-VDO-063
+  - Where it comes from: linux:drivers/md/dm-vdo/encodings.c:177 vdo_validate_header
+- **LVM-GRD-VDO-049 volume_geometry of the vdo volume (block** (guard): volume_geometry of the vdo volume (block 0 of \_vdata): regions\[1\].start_block (data region) = le64:0x0000010000000000
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: the geometry block has a checksum, made right again
+  - Mistake of a careless reader: Reads outside the file looking for the super block, gives zeros without an error, or refuses the whole group.
+  - Old name: LVM-GRD-VDO-049
+  - Where it comes from: linux:drivers/md/dm-vdo/vdo.c:844 vdo_load_super_block
+- **LVM-GRD-VDO-050 vsb:vg/vpool_vdata:+12=le64:419** (guard): vsb:vg/vpool_vdata:+12=le64:419
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: the super block has a checksum, made right again
+  - Mistake of a careless reader: Reads 419 bytes of the super block, past its 418-byte buffer, or gives up the whole group.
+  - Old name: LVM-GRD-VDO-050
+  - Where it comes from: linux:drivers/md/dm-vdo/encodings.c:1517 header.size check
+- **LVM-GRD-VDO-053 vsb:vg/vpool_vdata:+76=le64:0** (guard): vsb:vg/vpool_vdata:+76=le64:0
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: the super block has a checksum, made right again
+  - Mistake of a careless reader: Divides by the size of a slab, which is 0. The driver refuses the volume.
+  - Old name: LVM-GRD-VDO-053
+  - Where it comes from: linux:drivers/md/dm-vdo/encodings.c:1264 slab size checks
+- **LVM-GRD-VDO-058 compressed_block of the vdo volume of LV** (guard): compressed_block of the vdo volume of LV vpool0_vdata (the block named by the block map entry of a compressed logical block in mapping state 2, slot 0): sizes\[0\] = its size + 4096 (le16:4546 here); the next block holds, at the places the later sizes name, fragments of the same length of another block
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: one size in a compressed block raised by just 4096 with a planted neighbour: chosen
+  - Mistake of a careless reader: Does not add up the fragment sizes of a compressed block: from the second on its fragments are taken from the next block. The driver fails those reads.
+  - Old name: LVM-GRD-VDO-058
+  - Where it comes from: linux:drivers/md/dm-vdo/packer.c:60 vdo_get_compressed_block_fragment
+- **LVM-GRD-VDO-059 packed_journal_header of recovery journa** (guard): packed_journal_header of recovery journal block t (the block with the highest committed sequence number) of the vdo volume of LV vpool0_vdata: entry_count = le16:218
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: a journal block says one entry too many: only the kernel writes these blocks; the kernel reads it as the end of the log
+  - Mistake of a careless reader: Takes in a journal block that says it has 218 entries. The driver takes it for the end of the journal, and the blocks from there on are older.
+  - Old name: LVM-GRD-VDO-059
+  - Where it comes from: linux:drivers/md/dm-vdo/repair.c:1187 is_valid_recovery_journal_block
+- **LVM-GRD-VDO-060 packed_recovery_journal_entry of entry 0** (guard): packed_recovery_journal_entry of entry 0 of sector 1 of recovery journal block i (between block_map_head and the tail) of the vdo volume of LV vpool0_vdata: mapping.pbn_low_word = le32:0xffffffff
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: every journal sector carries a check byte and a number: garbage ends the log
+  - Mistake of a careless reader: Replays an entry that maps logical slot 743 of page 679192 to block 4294967295, outside every slab: that block is then read past the end of the volume. The driver stops the replay there and goes read-only.
+  - Old name: LVM-GRD-VDO-060
+  - Where it comes from: linux:drivers/md/dm-vdo/repair.c:754 validate_recovery_journal_entry
+- **LVM-GRD-VDO-061 block_map_entry 0 of the interior block** (guard): block_map_entry 0 of the interior block map page above logical block 128 of the vdo volume (found from root page 0): pbn_low_word = the block just before the first slab data block (data_start - 1, 679127 here), state 1; that block holds a copy of the leaf page of logical block 812 with its header pbn set to it
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: same check as VDO-056, one level up, with a planted page
+  - Mistake of a careless reader: An entry in the block map's tree names a block outside the slabs, and a page with the entries of another part lies there: the beginning of the volume reads as that part. The driver fails the reads and goes read-only.
+  - Old name: LVM-GRD-VDO-061
+  - Where it comes from: linux:drivers/md/dm-vdo/block-map.c:1804 continue_with_loaded_page
+- **LVM-GRD-VDO-064 packed_recovery_journal_entry 0 of secto** (guard): packed_recovery_journal_entry 0 of sector 1 of recovery journal block t (highest sequence_number) of the vdo volume of LV vpool_vdata: slot_low = 44 (byte 0 = b0, operation 0) and slot_high = 12 (low nibble of byte 1 = c), so the slot is 812
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: every journal sector carries a check byte and a number: garbage ends the log
+  - Mistake of a careless reader: Replays an entry for slot 812 of a block map page whose slots are 0 to 811, and writes the mapping past the end of the page. The driver stops the replay there and goes read-only.
+  - Old name: LVM-GRD-VDO-064
+  - Where it comes from: linux:drivers/md/dm-vdo/repair.c:754 validate_recovery_journal_entry
+- **LVM-GRD-VDO-065 block_map_state_2_0 of the vdo volume of** (guard): block_map_state_2_0 of the vdo volume of LV vpool0_vdata: root_count = le64:0
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: the super block has a checksum, made right again
+  - Mistake of a careless reader: Divides by the number of roots, which is 0. The driver divides by it, too, and the kernel crashes.
+  - Old name: LVM-GRD-VDO-065
+  - Where it comes from: vdo:utils/vdo/blockMapUtils.c:106 examineBlockMapEntries
+- **LVM-GRD-VDO-067 block_map_state_2_0 of the vdo volume of** (guard): block_map_state_2_0 of the vdo volume of LV vpool0_vdata: root_origin = le64:4294967296
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: the super block has a checksum, made right again
+  - Mistake of a careless reader: Looks for the block map past the end of the volume and finds none. The driver fails the reads and goes read-only.
+  - Old name: LVM-GRD-VDO-067
+  - Where it comes from: linux:drivers/md/dm-vdo/encodings.c:449 decode_block_map_state_2_0
+- **LVM-VAL-VDO-026 Slab depot state 2.0 in the super block (73** (valid): Slab depot state 2.0 in the super block (73 bytes after the 20-byte header): slab_config (56 bytes), first_block, last_block (physical block numbers of the slab area), zone_count (1 byte; the formatter stores 0, the load sets 1 to 16 from the table)
+  - Reason: round 11, both judges (r11/lvm-verdicts.md): allocator state a reader does not use (rule A1; zone_count 1 on every built image)
+  - Mistake of a careless reader: Refuses a zone count of 0 or 1; the data is whole.
+  - Old name: LVM-VAL-VDO-026
+- **LVM-VAL-VDO-027 slab journal block: 36-byte header (head se** (valid): slab journal block: 36-byte header (head, sequence_number, recovery_point, nonce, metadata_type 2, has_block_map_increments, entry_count), payload 4060 bytes | also: slab journal block with a normal payload (VDO_SLAB_JOURNAL_ENTRIES_PER_BLOCK) versus a block with block-map increments (full_slab_journal_entries, packed 25-bit entries)
+  - Reason: round 11, both judges (r11/lvm-verdicts.md): allocator state a reader does not use (rule A1; zone_count 1 on every built image)
+  - Mistake of a careless reader: Refuses the slab journal blocks; the data is whole.
+  - Old name: LVM-VAL-VDO-027
+- **LVM-VAL-VDO-028 slab summary: 2-byte entries per slab (tail\_** (valid): slab summary: 2-byte entries per slab (tail_block_offset, fullness_hint 6 bits, load_ref_counts, is_dirty); 64 blocks (4 per zone x 16) | also: slab summary entry per slab: tail_block_offset, load_ref_counts, is_dirty, fullness_hint (6 bits); clean slab vs dirty slab needing journal replay or refcount load | also: slab summary entries for slabs beyond the real slab count (partition sized for MAX_VDO_SLABS x zones): initial entries (tail_block_offset 0, fullness_hint 63, flags 0; bytes 00 3f for 2^19 and 2^15 block slabs)
+  - Reason: round 11, both judges (r11/lvm-verdicts.md): allocator state a reader does not use (rule A1; zone_count 1 on every built image)
+  - Mistake of a careless reader: Refuses the slab summary tails; the data is whole.
+  - Old name: LVM-VAL-VDO-028
+- **LVM-VAL-VDO-038 Past form: release version 133524 (vdo 6.2)** (valid): Past form: release version 133524 (vdo 6.2) stored in the u32 after the header of the geometry block and of the super block; the current driver names both fields unused (0 on a volume it formats)
+  - Reason: round 11, both judges (r11/lvm-verdicts.md): field decoded as unused and never tested: no leniency (rule B; vdo encodings.c:254, 1412)
+  - Mistake of a careless reader: Refuses a volume whose unused field is not zero.
+  - Old name: LVM-VAL-VDO-038
+- **LVM-VAL-VDO-042 VDO volume whose physical size was grown** (valid): VDO volume whose physical size was grown: recovery journal and slab summary moved to the new end of the device, slab depot partition and last_block enlarged, old journal and summary blocks left as stale content inside the depot area
+  - Reason: round 12 (NOTE-12 7): no tally fact tells a grown volume, no wrong reader reads the journal at the old end, and a rebuild needs a 12 GiB crash build; lvm-val-vdo-grown stays for LVM-VAL-VDO-022 and LVM-VAL-VDO-033
+  - Mistake of a careless reader: Looks for the recovery journal and slab summary at the old end and reads stale blocks.
+  - Old name: LVM-VAL-VDO-042
+  - Where it comes from: linux:drivers/md/dm-vdo/dm-vdo-target.c:1834 prepare_to_grow_layout
+- **LVM-VDO-004 a case of an earlier round**: LVM-VDO-004, a case of an earlier round
+  - Reason: The seven thread keys stand in the default pool of LVM-VAL-VDO-001 too and go through the same integer parsing; their values describe the driver's threads and change nothing in the volume.
+  - Same as: LVM-VAL-VDO-001
+  - Old name: LVM-VDO-004
+- **LVM-VDO-007 a case of an earlier round**: LVM-VDO-007, a case of an earlier round
+  - Reason: The flag is looked up exactly like use_compression, whose absent form is in LVM-VAL-VDO-005, and it changes nothing in the stored data.
+  - Same as: LVM-VAL-VDO-005
+  - Old name: LVM-VDO-007
+- **LVM-VDO-008 a case of an earlier round**: LVM-VDO-008, a case of an earlier round
+  - Reason: An optional integer key like the one in LVM-VAL-VDO-005; it only steers the driver's writes, so present or absent gives the same volume.
+  - Same as: LVM-VAL-VDO-005
+  - Old name: LVM-VDO-008
+- **LVM-VDO-009 a case of an earlier round**: LVM-VDO-009, a case of an earlier round
+  - Reason: The flag is an optional key as in VDO-006; its effect, a later data region, is LVM-VAL-VDO-009's mistake, whose own disk has only the 256 and 512 MB dense index, so this disk stays.
+  - Same as: LVM-VAL-VDO-009
+  - Old name: LVM-VDO-009
+- **LVM-VDO-010 a case of an earlier round**: LVM-VDO-010, a case of an earlier round
+  - Reason: An optional key as in LVM-VAL-VDO-005; LVM-VAL-VDO-001 has it on a finished pool, and the pool that really waits for its format is LVM-VAL-VDO-006 and LVM-VAL-VDO-043.
+  - Same as: LVM-VAL-VDO-005
+  - Old name: LVM-VDO-010
+- **LVM-VDO-011 a case of an earlier round**: LVM-VDO-011, a case of an earlier round
+  - Reason: LVM-VAL-VDO-036 has the same key with the policy names sync, async and async-unsafe in the harder unquoted spelling, and quoted strings stand in every pool (data in LVM-VAL-VDO-001).
+  - Same as: LVM-VAL-VDO-036
+  - Old name: LVM-VDO-011
+- **LVM-VDO-012 a case of an earlier round**: LVM-VDO-012, a case of an earlier round
+  - Reason: LVM-VAL-VDO-036 has the same key and value in the harder unquoted spelling; quoted strings are parsed in every pool segment.
+  - Same as: LVM-VAL-VDO-036
+  - Old name: LVM-VDO-012
+- **LVM-VDO-013 a case of an earlier round**: LVM-VDO-013, a case of an earlier round
+  - Reason: LVM-VAL-VDO-036 lists the value async-unsafe without quotes, where the hyphen is harder to parse; a reader that takes it there takes the quoted string.
+  - Same as: LVM-VAL-VDO-036
+  - Old name: LVM-VDO-013
+- **LVM-VDO-014 a case of an earlier round**: LVM-VDO-014, a case of an earlier round
+  - Reason: No lvm2 writes this value, and the key with a string value is already in LVM-VAL-VDO-036; the policy has no effect on stored data.
+  - Same as: LVM-VAL-VDO-036
+  - Old name: LVM-VDO-014
+- **LVM-VDO-015 a case of an earlier round**: LVM-VDO-015, a case of an earlier round
+  - Reason: lvm2 leaves the key out by default, so the pool of LVM-VAL-VDO-001 is this form.
+  - Same as: LVM-VAL-VDO-001
+  - Old name: LVM-VDO-015
+- **LVM-VDO-035 a case of an earlier round**: LVM-VDO-035, a case of an earlier round
+  - Reason: The codes matter to a reader only through the start of the data region, which stands in the region table; LVM-VAL-VDO-009 has two sizes, and the sparse one is folded into it from VDO-009.
+  - Same as: LVM-VAL-VDO-009
+  - Old name: LVM-VDO-035
+- **LVM-VDO-037 a case of an earlier round**: LVM-VDO-037, a case of an earlier round
+  - Reason: Both numbers are constants in every super block, so the disk of LVM-VAL-VDO-010 has them at the same place.
+  - Same as: LVM-VAL-VDO-010
+  - Old name: LVM-VDO-037
+- **LVM-VDO-038 a case of an earlier round**: LVM-VDO-038, a case of an earlier round
+  - Reason: LVM-VAL-VDO-024 has state 0 with entries that must be replayed and LVM-VAL-VDO-031 has it with an empty journal, so both sides of this state stay.
+  - Same as: LVM-VAL-VDO-024
+  - Old name: LVM-VDO-038
+- **LVM-VDO-040 a case of an earlier round**: LVM-VDO-040, a case of an earlier round
+  - Reason: State 2 is the state of every pool at rest, the disk of LVM-VAL-VDO-010 included.
+  - Same as: LVM-VAL-VDO-010
+  - Old name: LVM-VDO-040
+- **LVM-VDO-042 a case of an earlier round**: LVM-VDO-042, a case of an earlier round
+  - Reason: LVM-VAL-VDO-041 has the same state 4, so a refusal of the state shows there, and its journal entries test more than this clean block map.
+  - Same as: LVM-VAL-VDO-041
+  - Old name: LVM-VDO-042
+- **LVM-VDO-045 a case of an earlier round**: LVM-VDO-045, a case of an earlier round
+  - Reason: LVM-VAL-VDO-041 already names state 7 as a variant with the same parser and expected content; its described image has state 4, so this disk stays as the one that shows state 7.
+  - Same as: LVM-VAL-VDO-041
+  - Old name: LVM-VDO-045
+- **LVM-VDO-047 a case of an earlier round**: LVM-VDO-047, a case of an earlier round
+  - Reason: Every default volume has these numbers in the config that the disk of LVM-VAL-VDO-010 holds.
+  - Same as: LVM-VAL-VDO-010
+  - Old name: LVM-VDO-047
+- **LVM-VDO-048 a case of an earlier round**: LVM-VDO-048, a case of an earlier round
+  - Reason: LVM-VAL-VDO-029 is a volume with slabs of 8192 blocks and catches an assumed 128 MiB minimum; block numbers in the map are absolute, so the largest slab changes no formula.
+  - Same as: LVM-VAL-VDO-029
+  - Old name: LVM-VDO-048
+- **LVM-VDO-056 a case of an earlier round**: LVM-VDO-056, a case of an earlier round
+  - Reason: The fragment lookup is that of LVM-VAL-VDO-020, which demands state 15 on some image; the disk here is the one described as holding 14 fragments, so it stays as that value.
+  - Same as: LVM-VAL-VDO-020
+  - Old name: LVM-VDO-056
+- **LVM-VDO-057 a case of an earlier round**: LVM-VDO-057, a case of an earlier round
+  - Reason: No writer makes it (a lone fragment is stored uncompressed), and size summing, limit and LZ4 step are those of LVM-VAL-VDO-020; the edited bytes are not even a valid stream.
+  - Same as: LVM-VAL-VDO-020
+  - Old name: LVM-VDO-057
+- **LVM-VDO-058 a case of an earlier round**: LVM-VDO-058, a case of an earlier round
+  - Reason: The 24 bytes are part of every super block, also that of LVM-VAL-VDO-010; where journal_start matters it is tested by the replays of LVM-VAL-VDO-024 and LVM-VAL-VDO-025.
+  - Same as: LVM-VAL-VDO-010
+  - Old name: LVM-VDO-058
+- **LVM-VDO-059 a case of an earlier round**: LVM-VDO-059, a case of an earlier round
+  - Reason: LVM-VAL-VDO-024 needs every one of these header fields to replay, and LVM-VAL-VDO-012 catches a reader that replays without looking at the state.
+  - Same as: LVM-VAL-VDO-024
+  - Old name: LVM-VDO-059
+- **LVM-VDO-061 a case of an earlier round**: LVM-VDO-061, a case of an earlier round
+  - Reason: The images of LVM-VAL-VDO-024 replay both kinds: first writes and a page never written before (vdo-052.replayed) need the block map page entries, or the data stays zero.
+  - Same as: LVM-VAL-VDO-024
+  - Old name: LVM-VDO-061
+- **LVM-VDO-062 a case of an earlier round**: LVM-VDO-062, a case of an earlier round
+  - Reason: Replaying a volume that must not be replayed shows in LVM-VAL-VDO-012, whose journal differs from its map; full blocks of 217 entries are replayed in LVM-VAL-VDO-041, partly filled ones in LVM-VAL-VDO-024 and LVM-VAL-VDO-032.
+  - Same as: LVM-VAL-VDO-012
+  - Old name: LVM-VDO-062
+- **LVM-VDO-066 a case of an earlier round**: LVM-VDO-066, a case of an earlier round
+  - Reason: The numbers place reference counts and slab journals, which no reader needs for data; LVM-VAL-VDO-026 keeps the component with the same 56 bytes. | round 11: LVM-VAL-VDO-026 went too
+  - Old name: LVM-VDO-066
+- **LVM-VDO-067 a case of an earlier round**: LVM-VDO-067, a case of an earlier round
+  - Reason: Slabs only organise allocation, block numbers are absolute; one slab and the 8192 limit are named in LVM-VAL-VDO-029, several slabs in LVM-VAL-VDO-026. | round 11: LVM-VAL-VDO-026 went too
+  - Old name: LVM-VDO-067
+- **LVM-VDO-069 a case of an earlier round**: LVM-VDO-069, a case of an earlier round
+  - Reason: Two map entries with one block number read like any two entries, and LVM-VDO-068 keeps a block shared up to 254 times with its counts.; kept: LVM-VDO-068
+  - Old name: LVM-VDO-069
+- **LVM-VDO-071 a case of an earlier round**: LVM-VDO-071, a case of an earlier round
+  - Reason: Only the reference count recovery reads it, and LVM-VAL-VDO-027 names this payload as one of its two variants. | round 11: LVM-VAL-VDO-027 went too
+  - Old name: LVM-VDO-071
+- **LVM-VDO-072 a case of an earlier round**: LVM-VDO-072, a case of an earlier round
+  - Reason: Only the reference count recovery reads it, and LVM-VAL-VDO-027 names this payload as its second variant. | round 11: LVM-VAL-VDO-027 went too
+  - Old name: LVM-VDO-072
+- **LVM-VDO-074 a case of an earlier round**: LVM-VDO-074, a case of an earlier round
+  - Reason: The bit asks for a recount of references only, and LVM-VAL-VDO-028 names dirty entries as a variant. | round 11: LVM-VAL-VDO-028 went too
+  - Old name: LVM-VDO-074
+- **LVM-VDO-075 a case of an earlier round**: LVM-VDO-075, a case of an earlier round
+  - Reason: The zone count only divides the summary for allocation; LVM-VAL-VDO-026 has the stored count with one and two zones, so a refusal of the value shows there. | round 11: LVM-VAL-VDO-026 went too
+  - Old name: LVM-VDO-075
+- **LVM-VDO-079 a case of an earlier round**: LVM-VDO-079, a case of an earlier round
+  - Reason: Other numbers in the integer keys of LVM-VAL-VDO-001, no disk, and nothing on the volume depends on them.
+  - Same as: LVM-VAL-VDO-001
+  - Old name: LVM-VDO-079
+- **LVM-VDO-080 a case of an earlier round**: LVM-VDO-080, a case of an earlier round
+  - Reason: The partitions are found through the same table as in LVM-VAL-VDO-016, the regions as in LVM-VAL-VDO-009, and the never started volume is LVM-VAL-VDO-011.
+  - Same as: LVM-VAL-VDO-016
+  - Old name: LVM-VDO-080
+- **LVM-VDO-083 a case of an earlier round**: LVM-VDO-083, a case of an earlier round
+  - Reason: Each map entry is read on its own; plain and compressed entries are together in LVM-VAL-VDO-020 and the zero block is in LVM-VAL-VDO-021.
+  - Same as: LVM-VAL-VDO-020
+  - Old name: LVM-VDO-083
+- **LVM-VDO-084 a case of an earlier round**: LVM-VDO-084, a case of an earlier round
+  - Reason: Same state 1 and same all-zero content as LVM-VAL-VDO-011; old bytes under pages never written are tested by LVM-VAL-VDO-019.
+  - Same as: LVM-VAL-VDO-011
+  - Old name: LVM-VDO-084
+- **LVM-VDO-116 a case of an earlier round**: LVM-VDO-116, a case of an earlier round
+  - Reason: The points decide only which reference count updates are applied again; no mapping depends on them.; kept: LVM-VDO-068
+  - Old name: LVM-VDO-116
+- **LVM-VDO-128 a case of an earlier round**: LVM-VDO-128, a case of an earlier round
+  - Reason: Both programs write the same fields with bio_offset 0, which is the block of LVM-VAL-VDO-007.
+  - Same as: LVM-VAL-VDO-007
+  - Old name: LVM-VDO-128
+- **LVM-VDO-132 a case of an earlier round**: LVM-VDO-132, a case of an earlier round
+  - Reason: Block numbers above 32 bits are on the high-number disk of LVM-VAL-VDO-020, 2^48 bytes overflow no 64-bit product, and LVM-VAL-VDO-029 names the 8192-slab volume of this size.
+  - Same as: LVM-VAL-VDO-020
+  - Old name: LVM-VDO-132
+- **LVM-VDO-134 a case of an earlier round**: LVM-VDO-134, a case of an earlier round
+  - Reason: 418 is the only size written, so the super block of LVM-VAL-VDO-010 has it.
+  - Same as: LVM-VAL-VDO-010
+  - Old name: LVM-VDO-134
+- **LVM-VDO-136 a case of an earlier round**: LVM-VDO-136, a case of an earlier round
+  - Reason: Only the reference count recovery walks slab journals; the ring that holds user data is the recovery journal of LVM-VAL-VDO-025. | round 11: LVM-VAL-VDO-027 went too
+  - Old name: LVM-VDO-136
+- **LVM-VDO-138 a case of an earlier round**: LVM-VDO-138, a case of an earlier round
+  - Reason: The data path never opens the index; LVM-VDO-082 keeps one volume with a saved index.; kept: LVM-VDO-082
+  - Old name: LVM-VDO-138
+- **LVM-VDO-139 a case of an earlier round**: LVM-VDO-139, a case of an earlier round
+  - Reason: Chapter arithmetic matters only to a lookup of names for deduplication; no disk is lost.; kept: LVM-VDO-082
+  - Old name: LVM-VDO-139
+- **LVM-VDO-140 a case of an earlier round**: LVM-VDO-140, a case of an earlier round
+  - Reason: The numbers serve only index lookups; the resulting start of the data is read from the region table as in LVM-VAL-VDO-009.; kept: LVM-VDO-082
+  - Old name: LVM-VDO-140
+- **LVM-VDO-141 a case of an earlier round**: LVM-VDO-141, a case of an earlier round
+  - Reason: The super block fields are those of LVM-VAL-VDO-010, and LVM-VAL-VDO-030 shows which size counts when super block and text disagree; here both agree.
+  - Same as: LVM-VAL-VDO-030
+  - Old name: LVM-VDO-141
+- **LVM-VDO-142 a case of an earlier round**: LVM-VDO-142, a case of an earlier round
+  - Reason: Deduplication index content, never needed for a block of the volume; LVM-VDO-082 keeps the plain index.; kept: LVM-VDO-082
+  - Old name: LVM-VDO-142
+- **LVM-VDO-143 a case of an earlier round**: LVM-VDO-143, a case of an earlier round
+  - Reason: Deduplication index content, never needed for a block of the volume; LVM-VDO-082 keeps the plain index.; kept: LVM-VDO-082
+  - Old name: LVM-VDO-143
+- **LVM-VDO-144 a case of an earlier round**: LVM-VDO-144, a case of an earlier round
+  - Reason: Deduplication index content, never needed for a block of the volume; a sparse index region is passed over in LVM-VAL-VDO-009.; kept: LVM-VDO-082
+  - Old name: LVM-VDO-144
+- **LVM-VDO-145 a case of an earlier round**: LVM-VDO-145, a case of an earlier round
+  - Reason: Deduplication index content, never needed for a block of the volume; LVM-VDO-082 keeps the plain index.; kept: LVM-VDO-082
+  - Old name: LVM-VDO-145
+- **LVM-VDO-146 a case of an earlier round**: LVM-VDO-146, a case of an earlier round
+  - Reason: Deduplication index content, never needed for a block of the volume; LVM-VDO-082 keeps the plain index.; kept: LVM-VDO-082
+  - Old name: LVM-VDO-146
+- **LVM-VDO-147 a case of an earlier round**: LVM-VDO-147, a case of an earlier round
+  - Reason: LVM-VDO-082 names the same block with both versions; no data block is found through it.; kept: LVM-VDO-082
+  - Old name: LVM-VDO-147
+- **LVM-VDO-148 a case of an earlier round**: LVM-VDO-148, a case of an earlier round
+  - Reason: LVM-VAL-VDO-022 has blocks under two roots and at the end of 20 TiB (vdo-055.large), so a wrong order of root and slot division shows there.
+  - Same as: LVM-VAL-VDO-022
+  - Old name: LVM-VDO-148
+- **LVM-VDO-149 a case of an earlier round**: LVM-VDO-149, a case of an earlier round
+  - Reason: Used only to look up names for deduplication; reading a block never computes its hash.; kept: LVM-VDO-082
+  - Old name: LVM-VDO-149
+- **LVM-VDO-152 a case of an earlier round**: LVM-VDO-152, a case of an earlier round
+  - Reason: Costs only missed deduplication, and no disk exists.; kept: LVM-VDO-082
+  - Old name: LVM-VDO-152
+- **LVM-VDO-154 a case of an earlier round**: LVM-VDO-154, a case of an earlier round
+  - Reason: The hash is only the key for deduplication; the block map gives the data.; kept: LVM-VDO-082
+  - Old name: LVM-VDO-154
+- **LVM-VDO-155 a case of an earlier round**: LVM-VDO-155, a case of an earlier round
+  - Reason: The state of the index save slots is seen only by the deduplication start; no data block depends on it.; kept: LVM-VDO-082
+  - Old name: LVM-VDO-155
+- **LVM-VDO-156 a case of an earlier round**: LVM-VDO-156, a case of an earlier round
+  - Reason: LVM-VAL-VDO-038 has non-zero release numbers in this same field, written by a real program. | round 11: LVM-VAL-VDO-038 went too
+  - Old name: LVM-VDO-156
+- **LVM-VDO-276 a case of an earlier round**: LVM-VDO-276, a case of an earlier round
+  - Reason: LVM-VAL-VDO-035 lacks the same three keys and also has read_cache_size_mb; use_read_cache is one more key that is ignored.
+  - Same as: LVM-VAL-VDO-035
+  - Old name: LVM-VDO-276
+- **LVM-VDO-316 a case of an earlier round**: LVM-VDO-316, a case of an earlier round
+  - Reason: The volume is refused at the geometry block that LVM-VAL-VDO-037 tests, and a non-zero number in this super block field is in LVM-VAL-VDO-038.
+  - Same as: LVM-VAL-VDO-037 Past form: geometry block version 2.0 as
+  - Old name: LVM-VDO-316
+- **LVM-VDO-318 a case of an earlier round**: LVM-VDO-318, a case of an earlier round
+  - Reason: Index only, without a disk, and its volume is already refused at the geometry block (LVM-VAL-VDO-037).; kept: LVM-VDO-082
+  - Old name: LVM-VDO-318
+- **LVM-VDO-324 a case of an earlier round**: LVM-VDO-324, a case of an earlier round
+  - Reason: Only a reader that opens the index sees the version, and data needs no index; opening it needlessly is already the mistake of LVM-VDO-082.; kept: LVM-VDO-082
+  - Old name: LVM-VDO-324
+- **LVM-VDO-326 a case of an earlier round**: LVM-VDO-326, a case of an earlier round
+  - Reason: The same zero check on an unused geometry field is caught by LVM-VAL-VDO-038, whose value real writers left there. | round 11: LVM-VAL-VDO-038 went too
+  - Old name: LVM-VDO-326
+- **LVM-VDO-327 a case of an earlier round**: LVM-VDO-327, a case of an earlier round
+  - Reason: Only a reader that opens the index sees the version, and data needs no index.; kept: LVM-VDO-082
+  - Old name: LVM-VDO-327
+- **LVM-VDO-328 a case of an earlier round**: LVM-VDO-328, a case of an earlier round
+  - Reason: The choice gives a newer or older deduplication index and never other data.; kept: LVM-VDO-082
+  - Old name: LVM-VDO-328
+- **LVM-VDO-332 a case of an earlier round**: LVM-VDO-332, a case of an earlier round
+  - Reason: The driver rebuilds the index and the data does not depend on it.; kept: LVM-VDO-082
+  - Old name: LVM-VDO-332
+- **LVM-VDO-334 a case of an earlier round**: LVM-VDO-334, a case of an earlier round
+  - Reason: A reader has no such cache and may show the whole data or an error; that one refused volume must not cost the group is tested by LVM-DMG-VDO-044.
+  - Same as: LVM-DMG-VDO-044
+  - Old name: LVM-VDO-334
+- **LVM-VDO-335 a case of an earlier round**: LVM-VDO-335, a case of an earlier round
+  - Reason: Deduplication index content without a disk; never needed for a block of the volume.; kept: LVM-VDO-082
+  - Old name: LVM-VDO-335
+- **LVM-VDO-336 a case of an earlier round**: LVM-VDO-336, a case of an earlier round
+  - Reason: Only index lookups read the page; never needed for a block of the volume.; kept: LVM-VDO-082
+  - Old name: LVM-VDO-336
+- **LVM-VDO-337 a case of an earlier round**: LVM-VDO-337, a case of an earlier round
+  - Reason: Deduplication index content without a disk; never needed for a block of the volume.; kept: LVM-VDO-082
+  - Old name: LVM-VDO-337
+- **LVM-VDO-338 a case of an earlier round**: LVM-VDO-338, a case of an earlier round
+  - Reason: Deduplication index content without a disk; the ring that holds user data is in LVM-VAL-VDO-025.; kept: LVM-VDO-082
+  - Old name: LVM-VDO-338
+- **LVM-VDO-339 a case of an earlier round**: LVM-VDO-339, a case of an earlier round
+  - Reason: Both blocks are found through the block map; the records serve only deduplication.; kept: LVM-VDO-082
+  - Old name: LVM-VDO-339
+- **LVM-VDO-341 a case of an earlier round**: LVM-VDO-341, a case of an earlier round
+  - Reason: A reader finds data by absolute block numbers without any slab size, and one that takes the text's slab size for the super block's is caught by LVM-VAL-VDO-029.; kept: -
+  - Old name: LVM-VDO-341
+- **LVM-VDO-343 a case of an earlier round**: LVM-VDO-343, a case of an earlier round
+  - Reason: Only a deduplicating writer asks the index where a block is; a reader asks the block map.; kept: LVM-VDO-082
+  - Old name: LVM-VDO-343
+- **LVM-VDO-344 a case of an earlier round**: LVM-VDO-344, a case of an earlier round
+  - Reason: Only a deduplicating writer follows index records; a reader asks the block map.; kept: LVM-VDO-082
+  - Old name: LVM-VDO-344
+- **LVM-VDO-345 a case of an earlier round**: LVM-VDO-345, a case of an earlier round
+  - Reason: Only a deduplicating writer follows index records; a reader asks the block map.; kept: LVM-VDO-082
+  - Old name: LVM-VDO-345
+- **LVM-VDO-346 a case of an earlier round**: LVM-VDO-346, a case of an earlier round
+  - Reason: Deduplication index content, never needed for a block of the volume.; kept: LVM-VDO-082
+  - Old name: LVM-VDO-346
+- **LVM-VDO-347 a case of an earlier round**: LVM-VDO-347, a case of an earlier round
+  - Reason: Only index records are lost, and no disk exists.; kept: LVM-VDO-082
+  - Old name: LVM-VDO-347
+- **LVM-VDO-348 a case of an earlier round**: LVM-VDO-348, a case of an earlier round
+  - Reason: Slab journals concern reference counts only, and a slab without any journal block is already on every fresh volume (LVM-VAL-VDO-011). | round 11: LVM-VAL-VDO-027 went too
+  - Old name: LVM-VDO-348
+- **LVM-VDO-350 a case of an earlier round**: LVM-VDO-350, a case of an earlier round
+  - Reason: The driver compares the two sizes for equality as in LVM-DMG-VDO-044, and an error or the data are both right; positions computed from the device's end instead of the layout are caught by LVM-VAL-VDO-042.
+  - Same as: LVM-DMG-VDO-044
+  - Old name: LVM-VDO-350
+- **lvm2_text_metadata of VG vg (current text): logical_volumes/vdo0/segment1/vdo_offset at**: lvm2_text_metadata of VG vg (current text): logical_volumes/vdo0/segment1/vdo_offset at 0+14: vdo_offset = 0 -> vdo_offset = "0"
+  - Reason: same-mistake; Wrong type is the same missing-or-wrong-type mistake on vdo_offset.; kept: LVM-INV-VDO-102 element 1
+  - Old name: LVM-INV-VDO-102#2
+- **lvm2_text_metadata of VG vg: logical_volumes/\<vdo pool LV>/segment1/slab_size_mb at 0+19:**: lvm2_text_metadata of VG vg: logical_volumes/\<vdo pool LV>/segment1/slab_size_mb at 0+19: slab_size_mb = 2048 -> slab_size_mb = 3000
+  - Reason: write-only; Same key, format-time setting only.; kept: LVM-INV-VDO-155 element 0
+  - Old name: LVM-INV-VDO-155#1
+- **No block map entry at or past the end of the logical space (logical_blocks of the vdo**: No block map entry at or past the end of the logical space (logical_blocks of the vdo config) is mapped: in the last leaf page the slots from logical_blocks mod 812 on (when that is not 0), and in tree pages the entries past the page count of their level, are unmapped
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-VDO-167
+  - Where it comes from: linux:drivers/md/dm-vdo/repair.c:404 remove_out_of_bounds_entries
+- **No block map entry at or past the end of the logical space (logical_blocks of the vdo (2)**: No block map entry at or past the end of the logical space (logical_blocks of the vdo config) is mapped: in the last leaf page the slots from logical_blocks mod 812 on (when that is not 0), and in tree pages the entries past the page count of their level, are unmapped
+  - Reason: no-effect; entries behind the volume's end, which no read reaches
+  - Old name: LVM-INV-VDO-167
+- **On a cleanly stopped volume (state VDO_CLEAN) logical_blocks_used in the recovery journal**: On a cleanly stopped volume (state VDO_CLEAN) logical_blocks_used in the recovery journal state equals the number of mapped leaf block map entries, zero-block mappings included
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-VDO-074
+  - Where it comes from: vdo:utils/vdo/vdoaudit.c:721 auditVDO
+- **On a cleanly stopped volume (state VDO_CLEAN) logical_blocks_used in the recovery journal (2)**: On a cleanly stopped volume (state VDO_CLEAN) logical_blocks_used in the recovery journal state equals the number of mapped leaf block map entries, zero-block mappings included
+  - Reason: no-effect; a count for statistics
+  - Old name: LVM-INV-VDO-074
+- **On a cleanly stopped volume the stored reference count of each slab data block that does**: On a cleanly stopped volume, the stored reference count of each slab data block that does not hold a block map tree page (those store 254) equals the number of block map entries mapping to it (compressed fragments each counted); the zero block is not counted; a block with no mapping stores 0, or 255 (PROVISIONAL_REFERENCE_COUNT) left over from an allocation that was not used (LVM-VDO-068)
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-VDO-052
+  - Where it comes from: vdo:utils/vdo/vdoaudit.c:249 printErrorSummary
+- **On a cleanly stopped volume the stored reference count of each slab data block that does (2)**: On a cleanly stopped volume, the stored reference count of each slab data block that does not hold a block map tree page (those store 254) equals the number of block map entries mapping to it (compressed fragments each counted); the zero block is not counted; a block with no mapping stores 0, or 255 (PROVISIONAL_REFERENCE_COUNT) left over from an allocation that was not used
+  - Reason: no-effect; reference counts: no reader of data uses them
+  - Old name: LVM-INV-VDO-052
+- **On a dirty volume every valid recovery journal block that sits at its own position**: On a dirty volume, every valid recovery journal block that sits at its own position (sequence mod journal size) has a packed_journal_header sequence_number below 2^48 - 1
+  - Reason: rule B-none: r5: The driver does not accept the value: block t fails the exact-sequence test and the volume goes read-only (VDO_JOURNAL_OVERFLOW); no leniency. | r4: Sequence number at or above 2^48 is never written (the writer goes read-only first), so not a counter wrap; no cause and no guard kind
+  - Mistake of a careless reader: The sequence number of its last block has 49 bits. Takes the low 48 of them and replays that block, too. The driver replays the blocks before it and goes read-only.
+  - Old name: LVM-INV-VDO-169
+  - Where it comes from: linux:drivers/md/dm-vdo/repair.c:1248 find_recovery_journal_head_and_tail
+- **On a dirty volume whose recovery journal holds unapplied entries journal_start in the**: On a dirty volume whose recovery journal holds unapplied entries, journal_start in the recovery journal state is not above the sequence_number of the newest block holding them
+  - Reason: rule B-none: r5: No leniency of form: journal_start past every block makes the driver see an empty journal, an impossible state no writer stores; data silently lost, no cause. | r4: journal_start past the tail with unapplied entries: no writer stores it, crc made right, no cause, no guard kind. | r3
+  - Mistake of a careless reader: Replays a journal that ends before the block at which the super block says it starts. The driver finds no entry, and all of these blocks are older.
+  - Old name: LVM-INV-VDO-165
+  - Where it comes from: linux:drivers/md/dm-vdo/repair.c:1233 find_recovery_journal_head_and_tail
+- **On a volume that has been activated with deduplication on and stopped cleanly the UDS**: On a volume that has been activated with deduplication on and stopped cleanly, the UDS index region starts with a region table carrying the region magic, and its config block carries the magic ALBIC and version 06.02 or 08.02
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-VDO-026
+  - Where it comes from: linux:drivers/md/dm-vdo/indexer/index-layout.c:1155 load_region_table
+- **On a volume that has been activated with deduplication on and stopped cleanly the UDS (2)**: On a volume that has been activated with deduplication on and stopped cleanly, the UDS index region starts with a region table carrying the region magic, and its config block carries the magic ALBIC and version 06.02 or 08.02
+  - Reason: no-effect; the index: no reader of data uses it
+  - Old name: LVM-INV-VDO-026
+- **packed_header of the block map component of the super block of the vdo volume (super**: packed_header of the block map component of the super block of the vdo volume (super block bytes 382:20): size at 12+8: le64:33
+  - Reason: no-effect; Fixed layout and last component; no reader steps by this size.; kept: LVM-INV-VDO-074
+  - Old name: LVM-INV-VDO-018#2
+- **packed_header of the layout component of the super block of the vdo volume (super block**: packed_header of the layout component of the super block of the vdo volume (super block bytes 108:20): size at 12+8: le64:116
+  - Reason: no-effect; Partition count drives parsing; no reader steps by this size.; kept: LVM-INV-VDO-074
+  - Old name: LVM-INV-VDO-017#2
+- **packed_header of the recovery journal component of the super block of the vdo volume**: packed_header of the recovery journal component of the super block of the vdo volume (super block bytes 245:20): size at 12+8: le64:25
+  - Reason: no-effect; Fixed layout; reader has no cause to step by size.; kept: LVM-INV-VDO-074
+  - Old name: LVM-INV-VDO-063#2
+- **packed_header of the slab depot component of the super block of the vdo volume (super**: packed_header of the slab depot component of the super block of the vdo volume (super block bytes 289:20): id at 0+4: le32:9
+  - Reason: write-only; Allocation structure header.
+  - Same as: LVM-CHK-VDO-052
+  - Old name: LVM-INV-VDO-064#0
+- **packed_header of the slab depot component of the super block of the vdo volume (super (2)**: packed_header of the slab depot component of the super block of the vdo volume (super block bytes 289:20): version.major_version at 4+4: le32:3
+  - Reason: write-only; Allocation structure version.
+  - Same as: LVM-CHK-VDO-052
+  - Old name: LVM-INV-VDO-064#1
+- **packed_header of the super block of the vdo volume (first sector of the data region):**: packed_header of the super block of the vdo volume (first sector of the data region): header.version.minor_version at 8+4: le32:1
+  - Reason: same-mistake; Minor version beside major is one version gate.
+  - Same as: LVM-CHK-VDO-052
+  - Old name: LVM-INV-VDO-007#2
+- **packed_journal_header of recovery journal block t (the highest sequence_number) of the**: packed_journal_header of recovery journal block t (the highest sequence_number) of the vdo volume of LV L: slab_journal_head at 8+8: le64:\<sequence_number of block t + 1>
+  - Reason: write-only; Slab journal head affects only slab replay, not block map recovery.; kept: LVM-INV-VDO-143
+  - Old name: LVM-INV-VDO-070#1
+- **packed_recovery_journal_entry k (an operation 1 entry in the replay range) of the vdo**: packed_recovery_journal_entry k (an operation 1 entry in the replay range) of the vdo volume of LV L: unmapping.mapping_state and pbn_high_nibble at 11+1: 01
+  - Reason: write-only; Unmapping location serves only reference counting.; kept: LVM-INV-VDO-052
+  - Old name: LVM-INV-VDO-072#0
+- **packed_recovery_journal_entry of entry 0 of sector 1 of recovery journal block i (between**: packed_recovery_journal_entry of entry 0 of sector 1 of recovery journal block i (between block_map_head and the tail) of the vdo volume of LV vpool0_vdata: pbn_low_word at 2+4: le32:0xffffffff
+  - Reason: same-mistake; Page number past the volume is already caught by LVM-GRD-VDO-064 break 1. | NOTE-14 (2026-12-31): LVM-GRD-VDO-064 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+  - Old name: LVM-INV-VDO-047#0
+- **packed_reference_sector 0 of reference block 0 of slab 0 of the vdo volume of LV**: packed_reference_sector 0 of reference block 0 of slab 0 of the vdo volume of LV vpool0_vdata: counts at 8+504: fill:0x02
+  - Reason: write-only; Same structure and use.; kept: LVM-INV-VDO-052 element 0
+  - Old name: LVM-INV-VDO-052#1
+- **packed_vdo_config of the super block of the vdo volume (super block bytes 60:40):**: packed_vdo_config of the super block of the vdo volume (super block bytes 60:40): slab_journal_blocks at 32+8: le64:1
+  - Reason: write-only; slab_journal_blocks sizes only the slab journals, which a reader never opens. | NOTE-14 (2026-12-31): LVM-GRD-VDO-053 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+  - Old name: LVM-INV-VDO-010#1
+- **packed_vdo_config of the super block of the vdo volume (super block bytes 60:40): (2)**: packed_vdo_config of the super block of the vdo volume (super block bytes 60:40): slab_size at 16+8: le64:524289
+  - Reason: write-only; Same unused structure. | NOTE-14 (2026-12-31): LVM-GRD-VDO-053 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+  - Old name: LVM-INV-VDO-010#1
+- **packed_vdo_config of the super block of the vdo volume (super block bytes 60:40): (3)**: packed_vdo_config of the super block of the vdo volume (super block bytes 60:40): slab_size at 16+8: le64:16777216
+  - Reason: write-only; Same unused structure. | NOTE-14 (2026-12-31): LVM-GRD-VDO-053 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+  - Old name: LVM-INV-VDO-010#2
+- **packed_vdo_config of the super block of the vdo volume (super block bytes 60:40): (4)**: packed_vdo_config of the super block of the vdo volume (super block bytes 60:40): slab_journal_blocks at 32+8: le64:524288
+  - Reason: write-only; Same unused structure. | NOTE-14 (2026-12-31): LVM-GRD-VDO-053 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+  - Old name: LVM-INV-VDO-010#3
+- **packed_vdo_config of the super block of the vdo volume (super block bytes 60:40): (5)**: packed_vdo_config of the super block of the vdo volume (super block bytes 60:40): physical_blocks at 8+8: le64:68719476737; partition_3_0 with id 1 (slab depot) of the super block of the vdo volume (located by id; the order of the four entries at super block byte 145 changes with each load and save): count at 17+8: le64:\<base slab depot count + 68719476737 - base physical_blocks>
+  - Reason: same-mistake; Also too large, caught by comparing with the device size.; kept: LVM-INV-VDO-012 element 0
+  - Old name: LVM-INV-VDO-012#1
+- **packed_vdo_config of the super block of the vdo volume (super block bytes 60:40): (6)**: packed_vdo_config of the super block of the vdo volume (super block bytes 60:40): recovery_journal_size: le64:0
+  - Reason: no-effect; a reader without the check gets the right data, and no other plausible mistake goes wrong here
+  - Old name: LVM-INV-VDO-014#0
+- **packed_version_number of the super block of the vdo volume (volume_version super block**: packed_version_number of the super block of the vdo volume (volume_version, super block bytes 24:8): minor_version at 4+4: le32:1
+  - Reason: same-mistake; Minor beside major is one version gate.
+  - Same as: LVM-CHK-VDO-052
+  - Old name: LVM-INV-VDO-008#1
+- **partition_3_0 with id 1 (slab depot) of the super block of the vdo volume (located by**: partition_3_0 with id 1 (slab depot) of the super block of the vdo volume (located by id): count at 17+8: le64:\<base slab depot count - 1>
+  - Reason: no-effect; Slab depot length is used only for allocation.; kept: LVM-INV-VDO-074
+  - Old name: LVM-INV-VDO-016#3
+- **partition_3_0 with id 2 (recovery journal) of the super block of the vdo volume (located**: partition_3_0 with id 2 (recovery journal) of the super block of the vdo volume (located by id): offset: le64:\<base recovery journal offset - 1>
+  - Reason: no-effect; the overlap is one block of the partition before, which holds nothing; kept: LVM-INV-VDO-016
+  - Old name: LVM-INV-VDO-016#2
+- **partition_3_0 with id 3 (slab summary) of the super block of the vdo volume (located by**: partition_3_0 with id 3 (slab summary) of the super block of the vdo volume (located by id): id at 0+1: 09
+  - Reason: no-effect; Slab summary partition is never looked up by a reader.; kept: LVM-INV-VDO-074
+  - Old name: LVM-INV-VDO-016#1
+- **physical_blocks in the super block config is from 1 to 2^36 (MAXIMUM_VDO_PHYSICAL_BLOCKS)**: physical_blocks in the super block config is from 1 to 2^36 (MAXIMUM_VDO_PHYSICAL_BLOCKS) and equals the number of 4096-byte blocks the dm table gives the backing device (the \_vdata LV), except after a pool grow cut before lvm2 committed the new metadata, which leaves physical_blocks above that size (a writer-made crash state whose damage-interrupted case is still to be added)
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-VDO-012
+  - Where it comes from: linux:drivers/md/dm-vdo/encodings.c:1294 vdo_validate_config
+- **physical_blocks in the super block config is from 1 to 2^36 (MAXIMUM_VDO_PHYSICAL_BLOCKS) (2)**: physical_blocks in the super block config is from 1 to 2^36 (MAXIMUM_VDO_PHYSICAL_BLOCKS) and equals the number of 4096-byte blocks the dm table gives the backing device (the \_vdata LV), except after a pool grow cut before lvm2 committed the new metadata, which leaves physical_blocks above that size (a writer-made crash state whose damage-interrupted case is still to be added)
+  - Reason: no-effect; a reader without the check gets the right data, and no other plausible mistake goes wrong here
+  - Old name: LVM-INV-VDO-012
+- **recovery_journal_size in the super block config is a non-zero power of two**: recovery_journal_size in the super block config is a non-zero power of two
+  - Reason: rule B-none: r4: Non-power-of-two journal size gives wrong data; the kernel assert fails the load with a WARN, no hang or crash; one field with crc made right, no cause. | r3: Non-power-of-two journal size gives wrong data, not hang/crash/outside; no cause. manifest_edit 32767 vs edit 3.
+  - Mistake of a careless reader: Takes 3 for the size of the journal, which is no power of two, finds most of its blocks out of place, does not replay them and shows the older blocks. The driver refuses the volume.
+  - Old name: LVM-INV-VDO-014
+  - Where it comes from: linux:drivers/md/dm-vdo/encodings.c:1336 vdo_validate_config
+- **region_header of the header region table at the start of the UDS index region of the vdo**: region_header of the header region table at the start of the UDS index region of the vdo volume of LV vpool0_vdata: magic at 0+8: hex:0000000000000000
+  - Reason: write-only; Region table is represented by LVM-INV-VDO-079.; kept: LVM-INV-VDO-079
+  - Old name: LVM-INV-VDO-026#0
+- **region_header of the header region table of the UDS index region of the vdo volume of LV**: region_header of the header region table of the UDS index region of the vdo volume of LV vpool0_vdata (block 1): region_blocks at 8+8: le64:1
+  - Reason: write-only; Same unused structure.; kept: LVM-INV-VDO-079 element 0
+  - Old name: LVM-INV-VDO-079#1
+- **region_header of the header region table of the UDS index region of the vdo volume of LV (2)**: region_header of the header region table of the UDS index region of the vdo volume of LV vpool0_vdata (block 1): version at 18+2: le16:2
+  - Reason: write-only; Same unused structure.; kept: LVM-INV-VDO-079 element 0
+  - Old name: LVM-INV-VDO-079#9
+- **region_header of the index save region table of the newest valid save slot (largest**: region_header of the index save region table of the newest valid save slot (largest timestamp) (region table type 2) of the index region of the vdo volume of LV vpool0_vdata: version at 18+2: le16:2
+  - Reason: write-only; Same unused structure.; kept: LVM-INV-VDO-079 element 0
+  - Old name: LVM-INV-VDO-079#10
+- **region_header of the index save region table of the newest valid save slot (largest (2)**: region_header of the index save region table of the newest valid save slot (largest timestamp) (region table type 2) of the index region of the vdo volume of LV vpool0_vdata: region_blocks at 8+8: le64:1
+  - Reason: write-only; Same unused structure.; kept: LVM-INV-VDO-079 element 0
+  - Old name: LVM-INV-VDO-079#6
+- **region_header of the index save region table of the newest valid save slot (largest (3)**: region_header of the index save region table of the newest valid save slot (largest timestamp) (region table type 2) of the index region of the vdo volume of LV vpool0_vdata: type at 16+2: le16:3
+  - Reason: write-only; Same unused structure.; kept: LVM-INV-VDO-079 element 0
+  - Old name: LVM-INV-VDO-079#8
+- **Slab reference-count block (8 sectors each: 8-byte commit_point and 504 one-byte counts** (valid): Slab reference-count block (8 sectors, each: 8-byte commit_point and 504 one-byte counts, 4032 per block): 0 empty, 1..254 in use or shared by deduplication (254 maximum), 255 provisional
+  - Reason: rule 1: Slab reference counts are the allocator's accounting; a reader maps data through the block map and never needs a count, so ignoring them returns nothing wrong (the 254-means-free reader of the sentence reads a structure a reader has no reason to open)
+  - Mistake of a careless reader: Takes a count of 254 for free or invalid and returns zeros or refuses where the shared block holds the data.
+  - Old name: LVM-VDO-068
+  - Where it comes from: linux:drivers/md/dm-vdo/encodings.h:423 packed_reference_sector
+- **The data key of a vdo-pool segment names a logical volume of the volume group**: The data key of a vdo-pool segment names a logical volume of the volume group
+  - Reason: rule B-none: r5: refused this copy: lvm2 refuses the newest text ('Unknown logical volume vpool0_nodat') and reads the older sound text in the other metadata area; no leniency | r4: Dangling data LV name with text checksums made right; no cause, and a failed name lookup is no hang, crash or outside
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a VDO pool's data is no volume of the group: there the volumes a and b have each other's extents. The driver takes the text of the second area.
+  - Old name: LVM-INV-VDO-100
+  - Where it comes from: lvm2:lib/vdo/vdo.c:218 \_vdo_pool_text_import
+- **The geometry block stores as a little-endian u32 after the last decoded field (block**: The geometry block stores, as a little-endian u32 after the last decoded field (block offset 97 for version 5, 89 for version 4), the CRC32 of all bytes before it
+  - Reason: rule 3: r4: Settled: same vdo_crc32 kind as the super block check (lvm-chk-vdo-051). | r3: settled: Same vdo_crc32 kind as the super block check (006); manifest edit also differs from the image.
+  - Mistake of a careless reader: Does not check the geometry block's checksum, and looks for the super block where the changed field says; the first 4 MiB are older.
+  - Old name: LVM-INV-VDO-001
+  - Where it comes from: linux:drivers/md/dm-vdo/encodings.c:341 checksum encode
+- **The geometry block's bio_offset is smaller than the start_block of the data region and**: The geometry block's bio_offset is smaller than the start_block of the data region, and the vdo super block lies at start_block minus bio_offset
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-VDO-151
+  - Where it comes from: linux:drivers/md/dm-vdo/vio.c:179 vdo_set_bio_properties
+- **The geometry block's bio_offset is smaller than the start_block of the data region and (2)**: The geometry block's bio_offset is smaller than the start_block of the data region, and the vdo super block lies at start_block minus bio_offset
+  - Reason: no-effect; a reader without the check gets the right data, and no other plausible mistake goes wrong here
+  - Old name: LVM-INV-VDO-151
+- **The geometry's index_config.mem read as a signed 32-bit value is one of -256 -512 -768**: The geometry's index_config.mem, read as a signed 32-bit value, is one of -256, -512, -768, 1..1024, -1280, -1536, -1792 or 0x1001..0x1400
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-VDO-170
+  - Where it comes from: linux:drivers/md/dm-vdo/indexer/config.c:266 compute_memory_sizes
+- **The geometry's index_config.mem read as a signed 32-bit value is one of -256 -512 -768 (2)**: The geometry's index_config.mem, read as a signed 32-bit value, is one of -256, -512, -768, 1..1024, -1280, -1536, -1792 or 0x1001..0x1400
+  - Reason: no-effect; the index's memory: no reader of data uses it
+  - Old name: LVM-INV-VDO-170
+- **The index page map save data of a saved UDS index save slot (region table type save)**: The index page map save data of a saved UDS index save slot (region table type save) begins with the 8-byte magic ALBIPM02
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-VDO-098
+  - Where it comes from: linux:drivers/md/dm-vdo/indexer/index-page-map.c:160 uds_read_index_page_map
+- **The index page map save data of a saved UDS index save slot (region table type save) (2)**: The index page map save data of a saved UDS index save slot (region table type save) begins with the 8-byte magic ALBIPM02
+  - Reason: no-effect; the index: no reader of data uses it
+  - Old name: LVM-INV-VDO-098
+- **The layout has partition_count 4 with partition ids 0 to 3 each once partitions that do**: The layout has partition_count 4, with partition ids 0 to 3 each once, partitions that do not overlap, and counts that together with data region start + 1 add up to physical_blocks
+  - Reason: rule B-none: r4: Duplicate partition id is no guard kind (no loop, outside read or size); one field with crc made right, no cause. | r3: Duplicate partition id: not a guard kind, no cause.
+  - Mistake of a careless reader: Does not see that a partition occurs twice and the journal's not at all, and shows the older blocks. The driver refuses the volume.
+  - Old name: LVM-INV-VDO-016
+  - Where it comes from: linux:drivers/md/dm-vdo/encodings.c:1099 decode_layout
+- **The nonce of the vdo component in the super block equals the nonce of the volume geometry**: The nonce of the vdo component in the super block equals the nonce of the volume geometry block
+  - Reason: rule 2: r4: Record holds no reader-mistake sentence for the nonce mismatch; one field with crc made right and no causes line for a superblock from another format. | r3: Nonce mismatch image has no mistake sentence in the record; also fits no class (one field, crc recomputed, no cause).
+  - Mistake of a careless reader: Does not compare the number of the super block with that of the geometry block: the volume is read. The driver refuses it.
+  - Old name: LVM-INV-VDO-015
+  - Where it comes from: linux:drivers/md/dm-vdo/encodings.c:1442 vdo_validate_component_states
+- **The open chapter region of a UDS index save that has not been discarded begins with the**: The open chapter region of a UDS index save that has not been discarded begins with the 5-byte magic ALBOC
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-VDO-107
+  - Where it comes from: linux:drivers/md/dm-vdo/indexer/io-factory.c:257 uds_verify_buffered_data
+- **The open chapter region of a UDS index save that has not been discarded begins with the (2)**: The open chapter region of a UDS index save that has not been discarded begins with the 5-byte magic ALBOC
+  - Reason: no-effect; the index: no reader of data uses it
+  - Old name: LVM-INV-VDO-107
+- **The recovery_journal_size in the super block gives a recovery journal length whose half**: The recovery_journal_size in the super block gives a recovery journal length whose half is at least the table's block_map_maximum_age (and the age is at least 1)
+  - Reason: same-mistake; A wrong journal size is caught by the kept rule; the block map age is a table setting.; kept: LVM-INV-VDO-162
+  - Old name: LVM-INV-VDO-162
+- **The slab depot state's zone_count is at most 16 (MAX_VDO_PHYSICAL_ZONES); 0 is what the**: The slab depot state's zone_count is at most 16 (MAX_VDO_PHYSICAL_ZONES); 0 is what the formatter stores
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-VDO-054
+  - Where it comes from: linux:drivers/md/dm-vdo/slab-depot.c:4257 vdo_decode_slab_depot
+- **The slab depot state's zone_count is at most 16 (MAX_VDO_PHYSICAL_ZONES); 0 is what the (2)**: The slab depot state's zone_count is at most 16 (MAX_VDO_PHYSICAL_ZONES); 0 is what the formatter stores
+  - Reason: no-effect; a reader without the check gets the right data, and no other plausible mistake goes wrong here
+  - Old name: LVM-INV-VDO-054
+- **The super block volume version is exactly 67.0 and the vdo component data version exactly** (check): The super block volume version is exactly 67.0 and the vdo component data version exactly 41.0
+  - Reason: Component carries its own version; distinct from volume and header versions. | set merge: Component data version inside the VDO super block, same sentence: not checked, volume read, driver refuses.
+  - Mistake of a careless reader: Does not check the version of the component data: the volume is read. The driver refuses it.
+  - Same as: LVM-CHK-VDO-052
+  - Old name: LVM-INV-VDO-008
+  - Where it comes from: linux:drivers/md/dm-vdo/encodings.c:183 validate_version
+- **The UDS index region tables are consistent: the header table is of type super its regions**: The UDS index region tables are consistent: the header table is of type super, its regions have the expected start_block, kind and instance, the sub index spans its saves and the layout spans region_blocks; a save table is of type save (2) or unsaved (4), its region_blocks equals the save slot size, and its regions match and fill the slot; every region table header has version 1
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-VDO-079
+  - Where it comes from: linux:drivers/md/dm-vdo/indexer/index-layout.c:1385 load_super_block
+- **The UDS index region tables are consistent: the header table is of type super its regions (2)**: The UDS index region tables are consistent: the header table is of type super, its regions have the expected start_block, kind and instance, the sub index spans its saves and the layout spans region_blocks; a save table is of type save (2) or unsaved (4), its region_blocks equals the save slot size, and its regions match and fill the slot; every region table header has version 1
+  - Reason: no-effect; the index: no reader of data uses it
+  - Old name: LVM-INV-VDO-079
+- **The UDS layout super block magic_label is '\*ALBIREO\*SINGLE\*FILE\*LAYOUT\*001\*' and its**: The UDS layout super block magic_label is '\*ALBIREO\*SINGLE\*FILE\*LAYOUT\*001\*' and its version is 3 or 7
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-VDO-080
+  - Where it comes from: linux:drivers/md/dm-vdo/indexer/index-layout.c:1235 read_super_block_data
+- **The UDS layout super block magic_label is '\*ALBIREO\*SINGLE\*FILE\*LAYOUT\*001\*' and its (2)**: The UDS layout super block magic_label is '\*ALBIREO\*SINGLE\*FILE\*LAYOUT\*001\*' and its version is 3 or 7
+  - Reason: no-effect; the index: no reader of data uses it
+  - Old name: LVM-INV-VDO-080
+- **The vdo state in the super block component data is below VDO_STATE_COUNT (8)**: The vdo state in the super block component data is below VDO_STATE_COUNT (8)
+  - Reason: rule B-none: r5: state 8 falls to the default of requires_repair (dm-vdo-target.c:2272) and the load overwrites it with VDO_DIRTY (2349); an unknown enum value treated as not-dirty is no other way to write a known state, and with the journal newer than the blocks the image is one field over an incon
+  - Mistake of a careless reader: The volume's state is one that nobody knows. Replays the journal. The driver replays only in the states it knows, and shows the older blocks.
+  - Old name: LVM-INV-VDO-009
+  - Where it comes from: linux:drivers/md/dm-vdo/types.h:89 VDO_STATE_COUNT
+- **The vdo-pool segment's slab_size_mb lies in 128..32768 and on a pool still to be**: The vdo-pool segment's slab_size_mb lies in 128..32768, and on a pool still to be kernel-formatted (segment type suffix +VDOFORMAT) is a power of two
+  - Reason: rule B-none: r4: Out-of-range slab_size_mb with text checksums made right; no writer, no cause, no guard kind. | r3: Out-of-range text value, checksums recomputed, no cause; fits no class.
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a VDO pool has a slab_size_mb of 64. The driver takes this text, too, and refuses the whole group.
+  - Old name: LVM-INV-VDO-155
+  - Where it comes from: lvm2:libdm/vdo/vdo_target.c:58 dm_vdo_validate_target_params
+- **The vdo_pool key of a vdo segment names a logical volume of the volume group**: The vdo_pool key of a vdo segment names a logical volume of the volume group
+  - Reason: rule B-none: r5: refused this copy: lvm2 refuses the newest text ('Unknown VDO pool logical volume nopool') and reads the older sound text in the other metadata area; no leniency | r4: Dangling vdo_pool LV name with text checksums made right; no cause, no guard kind. | r3: Dangling LV name in text,
+  - Mistake of a careless reader: Takes the newest text, in the first area, although a VDO volume's pool is no volume of the group: there the volumes a and b have each other's extents. The driver takes the text of the second area.
+  - Old name: LVM-INV-VDO-101
+  - Where it comes from: lvm2:lib/vdo/vdo.c:87 \_vdo_text_import
+- **UDS index region as read at load: uds_layout_header (magic label version 3 or 7 region** (valid): UDS index region as read at load: uds_layout_header (magic label, version 3 or 7, region table) and config block (INDEX_CONFIG_MAGIC, version 6.02 or 8.02); deeper UDS pages left as a lead | also: UDS index region of the volume (dense and sparse index, uds layout header, region table, index config, index save header): the deduplication index; reading data does not need it (lead for the UDS owner)
+  - Reason: rule 1: UDS deduplication index: the record says VDO data reads do not need it; a reader that skips it reads every block right, and the sentence is only a refusal of blocks a reader need not open
+  - Mistake of a careless reader: Refuses the index layout and configuration blocks; the data is whole.
+  - Old name: LVM-VDO-082
+  - Where it comes from: linux:drivers/md/dm-vdo/indexer/index-layout.c:709 layout header
+- **UDS sub_index_data first_list plus list_count stays within the index list count and**: UDS sub_index_data first_list plus list_count stays within the index list count and first_list equals the sum of earlier zones; volume-index.c:877,885 (run-1 vdo-2: page fault Oops; LVM-INV-VDO-095 notes say it is not part of that rule, the rule on the saved UDS delta index zone headers since removed).
+  - Reason: write-only; UDS deduplication index only; no LV data depends on it.; kept: LVM-INV-VDO-095
+- **uds_configuration_6_02 of the index config region of the vdo volume of LV vpool0_vdata**: uds_configuration_6_02 of the index config region of the vdo volume of LV vpool0_vdata (offsets counted from the start of the config block: 'ALBIC' at 0..4, version at 5..9): version string at 5+5: ascii:09.99
+  - Reason: write-only; Same unused structure.; kept: LVM-INV-VDO-026 element 0
+  - Old name: LVM-INV-VDO-026#2
+- **VDO booleans as integers** (valid): a VDO key 1 or 0 for a boolean
+  - Reason: Built and accepted: the kernel reader reads the image (use_kernel_format = 2; the volume is read, 64 MiB of content).
+  - Mistake of a careless reader: A reader that needs the words refuses it.
+  - Same as: LVM-VAL-VDO-069
+  - Where it comes from: lvm2:lib/metadata/vdo_manip.c:50 (line to be confirmed on the build)
+- **volume_geometry of the vdo volume (block 0 of \_vdata): nonce at 4+8: le64:1**: volume_geometry of the vdo volume (block 0 of \_vdata): nonce at 4+8: le64:1
+  - Reason: same-mistake; The same nonce comparison, caught by break 0.; kept: LVM-INV-VDO-015 element 0
+  - Old name: LVM-INV-VDO-015#1
+
+### VG: volume group section of the text
+
+- **A cache or cache-pool segment of the VG text that has a policy_settings section also has**: A cache or cache-pool segment of the VG text that has a policy_settings section also has a policy key
+  - Reason: no-effect; Policy settings never affect where data is.; kept: LVM-INV-CACHE-076
+- **A PV whose metadata area holds a text of a VG is listed in the physical_volumes section**: A PV whose metadata area holds a text of a VG is listed in the physical_volumes section of that VG's newest text, except a PV removed with vgreduce --removemissing while it was absent, one removed by a vgreduce interrupted before its pv_write (LVM-VAL-MDA-012), or one added after a vgcfgbackup whose backup vgcfgrestore later wrote back
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-VG-021
+  - Where it comes from: lvm2:lib/cache/lvmcache.c:2281 lvmcache_update_vg_from_read
+- **A PV whose metadata area holds a text of a VG is listed in the physical_volumes section (2)**: A PV whose metadata area holds a text of a VG is listed in the physical_volumes section of that VG's newest text, except a PV removed with vgreduce --removemissing while it was absent, one removed by a vgreduce interrupted before its pv_write (LVM-VAL-MDA-012), or one added after a vgcfgbackup whose backup vgcfgrestore later wrote back
+  - Reason: no-effect; the newest text counts, as for every group (stands in: LVM-VAL-VG-025)
+  - Same as: LVM-VAL-VG-025
+  - Old name: LVM-INV-VG-021
+- **A raid segment of the VG text carries exactly one of device_count and stripe_count never**: A raid segment of the VG text carries exactly one of device_count and stripe_count, never both
+  - Reason: no-effect; Both counts agree, so the reader maps correctly with either; LVM-INV-SEG-045 stays for this structure.; kept: LVM-INV-SEG-045
+- **A striped segment's stripe_count and its stripe_size where stripe_count is above 1 are** (valid): A striped segment's stripe_count, and its stripe_size where stripe_count is above 1, are integers from 0 to 4294967295
+  - Reason: settled: blind judge: LVM-GRD-SEGMENT-023 is a guard (length-past), not this leniency; the case stands alone | r5 valid: A reader that keeps 64 bits of stripe_count, or refuses the out-of-range integer, allocates billions of stripes or refuses a volume that lvm2 reads as one stripe. | lvm2 uses the valu
+  - Mistake of a careless reader: A reader that keeps 64 bits of stripe_count allocates billions of stripes where lvm2 keeps the low 32 bits and reads 1.
+  - Same as: LVM-VAL-VG-025
+  - Old name: LVM-INV-SEG-074
+  - Where it comes from: lvm2:lib/striped/striped.c:65 \_striped_text_import_area_count
+- **A thin-pool segment of the VG text has a transaction_id key with an integer value.**: A thin-pool segment of the VG text has a transaction_id key with an integer value.
+  - Reason: no-effect; Pool transaction_id type is not needed for reading.; kept: LVM-INV-THIN-078
+- **A VG section has both a max_lv key and a max_pv key each with an integer value**: A VG section has both a max_lv key and a max_pv key, each with an integer value
+  - Reason: rule B-none: r5: refused this copy: Couldn't read max_lv; lvm2 uses the sound text of the second area. | r4: Missing max_lv with text checksums made right; no cause. | r3: Same newest-broken-text mistake; max_lv is also only a writer limit. (group of LVM-INV-VG-001)
+  - Mistake of a careless reader: Takes the newest text, in the first area, although it is unreadable there: the volumes a and b have each other's extents, while the driver takes the sound text of the second area.
+  - Old name: LVM-INV-VG-010
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:1206 \_read_vg
+- **allocation_policy of a VG section when present is contiguous cling cling_by_tags normal**: allocation_policy of a VG section, when present, is contiguous, cling, cling_by_tags, normal, anywhere, inherit, or the old "next free"
+  - Reason: write-only; Allocation policy only steers new allocations.; kept: LVM-INV-VG-010
+- **cleaner where a cache segment of the VG text has it is an integer**: cleaner, where a cache segment of the VG text has it, is an integer
+  - Reason: no-effect; cleaner is a runtime hint.; kept: LVM-INV-CACHE-076
+- **Crash state of vgsplit after its first commit: the new VG text with status EXPORTED is on** (damage): Crash state of vgsplit after its first commit: the new VG text, with status EXPORTED, is on the moved PV's metadata area while the old VG text (on the PVs that stay) still lists the moved PV
+  - Reason: Cut after the first commit, named in the record; whole areas written. | set merge: Same image and mistake: a stale VG text still claiming moved PVs is trusted, PVs shown in two groups.
+  - Mistake of a careless reader: A reader that takes the first VG text it finds shows pv2 in the wrong group or in two groups.
+  - Same as: LVM-VAL-VG-021
+  - Old name: LVM-MDA-088
+  - Where it comes from: lvm2:tools/vgsplit.c:736 vg_to->status |= EXPORTED_VG
+- **extent_size 4294967295 (MAX_EXTENT_SIZE the largest u32) in the VG section**: extent_size 4294967295 (MAX_EXTENT_SIZE, the largest u32) in the VG section
+  - Reason: rule 2: r5: extent_size 4294967295 is a range question, not another way to write a value; whether lvm2 accepts it is unobserved and the record has no mistake sentence. | r4: Record has no reader-mistake sentence and its placement waits on Phase 2; no overflow or read past the PV is shown. | r3: Reco
+  - Mistake of a careless reader: Reads extent_size as a signed or truncated number, or multiplies it in 32 bits, and so gives a wrong group size; or refuses the other groups because of this one.
+  - Old name: LVM-VG-045
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:1195 \_read_int32 extent_size
+- **in a sanlock VG no two LVs have the same lock_args**: in a sanlock VG no two LVs have the same lock_args
+  - Reason: write-only; Duplicate lock_args matter only to lvmlockd; no LV is mapped or listed differently.; kept: LVM-INV-LV-008
+- **In a VG section a lock_type of dlm sanlock or idm comes with lock_args without a**: In a VG section a lock_type of dlm, sanlock or idm comes with lock_args, without a non-empty system_id and without CLUSTERED in the VG status, and lock_args appears only with such a lock_type
+  - Reason: write-only; Lock keys only matter to lvm2 cluster locking.; kept: LVM-INV-VG-010
+- **LVM-PV-014 a case of an earlier round**: LVM-PV-014, a case of an earlier round
+  - Reason: LVM-VAL-VG-015 is the same vgexport state, with EXPORTED on the group and on each PV.
+  - Same as: LVM-VAL-VG-015
+  - Old name: LVM-PV-014
+- **LVM-TEXT-003 a case of an earlier round**: LVM-TEXT-003, a case of an earlier round
+  - Reason: VG-009 is written on a host with a system id, so its text carries this root key beside the group's own system_id.
+  - Same as: LVM-VAL-VG-009
+  - Old name: LVM-TEXT-003
+- **LVM-TEXT-004 a case of an earlier round**: LVM-TEXT-004, a case of an earlier round
+  - Reason: VG-009 shows system_id, and VG-001, VG-002 and LVM-VAL-VG-010 the other three keys, all from the same text.
+  - Same as: LVM-VAL-VG-009
+  - Old name: LVM-TEXT-004
+- **LVM-VAL-VG-005 VG text key max_lv: max_lv = 0 (unlimited th** (valid): VG text key max_lv: max_lv = 0 (unlimited, the default) or a limit set at vgcreate
+  - Reason: round 11, both judges (r11/lvm-verdicts.md): writer policy key (rule A1, E; import_vsn1.c:718-749, 1206-1237)
+  - Mistake of a careless reader: Ignores max_lv and shows no limit.
+  - Old name: LVM-VAL-VG-005
+- **LVM-VAL-VG-006 VG text key max_pv: max_pv = 0 (unlimited th** (valid): VG text key max_pv: max_pv = 0 (unlimited, the default) or a limit set at vgcreate
+  - Reason: round 11, both judges (r11/lvm-verdicts.md): writer policy key (rule A1, E; import_vsn1.c:718-749, 1206-1237)
+  - Mistake of a careless reader: Ignores max_pv and shows no limit.
+  - Old name: LVM-VAL-VG-006
+- **LVM-VAL-VG-007 VG text key metadata_copies: metadata_copies** (valid): VG text key metadata_copies: metadata_copies = 0 (unmanaged, the default), 1 or 2
+  - Reason: round 11, both judges (r11/lvm-verdicts.md): writer policy key (rule A1, E; import_vsn1.c:718-749, 1206-1237)
+  - Mistake of a careless reader: Ignores metadata_copies and shows the copies as unmanaged.
+  - Old name: LVM-VAL-VG-007
+- **LVM-VAL-VG-008 VG text key allocation_policy: allocation_pol** (valid): VG text key allocation_policy: allocation_policy = "\<policy>" present for a non-normal policy
+  - Reason: round 11, both judges (r11/lvm-verdicts.md): writer policy key (rule A1, E; import_vsn1.c:718-749, 1206-1237)
+  - Mistake of a careless reader: Ignores the allocation_policy key and shows the group as normal.
+  - Old name: LVM-VAL-VG-008
+- **LVM-VAL-VG-016 Two VGs with the same VG id and differen** (valid): Two VGs with the same VG id and different VG names visible to one host (two PV images with different PV uuids)
+  - Reason: round 13 (NOTE-13): merged into LVM-VAL-VG-027: the same mistake (groups keyed by VG id lose one); no outside system returned the second volume here
+  - Mistake of a careless reader: Keys groups by VG id and returns one group's volume for the other, which holds other data.
+  - Same as: LVM-VAL-VG-027
+  - Old name: LVM-VAL-VG-016
+  - Where it comes from: lvm2:test/shell/duplicate-vgid.sh:14-22 whole-disk copy, vgrename, pvchange -u
+- **LVM-VG-010 a case of an earlier round**: LVM-VG-010, a case of an earlier round
+  - Reason: LVM-VAL-VG-010 has the same three lock types together with lock_args.
+  - Same as: LVM-VAL-VG-010
+  - Old name: LVM-VG-010
+- **LVM-VG-016 a case of an earlier round**: LVM-VG-016, a case of an earlier round
+  - Reason: LVM-VAL-VG-008 has the word on a group and LV-004 on a volume. | round 11: LVM-VAL-VG-008 went too
+  - Old name: LVM-VG-016
+- **LVM-VG-017 a case of an earlier round**: LVM-VG-017, a case of an earlier round
+  - Reason: LVM-VAL-VG-008 has the word on a group and LV-004 on a volume. | round 11: LVM-VAL-VG-008 went too
+  - Old name: LVM-VG-017
+- **LVM-VG-018 a case of an earlier round**: LVM-VG-018, a case of an earlier round
+  - Reason: LVM-VAL-VG-008 has the word on a group and LV-004 on a volume. | round 11: LVM-VAL-VG-008 went too
+  - Old name: LVM-VG-018
+- **LVM-VG-020 a case of an earlier round**: LVM-VG-020, a case of an earlier round
+  - Reason: LV-004 has the explicit word on a volume, the only place where lvm2 writes it. | round 11: LVM-VAL-LV-002 went too
+  - Old name: LVM-VG-020
+- **LVM-VG-026 a case of an earlier round**: LVM-VG-026, a case of an earlier round
+  - Reason: No release sets it on a group; a reader that fails on a group status word it does not know is caught by CLUSTERED on LVM-VAL-VG-013.
+  - Same as: LVM-VAL-VG-013
+  - Old name: LVM-VG-026
+- **LVM-VG-028 a case of an earlier round**: LVM-VG-028, a case of an earlier round
+  - Reason: No release writes it; a reader that fails on a group status word it does not know is caught by CLUSTERED on LVM-VAL-VG-013.
+  - Same as: LVM-VAL-VG-013
+  - Old name: LVM-VG-028
+- **LVM-VG-042 a case of an earlier round**: LVM-VG-042, a case of an earlier round
+  - Reason: Old lvm2 wrote it only to backup files, not to disks; an unknown group status word is tested by LVM-VAL-VG-013.
+  - Same as: LVM-VAL-VG-013
+  - Old name: LVM-VG-042
+- **LVM-VG-046 a case of an earlier round**: LVM-VG-046, a case of an earlier round
+  - Reason: LVM-VAL-VG-022 has max_lv 1 and five volume sections, so a reader that enforces the limits on reading refuses that group.
+  - Same as: LVM-VAL-VG-022
+  - Old name: LVM-VG-046
+- **LVM-VG-053 a case of an earlier round**: LVM-VG-053, a case of an earlier round
+  - Reason: Such a group has no extents and no volumes and no writer leaves one, so there is nothing a reader could show wrongly.; kept: -
+  - Old name: LVM-VG-053
+- **LVM-VG-054 a case of an earlier round**: LVM-VG-054, a case of an earlier round
+  - Reason: A reader reports lock_args as one string and has no reason to split it; LVM-VAL-VG-010 shows it.
+  - Same as: LVM-VAL-VG-010
+  - Old name: LVM-VG-054
+- **LVM-VG-055 a case of an earlier round**: LVM-VG-055, a case of an earlier round
+  - Reason: LVM-VAL-VG-014 has the flag on a group and LVM-VAL-LV-009 on a volume, and each is reported as its own property.
+  - Same as: LVM-VAL-VG-014
+  - Old name: LVM-VG-055
+- **LVM-VG-056 a case of an earlier round**: LVM-VG-056, a case of an earlier round
+  - Reason: It is the same key with 32 hex digits; VG-009 has 5 and 128 characters.
+  - Same as: LVM-VAL-VG-009
+  - Old name: LVM-VG-056
+- **LVM-VG-106 a case of an earlier round**: LVM-VG-106, a case of an earlier round
+  - Reason: LVM-VAL-VG-017 fails a reader that merges or drops groups of one name, VG-009 one that ignores the system id; preferring the local one is host policy.
+  - Same as: LVM-VAL-VG-017
+  - Old name: LVM-VG-106
+- **lvm2_text_metadata of VG vg: logical_volumes/lv0/segment1/stripe_count at 0+1: 1 -> "1"**: lvm2_text_metadata of VG vg: logical_volumes/lv0/segment1/stripe_count at 0+1: 1 -> "1"
+  - Reason: same-mistake; Wrong-typed stripe_count is the mistake LVM-INV-SEG-002 catches.
+  - Same as: LVM-VAL-VG-025
+  - Old name: LVM-INV-SEG-074#0
+- **lvm2_text_metadata of VG vg: logical_volumes/lv0/segment1/stripe_size at 0+3: 128 -> "128"**: lvm2_text_metadata of VG vg: logical_volumes/lv0/segment1/stripe_size at 0+3: 128 -> "128"
+  - Reason: same-mistake; Wrong-typed stripe_size is the mistake LVM-INV-SEG-001 catches.
+  - Same as: LVM-VAL-VG-025
+  - Old name: LVM-INV-SEG-074#1
+- **lvm2_text_metadata of VG vg: vg/id (first character of the value) at 11+1: first uuid**: lvm2_text_metadata of VG vg: vg/id (first character of the value) at 11+1: first uuid character -> \*
+  - Reason: no-effect; The reader only compares id characters, so an unusual character changes nothing.; kept: LVM-INV-VG-006 element 0
+  - Old name: LVM-INV-VG-006#2
+- **lvm2_text_metadata of VG vg: vg/max_pv (key name) at 159+6: max_pv -> max_pX**: lvm2_text_metadata of VG vg: vg/max_pv (key name) at 159+6: max_pv -> max_pX
+  - Reason: write-only; max_pv is a creation limit in the same structure.; kept: LVM-INV-VG-010 element 0
+  - Old name: LVM-INV-VG-010#1
+- **lvm2_text_metadata of VG vg: vg/seqno at 59+1: 1 -> "1"**: lvm2_text_metadata of VG vg: vg/seqno at 59+1: 1 -> "1"
+  - Reason: same-mistake; Wrong type is the same kind of mistake as a missing seqno.
+  - Same as: LVM-VAL-VG-025
+  - Old name: LVM-INV-VG-002#1
+- **No two PV sections of one VG carry the same id (2)**: No two PV sections of one VG carry the same id
+  - Reason: no-effect; the driver finds both sections by their id on one disk; a reader by id does the same (stands in: LVM-INV-LV-015, LVM-VAL-VG-027)
+  - Same as: LVM-VAL-VG-027
+  - Old name: LVM-INV-PV-002
+- **policy_settings of a cache-pool or cache segment in the VG text when present is a section**: policy_settings of a cache-pool or cache segment in the VG text, when present, is a section, not a value
+  - Reason: no-effect; policy_settings never affect where data is.; kept: LVM-INV-CACHE-076
+- **The format key of a VG section when it is present as a string names the text format (lvm2**: The format key of a VG section, when it is present as a string, names the text format (lvm2 or text, any letter case)
+  - Reason: no-effect; The format name is redundant with the text itself; LVM-INV-MDA-037 stays for this structure.; kept: LVM-INV-MDA-037
+- **The pe_count values of a VG's PV sections sum to at most 4294967295 except a VG built by**: The pe_count values of a VG's PV sections sum to at most 4294967295, except a VG built by vgmerge, or an existing VG that vgsplit moved PVs into, which add the counts without this check
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-VG-017
+  - Where it comes from: lvm2:lib/metadata/metadata.c:407 add_pv_to_vg
+- **The pe_count values of a VG's PV sections sum to at most 4294967295 except a VG built by (2)**: The pe_count values of a VG's PV sections sum to at most 4294967295, except a VG built by vgmerge, or an existing VG that vgsplit moved PVs into, which add the counts without this check
+  - Reason: no-effect; a sum that only writers form (stands in: LVM-GRD-PV-012) | NOTE-14 (2026-12-31): LVM-GRD-PV-012 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+  - Old name: LVM-INV-VG-017
+- **The VG section has an id key whose value is 32 characters of 0-9 a-z A-Z ! # once dashes**: The VG section has an id key whose value is 32 characters of 0-9 a-z A-Z ! # once dashes are removed
+  - Reason: rule B-none: r5: refused this copy: incorrect number of characters / Invalid uuid; lvm2 uses the second area. (The dash-position leniency of id.c is listed in the gaps file.) | r4: 31-character VG id with text checksums made right; no cause. | r3: Malformed id hand-edited with checksums made right;
+  - Mistake of a careless reader: Takes the newest text, in the first area, although it is unreadable there: the volumes a and b have each other's extents, while the driver takes the sound text of the second area.
+  - Old name: LVM-INV-VG-006
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:1166 log_error("Couldn't read uuid for volume group %
+- **The VG section of the metadata text has an extent_size key with an integer value**: The VG section of the metadata text has an extent_size key with an integer value
+  - Reason: rule B-none: r5: refused this copy: lvm2 logs Couldn't read extent size and uses the older sound text of the second area. | r4: Missing extent_size with text checksums made right; no cause, no guard kind. | r3: Hand-removed key with checksums made right: no cause named, no guard kind; kept as the on
+  - Mistake of a careless reader: Takes the newest text, in the first area, although it is unreadable there: the volumes a and b have each other's extents, while the driver takes the sound text of the second area.
+  - Old name: LVM-INV-VG-001
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:1195 \_read_vg
+- **The VG system_id and lock_type values where present are quoted strings**: The VG system_id and lock_type values, where present, are quoted strings
+  - Reason: no-effect; system_id only decides host ownership; data and mapping are unaffected.; kept: LVM-INV-MDA-037
+- **VG section holds a profile key (name of a metadata profile attached to the VG)**: VG section holds a profile key (name of a metadata profile attached to the VG)
+  - Reason: rule E: r5: The profile name is only queued for commands (add_profile); the VG reads the same. | r4: The profile name is a command configuration hint; the VG reads the same. | r3: settled: Profile name is a configuration hint for commands; the VG reads the same, no reader acts on it.
+  - Mistake of a careless reader: A reader that opens the named profile file at import fails a VG whose profile file is missing, though the VG reads normally.
+  - Old name: LVM-VG-012
+  - Where it comes from: lvm2:lib/format_text/import_vsn1.c:1226 \_read_vg profile
+- **VG status list containing EXPORTED**: VG status list containing EXPORTED
+  - Reason: retired in the catalog
+  - Mistake of a careless reader: VG status list containing EXPORTED
+  - Old name: LVM-VG-021
+  - Where it comes from: lvm2:lib/format_text/flags.c:31 \_vg_flags
+- **VG status without RESIZEABLE**: VG status without RESIZEABLE
+  - Reason: rule 1: r5: RESIZEABLE only gates resize commands; no leniency of form, the VG reads the same. | Writer makes it, but RESIZEABLE only gates writers; no reader reads data differently. Torn valid vs out rule 1.
+  - Mistake of a careless reader: A reader that expects RESIZEABLE in the VG status refuses a VG that reads and activates normally.
+  - Old name: LVM-VG-030
+  - Where it comes from: lvm2:lib/format_text/flags.c:31 \_vg_flags
+
+### WRITECACHE: dm-writecache volumes and their metadata
+
+- **A writecache segment has an origin string and a writecache string each naming an LV of**: A writecache segment has an origin string and a writecache string, each naming an LV of the VG, and a writecache_block_size integer
+  - Reason: rule B-none: r5: refused this copy: Unknown LV specified for writecache origin; lvm2 uses the older sound text. | r4: Dangling origin LV name with text checksums made right; the failed lookup is no crash, no cause. | r3: Same newest-broken-text mistake; torn with guard pointer-outside (dangling LV n
+  - Mistake of a careless reader: Takes the newest text, in the first area, although it is unreadable there: the volumes a and b have each other's extents, while the driver takes the sound text of the second area.
+  - Old name: LVM-INV-WCACHE-014
+  - Where it comes from: lvm2:lib/writecache/writecache.c:49 \_writecache_text_import
+- **A writecache setting such as high_watermark is an integer**: A writecache setting such as high_watermark is an integer
+  - Reason: rule E: r5: refused this copy: dm_config_get_uint64 fails on the string, Unknown writecache_setting; lvm2 uses the older sound text. Rule E still covers grammar the program refuses. | r4: A string where an integer setting stands in text metadata is a wrong type, never a case. | r3: Wrong type in tex
+  - Mistake of a careless reader: Takes the newest text, in the first area, although it is unreadable there: the volumes a and b have each other's extents, while the driver takes the sound text of the second area.
+  - Old name: LVM-INV-WCACHE-024
+  - Where it comes from: lvm2:lib/writecache/writecache.c:82 \_writecache_text_import
+- **Every committed entry of the cache (seq_count below the superblock seq_count) has**: Every committed entry of the cache (seq_count below the superblock seq_count) has original_sector a multiple of the superblock block_size divided by 512
+  - Reason: rule B-none: r4: Unaligned original_sector inside the origin bounds gives a failed read, no outside read; no checksum-free cause writes one entry field. | r3: Wrong-data break inside the origin's bounds; no cause, nothing of the four guard kinds.
+  - Mistake of a careless reader: Takes the entry for sector 12 as one for the block that sector 12 lies in: the bytes at 4096 come from the cache, while the driver fails that read.
+  - Old name: LVM-INV-WCACHE-050
+  - Where it comes from: linux:drivers/md/dm-writecache.c:1346 writecache_map_remap_origin
+- **Every committed entry of the cache has original_sector inside the origin device (below**: Every committed entry of the cache has original_sector inside the origin device (below the origin's size in 512-byte sectors)
+  - Reason: retired in the catalog
+  - Old name: LVM-INV-WCACHE-013
+  - Where it comes from: linux:drivers/md/dm-writecache.c:1065 writecache_resume
+- **Every committed entry of the cache has original_sector inside the origin device (below (2)**: Every committed entry of the cache has original_sector inside the origin device (below the origin's size in 512-byte sectors)
+  - Reason: no-effect; the driver keeps the entry and never reads it; no volume has that sector (stands in: LVM-INV-WCACHE-050); kept: LVM-INV-WCACHE-050
+  - Old name: LVM-INV-WCACHE-013
+- **LVM-GRD-WRITECACHE-017 writecache_superblock of the cache of LV** (guard): writecache_superblock of the cache of LV lv0 (LV fast_cvol): n_blocks = le64:8161 (the cache has room for 8160)
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: signature and field share one sector, written once at creation: garbage loses the signature first; one block too many is chosen
+  - Mistake of a careless reader: A reader that trusts n_blocks reads entries and data past the end of the cachevol.
+  - Old name: LVM-GRD-WRITECACHE-017
+  - Where it comes from: linux:drivers/md/dm-writecache.c:2629 writecache_ctr
+- **LVM-GRD-WRITECACHE-018 writecache_superblock of the cache of LV** (guard): writecache_superblock of the cache of LV lv0 (LV fast_cvol): n_blocks = le64:0x1000000000000000
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: signature and field share one sector, written once at creation: garbage loses the signature first
+  - Mistake of a careless reader: A reader whose n_blocks\*16 wraps allocates a tiny entry table and indexes far past it.
+  - Old name: LVM-GRD-WRITECACHE-018
+  - Where it comes from: linux:drivers/md/dm-writecache.c:2614 writecache_ctr
+- **LVM-GRD-WRITECACHE-019 writecache_superblock of the cache of LV** (guard): writecache_superblock of the cache of LV lv0 (LV fast_cvol): n_blocks = le64:0
+  - Reason: NOTE-14 (2026-12-31): guard without a realistic cause: signature and field share one sector, written once at creation: garbage loses the signature first
+  - Mistake of a careless reader: A reader that allocates and walks an entry table of n_blocks entries crashes or misreads on n_blocks 0 instead of refusing the LV.
+  - Old name: LVM-GRD-WRITECACHE-019
+  - Where it comes from: linux:drivers/md/dm-writecache.c:967 writecache_alloc_entries
+- **LVM-VAL-WRITECACHE-005 Superblock seq_count at a large 64-bit v** (valid): Superblock seq_count at a large 64-bit value (after many commits, near 2^64): entries with seq_count below it are committed; plain compare, no wrap handling
+  - Reason: round 11 seventh pass (round 10, r10-left.tsv, sure=yes): not held on lvm-val-layers-edited-1: the entry (0xFFFFFFFFFFFFFEFF) is below the superblock (0xFFFFFFFFFFFFFF00) as signed and as 32 bits too, so neither mistaken reader erred; rebuilt as LVM-VAL-WRITECACHE-020 on lvm-val-writecache-020
+  - Mistake of a careless reader: A reader that compares seq_count with signed or narrower integers takes the committed entry as uncommitted and reads stale origin data at 4096.
+  - Old name: LVM-VAL-WRITECACHE-005
+- **LVM-VAL-WRITECACHE-007 Writecache segment of an LV (segtype** (valid): Writecache segment of an LV (segtype writecache) with origin, writecache and writecache_block_size 512 and 4096 and no setting keys
+  - Reason: round 11, both judges (r11/lvm-verdicts.md): same mistake as LVM-VAL-WRITECACHE-003, merged into it
+  - Mistake of a careless reader: Reads the origin and leaves out the writecache, or refuses it for this field: the first 64 KiB come out as the origin's old bytes; their newer version is only in the cache.
+  - Same as: LVM-VAL-WRITECACHE-003
+  - Old name: LVM-VAL-WRITECACHE-007
+- **LVM-VAL-WRITECACHE-012 writecache detach interrupted between it** (valid): writecache detach interrupted between its commits: lv0 has its plain segments back, hidden lv0_wcorig has one error segment, hidden fast_cvol keeps CACHE_VOL though no segment names it
+  - Reason: round 12 (NOTE-12 3): the answer is about the visible lv0, which reads; the error of the hidden lv0_wcorig is no answer, and no wrong reader (wrong.py --all on lvm-val-writecache-edited) shows the mistake at lv0
+  - Mistake of a careless reader: Refuses the volume group or lv0 because of the hidden leftovers (lv0_wcorig, whose only segment is an error segment, and fast_cvol, which no segment names): lv0 is a plain linear volume with the origin data.
+  - Old name: LVM-VAL-WRITECACHE-012
+  - Where it comes from: lvm2:lib/metadata/writecache_manip.c:344 lv_detach_writecache_cachevol (active path, vg_commit)
+- **LVM-WCACHE-003 a case of an earlier round**: LVM-WCACHE-003, a case of an earlier round
+  - Reason: Every writecache superblock has it, so a mistake with it fails on all writecache cases.; kept: -
+  - Old name: LVM-WCACHE-003
+- **LVM-WCACHE-004 a case of an earlier round**: LVM-WCACHE-004, a case of an earlier round
+  - Reason: 015 has both sizes, and with each the data start and the block positions follow from the same formula. | round 11: LVM-VAL-WRITECACHE-007 went too, into LVM-VAL-WRITECACHE-003
+  - Same as: LVM-VAL-WRITECACHE-003
+  - Old name: LVM-WCACHE-004
+- **LVM-WCACHE-005 a case of an earlier round**: LVM-WCACHE-005, a case of an earlier round
+  - Reason: The committed entry of 006 is found only with the right entry and data positions; 061 tests that they come from the stored block count.
+  - Same as: LVM-VAL-WRITECACHE-003
+  - Old name: LVM-WCACHE-005
+- **LVM-WCACHE-007 a case of an earlier round**: LVM-WCACHE-007, a case of an earlier round
+  - Reason: The fresh cache of 001 consists of these entries, over old data that must not appear.
+  - Same as: LVM-VAL-WRITECACHE-001
+  - Old name: LVM-WCACHE-007
+- **LVM-WCACHE-011 a case of an earlier round**: LVM-WCACHE-011, a case of an earlier round
+  - Reason: Cache and origin hold the same bytes here; trusting the sector without the sequence shows on 008, and a signed comparison on 009.
+  - Same as: LVM-VAL-WRITECACHE-004
+  - Old name: LVM-WCACHE-011
+- **LVM-WCACHE-012 a case of an earlier round**: LVM-WCACHE-012, a case of an earlier round
+  - Reason: The freed entry keeps its sector and fails the same sequence test as the uncommitted entry of 008; taking its all-ones sequence as -1 is the signed comparison of 009.
+  - Same as: LVM-VAL-WRITECACHE-004
+  - Old name: LVM-WCACHE-012
+- **LVM-WCACHE-014 a case of an earlier round**: LVM-WCACHE-014, a case of an earlier round
+  - Reason: Superblock and entries have the same layout as on a disk, which 006 has, and no disk holds this case.
+  - Same as: LVM-VAL-WRITECACHE-003
+  - Old name: LVM-WCACHE-014
+- **LVM-WCACHE-021 a case of an earlier round**: LVM-WCACHE-021, a case of an earlier round
+  - Reason: As in 071 the driver refuses one volume for a setting while its data is whole on the origin; the key itself is one more optional number.
+  - Same as: LVM-DMG-WRITECACHE-014
+  - Old name: LVM-WCACHE-021
+- **LVM-WCACHE-024 a case of an earlier round**: LVM-WCACHE-024, a case of an earlier round
+  - Reason: The volume of WCACHE-013 has the same pair of keys, start_sector = 2048, in its text, checked on the disk.
+  - Same as: LVM-VAL-WRITECACHE-006
+  - Old name: LVM-WCACHE-024
+- **LVM-WCACHE-026 a case of an earlier round**: LVM-WCACHE-026, a case of an earlier round
+  - Reason: The segment of 015 names the same two hidden volumes, made by the same command. | round 11: LVM-VAL-WRITECACHE-007 went too, into LVM-VAL-WRITECACHE-003
+  - Same as: LVM-VAL-WRITECACHE-003
+  - Old name: LVM-WCACHE-026
+- **LVM-WCACHE-058 a case of an earlier round**: LVM-WCACHE-058, a case of an earlier round
+  - Reason: Each key is skipped alone as in 022, and the refusal of one volume with whole data is 071's.
+  - Same as: LVM-DMG-WRITECACHE-014
+  - Old name: LVM-WCACHE-058
+- **LVM-WCACHE-059 a case of an earlier round**: LVM-WCACHE-059, a case of an earlier round
+  - Reason: The volumes of 015 are written by the same command with the same status words, so a reader that waits for a WRITECACHE word fails there. | round 11: LVM-VAL-WRITECACHE-007 went too, into LVM-VAL-WRITECACHE-003
+  - Same as: LVM-VAL-WRITECACHE-003
+  - Old name: LVM-WCACHE-059
+- **LVM-WCACHE-062 a case of an earlier round**: LVM-WCACHE-062, a case of an earlier round
+  - Reason: No writer sets them and the driver never looks at them; they are plain padding, not feature bits that a reader would have a reason to check.; kept: -
+  - Old name: LVM-WCACHE-062
+- **LVM-WCACHE-065 a case of an earlier round**: LVM-WCACHE-065, a case of an earlier round
+  - Reason: One volume that the driver refuses for a setting, with its data whole on the origin, just as in 071.
+  - Same as: LVM-DMG-WRITECACHE-014
+  - Old name: LVM-WCACHE-065
+- **LVM-WCACHE-066 a case of an earlier round**: LVM-WCACHE-066, a case of an earlier round
+  - Reason: One volume that the driver refuses for a setting, with its data whole on the origin, just as in 071.
+  - Same as: LVM-DMG-WRITECACHE-014
+  - Old name: LVM-WCACHE-066
+- **LVM-WCACHE-070 a case of an earlier round**: LVM-WCACHE-070, a case of an earlier round
+  - Reason: One volume that the driver refuses, with its data whole on the origin as in 071; the zeroed, unformatted start of the cache is on 002.
+  - Same as: LVM-DMG-WRITECACHE-014
+  - Old name: LVM-WCACHE-070
+- **lvm2_text_metadata of VG vg: logical_volumes/lv0/segment1/writecache_block_size at 0+28:**: lvm2_text_metadata of VG vg: logical_volumes/lv0/segment1/writecache_block_size at 0+28: writecache_block_size = 4096 -> writecache_block_size = 8192
+  - Reason: same-mistake; Text size contradicting the superblock is the mistake LVM-INV-WCACHE-007 tests.; kept: LVM-INV-WCACHE-011 element 0
+  - Old name: LVM-INV-WCACHE-011#2
+- **lvm2_text_metadata of VG vg: logical_volumes/lv0/segment1/writecache_block_size:**: lvm2_text_metadata of VG vg: logical_volumes/lv0/segment1/writecache_block_size: writecache_block_size = 4096 -> writecache_block_size = 256
+  - Reason: no-effect; the same mistake as with 3000 bytes; kept: LVM-INV-WCACHE-011
+  - Old name: LVM-INV-WCACHE-011#1
+- **origin and writecache of a writecache segment are strings**: origin and writecache of a writecache segment are strings
+  - Reason: same-mistake; Wrong type of origin or writecache is the same kind as missing.; kept: LVM-INV-WCACHE-014
+  - Old name: LVM-INV-WCACHE-014
+- **Superblock magic and version are both zero (unformatted) or both valid: magic zero with a** (check): Superblock magic and version are both zero (unformatted) or both valid: magic zero with a non-zero version, or a valid magic with version zero, is not an unformatted superblock
+  - Reason: One version check per structure; version 2 line kept.
+  - Mistake of a careless reader: A reader that tests only the version for zero treats a formatted cache as unformatted and reads stale origin data instead of refusing.
+  - Same as: LVM-CHK-WRITECACHE-016
+  - Old name: LVM-INV-WCACHE-005
+  - Where it comes from: linux:drivers/md/dm-writecache.c:2580 writecache_ctr
+- **The superblock block_size equals the block size of the dm-writecache table the cachevol**: The superblock block_size equals the block size of the dm-writecache table the cachevol is loaded with (writecache_block_size of the LV segment)
+  - Reason: rule B-none: r4: Superblock block_size alone changed while the text keeps 4096; a stale superblock would differ in more than this field, and lvm2 wipes the cachevol on attach; no named cause. | r3: Two copies disagree, but no cause is named for it; torn with damage d.
+  - Mistake of a careless reader: A reader that uses the superblock block_size instead of the segment's places entries and data at other offsets and returns wrong data.
+  - Old name: LVM-INV-WCACHE-007
+  - Where it comes from: linux:drivers/md/dm-writecache.c:2606 writecache_ctr
+- **The table block size of a writecache is a power of two from 512 to PAGE_SIZE and is not**: The table block size of a writecache is a power of two from 512 to PAGE_SIZE and is not below the logical block size of the origin or the cache device; writecache_block_size in the segment text is that table value
+  - Reason: rule B-none: r4: Block size 3000 in text and superblock gives wrong offsets inside the cachevol, no read outside; text checksums made right, no cause. | r3: Impossible size but the stated failure is wrong data, so not a guard; no cause. Torn with guard zero-size.
+  - Mistake of a careless reader: Goes on with blocks of 3000 bytes and looks for the data at the next multiple of 3000: the first block comes out with other bytes, while the driver refuses the volume.
+  - Old name: LVM-INV-WCACHE-011
+  - Where it comes from: linux:drivers/md/dm-writecache.c:2369 writecache_ctr
+- **Two committed entries with the same original_sector have different seq_count values (the**: Two committed entries with the same original_sector have different seq_count values (the entry with the higher seq_count holds the current data, LVM-VAL-WRITECACHE-013)
+  - Reason: rule B-none: r5: The driver does not accept it: writecache_error sets the error state on two identical entries; no form leniency, and no writer or crash leaves equal seq_count. | r4: Two committed entries with the same sector and seq_count: no writer or crash leaves equal seq_count, no causes line;
+  - Mistake of a careless reader: Takes the first of the two equal entries: the bytes at 4096 are 0xa5, while the driver keeps the later one, 0x5a.
+  - Old name: LVM-INV-WCACHE-003
+  - Where it comes from: linux:drivers/md/dm-writecache.c:1082 writecache_resume
+- **writecache_superblock of the cache of LV lv0 (LV fast_cvol): n_blocks at 16+8:**: writecache_superblock of the cache of LV lv0 (LV fast_cvol): n_blocks at 16+8: le64:0x0010000000000000
+  - Reason: same-mistake; Same too-large n_blocks as LVM-GRD-WRITECACHE-017. | NOTE-14 (2026-12-31): LVM-GRD-WRITECACHE-018 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+  - Old name: LVM-INV-WCACHE-009#1
+- **writecache_superblock of the cache of LV lv0 (LV fast_cvol): version at 4+4: le32:0**: writecache_superblock of the cache of LV lv0 (LV fast_cvol): version at 4+4: le32:0
+  - Reason: same-mistake; Same edit as LVM-CHK-WRITECACHE-016 break 1.
+  - Same as: LVM-CHK-WRITECACHE-016
+  - Old name: LVM-INV-WCACHE-006#0
+
+### Other
+
+- **A bootloader area listed in the pv_header_extension ends at or before the data area**: A bootloader area listed in the pv_header_extension ends at or before the data area start: its offset plus size is at most pe_start in bytes
+  - Reason: write-only; Bootloader area is a reservation; reader maps data from pe_start regardless.; kept: LVM-INV-PVHDR-008
+- **A data or metadata space map reference count is at least the number of references to the**: A data or metadata space map reference count is at least the number of references to the block held in the superblock and tree nodes, a node shared between trees counted once.
+  - Reason: write-only; Space map counts serve allocation and checking only.; kept: LVM-INV-THIN-025
+- **A data space map reference count is no higher than the number of mappings that reference**: A data space map reference count is no higher than the number of mappings that reference the data block, except a count of 1 on an unmapped block left by a crash during discard passdown.
+  - Reason: write-only; Space map counts serve allocation and checking only.; kept: LVM-INV-THIN-025
+- **A device's mapping btree is at most 64 nodes deep from root to leaf (MAX_SPINE_DEPTH the**: A device's mapping btree is at most 64 nodes deep from root to leaf (MAX_SPINE_DEPTH, the frames of the kernel's deletion stack).
+  - Reason: no-effect; A 65-deep tree reads correctly; the limit only binds kernel deletion. | NOTE-14 (2026-12-31): LVM-GRD-THIN-046 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+- **A mapping entry of version 2 dm-cache metadata has no flag bits other than M_VALID (0x1);**: A mapping entry of version 2 dm-cache metadata has no flag bits other than M_VALID (0x1); the dirty state is in the dirty bitset
+  - Reason: no-effect; Version 2 takes dirty state from the bitset; the entry bit is ignored.; kept: LVM-INV-CACHE-027
+- **A non-zero sectors_reserved in a write-intent bitmap superblock is at least the number of**: A non-zero sectors_reserved in a write-intent bitmap superblock is at least the number of 512-byte sectors taken by the 256-byte superblock plus one bit per chunk of sync_size
+  - Reason: write-only; Bitmap reserved size is not needed to read data.; kept: LVM-INV-RAID-012
+- **A profile key in a VG or LV section of the metadata text names a profile with a non-empty**: A profile key in a VG or LV section of the metadata text names a profile with a non-empty name that holds no '/'
+  - Reason: no-effect; Profiles configure lvm2 commands; the reader never loads them.; kept: LVM-INV-MDA-037
+- **A PV whose pv_header_extension (version 2 or later) has PV_EXT_USED set is listed by the**: A PV whose pv_header_extension (version 2 or later) has PV_EXT_USED set is listed by the physical_volumes section of a VG, except after an interrupted vgcreate, vgextend, vgreduce or vgremove, or when a PV with no metadata area, or with all its metadata areas ignored (pvchange --metadataignore y), was dropped by vgreduce --removemissing while absent
+  - Reason: write-only; Used flag on an orphan only guards writers.; kept: LVM-INV-PVHDR-008
+- **A raid0 or raid0_meta segment has no non-zero region_size writebehind min_recovery_rate**: A raid0 or raid0_meta segment has no non-zero region_size, writebehind, min_recovery_rate or max_recovery_rate
+  - Reason: no-effect; Raid0 mapping ignores region_size.; kept: LVM-INV-SEG-045
+- **A raid1 raid4 raid5 raid6 or raid10 segment has a region_size that is a non-zero power of**: A raid1, raid4, raid5, raid6 or raid10 segment has a region_size that is a non-zero power of two
+  - Reason: write-only; region_size only steers resync; LVM-INV-RAID-012 stays for this structure.; kept: LVM-INV-RAID-012
+- **A slab's stored reference counters hold at most slab_config data_blocks non-zero entries**: A slab's stored reference counters hold at most slab_config data_blocks non-zero entries in total (the counters past data_blocks in the last reference block are zero)
+  - Reason: write-only; Reference counts are allocation data.; kept: LVM-INV-VDO-052
+- **A space map bitmap block has a stored csum that matches its contents and a blocknr equal**: A space map bitmap block has a stored csum that matches its contents and a blocknr equal to its own block number.
+  - Reason: write-only; Space map counts serve allocation and checking only.; kept: LVM-INV-THIN-025
+- **A space map bitmap entry is 3 exactly when the ref_count tree holds an entry for that**: A space map bitmap entry is 3 exactly when the ref_count tree holds an entry for that block.
+  - Reason: write-only; Space map counts serve allocation and checking only.; kept: LVM-INV-THIN-025
+- **A UDS save region table lists at most 16 volume index zones**: A UDS save region table lists at most 16 volume index zones
+  - Reason: write-only; Index save table only.; kept: LVM-INV-VDO-079
+- **A UDS save region table of type save has a 64-byte payload whose save data version is at**: A UDS save region table of type save has a 64-byte payload whose save data version is at most 1 and whose state version is signature -1, version_id 301
+  - Reason: write-only; Index save table; data reads do not use it.; kept: LVM-INV-VDO-079
+- **A vdo-pool segment's write_policy when present is a string equal ignoring case to auto**: A vdo-pool segment's write_policy, when present, is a string equal ignoring case to auto, sync, async or async-unsafe
+  - Reason: no-effect; Write policy is a runtime setting nothing depends on.; kept: LVM-INV-VDO-103
+- **A writecache segment that has writecache_setting_key also has writecache_setting_val and**: A writecache segment that has writecache_setting_key also has writecache_setting_val, and both are strings
+  - Reason: no-effect; Setting pairs are tuning; data location is unchanged.; kept: LVM-INV-WCACHE-024
+- **A writecache segment's high_watermark and low_watermark are each at most 100**: A writecache segment's high_watermark and low_watermark are each at most 100
+  - Reason: no-effect; Watermark range only tunes writeback.; kept: LVM-INV-WCACHE-024
+- **A writecache segment's pause_writeback is at most 60000 (milliseconds)**: A writecache segment's pause_writeback is at most 60000 (milliseconds)
+  - Reason: no-effect; pause_writeback only tunes writeback.; kept: LVM-INV-WCACHE-024
+- **A writecache segment's writecache_setting_key names an optional argument the**: A writecache segment's writecache_setting_key names an optional argument the dm-writecache table accepts
+  - Reason: no-effect; Unknown setting key changes no data location.; kept: LVM-INV-WCACHE-024
+- **All metadata sub-LVs of a raid segment have the same number of extents**: All metadata sub-LVs of a raid segment have the same number of extents
+  - Reason: write-only; Metadata LV length holds superblock and bitmap; image data is unaffected.; kept: LVM-INV-RAID-050
+- **An LV name passes validate_name (no leading '-' not '.' or '..' allowed characters only)**: An LV name passes validate_name (no leading '-', not '.' or '..', allowed characters only) and its length with the VG name and three separator bytes is below NAME_LEN
+  - Reason: no-effect; A leading hyphen in a name cannot mislead lookup or listing.; kept: LVM-INV-MDA-037
+- **An LV's lock_args appears only in a VG that has a lock_type and holds only characters of**: An LV's lock_args appears only in a VG that has a lock_type, and holds only characters of the lock_args set (format \<version>:\<info>)
+  - Reason: write-only; Lock arguments serve only lvm2 cluster locking.; kept: LVM-INV-LV-008
+- **At least one image of a raid1 segment does not carry WRITEMOSTLY in its status**: At least one image of a raid1 segment does not carry WRITEMOSTLY in its status
+  - Reason: no-effect; WRITEMOSTLY is a read preference hint; every image holds the same data.; kept: LVM-INV-RAID-060
+- **bitmap_root (offset 80 8 bytes) and ref_count_root (offset 88 8 bytes) of the metadata**: bitmap_root (offset 80, 8 bytes) and ref_count_root (offset 88, 8 bytes) of the metadata space map root of the dm-cache superblock name blocks inside the metadata device
+  - Reason: write-only; Reader never follows the space map roots.; kept: LVM-INV-CACHE-015
+- **bytes after the NUL of the text** (valid): text followed by bytes after its NUL
+  - Reason: round 11, coordinator (NOTE-11h 1): no writer leaves bytes after the NUL of a text, so lvmedit gets no op for it and the form is no case. | Not built: no lvmedit op appends bytes after the NUL of a text (wanted change under .claude: an op such as `tail:pv0:mda1=hex:..`); py: edit of disk bytes would need the slot offset by hand.
+  - Mistake of a careless reader: A reader that reads the whole slot sees the extra bytes as text.
+  - Where it comes from: lvm2:lib/format_text/format-text.c:300 (line to be confirmed on the build)
+- **data space map index btree has an entry for every index**: data space map index btree has an entry for every index
+  - Reason: write-only; Data space map index serves only allocation; mappings read the same without it.; kept: LVM-INV-THIN-012
+- **Decoding the entries of a UDS delta list ends exactly at the list's size: no entry or**: Decoding the entries of a UDS delta list ends exactly at the list's size: no entry or next offset runs past it
+  - Reason: write-only; Deduplication lookups only.; kept: LVM-INV-VDO-088
+- **Each blocknr of a space map index entry names a bitmap block inside the metadata device**: Each blocknr of a space map index entry names a bitmap block inside the metadata device that no other entry names.
+  - Reason: write-only; Space map structures serve allocation and checking only.; kept: LVM-INV-THIN-025
+- **Each message section of a thin-pool segment holds a create key naming an LV of the VG or**: Each message section of a thin-pool segment holds a create key naming an LV of the VG or a delete key holding a device id.
+  - Reason: no-effect; Pending pool messages do not change how existing blocks are read.; kept: LVM-INV-THIN-038
+- **Each pending message section of a thin-pool segment holds a create key with a string**: Each pending message section of a thin-pool segment holds a create key with a string value or a delete key with an integer value.
+  - Reason: no-effect; Pending message values are not used to read data.; kept: LVM-INV-THIN-038
+- **Each saved sparse UDS volume index header has the magic MI6-0001 and the same**: Each saved sparse UDS volume index header has the magic MI6-0001 and the same sparse_sample_rate in all zone streams
+  - Reason: write-only; Deduplication index only.; kept: LVM-INV-VDO-095
+- **Each saved UDS delta index zone stream ends with a guard record whose tag byte is 'z'**: Each saved UDS delta index zone stream ends with a guard record whose tag byte is 'z'
+  - Reason: write-only; Deduplication index only; no LV data depends on the guard record.; kept: LVM-INV-VDO-088
+- **Each saved UDS delta list record has a list index below the index list count naming a**: Each saved UDS delta list record has a list index below the index list count naming a list with non-zero size, bit_offset below 8, byte_count equal to the bytes needed for that size plus bit_offset (at most the delta list maximum), and the tag of its index
+  - Reason: write-only; Deduplication index only.; kept: LVM-INV-VDO-088
+- **Every block named by the blocknr of a space map index entry in use (disk_index_entry the**: Every block named by the blocknr of a space map index entry in use (disk_index_entry, the first ceil(nr_blocks/16320) entries of the data or metadata space map) is a bitmap block, its checksum verifying with the bitmap xor 240779 and not as a superblock, index or btree node
+  - Reason: write-only; Index entries of space maps serve allocation only.; kept: LVM-INV-THIN-025
+- **Every entry of every delta list of a written UDS chapter index page ends inside its list**: Every entry of every delta list of a written UDS chapter index page ends inside its list and carries a record page value below record_pages_per_chapter
+  - Reason: write-only; Deduplication index only.; kept: LVM-INV-VDO-094
+- **Every index page of one chapter carries the same virtual_chapter_number**: Every index page of one chapter carries the same virtual_chapter_number
+  - Reason: write-only; Deduplication index only.; kept: LVM-INV-VDO-094
+- **Every index page of the chapter stored at physical chapter p carries a virtual chapter**: Every index page of the chapter stored at physical chapter p carries a virtual chapter number vcn that maps to p: vcn mod chapters_per_volume = p, or, in a reduced geometry, the mapping by remapped_virtual and remapped_physical (uds_map_to_physical_chapter)
+  - Reason: write-only; Deduplication index only.; kept: LVM-INV-VDO-094
+- **Every key and section name in a metadata text is non-empty**: Every key and section name in a metadata text is non-empty
+  - Reason: no-effect; An empty-named unknown section is skipped; no value the reader uses changes.; kept: LVM-INV-MDA-037
+- **Every metadata block reachable from the superblock and held root has a metadata space map**: Every metadata block reachable from the superblock and held root has a metadata space map count of at least 1, and no unreachable block is counted.
+  - Reason: write-only; Space map counts serve allocation and checking only.; kept: LVM-INV-THIN-025
+- **every non-root node of a dm-cache array btree holds at least max_entries/3 (84 of 252)**: every non-root node of a dm-cache array btree holds at least max_entries/3 (84 of 252) entries; thin-provisioning-tools btree.rs:171-175 (w1ra-1; break recipe in its notes.md).
+  - Reason: no-effect; A reader walks an underfull node correctly; lost entries are caught by LVM-INV-CACHE-045. LVM-INV-CACHE-039 stands for the node.; kept: LVM-INV-CACHE-039
+- **Every payload of a raid4/5/6 journal meta block has type data parity or flush lies within**: Every payload of a raid4/5/6 journal meta block has type data, parity or flush, lies within meta_size, and each data or parity page matches the payload's crc32c
+  - Reason: write-only; No lvm2 segment names a journal device, so the reader never finds or replays it.; kept: LVM-INV-RAID-032
+- **Every slab journal block between head and tail of a slab to be scrubbed carries the**: Every slab journal block between head and tail of a slab to be scrubbed carries the volume nonce and an entry_count within the limit of its form (1353 plain, 1299 with block map increments), and each of its entries names an offset below the slab's data_blocks
+  - Reason: write-only; Slab journals serve allocation only.; kept: LVM-INV-VDO-143
+- **Every string in the tags list of a VG PV or LV section is non-empty and holds only**: Every string in the tags list of a VG, PV or LV section is non-empty and holds only letters, digits and . \_ - + / = ! : \& #
+  - Reason: no-effect; Tags are only listed; an odd character cannot be split or looked up wrongly.; kept: LVM-INV-MDA-037
+- **Every value stored in a space map ref_count tree is at least 3.**: Every value stored in a space map ref_count tree is at least 3.
+  - Reason: write-only; Space map structures serve allocation and checking only.; kept: LVM-INV-THIN-025
+- **For a UDS index save that loads the delta list range of each page of a closed chapter**: For a UDS index save that loads, the delta list range of each page of a closed chapter index in that save equals the range the index page map records for that chapter and page
+  - Reason: write-only; Deduplication index only.; kept: LVM-INV-VDO-098
+- **In a raid1 raid4 raid5 raid6 or raid10 segment a non-zero max_recovery_rate is not**: In a raid1, raid4, raid5, raid6 or raid10 segment a non-zero max_recovery_rate is not smaller than min_recovery_rate
+  - Reason: write-only; Recovery rates only throttle resync.; kept: LVM-INV-RAID-012
+- **in a shared VG an LV taking no lock of its own has no lock_args (cachevol excepted)**: in a shared VG an LV taking no lock of its own has no lock_args (cachevol excepted)
+  - Reason: write-only; Lock arguments on a lockless LV matter only to lvm2 cluster locking.; kept: LVM-INV-LV-008
+- **In a slab whose slab journal holds entries no reference block sector's commit_point is**: In a slab whose slab journal holds entries, no reference block sector's commit_point is later than the last entry of the slab journal
+  - Reason: write-only; Commit points matter only to slab scrubbing.; kept: LVM-INV-VDO-052
+- **In a UDS volume the run of chapters with unreadable or inconsistent index pages that**: In a UDS volume, the run of chapters with unreadable or inconsistent index pages that circularly precedes the lowest virtual chapter is shorter than 100 (MAX_BAD_CHAPTERS) chapters, not counting the never-written tail of a volume not yet filled, which find_real_end_of_volume trims first
+  - Reason: write-only; Index rebuild only; data reads never touch chapters.; kept: LVM-INV-VDO-094
+- **In a version 7 UDS layout super block volume_offset is not below start_offset**: In a version 7 UDS layout super block volume_offset is not below start_offset
+  - Reason: write-only; Deduplication index only.; kept: LVM-INV-VDO-080
+- **In each space map root of the superblock at block 0 nr_allocated equals the number of**: In each space map root of the superblock at block 0, nr_allocated equals the number of blocks below nr_blocks that have a non-zero reference count in that map.
+  - Reason: write-only; Space map root fields are used only for allocation.; kept: LVM-INV-THIN-025
+- **In the cache metadata space map an index entry's nr_free is the number of zero entries of**: In the cache metadata space map an index entry's nr_free is the number of zero entries of its bitmap and no zero entry lies below its none_free_before, and a bitmap entry is 3 exactly when the ref_count tree holds an entry for that block
+  - Reason: write-only; Free counts are used only to allocate.; kept: LVM-INV-CACHE-015
+- **In the metadata space map the reference count of every block reachable from the**: In the metadata space map the reference count of every block reachable from the superblock is the number of references to it, and a block no structure references has count 0
+  - Reason: write-only; Reference counts are allocation data.; kept: LVM-INV-CACHE-015
+- **metadata_id and data_id where a cachevol cache segment has them are well-formed LVM ID**: metadata_id and data_id, where a cachevol cache segment has them, are well-formed LVM ID strings
+  - Reason: no-effect; These ids only form device-mapper uuids.; kept: LVM-INV-CACHE-076
+- **On a cleanly stopped volume (state VDO_CLEAN) each slab summary fullness_hint is within**: On a cleanly stopped volume (state VDO_CLEAN) each slab summary fullness_hint is within one hint step of the slab's free blocks counted from its reference counts
+  - Reason: write-only; Fullness hint serves allocation only.; kept: LVM-INV-VDO-147
+- **On a cleanly stopped volume a slab whose reference blocks hold non-zero counts has**: On a cleanly stopped volume, a slab whose reference blocks hold non-zero counts has load_ref_counts = 1 in its summary entry
+  - Reason: write-only; Affects only what a writer allocates.; kept: LVM-INV-VDO-147
+- **raid10 reshape: no far copies above 1 without the offset bit**: raid10 reshape: no far copies above 1 without the offset bit
+  - Reason: reads-wrong; Same field (layout), kind (contradicting) and raid10 reshape path as LVM-INV-RAID-113.; kept: LVM-INV-RAID-113
+- **Replaying the slab journal entries that are newer than a reference sector's commit_point**: Replaying the slab journal entries that are newer than a reference sector's commit_point never increments a data block count above 254, never decrements a free block, and never increments a block map block that is already referenced
+  - Reason: write-only; Slab replay onto counts serves allocation only.; kept: LVM-INV-VDO-052
+- **SB_FLAG_RECALCULATING with recalc_sector below provided_data_sectors is stored only on a**: SB_FLAG_RECALCULATING with recalc_sector below provided_data_sectors is stored only on a device whose table has legacy_recalculate or no disabling key (without FIXED_HMAC a keyed internal_hash or journal_mac disables, with FIXED_HMAC a keyed internal_hash without a keyed journal_mac), unless the kernel's own resume set it (dirty bitmap or reset_recalculate)
+  - Reason: no-effect; Recalculation security policy concerns writing tags only.; kept: LVM-INV-INTEG-035
+- **The blocknr field of the dm-cache superblock (offset 8 8 bytes) is 0 the block's own**: The blocknr field of the dm-cache superblock (offset 8, 8 bytes) is 0, the block's own location
+  - Reason: no-effect; Superblock is read at fixed block 0; its blocknr steers nothing. | NOTE-14 (2026-12-31): LVM-GRD-CACHE-034 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+- **The bootloader-area list of the pv_header_extension holds at most one disk_locn before**: The bootloader-area list of the pv_header_extension holds at most one disk_locn before its terminator
+  - Reason: write-only; Reader does not use bootloader areas; a second entry changes nothing it reads.; kept: LVM-INV-PVHDR-008
+- **The checksum of each PPL header entry matches the partial parity data that the entry**: The checksum of each PPL header entry matches the partial parity data that the entry describes
+  - Reason: write-only; PPL entry checksum; md inside LVs is not mapped by the reader.; kept: LVM-INV-RAID-034
+- **The collision_count values of the saved UDS delta index zone headers sum to no more than**: The collision_count values of the saved UDS delta index zone headers sum to no more than the sum of their record_count values
+  - Reason: write-only; Deduplication index counters only.; kept: LVM-INV-VDO-088
+- **The commit_point of all 8 sectors of one reference count block is the same**: The commit_point of all 8 sectors of one reference count block is the same
+  - Reason: write-only; Torn reference block matters only to writers.; kept: LVM-INV-VDO-052
+- **The counts and sizes stored in a saved UDS index component need no block at or beyond the**: The counts and sizes stored in a saved UDS index component need no block at or beyond the block count of the region that holds it
+  - Reason: write-only; Index load bound only; the reader never loads it.; kept: LVM-INV-VDO-107
+- **The create key of a thin-pool message section names a thin volume.**: The create key of a thin-pool message section names a thin volume.
+  - Reason: no-effect; Pending create messages are not used to read data.; kept: LVM-INV-THIN-038
+- **The crop_metadata key of a thin-pool segment when present has an integer value.**: The crop_metadata key of a thin-pool segment, when present, has an integer value.
+  - Reason: no-effect; crop_metadata does not change what is read.; kept: LVM-INV-THIN-038
+- **The depot state's first_block..last_block holds at least as many slabs as the physical**: The depot state's first_block..last_block holds at least as many slabs as the physical zones the dm table asks for
+  - Reason: write-only; Zone count against slabs is a writer's concern.; kept: LVM-INV-VDO-054
+- **The effective high_watermark of a writecache segment is not below its effective**: The effective high_watermark of a writecache segment is not below its effective low_watermark (a key that is absent takes the kernel default, high 50 and low 45)
+  - Reason: no-effect; Not a rule: lvm2 commits one key alone and the kernel then refuses the table; that writer-made form is the case LVM-DMG-WRITECACHE-014.; kept: LVM-INV-WCACHE-024
+- **The first data byte (record byte 16) of every UDS volume record written by dm-vdo is the**: The first data byte (record byte 16) of every UDS volume record written by dm-vdo is the advice version 2
+  - Reason: write-only; Advice version matters only to deduplicating writes.; kept: LVM-INV-VDO-107
+- **The images of one raid segment do not carry both RESHAPE_DELTA_DISKS_PLUS and**: The images of one raid segment do not carry both RESHAPE_DELTA_DISKS_PLUS and RESHAPE_DELTA_DISKS_MINUS in their status
+  - Reason: write-only; DELTA_DISKS flags instruct lvm2 reloads; reshape state comes from the superblock.; LVM-INV-LV-008 stays for this structure.; kept: LVM-INV-LV-008
+- **The index pages of a chapter cover the delta lists contiguously: page 0 starts at list 0**: The index pages of a chapter cover the delta lists contiguously: page 0 starts at list 0 and each next page's first (lowest) list equals the previous page's highest list + 1
+  - Reason: write-only; Deduplication index only.; kept: LVM-INV-VDO-094
+- **The max_lv and max_pv keys of the VG section and the minor key of an LV whose status**: The max_lv and max_pv keys of the VG section, and the minor key of an LV whose status holds FIXED_MINOR, hold integer tokens (not a float or a string)
+  - Reason: write-only; max_lv limits creation of LVs; no reader maps with it.; kept: LVM-INV-VG-010
+- **The md bitmap superblock's uuid equals the array's uuid (all zero for a dm-raid set)**: The md bitmap superblock's uuid equals the array's uuid (all zero for a dm-raid set)
+  - Reason: write-only; Bitmap uuid; bitmap not needed.; kept: LVM-INV-RAID-012
+- **The metadata space map index block has a stored csum that matches its contents and a**: The metadata space map index block has a stored csum that matches its contents and a blocknr equal to its own block number.
+  - Reason: write-only; Space map structures serve allocation and checking only.; kept: LVM-INV-THIN-025
+- **The metadata space map nr_blocks is at most 4161600 (255 bitmaps of 16320 entries).**: The metadata space map nr_blocks is at most 4161600 (255 bitmaps of 16320 entries).
+  - Reason: write-only; Space map root fields are used only for allocation.; kept: LVM-INV-THIN-025
+- **The metadata text that lvm2 itself generates and stores in an mda ends with two newline**: The metadata text that lvm2 itself generates and stores in an mda ends with two newline bytes followed by a NUL byte (pvck --repair --file stores a user file that ends otherwise, after only a warning)
+  - Reason: no-effect; Run: reader, data, pvck and status are as in the unbroken run.; kept: LVM-INV-MDA-024
+- **The nr_blocks of the data space map root in the thin superblock does not exceed the size**: The nr_blocks of the data space map root in the thin superblock does not exceed the size of the data device in data blocks.
+  - Reason: write-only; Space map sizes are used only for allocation.; kept: LVM-INV-THIN-025
+- **The nr_blocks of the metadata space map root is not below the metadata_nr_blocks of the**: The nr_blocks of the metadata space map root is not below the metadata_nr_blocks of the thin superblock.
+  - Reason: write-only; Space map sizes are used only for allocation.; kept: LVM-INV-THIN-025
+- **The nr_free and none_free_before of a space map index entry agree with the contents of**: The nr_free and none_free_before of a space map index entry agree with the contents of its bitmap.
+  - Reason: write-only; Space map structures serve allocation and checking only.; kept: LVM-INV-THIN-025
+- **The numeric keys region_size stripe_size writebehind min_recovery_rate and**: The numeric keys region_size, stripe_size, writebehind, min_recovery_rate and max_recovery_rate of a raid segment hold unsigned 32-bit integers
+  - Reason: write-only; region_size only steers resync; the reader gets right data without it.; kept: LVM-INV-RAID-012
+- **The recovery journal state has journal_start below 2^48 logical_blocks_used not above the**: The recovery journal state has journal_start below 2^48, logical_blocks_used not above the vdo config's logical_blocks and block_map_data_blocks not above physical_blocks
+  - Reason: no-effect; Block counters are statistics; journal_start overflow is covered by LVM-INV-VDO-165.; kept: LVM-INV-VDO-074
+- **The recovery_point of a slab journal's tail block whose entry_count is stored expanded**: The recovery_point of a slab journal's tail block, whose entry_count is stored expanded (2n for an increment, 2n + 1 for a decrement of recovery journal entry n), is not later than the recovery journal's current position expanded the same way
+  - Reason: write-only; Matters only when a writer appends slab entries.; kept: LVM-INV-VDO-143
+- **The ref_count_root of each space map root of the superblock at block 0 names a btree node**: The ref_count_root of each space map root of the superblock at block 0 names a btree node block inside the metadata device.
+  - Reason: write-only; Space map root fields are used only for allocation.; kept: LVM-INV-THIN-025
+- **The saved UDS delta index zone headers carry zone_count equal to the number of zone**: The saved UDS delta index zone headers carry zone_count equal to the number of zone streams, zone_number equal to their slot, first_list equal to the sum of the list_count of the earlier zones, and list_count values that sum to the index list count
+  - Reason: write-only; Deduplication index only.; kept: LVM-INV-VDO-088
+- **The saved UDS index config block matches the supplied configuration: record pages per**: The saved UDS index config block matches the supplied configuration: record pages per chapter, chapters per volume, sparse chapters, cache chapters, volume index mean delta, bytes per page, sparse sample rate and nonce
+  - Reason: write-only; Index config match affects deduplication only.; kept: LVM-INV-VDO-026
+- **The saved UDS open chapter stream has version 02.00 after its magic ALBOC**: The saved UDS open chapter stream has version 02.00 after its magic ALBOC
+  - Reason: write-only; Deduplication index only.; kept: LVM-INV-VDO-107
+- **The slab configuration computed from slab_size and slab_journal_blocks leaves at least**: The slab configuration computed from slab_size and slab_journal_blocks leaves at least one data block per slab: slab_journal_blocks plus the reference count blocks for the remaining blocks is smaller than slab_size
+  - Reason: write-only; Slab layout arithmetic serves allocation only. | NOTE-14 (2026-12-31): LVM-GRD-VDO-053 removed (guard out); judged again: the same checksum or shared sector protects this form, it goes with it
+- **The slab depot partition holds at least one whole slab: slab_count = partition blocks /**: The slab depot partition holds at least one whole slab: slab_count = partition blocks / slab_size >= 1, and the depot's first_block..last_block covers slab_count \* slab_size blocks
+  - Reason: write-only; Zero slabs matters only to allocation.; kept: LVM-INV-VDO-054
+- **The slab depot state in the super block holds the slab_config that vdo_configure_slab**: The slab depot state in the super block holds the slab_config that vdo_configure_slab computes from the vdo config's slab_size and slab_journal_blocks, a first_block equal to the slab depot partition's offset, and a last_block equal to first_block plus a whole number of slabs that fits the partition
+  - Reason: write-only; Depot geometry serves allocation only.; kept: LVM-INV-VDO-054
+- **The slab depot state's slab count (last_block - first_block) divided by**: The slab depot state's slab count, (last_block - first_block) divided by slab_config.slab_blocks, is at most 8192 (MAX_VDO_SLABS)
+  - Reason: write-only; Slab count serves allocation only.; kept: LVM-INV-VDO-054
+- **The slab journal blocks from head to tail carry consecutive sequence_number values**: The slab journal blocks from head to tail carry consecutive sequence_number values matching their journal positions
+  - Reason: write-only; Slab journals serve allocation only.; kept: LVM-INV-VDO-143
+- **The snapshotted_time of a device details entry is not below its creation_time.**: The snapshotted_time of a device details entry is not below its creation_time.
+  - Reason: write-only; snapshotted_time only steers copy-on-write; attach, read and thin_check ran as unbroken.; kept: LVM-INV-THIN-105
+- **The storage given to the UDS index layout (the index region of the vdo volume) is at**: The storage given to the UDS index layout (the index region of the vdo volume) is at least as large as the size the index configuration requires
+  - Reason: no-effect; Index memory size sizes only the deduplication index.; kept: LVM-INV-VDO-170
+- **The time in every mapping value is at most the superblock time.**: The time in every mapping value is at most the superblock time.
+  - Reason: no-effect; Mapping times only steer copy-on-write.; kept: LVM-INV-THIN-105
+- **The time of the thin superblock is not below the creation_time or snapshotted_time of any**: The time of the thin superblock is not below the creation_time or snapshotted_time of any device details entry.
+  - Reason: no-effect; Time stamps only steer copy-on-write; reading never uses them.; kept: LVM-INV-THIN-105
+- **The UDS index config's volume_index_mean_delta gives a volume index with a delta list**: The UDS index config's volume_index_mean_delta gives a volume index with a delta list count that fits in 32 bits and at most 31 address bits (bits_per(mean_delta\*256 - 1))
+  - Reason: write-only; Index parameter bound only.; kept: LVM-INV-VDO-026
+- **The UDS layout super block block_size is 4096**: The UDS layout super block block_size is 4096
+  - Reason: write-only; Deduplication index only.; kept: LVM-INV-VDO-080
+- **The UDS layout super block index_count is 1**: The UDS layout super block index_count is 1
+  - Reason: write-only; Deduplication index only.; kept: LVM-INV-VDO-080
+- **The UDS layout super block max_saves is 2 the number of save regions in the header region**: The UDS layout super block max_saves is 2, the number of save regions in the header region table
+  - Reason: write-only; Deduplication index only.; kept: LVM-INV-VDO-080
+- **The UDS layout super block nonce equals the primary nonce generated from its nonce_info**: The UDS layout super block nonce equals the primary nonce generated from its nonce_info
+  - Reason: write-only; Deduplication index only.; kept: LVM-INV-VDO-080
+- **The vdo-pool segment's block_map_cache_size_mb lies in 128..16777215 block_map_era_length**: The vdo-pool segment's block_map_cache_size_mb lies in 128..16777215, block_map_era_length in 1..16380, index_memory_size_mb in 256..1048576 and max_discard in 1..1048575, and minimum_io_size is 512 or 4096 (bytes)
+  - Reason: write-only; Cache, era, index and discard settings do not affect mapping.; kept: LVM-INV-VDO-155
+- **The vdo-pool segment's hash_zone_threads logical_threads and physical_threads are all**: The vdo-pool segment's hash_zone_threads, logical_threads and physical_threads are all zero or all non-zero
+  - Reason: write-only; Thread zone combination is kernel tuning.; kept: LVM-INV-VDO-155
+- **The vdo-pool segment's thread keys lie within ack_threads 0..100 bio_threads 1..100**: The vdo-pool segment's thread keys lie within ack_threads 0..100, bio_threads 1..100, bio_rotation 1..1024, cpu_threads 1..100, hash_zone_threads 0..100, logical_threads 0..60 and physical_threads 0..16
+  - Reason: write-only; Thread counts are kernel tuning; no mapping or listing uses them.; kept: LVM-INV-VDO-155
+- **The zero_new_blocks and crop_metadata keys of a thin-pool segment when present are**: The zero_new_blocks and crop_metadata keys of a thin-pool segment, when present, are unsigned integers.
+  - Reason: no-effect; Zeroing and cropping flags do not change what is read.; kept: LVM-INV-THIN-038
+- **The zero_new_blocks key of a thin-pool segment when present has an integer value.**: The zero_new_blocks key of a thin-pool segment, when present, has an integer value.
+  - Reason: no-effect; Zeroing flag type does not change what is read.; kept: LVM-INV-THIN-078
+- **The zero_new_blocks key of a thin-pool segment when present is 0 or 1.**: The zero_new_blocks key of a thin-pool segment, when present, is 0 or 1.
+  - Reason: no-effect; Any nonzero zeroing value reads the same.; kept: LVM-INV-THIN-038
+- **UDS volume sub index first_list and list_count agree with the delta index headers**: UDS volume sub index first_list and list_count agree with the delta index headers
+  - Reason: write-only; UDS deduplication index is never needed to get at data.; kept: LVM-INV-VDO-095
+- **When discard_nr_blocks (offset 224) of the dm-cache superblock is nonzero discard_root**: When discard_nr_blocks (offset 224) of the dm-cache superblock is nonzero, discard_root (offset 208, 8 bytes) names a block inside the metadata device that holds a btree node of the discard bitset array
+  - Reason: write-only; Discard bitset is not needed to find current data.; kept: LVM-INV-CACHE-050
+- **When hint_root (offset 200) of the dm-cache superblock is nonzero policy_hint_size**: When hint_root (offset 200) of the dm-cache superblock is nonzero, policy_hint_size (offset 60) is 0 or 4
+  - Reason: no-effect; Hints are only policy advice.; kept: LVM-INV-CACHE-027
+- **When the max_recovery_rate of a raid segment (not raid0) is non-zero min_recovery_rate is**: When the max_recovery_rate of a raid segment (not raid0) is non-zero, min_recovery_rate is not larger than it
+  - Reason: no-effect; Recovery rates are tuning values no reader acts on.; kept: LVM-INV-SEG-045

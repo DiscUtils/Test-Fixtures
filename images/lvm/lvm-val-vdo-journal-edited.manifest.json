@@ -1,0 +1,152 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "lvm-val-vdo-journal-edited",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-val-vdo-journal-edited-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 50331648,
+      "sha256": "49d029548c9503d533f5c8a18c74b7cddb58607431324fb0055ce40de8e958b4",
+      "published": {
+        "path": "lvm-6/lvm-val-vdo-journal-edited-img0.vhdx.zst",
+        "bytes": 239668,
+        "sha256": "75e0aed6ef0ac82f4fb74a9417a7c69e95d7e62bdc4248e8a492ed901a3eb20c"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-val-vdo-journal-edited.view.jsonl",
+      "bytes": 44853,
+      "sha256": "be2dc1ba493d7f084816d5e905d9ffcddeca86d201d12f51a64352a673247116",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-6/lvm-val-vdo-journal-edited.view.jsonl.zst",
+        "bytes": 2902,
+        "sha256": "b90c318d1585903b09bbe88db47553ba960477bc3e822434eedbe6ae52dbf26f"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-val-vdo-journal-edited.dump.txt",
+      "bytes": 11089,
+      "sha256": "278c5c06116e66a5e04aa4d11e9b385d4593f7508b978f8a7e02d7b7c3a010c4",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-6/lvm-val-vdo-journal-edited.dump.txt.zst",
+        "bytes": 2459,
+        "sha256": "42b95f7a63ffb425c8fa9ee7c70b8e152e2f0cfa81f75d255d1825f662801781"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-val-vdo-journal-edited.tally.json",
+      "bytes": 42693,
+      "sha256": "ae9de7830bdf24dc5fe14de42faf99cde9f8f89a7dc5edbe86d77a1685b0e055",
+      "published": {
+        "path": "lvm-6/lvm-val-vdo-journal-edited.tally.json.zst",
+        "bytes": 4432,
+        "sha256": "6df161fdb6a19b29b76dd058643d58548aff7db9bd4b7d608e059b70a51c6c6e"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-VAL-VDO-032",
+        "class": "VAL",
+        "paths": [
+          "/main/vdo-109_pool",
+          "/main/vdo-109"
+        ],
+        "holds": "lvm:vjrn.torn>0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that does not check each sector's check byte and recovery_count replays the torn sector's entries and shows wrong data.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-VDO-039",
+        "class": "VAL",
+        "paths": [
+          "/main/vdo-329_pool"
+        ],
+        "holds": "lvm:vsb.state=4 & lvm:vjrn.type_old>0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that cannot decode old-format (type 1) entries in a rebuild drops written data the driver applies.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-VDO-040",
+        "class": "VAL",
+        "paths": [
+          "/main/vdo-330_pool"
+        ],
+        "holds": "lvm:vsb.state_name=dirty & lvm:vjrn.hole",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that replays past a zeroed journal block shows data the driver leaves at its earlier content.",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "LVM-VAL-VDO-041",
+        "class": "VAL",
+        "paths": [
+          "/main/vdo-331.hole_pool",
+          "/main/vdo-331.hole"
+        ],
+        "form": "Volume in a rebuild state with live type 3 recovery journal entries not yet in the block map",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that treats a rebuild-state volume like a dirty one stops at the first bad journal block and misses committed writes the driver applies.",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,170 @@
+{
+ "slug": "lvm-dmg-mirror-012",
+ "purpose": "Refuses the mirror, though the leg that is there holds everything.",
+ "configuration": {
+  "size": "100M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "LVM-DMG-MIRROR-012"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "$DEV2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-MIRROR-012"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000004",
+    "$DEV3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-MIRROR-012"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "mirror-024",
+    "$DEV2",
+    "$DEV3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-MIRROR-012"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "--type",
+    "mirror",
+    "-m",
+    "1",
+    "--mirrorlog",
+    "core",
+    "-n",
+    "mirror-024",
+    "mirror-024",
+    "$DEV2",
+    "$DEV3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-MIRROR-012"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "mirror-024/mirror-024"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-MIRROR-012"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "mirror-024/mirror-024",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/mirror-024/mirror-024"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-MIRROR-012"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "$IMG5",
+    "$IMG6",
+    "$IMG7",
+    "$IMG8",
+    "$IMG9",
+    "--",
+    "disk:3:+0=zero:104857600"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-DMG-MIRROR-012": "Refuses the mirror, though the leg that is there holds everything."
+ },
+ "accepted": [
+  {
+   "text": "checker word of LVM-DMG-MIRROR-012: fix-discards-data",
+   "reason": "vgck only reports; the write is pvck --repair, which gives the blank disk that stands in for the missing one its label back, empty"
+  }
+ ],
+ "refuses": true
+}

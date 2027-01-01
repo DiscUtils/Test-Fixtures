@@ -1,0 +1,14 @@
+purpose: A mirror with a disk log, part of whose regions are not in sync, has lost the disk of its first leg: only the regions in sync can be read.
+disks: 3*100M
+size: the two legs and the log need three PVs
+accept: failed while out-of-sync => the first leg is on a blank disk and regions are not in sync: the case (linux:drivers/md/dm-raid1.c:238 fail_mirror)
+accept: Buffer I/O error on dev => reads of the regions that are not in sync, which fail for good (linux:drivers/md/dm-raid1.c do_reads)
+accept: Failed to read superblock => one PV is a blank disk: the case
+group main 0-2 -s 64k
+@ LVM-DMG-MIRROR-017
+lv %.spacer -l 5 main $DEV
+mk % -l 19 --type mirror -m 1 --mirrorlog disk --regionsize 128k --alloc anywhere main $DEV1:0-18 $DEV $DEV2
+sync %
+fill % 1216K
+vgchange --addtag partial_open main
+edit lv:^_mlog:+1024=hex:3502 ;; lv:^_mimage_1:+131072=old:131072*$SEED*/old/mirror-120 ;; lv:^_mimage_1:+393216=old:131072*$SEED*/old/mirror-120 ;; lv:^_mimage_1:+786432=old:393216*$SEED*/old/mirror-120 ;; disk:$PD@1:+0=zero:104857600

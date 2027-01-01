@@ -1,0 +1,385 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "lvm-val-integrity-010",
+  "catalog": "lvm",
+  "built_as": "lvm-integrity-mode",
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44 (git 78606201edbd)",
+      "role": "format-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5 (git 32d994b7be9a)",
+      "role": "format-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1 (git 53a0f58da4e0)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-22T19:48:57.087Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "600M",
+        "$WORK/lvm-integrity-mode-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:48:57.088Z"
+    },
+    {
+      "timestamp": "2026-12-22T19:48:57.199Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "--size",
+        "600M",
+        "$WORK/lvm-integrity-mode-img1.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:48:57.200Z"
+    },
+    {
+      "timestamp": "2026-12-22T19:48:57.307Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "devices: lvm-integrity-mode-img1.dd pv"
+    },
+    {
+      "timestamp": "2026-12-22T19:48:57.385Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-22T19:48:57.456Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/lvm-integrity-mode-img0.dd",
+        "--disk",
+        "$WORK/lvm-integrity-mode-img1.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "lvm",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "lvm-integrity-mode",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:49:04.987Z",
+      "cases_introduced": [
+        "LVM-INTEG-029"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:49:00.095Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T19:49:00.294Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "y"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:49:00.358Z"
+    },
+    {
+      "timestamp": "2026-12-22T19:49:00.583Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "pvcreate",
+        "-qq",
+        "-y",
+        "--norestorefile",
+        "--uuid",
+        "000000-0000-0000-0000-0000-0000-000001",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:49:00.620Z"
+    },
+    {
+      "timestamp": "2026-12-22T19:49:00.842Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "pvcreate",
+        "-qq",
+        "-y",
+        "--norestorefile",
+        "--uuid",
+        "000000-0000-0000-0000-0000-0000-000002",
+        "/dev/vdb"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:49:00.879Z"
+    },
+    {
+      "timestamp": "2026-12-22T19:49:01.102Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgcreate",
+        "-qq",
+        "-y",
+        "-s",
+        "64k",
+        "main",
+        "/dev/vda",
+        "/dev/vdb"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:49:01.162Z"
+    },
+    {
+      "timestamp": "2026-12-22T19:49:01.350Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "1M",
+        "--type",
+        "raid1",
+        "-m",
+        "1",
+        "--raidintegrity",
+        "y",
+        "-n",
+        "integ-029",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:49:01.661Z",
+      "cases_introduced": [
+        "LVM-INTEG-029"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:49:01.851Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "wait-sync",
+        "main/integ-029"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:49:02.113Z",
+      "cases_introduced": [
+        "LVM-INTEG-029"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:49:02.295Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/integ-029",
+        "0:1048576",
+        "--seed",
+        "lvm-integrity-mode",
+        "--identity",
+        "/main/integ-029",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:49:02.819Z",
+      "cases_introduced": [
+        "LVM-INTEG-029"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:49:03.002Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "1M",
+        "-n",
+        "integ-029.s",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:49:03.035Z",
+      "cases_introduced": [
+        "LVM-INTEG-029"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:49:03.285Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "4M",
+        "-n",
+        "integ-029.t",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:49:03.331Z",
+      "cases_introduced": [
+        "LVM-INTEG-029"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:49:03.538Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "dmsetup",
+        "create",
+        "integ-029-i",
+        "--table",
+        "0 2048 integrity /dev/main/integ-029.s 0 4 J 4 meta_device:/dev/main/integ-029.t journal_sectors:1024 internal_hash:crc32c fix_hmac"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:49:03.562Z",
+      "cases_introduced": [
+        "LVM-INTEG-029"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:49:03.784Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "/dev/mapper/integ-029-i",
+        "0:1048576",
+        "--seed",
+        "lvm-integrity-mode",
+        "--identity",
+        "/main/integ-029",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:49:04.083Z",
+      "cases_introduced": [
+        "LVM-INTEG-029"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:49:04.313Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "dmsetup",
+        "remove",
+        "integ-029-i"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:49:04.341Z",
+      "cases_introduced": [
+        "LVM-INTEG-029"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:49:04.542Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "n"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:49:04.680Z"
+    },
+    {
+      "timestamp": "2026-12-22T19:49:05.225Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 lvm warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-22T19:49:05.390Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py",
+        "$WORK/lvm-integrity-mode-img0.dd",
+        "$WORK/lvm-integrity-mode-img1.dd",
+        "--",
+        "lv:main/integ-029_rimage_0_imeta:+0=copy:main/integ-029.t+0*1048576",
+        "lv:main/integ-029_rimage_1_imeta:+0=copy:main/integ-029.t+0*1048576"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T19:49:05.501Z",
+      "cases_introduced": [
+        "LVM-INTEG-029"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T19:49:05.614Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py $WORK/lvm-integrity-mode-img0.dd $WORK/lvm-integrity-mode-img1.dd -- lv:main/integ-029_rimage_0_imeta:+0=copy:main/integ-029.t+0*1048576 lv:main/integ-029_rimage_1_imeta:+0=copy:main/integ-029.t+0*1048576",
+      "cases_introduced": [
+        "LVM-INTEG-029"
+      ]
+    }
+  ]
+}

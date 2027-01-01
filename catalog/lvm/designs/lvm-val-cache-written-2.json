@@ -1,0 +1,1766 @@
+{
+ "slug": "lvm-val-cache-written-2",
+ "purpose": "Cache pools and cachevols with newer data that is only in the cache: arrays of one block, of several and of one filled exactly, every mode and policy, pools alone and attached, raid1 and striped parts.",
+ "size_note": "caches on raid1 and stripes need two PVs, and each has an origin, a data and a metadata LV",
+ "configuration": {
+  "size": "900M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "900M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "LVM-VAL-CACHE-017"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-017"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-017"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "main",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-010",
+    "LVM-VAL-CACHE-009",
+    "LVM-VAL-CACHE-013"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "cache-039",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-010",
+    "LVM-VAL-CACHE-009",
+    "LVM-VAL-CACHE-013"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-039",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-039"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-010",
+    "LVM-VAL-CACHE-009",
+    "LVM-VAL-CACHE-013"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "40960K",
+    "-Wn",
+    "-n",
+    "cache-039_fast",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-010",
+    "LVM-VAL-CACHE-009",
+    "LVM-VAL-CACHE-013"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8M",
+    "-Wn",
+    "-n",
+    "cache-039_meta",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-010",
+    "LVM-VAL-CACHE-009",
+    "LVM-VAL-CACHE-013"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-039_fast",
+    "16646144:32768",
+    "--at",
+    "0",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-039#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-010",
+    "LVM-VAL-CACHE-009",
+    "LVM-VAL-CACHE-013"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-039_fast",
+    "16678912:32768",
+    "--at",
+    "65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-039#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-010",
+    "LVM-VAL-CACHE-009",
+    "LVM-VAL-CACHE-013"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-039_fast",
+    "41910272:32768",
+    "--at",
+    "163840",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-039#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-010",
+    "LVM-VAL-CACHE-009",
+    "LVM-VAL-CACHE-013"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-039_fast",
+    "0:32768",
+    "--at",
+    "0",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/old/cache-039",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-010",
+    "LVM-VAL-CACHE-009",
+    "LVM-VAL-CACHE-013"
+   ],
+   "argv": [
+    "$OPS",
+    "cache-meta",
+    "main/cache-039_meta",
+    "1280",
+    "64",
+    "2",
+    "508=0",
+    "509=2",
+    "1279=5"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-010",
+    "LVM-VAL-CACHE-009",
+    "LVM-VAL-CACHE-013"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-a",
+    "n",
+    "main/cache-039_fast",
+    "main/cache-039_meta",
+    "main/cache-039"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-010",
+    "LVM-VAL-CACHE-009",
+    "LVM-VAL-CACHE-013"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache-pool",
+    "--poolmetadata",
+    "main/cache-039_meta",
+    "-c",
+    "32k",
+    "--cachemetadataformat",
+    "2",
+    "-Zn",
+    "main/cache-039_fast"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-010",
+    "LVM-VAL-CACHE-009",
+    "LVM-VAL-CACHE-013"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache",
+    "--cachepool",
+    "main/cache-039_fast",
+    "-Zn",
+    "--cachemode",
+    "writeback",
+    "main/cache-039"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "cache-044",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-044",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-044"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "cache-pool",
+    "-L",
+    "4M",
+    "--poolmetadatasize",
+    "64M",
+    "-c",
+    "64k",
+    "-n",
+    "cache-044_fast",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache",
+    "--cachepool",
+    "main/cache-044_fast",
+    "--cachemode",
+    "writeback",
+    "main/cache-044"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "promote",
+    "main/cache-044",
+    "1",
+    "0:65536"
+   ]
+  },
+  {
+   "argv": [
+    "dmsetup",
+    "message",
+    "main-cache--044",
+    "0",
+    "migration_threshold",
+    "0"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-044",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-044#2"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-044",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-044#3"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "cache-053.v1",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-053.v1",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-053.v1"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4096K",
+    "-Wn",
+    "-n",
+    "cache-053.v1_fast",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8M",
+    "-Wn",
+    "-n",
+    "cache-053.v1_meta",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-053.v1_fast",
+    "327680:65536",
+    "--at",
+    "0",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/old/cache-053.v1",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-053.v1_fast",
+    "0:65536",
+    "--at",
+    "0",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/old/cache-053.v1",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "cache-meta",
+    "main/cache-053.v1_meta",
+    "64",
+    "128",
+    "1",
+    "5=0c"
+   ]
+  },
+  {
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-a",
+    "n",
+    "main/cache-053.v1_fast",
+    "main/cache-053.v1_meta",
+    "main/cache-053.v1"
+   ]
+  },
+  {
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache-pool",
+    "--poolmetadata",
+    "main/cache-053.v1_meta",
+    "-c",
+    "64k",
+    "--cachemetadataformat",
+    "1",
+    "-Zn",
+    "main/cache-053.v1_fast"
+   ]
+  },
+  {
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache",
+    "--cachepool",
+    "main/cache-053.v1_fast",
+    "-Zn",
+    "--cachemode",
+    "passthrough",
+    "main/cache-053.v1"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "cache-053.v2",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-053.v2",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-053.v2"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4096K",
+    "-Wn",
+    "-n",
+    "cache-053.v2_fast",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8M",
+    "-Wn",
+    "-n",
+    "cache-053.v2_meta",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-053.v2_fast",
+    "327680:65536",
+    "--at",
+    "0",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-053.v2"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-053.v2_fast",
+    "0:65536",
+    "--at",
+    "0",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/old/cache-053.v2",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "cache-meta",
+    "main/cache-053.v2_meta",
+    "64",
+    "128",
+    "2",
+    "5=0c"
+   ]
+  },
+  {
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-a",
+    "n",
+    "main/cache-053.v2_fast",
+    "main/cache-053.v2_meta",
+    "main/cache-053.v2"
+   ]
+  },
+  {
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache-pool",
+    "--poolmetadata",
+    "main/cache-053.v2_meta",
+    "-c",
+    "64k",
+    "--cachemetadataformat",
+    "2",
+    "-Zn",
+    "main/cache-053.v2_fast"
+   ]
+  },
+  {
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache",
+    "--cachepool",
+    "main/cache-053.v2_fast",
+    "-Zn",
+    "--cachemode",
+    "writethrough",
+    "main/cache-053.v2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-014"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "cache-pool",
+    "-L",
+    "4M",
+    "--poolmetadatasize",
+    "2M",
+    "-c",
+    "64k",
+    "-n",
+    "cache-057_alone",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-018"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "cache-054",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-018"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-054",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-054"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-018"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4096K",
+    "-Wn",
+    "-n",
+    "cache-054_fast",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-018"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8M",
+    "-Wn",
+    "-n",
+    "cache-054_meta",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-018"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-054_fast",
+    "327680:65536",
+    "--at",
+    "0",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-054#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-018"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-054_fast",
+    "0:65536",
+    "--at",
+    "0",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/old/cache-054",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-018"
+   ],
+   "argv": [
+    "$OPS",
+    "cache-meta",
+    "main/cache-054_meta",
+    "64",
+    "128",
+    "2",
+    "5=0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-018"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-a",
+    "n",
+    "main/cache-054_fast",
+    "main/cache-054_meta",
+    "main/cache-054"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-018"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache-pool",
+    "--poolmetadata",
+    "main/cache-054_meta",
+    "-c",
+    "64k",
+    "--cachemetadataformat",
+    "2",
+    "-Zn",
+    "main/cache-054_fast"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-018"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache",
+    "--cachepool",
+    "main/cache-054_fast",
+    "-Zn",
+    "--cachemode",
+    "writeback",
+    "--cachepolicy",
+    "smq",
+    "--cachesettings",
+    "migration_threshold=2048",
+    "main/cache-054"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "-n",
+    "cache-058",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/cache-058"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-058",
+    "0:262144",
+    "8323072:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-058"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "cache-pool",
+    "-L",
+    "4M",
+    "--poolmetadatasize",
+    "2M",
+    "-c",
+    "64k",
+    "-n",
+    "cache-058_fast",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache",
+    "--cachepool",
+    "main/cache-058_fast",
+    "--cachemode",
+    "writeback",
+    "main/cache-058"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "promote",
+    "main/cache-058",
+    "1",
+    "0:65536"
+   ]
+  },
+  {
+   "argv": [
+    "dmsetup",
+    "message",
+    "main-cache--058",
+    "0",
+    "migration_threshold",
+    "0"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-058",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-058#2"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-058",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-058#3"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-i",
+    "2",
+    "-Wn",
+    "-n",
+    "cache-059_data",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "-n",
+    "cache-059_meta",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/cache-059_meta"
+   ]
+  },
+  {
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache-pool",
+    "--poolmetadata",
+    "main/cache-059_meta",
+    "-c",
+    "64k",
+    "main/cache-059_data"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "cache-059",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-059",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-059"
+   ]
+  },
+  {
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache",
+    "--cachepool",
+    "main/cache-059_data",
+    "--cachemode",
+    "writeback",
+    "main/cache-059"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "promote",
+    "main/cache-059",
+    "1",
+    "0:65536"
+   ]
+  },
+  {
+   "argv": [
+    "dmsetup",
+    "message",
+    "main-cache--059",
+    "0",
+    "migration_threshold",
+    "0"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-059",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-059#2"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-059",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-059#3"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "cache-084",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-084",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-084"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8M",
+    "-an",
+    "-Zn",
+    "-n",
+    "cache-084_fast",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache",
+    "--cachevol",
+    "cache-084_fast",
+    "--cachemode",
+    "writeback",
+    "main/cache-084"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "promote",
+    "main/cache-084",
+    "1",
+    "0:65536"
+   ]
+  },
+  {
+   "argv": [
+    "dmsetup",
+    "message",
+    "main-cache--084",
+    "0",
+    "migration_threshold",
+    "0"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-084",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-084#2"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-084",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-084#3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-020"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "cache-087",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-020"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-087",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-087"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-020"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8M",
+    "-an",
+    "-Zn",
+    "-n",
+    "cache-087_fast",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-020"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache",
+    "--cachevol",
+    "cache-087_fast",
+    "--cachemode",
+    "writeback",
+    "main/cache-087"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-020"
+   ],
+   "argv": [
+    "$OPS",
+    "promote",
+    "main/cache-087",
+    "1",
+    "0:65536"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-020"
+   ],
+   "argv": [
+    "dmsetup",
+    "message",
+    "main-cache--087",
+    "0",
+    "migration_threshold",
+    "0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-020"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-087",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-087#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-020"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-087",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-087#3"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "cache-088",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-088",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-088"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "cache-pool",
+    "-L",
+    "4M",
+    "--poolmetadatasize",
+    "2M",
+    "-c",
+    "64k",
+    "--cachemetadataformat",
+    "1",
+    "-n",
+    "cache-088_fast",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache",
+    "--cachepool",
+    "main/cache-088_fast",
+    "--cachemode",
+    "writeback",
+    "main/cache-088"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "promote",
+    "main/cache-088",
+    "1",
+    "0:65536"
+   ]
+  },
+  {
+   "argv": [
+    "dmsetup",
+    "message",
+    "main-cache--088",
+    "0",
+    "migration_threshold",
+    "0"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-088",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-088#2"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-088",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-088#3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-011"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "cache-040",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-011"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-040",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-040"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-011"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "32576K",
+    "-Wn",
+    "-n",
+    "cache-040_fast",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-011"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8M",
+    "-Wn",
+    "-n",
+    "cache-040_meta",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-011"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-040_fast",
+    "33292288:65536",
+    "--at",
+    "0",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-040#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-011"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-040_fast",
+    "0:65536",
+    "--at",
+    "0",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/old/cache-040",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-011"
+   ],
+   "argv": [
+    "$OPS",
+    "cache-meta",
+    "main/cache-040_meta",
+    "509",
+    "128",
+    "2",
+    "508=0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-011"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-a",
+    "n",
+    "main/cache-040_fast",
+    "main/cache-040_meta",
+    "main/cache-040"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-011"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache-pool",
+    "--poolmetadata",
+    "main/cache-040_meta",
+    "-c",
+    "64k",
+    "--cachemetadataformat",
+    "2",
+    "-Zn",
+    "main/cache-040_fast"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-011"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache",
+    "--cachepool",
+    "main/cache-040_fast",
+    "-Zn",
+    "--cachemode",
+    "writeback",
+    "main/cache-040"
+   ]
+  }
+ ],
+ "old_data": {
+  "/main/cache-039_fast_cpool_cdata@0+32768": "/old/cache-039, in a cache block that no entry names",
+  "/main/cache-053.v1_fast_cpool_cdata@327680+65536": "/old/cache-053.v1, in a block that passthrough mode does not read",
+  "/main/cache-053.v1_fast_cpool_cdata@0+65536": "/old/cache-053.v1, in a cache block that no entry names",
+  "/main/cache-053.v2_fast_cpool_cdata@0+65536": "/old/cache-053.v2, in a cache block that no entry names",
+  "/main/cache-054_fast_cpool_cdata@0+65536": "/old/cache-054, in a cache block that no entry names",
+  "/main/cache-040_fast_cpool_cdata@0+65536": "/old/cache-040, in a cache block that no entry names"
+ },
+ "content": {
+  "/main/cache-039": [
+   {
+    "offset": 0,
+    "length": 32768,
+    "kind": "content",
+    "identity": "/main/cache-039#2",
+    "at": 0
+   },
+   {
+    "offset": 32768,
+    "length": 32768,
+    "kind": "content",
+    "identity": "/main/cache-039",
+    "at": 32768
+   },
+   {
+    "offset": 65536,
+    "length": 32768,
+    "kind": "content",
+    "identity": "/main/cache-039#2",
+    "at": 65536
+   },
+   {
+    "offset": 98304,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/cache-039",
+    "at": 98304
+   },
+   {
+    "offset": 163840,
+    "length": 32768,
+    "kind": "content",
+    "identity": "/main/cache-039#2",
+    "at": 163840
+   },
+   {
+    "offset": 196608,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/cache-039",
+    "at": 196608
+   },
+   {
+    "offset": 262144,
+    "length": 196608,
+    "kind": "zero"
+   },
+   {
+    "offset": 458752,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/cache-039",
+    "at": 458752
+   }
+  ],
+  "/main/cache-053.v1": [
+   {
+    "offset": 0,
+    "length": 262144,
+    "kind": "content",
+    "identity": "/main/cache-053.v1",
+    "at": 0
+   },
+   {
+    "offset": 262144,
+    "length": 196608,
+    "kind": "zero"
+   },
+   {
+    "offset": 458752,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/cache-053.v1",
+    "at": 458752
+   }
+  ],
+  "/main/cache-053.v2": [
+   {
+    "offset": 0,
+    "length": 262144,
+    "kind": "content",
+    "identity": "/main/cache-053.v2",
+    "at": 0
+   },
+   {
+    "offset": 262144,
+    "length": 196608,
+    "kind": "zero"
+   },
+   {
+    "offset": 458752,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/cache-053.v2",
+    "at": 458752
+   }
+  ],
+  "/main/cache-054": [
+   {
+    "offset": 0,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/cache-054#2",
+    "at": 0
+   },
+   {
+    "offset": 65536,
+    "length": 196608,
+    "kind": "content",
+    "identity": "/main/cache-054",
+    "at": 65536
+   },
+   {
+    "offset": 262144,
+    "length": 196608,
+    "kind": "zero"
+   },
+   {
+    "offset": 458752,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/cache-054",
+    "at": 458752
+   }
+  ],
+  "/main/cache-040": [
+   {
+    "offset": 0,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/cache-040#2",
+    "at": 0
+   },
+   {
+    "offset": 65536,
+    "length": 196608,
+    "kind": "content",
+    "identity": "/main/cache-040",
+    "at": 65536
+   },
+   {
+    "offset": 262144,
+    "length": 196608,
+    "kind": "zero"
+   },
+   {
+    "offset": 458752,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/cache-040",
+    "at": 458752
+   }
+  ]
+ },
+ "shows": {
+  "LVM-VAL-CACHE-009": "Trusts a field that no reader needs (space map, hints, discards, block size) and refuses or misplaces the next one: the three dirty blocks of this cache would then show the origin's old bytes.",
+  "LVM-VAL-CACHE-010": "Reads one array block only, or takes 512 entries a block for 509: the dirty blocks sit at cache blocks 508, 509 and 1279 (last of the first array block, first of the second, last of all); each missed one shows the origin's old 32 KiB.",
+  "LVM-VAL-CACHE-011": "Looks for a next array block when the first is exactly full, or skips its last entry: the dirty block is entry 508 of 509.",
+  "LVM-VAL-CACHE-013": "Trusts a field that no reader needs (space map, hints, discards, block size) and refuses or misplaces the next one: the three dirty blocks of this cache would then show the origin's old bytes.",
+  "LVM-VAL-CACHE-014": "Shows the pool as a volume, or fails on it: no data hangs on it, the list of volumes differs.",
+  "LVM-VAL-CACHE-017": "Ignores the cache whatever the mode says: right for writethrough and passthrough, wrong for the writeback caches beside them, whose newer blocks it misses.",
+  "LVM-VAL-CACHE-018": "Reads the origin and ignores the cache, or drops the cache for this field: the cached block comes out as the origin's old bytes; its newer version is in the cache alone.",
+  "LVM-VAL-CACHE-020": "Reads the origin and ignores the cache, or drops the cache for this field: the cached block comes out as the origin's old bytes; its newer version is in the cache alone."
+ },
+ "wrong": {
+  "LVM-VAL-CACHE-010": [
+   "origin-only",
+   "first-dirty-word",
+   "first-array-block"
+  ],
+  "LVM-VAL-CACHE-011": [
+   "origin-only",
+   "first-dirty-word"
+  ],
+  "LVM-VAL-CACHE-018": "origin-only",
+  "LVM-VAL-CACHE-020": "origin-only"
+ }
+}

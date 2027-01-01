@@ -1,0 +1,400 @@
+{
+ "slug": "lvm-val-writecache-edited",
+ "purpose": "Writecache: an entry left uncommitted by a crash, and two committed entries for one sector.",
+ "size_note": "two writecache volumes on their own groups",
+ "configuration": {
+  "size": "300M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "300M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "detach",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "wcache-067",
+    "detach"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "$OPS",
+    "write",
+    "detach/wcache-067",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/detach/wcache-067"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-an",
+    "-Zn",
+    "-n",
+    "wcache-067_fast",
+    "detach"
+   ]
+  },
+  {
+   "case": [],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "writecache",
+    "--cachevol",
+    "wcache-067_fast",
+    "--cachesettings",
+    "block_size=4096",
+    "detach/wcache-067"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "twice",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-013"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "wcache-069",
+    "twice"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-013"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "twice/wcache-069",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/twice/wcache-069"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-013"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-an",
+    "-Zn",
+    "-n",
+    "wcache-069_fast",
+    "twice"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-013"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "writecache",
+    "--cachevol",
+    "wcache-069_fast",
+    "--cachesettings",
+    "block_size=4096",
+    "twice/wcache-069"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-013",
+    "LVM-VAL-WRITECACHE-004"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "wcache-069.order",
+    "twice"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-013",
+    "LVM-VAL-WRITECACHE-004"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "twice/wcache-069.order",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/twice/wcache-069.order"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-013",
+    "LVM-VAL-WRITECACHE-004"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-an",
+    "-Zn",
+    "-n",
+    "wcache-069.order_fast",
+    "twice"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-013",
+    "LVM-VAL-WRITECACHE-004"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "writecache",
+    "--cachevol",
+    "wcache-069.order_fast",
+    "--cachesettings",
+    "block_size=4096",
+    "twice/wcache-069.order"
+   ]
+  },
+  {
+   "case": [],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "text:detach/logical_volumes/wcache-067/segment1: type = \"writecache\" => type = \"striped\"",
+    "text:detach/logical_volumes/wcache-067/segment1: writecache = \"wcache-067_fast_cvol\" => stripe_count = 1\\nstripes = [\"pv0\", 0]",
+    "text:detach/logical_volumes/wcache-067/segment1: origin = \"wcache-067_wcorig\" => \\t",
+    "text:detach/logical_volumes/wcache-067/segment1: writecache_block_size = 4096 => \\t",
+    "text:detach/logical_volumes/wcache-067_wcorig/segment1/stripes: * => \\t",
+    "text:detach/logical_volumes/wcache-067_wcorig/segment1: stripe_count = 1 => \\t",
+    "text:detach/logical_volumes/wcache-067_wcorig/segment1: type = \"striped\" => type = \"error\""
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-013"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "wc:twice/wcache-069_fast_cvol:+24=le64:3",
+    "wc:twice/wcache-069_fast_cvol:+64=le64:8",
+    "wc:twice/wcache-069_fast_cvol:+72=le64:1",
+    "wc:twice/wcache-069_fast_cvol:+80=le64:8",
+    "wc:twice/wcache-069_fast_cvol:+88=le64:2",
+    "lv:twice/wcache-069_fast_cvol:+16384=old:4096*$SEED*/old/wcache-069",
+    "py:edit('lv:twice/wcache-069_fast_cvol:+20480=hex:' + '5a' * 4096)"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-013",
+    "LVM-VAL-WRITECACHE-004"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "wc:twice/wcache-069.order_fast_cvol:+24=le64:3",
+    "wc:twice/wcache-069.order_fast_cvol:+64=le64:8",
+    "wc:twice/wcache-069.order_fast_cvol:+72=le64:2",
+    "wc:twice/wcache-069.order_fast_cvol:+80=le64:8",
+    "wc:twice/wcache-069.order_fast_cvol:+88=le64:1",
+    "wc:twice/wcache-069.order_fast_cvol:+96=le64:16",
+    "wc:twice/wcache-069.order_fast_cvol:+104=le64:1",
+    "wc:twice/wcache-069.order_fast_cvol:+112=le64:16",
+    "wc:twice/wcache-069.order_fast_cvol:+120=le64:3",
+    "py:edit('lv:twice/wcache-069.order_fast_cvol:+16384=hex:' + '5a' * 4096)",
+    "lv:twice/wcache-069.order_fast_cvol:+20480=old:4096*$SEED*/old/wcache-069",
+    "py:edit('lv:twice/wcache-069.order_fast_cvol:+24576=hex:' + '3c' * 4096)",
+    "lv:twice/wcache-069.order_fast_cvol:+28672=old:4096*$SEED*/old/wcache-069"
+   ]
+  }
+ ],
+ "content": {
+  "/twice/wcache-069": [
+   {
+    "offset": 0,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/twice/wcache-069",
+    "at": 0
+   },
+   {
+    "offset": 4096,
+    "length": 4096,
+    "kind": "other",
+    "what": "the byte 0x5a, repeated",
+    "byte": 90
+   },
+   {
+    "offset": 8192,
+    "length": 253952,
+    "kind": "content",
+    "identity": "/twice/wcache-069",
+    "at": 8192
+   },
+   {
+    "offset": 262144,
+    "length": 196608,
+    "kind": "zero"
+   },
+   {
+    "offset": 458752,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/twice/wcache-069",
+    "at": 458752
+   }
+  ],
+  "/twice/wcache-069.order": [
+   {
+    "offset": 0,
+    "length": 4096,
+    "kind": "content",
+    "identity": "/twice/wcache-069.order",
+    "at": 0
+   },
+   {
+    "offset": 4096,
+    "length": 4096,
+    "kind": "other",
+    "what": "the byte 0x5a, repeated",
+    "byte": 90
+   },
+   {
+    "offset": 8192,
+    "length": 4096,
+    "kind": "other",
+    "what": "the byte 0x3c, repeated",
+    "byte": 60
+   },
+   {
+    "offset": 12288,
+    "length": 249856,
+    "kind": "content",
+    "identity": "/twice/wcache-069.order",
+    "at": 12288
+   },
+   {
+    "offset": 262144,
+    "length": 196608,
+    "kind": "zero"
+   },
+   {
+    "offset": 458752,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/twice/wcache-069.order",
+    "at": 458752
+   }
+  ]
+ },
+ "shows": {
+  "LVM-VAL-WRITECACHE-004": "A reader that takes every entry with a sector as valid returns the cache block in place of the origin's bytes 4096-8191.",
+  "LVM-VAL-WRITECACHE-013": "Takes the last of two committed entries for one block, or the lower sequence: the older block comes back at byte 4096."
+ },
+ "wrong": {
+  "LVM-VAL-WRITECACHE-004": "freed-entries",
+  "LVM-VAL-WRITECACHE-013": "last-entry"
+ }
+}

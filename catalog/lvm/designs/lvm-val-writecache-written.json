@@ -1,0 +1,1198 @@
+{
+ "slug": "lvm-val-writecache-written",
+ "purpose": "Writecache cachevols: block sizes, every setting, newest data in the cache, a cleaned and a discarded cache, striped and raid1 origins, one under a thin pool.",
+ "size_note": "striped and raid1 origins need two PVs",
+ "configuration": {
+  "size": "300M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "300M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-007",
+    "LVM-VAL-WRITECACHE-008"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-007",
+    "LVM-VAL-WRITECACHE-008"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-007",
+    "LVM-VAL-WRITECACHE-008"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "main",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-001"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "wcache-001",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-001"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-001",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-001"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-001"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4096K",
+    "-Wn",
+    "-n",
+    "old",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-001"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/old",
+    "0:4194304",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/old/wcache-001",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-001"
+   ],
+   "argv": [
+    "lvremove",
+    "-qq",
+    "-y",
+    "main/old"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-001"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-an",
+    "-Zn",
+    "-n",
+    "wcache-001_fast",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-001"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "writecache",
+    "--cachevol",
+    "wcache-001_fast",
+    "--cachesettings",
+    "block_size=512",
+    "main/wcache-001"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "wcache-003",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-003",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-003"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-an",
+    "-Zn",
+    "-n",
+    "wcache-003_fast",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "writecache",
+    "--cachevol",
+    "wcache-003_fast",
+    "--cachesettings",
+    "block_size=512",
+    "main/wcache-003"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-003",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-003#2"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "wcache-004",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-004",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-004"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-an",
+    "-Zn",
+    "-n",
+    "wcache-004_fast",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "writecache",
+    "--cachevol",
+    "wcache-004_fast",
+    "--cachesettings",
+    "block_size=4096",
+    "main/wcache-004"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-004",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-004#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-002"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-an",
+    "-Zn",
+    "-n",
+    "wcache-002",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-002"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4096K",
+    "-Wn",
+    "-n",
+    "old",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-002"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/old",
+    "0:4194304",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/old/wcache-002",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-002"
+   ],
+   "argv": [
+    "lvremove",
+    "-qq",
+    "-y",
+    "main/old"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-002"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-an",
+    "-Zn",
+    "-n",
+    "wcache-002_fast",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-002"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "writecache",
+    "--cachevol",
+    "wcache-002_fast",
+    "main/wcache-002"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "wcache-011",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-011",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-011"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-an",
+    "-Zn",
+    "-n",
+    "wcache-011_fast",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "writecache",
+    "--cachevol",
+    "wcache-011_fast",
+    "--cachesettings",
+    "block_size=4096",
+    "main/wcache-011"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-011",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-011#2"
+   ]
+  },
+  {
+   "argv": [
+    "dmsetup",
+    "message",
+    "main-wcache--011",
+    "0",
+    "flush"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "wcache-012",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-012",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-012"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-an",
+    "-Zn",
+    "-n",
+    "wcache-012_fast",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "writecache",
+    "--cachevol",
+    "wcache-012_fast",
+    "--cachesettings",
+    "block_size=4096",
+    "main/wcache-012"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-012",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-012#2"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "discard",
+    "main/wcache-012",
+    "0:131072"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "wcache-016",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-016",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-016"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-an",
+    "-Zn",
+    "-n",
+    "wcache-016_fast",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "writecache",
+    "--cachevol",
+    "wcache-016_fast",
+    "--cachesettings",
+    "high_watermark=80 low_watermark=20",
+    "main/wcache-016"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-016",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-016#2"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "wcache-018",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-018",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-018"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-an",
+    "-Zn",
+    "-n",
+    "wcache-018_fast",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "writecache",
+    "--cachevol",
+    "wcache-018_fast",
+    "--cachesettings",
+    "writeback_jobs=8 autocommit_blocks=64 autocommit_time=2000",
+    "main/wcache-018"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-018",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-018#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-008"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "wcache-028",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-008"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-028",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-028"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-008"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-an",
+    "-Zn",
+    "-n",
+    "wcache-028_fast",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-008"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "writecache",
+    "--cachevol",
+    "wcache-028_fast",
+    "--cachesettings",
+    "cleaner=1 max_age=100",
+    "main/wcache-028"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-008"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-028",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-028#2"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "wcache-023",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-023",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-023"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-an",
+    "-Zn",
+    "-n",
+    "wcache-023_fast",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "writecache",
+    "--cachevol",
+    "wcache-023_fast",
+    "--cachesettings",
+    "pause_writeback=100",
+    "main/wcache-023"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-023",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-023#2"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "wcache-056",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-056",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-056"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-an",
+    "-Zn",
+    "-n",
+    "wcache-056_fast",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "writecache",
+    "--cachevol",
+    "wcache-056_fast",
+    "--cachesettings",
+    "high_watermark=100 low_watermark=0",
+    "main/wcache-056"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-056",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-056#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-009"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-i",
+    "2",
+    "-n",
+    "wcache-027.striped",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-009"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-027.striped",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-027.striped"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-009"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-an",
+    "-Zn",
+    "-n",
+    "wcache-027.striped_fast",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-009"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "writecache",
+    "--cachevol",
+    "wcache-027.striped_fast",
+    "main/wcache-027.striped"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-009"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-027.striped",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-027.striped#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-009"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "-n",
+    "wcache-027.raid1",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-009"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/wcache-027.raid1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-009"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-027.raid1",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-027.raid1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-009"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-an",
+    "-Zn",
+    "-n",
+    "wcache-027.raid1_fast",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-009"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "writecache",
+    "--cachevol",
+    "wcache-027.raid1_fast",
+    "main/wcache-027.raid1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-009"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-027.raid1",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-027.raid1#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-008"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "wcache-028.dirty",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-008"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-028.dirty",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-028.dirty"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-008"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4M",
+    "-an",
+    "-Zn",
+    "-n",
+    "wcache-028.dirty_fast",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-008"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "writecache",
+    "--cachevol",
+    "wcache-028.dirty_fast",
+    "--cachesettings",
+    "pause_writeback=100",
+    "main/wcache-028.dirty"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-WRITECACHE-008"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/wcache-028.dirty",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/wcache-028.dirty#2"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "text:main/logical_volumes/wcache-023/segment1: pause_writeback = 100 => metadata_only = 1\\npause_writeback = 100"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "text:main/logical_volumes/wcache-028.dirty/segment1: pause_writeback = 100 => cleaner = 1\\npause_writeback = 100"
+   ]
+  }
+ ],
+ "old_data": {
+  "/main/wcache-001_fast_cvol@3145728+65536": "/old/wcache-001, an earlier volume",
+  "/main/wcache-002_fast_cvol@1048576+65536": "/old/wcache-002, an earlier volume"
+ },
+ "content": {
+  "/main/wcache-012": [
+   {
+    "offset": 0,
+    "length": 131072,
+    "kind": "content",
+    "identity": "/main/wcache-012",
+    "at": 0
+   },
+   {
+    "offset": 131072,
+    "length": 131072,
+    "kind": "content",
+    "identity": "/main/wcache-012#2",
+    "at": 131072
+   },
+   {
+    "offset": 262144,
+    "length": 196608,
+    "kind": "zero"
+   },
+   {
+    "offset": 458752,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/wcache-012",
+    "at": 458752
+   }
+  ]
+ },
+ "shows": {
+  "LVM-VAL-WRITECACHE-001": "Takes the blocks of a fresh cache for data although every entry is free: the cache device holds an earlier volume's data, which must not appear.",
+  "LVM-VAL-WRITECACHE-002": "Takes a fresh cache's empty entries for blocks: the cache device holds an earlier volume's data, which must not appear.",
+  "LVM-VAL-WRITECACHE-007": "Reads the origin and leaves out the writecache, or refuses it for this field: the first 64 KiB come out as the origin's old bytes; their newer version is only in the cache.",
+  "LVM-VAL-WRITECACHE-008": "Reads the origin and leaves out the writecache, or refuses it for this field: the first 64 KiB come out as the origin's old bytes; their newer version is only in the cache.",
+  "LVM-VAL-WRITECACHE-009": "Reads the origin and leaves out the writecache, or refuses it for this field: the first 64 KiB come out as the origin's old bytes; their newer version is only in the cache."
+ },
+ "wrong": {
+  "LVM-VAL-WRITECACHE-009": "origin-only",
+  "LVM-VAL-WRITECACHE-001": "same-number"
+ }
+}

@@ -1,0 +1,126 @@
+{
+ "slug": "lvm-dmg-vdo-044",
+ "purpose": "Refuses a super block larger than the data LV; the data is whole inside the committed size.",
+ "configuration": {
+  "size": "9G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ],
+   "case": [
+    "LVM-DMG-VDO-044"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "main",
+    "$DEV"
+   ],
+   "case": [
+    "LVM-DMG-VDO-044"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-VDO-044"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-349",
+    "main/vdo-349_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-VDO-044"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-349",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-349"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-VDO-044"
+   ],
+   "argv": [
+    "lvextend",
+    "-qq",
+    "-y",
+    "-L",
+    "+1g",
+    "main/vdo-349_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-VDO-044"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-an",
+    "main/vdo-349"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-VDO-044"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "text:main/logical_volumes/vdo-349_pool_vdata/segment1:extent_count = 1024 => extent_count = 768",
+    "text:main/logical_volumes/vdo-349_pool/segment1:extent_count = 1024 => extent_count = 768"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-DMG-VDO-044": "Refuses a super block larger than the data LV; the data is whole inside the committed size."
+ },
+ "size_note": "a formatted VDO pool writes about 10 MiB of its own structures",
+ "accepted": [
+  {
+   "text": "blocks was specified, not the",
+   "reason": "the refusal of LVM-DMG-VDO-044 (linux:drivers/md/dm-vdo/encodings.c:1306)"
+  },
+  {
+   "text": "Cannot load metadata from device",
+   "reason": "the refusal of LVM-DMG-VDO-044"
+  }
+ ],
+ "refuses": true
+}

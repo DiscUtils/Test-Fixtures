@@ -1,0 +1,170 @@
+{
+ "slug": "lvm-val-snapshot-026",
+ "purpose": "One origin with two old snapshots of different chunk sizes, taken before and after a write to the origin, so the two snapshots hold different bytes at the origin's start.",
+ "configuration": {
+  "size": "64M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SNAPSHOT-026"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "snap-026",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SNAPSHOT-026"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/snap-026",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/snap-026"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SNAPSHOT-026"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-L",
+    "256K",
+    "-c",
+    "4k",
+    "-n",
+    "snap-026.snap1",
+    "main/snap-026"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SNAPSHOT-026"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/snap-026",
+    "0:16384",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/snap-026#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-SNAPSHOT-026"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-L",
+    "256K",
+    "-c",
+    "16k",
+    "-n",
+    "snap-026.snap2",
+    "main/snap-026"
+   ]
+  }
+ ],
+ "content": {
+  "/main/snap-026.snap1": [
+   {
+    "offset": 0,
+    "length": 262144,
+    "kind": "content",
+    "identity": "/main/snap-026",
+    "at": 0
+   },
+   {
+    "offset": 262144,
+    "length": 196608,
+    "kind": "zero"
+   },
+   {
+    "offset": 458752,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/snap-026",
+    "at": 458752
+   }
+  ],
+  "/main/snap-026.snap2": [
+   {
+    "offset": 0,
+    "length": 16384,
+    "kind": "content",
+    "identity": "/main/snap-026#2",
+    "at": 0
+   },
+   {
+    "offset": 16384,
+    "length": 245760,
+    "kind": "content",
+    "identity": "/main/snap-026",
+    "at": 16384
+   },
+   {
+    "offset": 262144,
+    "length": 196608,
+    "kind": "zero"
+   },
+   {
+    "offset": 458752,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/snap-026",
+    "at": 458752
+   }
+  ]
+ },
+ "shows": {
+  "LVM-VAL-SNAPSHOT-026": "A reader that holds one snapshot per origin uses snap1's store for snap2 too: snap2 then shows the origin's first 16 KiB as they were before the second write, not the bytes written between the two snapshots. A reader that ignores snapshots shows the origin's new bytes in snap1."
+ },
+ "wrong": {
+  "LVM-VAL-SNAPSHOT-026": "first-cow"
+ }
+}

@@ -1,0 +1,16 @@
+purpose: VDO volumes that were not stopped cleanly: one with an empty recovery journal, and one in a rebuild state with a journal to replay and an index never saved.
+accept: "dump": "Unsupported: the VDO volume was not cleanly stopped" => lvmdisk.py does no recovery; the ranges of the view say whose bytes the driver returns
+accept: Rebuilding reference counts to clear read-only mode => the state force_rebuild of the case (linux:drivers/md/dm-vdo/repair.c:1709)
+disks: 8G
+size: a formatted VDO pool writes about 10 MiB of its own structures
+flags: kernel_warnings_expected
+group main 0 -s 4m
+@ LVM-VAL-VDO-031
+lvcreate -Zn -Wn -n % --type vdo --config "allocation/vdo_slab_size_mb=128 allocation/vdo_use_kernel_format=0" -L 3g -V 1g main/%_pool
+edit vsb:^_pool_vdata:state=le32:0
+@ -VDO-155 LVM-VAL-VDO-041
+mk --type vdo --config "allocation/vdo_slab_size_mb=128" -L 3g -V 1g main/%_pool
+$OPS write ^ 0:262144 --seed $SEED --identity /^ --fsync
+$OPS crash-copy ^ ^_pool_vdata
+edit vsb:^_pool_vdata:state=le32:4 ;; py:n="^_pool_vdata"; b=lv(n).read(4096, 4096); r=[struct.unpack_from("<QQIHH", b, 24+24*i) for i in range(struct.unpack_from("<H", b, 20)[0])]; at=[4096*(1+x[0]-r[0][0])+16 for x in r if x[3]==202]; [edit(f"lv:{n}:+{o}=le16:4") for o in at if lv(n).read(o, 2) != b"\x04\0"]
+holds % 0+256K=%

@@ -1,0 +1,189 @@
+{
+  "slug": "lvm-dmg-thin-040",
+  "purpose": "A pool whose text names another chunk size than its metadata, as lvconvert --swapmetadata leaves it: the kernel refuses the pool.",
+  "accepted": [
+    {
+      "text": "changing the data block size",
+      "reason": "the refusal of the case (linux:drivers/md/dm-thin-metadata.c __open_metadata)"
+    }
+  ],
+  "refuses": true,
+  "configuration": {
+    "size": "100M"
+  },
+  "steps": [
+    {
+      "argv": [
+        "pvcreate",
+        "-qq",
+        "-y",
+        "--norestorefile",
+        "--uuid",
+        "000000-0000-0000-0000-0000-0000-000001",
+        "$DEV"
+      ]
+    },
+    {
+      "argv": [
+        "vgcreate",
+        "-qq",
+        "-y",
+        "-s",
+        "1m",
+        "main",
+        "$DEV"
+      ]
+    },
+    {
+      "case": [
+        "LVM-DMG-THIN-040"
+      ],
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "--type",
+        "thin-pool",
+        "-L",
+        "6M",
+        "--poolmetadatasize",
+        "2M",
+        "-c",
+        "64k",
+        "-n",
+        "thin-318_pool",
+        "main"
+      ]
+    },
+    {
+      "case": [
+        "LVM-DMG-THIN-040"
+      ],
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-V",
+        "4M",
+        "--thinpool",
+        "thin-318_pool",
+        "-n",
+        "thin-318",
+        "main"
+      ]
+    },
+    {
+      "case": [
+        "LVM-DMG-THIN-040"
+      ],
+      "argv": [
+        "$OPS",
+        "write",
+        "main/thin-318",
+        "0:262144",
+        "4128768:65536",
+        "--seed",
+        "$SEED",
+        "--identity",
+        "/main/thin-318"
+      ]
+    },
+    {
+      "case": [
+        "LVM-DMG-THIN-040"
+      ],
+      "argv": [
+        "lvchange",
+        "-qq",
+        "-y",
+        "-an",
+        "main/thin-318",
+        "main/thin-318_pool"
+      ]
+    },
+    {
+      "case": [
+        "LVM-DMG-THIN-040"
+      ],
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "2M",
+        "-n",
+        "thin-318_meta2",
+        "main"
+      ]
+    },
+    {
+      "case": [
+        "LVM-DMG-THIN-040"
+      ],
+      "argv": [
+        "lvchange",
+        "-qq",
+        "-y",
+        "-ay",
+        "main/thin-318_pool_tmeta"
+      ]
+    },
+    {
+      "case": [
+        "LVM-DMG-THIN-040"
+      ],
+      "argv": [
+        "$OPS",
+        "copy",
+        "/dev/main/thin-318_pool_tmeta",
+        "/dev/main/thin-318_meta2"
+      ]
+    },
+    {
+      "case": [
+        "LVM-DMG-THIN-040"
+      ],
+      "argv": [
+        "lvchange",
+        "-qq",
+        "-y",
+        "-an",
+        "main/thin-318_pool_tmeta"
+      ]
+    },
+    {
+      "case": [
+        "LVM-DMG-THIN-040"
+      ],
+      "argv": [
+        "lvconvert",
+        "-qq",
+        "-y",
+        "--swapmetadata",
+        "--poolmetadata",
+        "main/thin-318_meta2",
+        "--chunksize",
+        "128k",
+        "--force",
+        "main/thin-318_pool"
+      ]
+    },
+    {
+      "case": [
+        "LVM-DMG-THIN-040"
+      ],
+      "argv": [
+        "lvremove",
+        "-qq",
+        "-y",
+        "main/thin-318_meta2"
+      ]
+    }
+  ],
+  "shows": {
+    "LVM-DMG-THIN-040": "Goes by one of the two chunk sizes without a word, here the text's 128 KiB, and returns data from the wrong places."
+  },
+  "wrong": {
+    "LVM-DMG-THIN-040": "text-chunk"
+  }
+}

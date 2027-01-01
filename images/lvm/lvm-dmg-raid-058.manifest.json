@@ -1,0 +1,157 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "lvm-dmg-raid-058",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-dmg-raid-058-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "9a4cdcb8f6827a937d5bc953dd53ea2dc93b7f081120772cf0939eb8432db259",
+      "published": {
+        "path": "lvm-5/lvm-dmg-raid-058-img0.vhdx.zst",
+        "bytes": 12071,
+        "sha256": "790474e2c278593f99290df48a7ee8d9d67f458e306b82b3226a24c9f5dec077"
+      }
+    },
+    {
+      "file": "lvm-dmg-raid-058-img1.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "54b6a75482e61d4f1cf9513336109b540f4c71ad330f39e4deeda39c049ecb62",
+      "published": {
+        "path": "lvm-5/lvm-dmg-raid-058-img1.vhdx.zst",
+        "bytes": 12068,
+        "sha256": "139baafc21fc03962a3a726fb1d50093559245ee5cbf6db2c96dbfa6ee5a0871"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-dmg-raid-058.view.jsonl",
+      "bytes": 21629,
+      "sha256": "1f77412d639b466f953a1f44990fef3d645d38bd244aaf83f7c959081f18873e",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-5/lvm-dmg-raid-058.view.jsonl.zst",
+        "bytes": 1790,
+        "sha256": "d2e728679a01a2d635d528b00e3946ec220f7ee5438aa23bbe60c6e77b7057c5"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-dmg-raid-058.dump.txt",
+      "bytes": 9553,
+      "sha256": "10dce87879c4734d1a2b1eaf14f0b5d847c1a2c774f80e8b639533f77b9af9b4",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-5/lvm-dmg-raid-058.dump.txt.zst",
+        "bytes": 1548,
+        "sha256": "c4917f70614b42a9622622459169079e368a7f03ccb3046109bfe4b4f37b03b4"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-dmg-raid-058.tally.json",
+      "bytes": 21433,
+      "sha256": "e58360239d9dab03f6aaad95fb72e4f7cf1cde730eba1ec68c7c6f04793ec2fa",
+      "published": {
+        "path": "lvm-5/lvm-dmg-raid-058.tally.json.zst",
+        "bytes": 3115,
+        "sha256": "cb8804f320ba18fffd35c6494967eaca22441228a4fdb1ba7748513892db4842"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "LVM-DMG-RAID-058",
+        "path": "/main/raid-291",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      }
+    ],
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-DMG-RAID-058",
+        "class": "DMG",
+        "paths": [
+          "/main/raid-291"
+        ],
+        "edit": "text:main/logical_volumes/raid-291: flags = [] => flags = [\"ACTIVATION_SKIP\"] text:main/logical_volumes/raid-291_rmeta_0: status = [\"READ\", \"WRITE\"] => status = [\"READ\", \"WRITE\", \"VISIBLE\"] text:main/logical_volumes/raid-291_rmeta_1: status = [\"READ\", \"WRITE\"] => status = [\"READ\", \"WRITE\", \"VISIBLE\"]",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/main/raid-291",
+            "field": "errors",
+            "value": null
+          },
+          {
+            "path": "/main/raid-291",
+            "field": "content",
+            "value": {
+              "sha256": "243e8e296117dc26bcdff268a8bc3e818153b3165f59f8a94f5614f581fd1a0f",
+              "holes": []
+            }
+          }
+        ],
+        "basis": "defined",
+        "fails": "the content of /main/raid-291",
+        "still_reads": "none: the disk has no other volume with content",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "Refuses the whole volume group, leaves raid-291 out, or returns wrong bytes for it. Failing only raid-291 is a right strict answer, for lvm2 refuses to activate a raid LV with visible sub-LVs.",
+        "proven": false,
+        "unproven": "refuses"
+      }
+    ]
+  }
+}

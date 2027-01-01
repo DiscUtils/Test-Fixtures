@@ -1,0 +1,314 @@
+{
+ "slug": "lvm-val-headers-unused",
+ "purpose": "PVs no group lists: marked in use with an empty area or with a text only a precommit slot names, never used, and with a bootloader area up to the disk's end.",
+ "size_note": "each case needs a PV and a group of its own, and a disk takes 8 MiB in the store before its data",
+ "configuration": {
+  "size": "100M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "2560K"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "mda-044",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "lv",
+    "mda-044"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "pvhdr-110",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "lv",
+    "pvhdr-110"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000003",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "pv-032",
+    "$DEV2"
+   ]
+  },
+  {
+   "argv": [
+    "vgremove",
+    "-qq",
+    "-y",
+    "pv-032"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-PVHEADER-017"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000004",
+    "$DEV3"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-PVHEADER-017"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000005",
+    "$DEV4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-PVHEADER-017"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "pvhdr-115",
+    "$DEV3",
+    "$DEV4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-PVHEADER-017"
+   ],
+   "argv": [
+    "vgreduce",
+    "-qq",
+    "-y",
+    "pvhdr-115",
+    "$DEV4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-PVHEADER-017"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000005",
+    "--pvmetadatacopies",
+    "0",
+    "$DEV4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-PVHEADER-017"
+   ],
+   "argv": [
+    "vgextend",
+    "-qq",
+    "-y",
+    "pvhdr-115",
+    "$DEV4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-PVHEADER-017"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "pvhdr-115",
+    "pvhdr-115",
+    "$DEV4"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-PVHEADER-017"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "pvhdr-115/pvhdr-115",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/pvhdr-115/pvhdr-115"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-PVHEADER-007"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000006",
+    "--bootloaderareasize",
+    "1536k",
+    "$DEV5"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "$IMG5",
+    "--",
+    "mda1:pv0:+64=from:4136*24",
+    "mda1:pv0:+40=zero:24"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "$IMG5",
+    "--",
+    "mda1:pv1:+40=zero:24"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-PVHEADER-017"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "$IMG5",
+    "--",
+    "disk:3:+0=zero:104857600"
+   ]
+  }
+ ],
+ "content": {
+  "/pvhdr-115/pvhdr-115": null
+ },
+ "shows": {
+  "LVM-DMG-PVHEADER-017": "Takes the PV without metadata areas for free, though its header says it is in use.",
+  "LVM-VAL-PVHEADER-007": "Takes the bootloader area for data or the other way round: the PV's areas differ in the view."
+ }
+}

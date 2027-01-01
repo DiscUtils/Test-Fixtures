@@ -1,0 +1,228 @@
+{
+ "slug": "lvm-val-integrity-keys",
+ "purpose": "Optional keys of an integrity segment: the journal's size and timing as lvcreate stores them, the interleaving that a metadata device makes useless, another hash.",
+ "size_note": "a journal of 4 MiB or more on each leg when dm-integrity formats",
+ "accepted": [
+  {
+   "text": "\"path\": \"/main\", \"fact\": \"seqno\"",
+   "reason": "activation starts the recalculation, takes the key recalculate out and writes the text again (lvm2:tools/toollib.c:852)"
+  }
+ ],
+ "kernel_warnings_expected": true,
+ "configuration": {
+  "size": "200M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "200M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000002",
+    "$DEV1"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "main",
+    "$DEV",
+    "$DEV1"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-017"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "--integritysettings",
+    "journal_sectors=8192",
+    "--integritysettings",
+    "journal_watermark=60",
+    "--integritysettings",
+    "commit_time=5000",
+    "-n",
+    "integ-065",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-017"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-065"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-017"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-065",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-065"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "-n",
+    "integ-066",
+    "main"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-066"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-066",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-066"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-018"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "1M",
+    "--type",
+    "raid1",
+    "-m",
+    "1",
+    "--raidintegrity",
+    "y",
+    "-n",
+    "integ-074",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-018"
+   ],
+   "argv": [
+    "$OPS",
+    "wait-sync",
+    "main/integ-074"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-018"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/integ-074",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/integ-074"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "text:main/logical_volumes/integ-066_rimage_0/segment1: meta_dev = \"integ-066_rimage_0_imeta\" => meta_dev = \"integ-066_rimage_0_imeta\"\\ninterleave_sectors = 32768",
+    "text:main/logical_volumes/integ-066_rimage_1/segment1: meta_dev = \"integ-066_rimage_1_imeta\" => meta_dev = \"integ-066_rimage_1_imeta\"\\ninterleave_sectors = 32768"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-INTEGRITY-018"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "--",
+    "text:main/logical_volumes/integ-074_rimage_0/segment1: tag_size = 4 => tag_size = 32",
+    "text:main/logical_volumes/integ-074_rimage_0/segment1: internal_hash = \"crc32c\" => internal_hash = \"sha256\"\\nrecalculate = 1",
+    "lv:main/integ-074_rimage_0_imeta:+0=zero:4096",
+    "text:main/logical_volumes/integ-074_rimage_1/segment1: tag_size = 4 => tag_size = 32",
+    "text:main/logical_volumes/integ-074_rimage_1/segment1: internal_hash = \"crc32c\" => internal_hash = \"sha256\"\\nrecalculate = 1",
+    "lv:main/integ-074_rimage_1_imeta:+0=zero:4096"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VAL-INTEGRITY-017": "Refuses the segment for its optional keys, or puts the tags at the default journal's end: its check of the data then fails.",
+  "LVM-VAL-INTEGRITY-018": "Knows only crc32c and its 4-byte tags: refuses the leg, or takes every sector for damaged."
+ }
+}

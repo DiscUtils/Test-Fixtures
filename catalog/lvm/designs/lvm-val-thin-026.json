@@ -1,0 +1,184 @@
+{
+ "slug": "lvm-val-thin-026",
+ "purpose": "A thin snapshot that waits to merge into its origin, alone in its group. The view leaves the merge waiting: `content` of the origin is the snapshot's, as the driver maps it while the merge waits, and `lvm:unmerged` its own. An ordinary activation finishes the merge and writes the text again.",
+ "accepted": [
+  {
+   "text": "\"path\": \"/main/thin-077.snap\", \"fact\": \"size\"",
+   "reason": "a snapshot that waits to merge has no device of its own: its data is read by the origin's name"
+  }
+ ],
+ "configuration": {
+  "size": "100M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-026"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "thin-pool",
+    "-L",
+    "6M",
+    "--poolmetadatasize",
+    "2M",
+    "-c",
+    "64k",
+    "-n",
+    "thin-077_pool",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-026"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-V",
+    "4M",
+    "--thinpool",
+    "thin-077_pool",
+    "-n",
+    "thin-077",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-026"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/thin-077",
+    "0:262144",
+    "4128768:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/thin-077"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-026"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "-n",
+    "thin-077.snap",
+    "-kn",
+    "main/thin-077"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-026"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/thin-077",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/thin-077#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-026"
+   ],
+   "argv": [
+    "dmsetup",
+    "create",
+    "holder",
+    "--table",
+    "0 8 linear /dev/main/thin-077 0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-026"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--mergethin",
+    "main/thin-077.snap"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-THIN-026"
+   ],
+   "argv": [
+    "dmsetup",
+    "remove",
+    "holder"
+   ]
+  }
+ ],
+ "content": {
+  "/main/thin-077": [
+   {
+    "offset": 0,
+    "length": 262144,
+    "kind": "content",
+    "identity": "/main/thin-077",
+    "at": 0
+   },
+   {
+    "offset": 262144,
+    "length": 3866624,
+    "kind": "zero"
+   },
+   {
+    "offset": 4128768,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/thin-077",
+    "at": 4128768
+   }
+  ]
+ },
+ "shows": {
+  "LVM-VAL-THIN-026": "Leaves the merge out, or merges twice: the origin must read as the snapshot from the next activation on."
+ },
+ "wrong": {
+  "LVM-VAL-THIN-026": "no-merge"
+ }
+}

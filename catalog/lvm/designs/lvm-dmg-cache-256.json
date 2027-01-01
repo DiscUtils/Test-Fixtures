@@ -1,0 +1,208 @@
+{
+ "slug": "lvm-dmg-cache-256",
+ "purpose": "Shows the origin as the LV, though the absent writeback cache holds the newer first 64 KiB: the origin there is stale.",
+ "configuration": {
+  "size": "100M",
+  "devices": [
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   },
+   {
+    "role": "pv",
+    "size": "100M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "LVM-DMG-CACHE-256"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000007",
+    "$DEV6"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-CACHE-256"
+   ],
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000008",
+    "$DEV7"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-CACHE-256"
+   ],
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "cache-250",
+    "$DEV6",
+    "$DEV7"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-CACHE-256"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "cache-250",
+    "cache-250",
+    "$DEV6"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-CACHE-256"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "cache-250/cache-250",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cache-250/cache-250"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-CACHE-256"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "8M",
+    "-an",
+    "-Zn",
+    "-n",
+    "cache-250_fast",
+    "cache-250",
+    "$DEV7"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-CACHE-256"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache",
+    "--cachevol",
+    "cache-250_fast",
+    "--cachemode",
+    "writeback",
+    "--chunksize",
+    "32k",
+    "cache-250/cache-250"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-CACHE-256"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "cache-250/cache-250",
+    "0:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cache-250/cache-250#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-DMG-CACHE-256"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "$IMG1",
+    "$IMG2",
+    "$IMG3",
+    "$IMG4",
+    "$IMG5",
+    "$IMG6",
+    "$IMG7",
+    "$IMG8",
+    "$IMG9",
+    "--",
+    "disk:7:+0=zero:104857600"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-DMG-CACHE-256": "A reader that does not mark the cache LV /cache-250/cache-250 partial when its cachevol PV is missing returns the origin alone as a whole volume, whose first 64 KiB are stale here (the writeback cache held the newer version), or reads the missing device, where the driver refuses it."
+ },
+ "accepted": [
+  {
+   "text": "checker word of LVM-DMG-CACHE-256: fix-discards-data",
+   "reason": "vgck only reports; the write is pvck --repair, which gives the blank disk that stands in for the missing one its label back, empty"
+  }
+ ],
+ "refuses": true,
+ "wrong": {
+  "LVM-DMG-CACHE-256": "as-empty"
+ }
+}

@@ -1,0 +1,133 @@
+{
+ "slug": "lvm-val-vdo-written-2",
+ "purpose": "VDO pools with a sparse index and with the write policies sync and async-unsafe.",
+ "size_note": "a formatted VDO pool writes about 10 MiB of its own structures",
+ "configuration": {
+  "size": "40G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-009"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "--vdosettings",
+    "use_sparse_index=1",
+    "-L",
+    "27g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-009",
+    "main/vdo-009_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-009"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-009",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-009"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128 allocation/vdo_write_policy=\"sync\"",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-011",
+    "main/vdo-011_pool"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-011",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-011"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128 allocation/vdo_write_policy=\"async-unsafe\"",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-013",
+    "main/vdo-013_pool"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "main/vdo-013",
+    "0:262144",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/vdo-013"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VAL-VDO-009": "Takes the data region to start where the default index ends: finds no super block behind the larger index."
+ }
+}

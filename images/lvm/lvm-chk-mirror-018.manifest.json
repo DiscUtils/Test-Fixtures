@@ -1,0 +1,129 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "lvm-chk-mirror-018",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-chk-mirror-018-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "132b3c213d5e1ff341422bf0d5659225e1acd294eb28cb47f504a274f2c56e56",
+      "published": {
+        "path": "lvm-5/lvm-chk-mirror-018-img0.vhdx.zst",
+        "bytes": 12013,
+        "sha256": "36d3022709e2333a350eb271c87b9fdb064cebe0512d21523efc748e19400c4b"
+      }
+    },
+    {
+      "file": "lvm-chk-mirror-018-img1.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 12582912,
+      "sha256": "5dbcff9098728ed7c8480fac49aeee54567206c25a012d1fed3b05a404a01ddc",
+      "published": {
+        "path": "lvm-5/lvm-chk-mirror-018-img1.vhdx.zst",
+        "bytes": 12101,
+        "sha256": "e6fdc696b5566292535ee2df6df87511857490bbc3eae6c960fa9d5de9fcdee4"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-chk-mirror-018.view.jsonl",
+      "bytes": 19082,
+      "sha256": "ba8f01b63fc9aa868c0e39b5401968be5dcdb313547f5668aeeacca74815b3ab",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-5/lvm-chk-mirror-018.view.jsonl.zst",
+        "bytes": 1798,
+        "sha256": "0f7a3bdf99b6b59ae79534173958197337f120db67c0348e24f289b1bf6fd4a1"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-chk-mirror-018.dump.txt",
+      "bytes": 8848,
+      "sha256": "cb9bbeda5aaa2bf3452ac070e6d8c65629a9e44d557073a5d9454f9faf48b3ef",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-5/lvm-chk-mirror-018.dump.txt.zst",
+        "bytes": 1502,
+        "sha256": "3db5380eb659bffb232f451f53387a9b31018db892d31cc2964d01aa08702cf1"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-chk-mirror-018.tally.json",
+      "bytes": 16135,
+      "sha256": "c9c1b6996d3ebd510e0c2b0fede1d7e249b294b208b0465a937dc9715af46c69",
+      "published": {
+        "path": "lvm-5/lvm-chk-mirror-018.tally.json.zst",
+        "bytes": 2618,
+        "sha256": "42464c3ee16622da4e31830c5632b52f5e8ce253694ddb6fedd90c6f45a6b8e3"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-CHK-MIRROR-018",
+        "class": "CHK",
+        "volume": true,
+        "edit": "log_header_disk of the mirror log of LV lv0: version = le32:0x00000003; lv_data_extent of LV lv0_mimage_1: bytes 0..65535 = older content",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "fails": "none",
+        "still_reads": "the other volumes: /vg/lv0",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "Takes the log of a version that nobody knows for a sound one, which says that both legs are the same, and reads the second leg: older bytes. The driver throws the log away and reads the first.",
+        "proven": true
+      }
+    ]
+  }
+}

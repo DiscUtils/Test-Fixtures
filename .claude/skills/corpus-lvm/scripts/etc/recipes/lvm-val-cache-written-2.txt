@@ -1,0 +1,54 @@
+purpose: Cache pools and cachevols with newer data that is only in the cache: arrays of one block, of several and of one filled exactly, every mode and policy, pools alone and attached, raid1 and striped parts.
+disks: 2*900M
+size: caches on raid1 and stripes need two PVs, and each has an origin, a data and a metadata LV
+group main 0-1 -s 64k
+@ LVM-VAL-CACHE-010
+lv -L 512K
+cached % 2 32K 40M 508=0 509=2 1279=5
+@ -CACHE-044
+lv -L 512K
+mk %_fast --type cache-pool -L 4M --poolmetadatasize 64M -c 64k
+lvconvert --type cache --cachepool main/%_fast --cachemode writeback ^
+dirty %
+@ -CACHE-053
+lv %.v1 -L 512K
+cached %.v1 1 64K 4M 5=0o -- --cachemode passthrough
+lv %.v2 -L 512K
+cached %.v2 2 64K 4M 5=0c -- --cachemode writethrough
+@ -CACHE-057
++ LVM-VAL-CACHE-014
+mk %_alone --type cache-pool -L 4M --poolmetadatasize 2M -c 64k
+@ LVM-VAL-CACHE-018
+lv -L 512K
+cached % 2 64K 4M 5=0 -- --cachepolicy smq --cachesettings migration_threshold=2048
+@ -CACHE-058
+raid -L 8M --type raid1 -m 1
+mk %_fast --type cache-pool -L 4M --poolmetadatasize 2M -c 64k
+lvconvert --type cache --cachepool main/%_fast --cachemode writeback ^
+dirty %
+@ -CACHE-059
+mk %_data -L 4M -i 2 -Wn
+mk %_meta -L 8M --type raid1 -m 1
+sync %_meta
+lvconvert --type cache-pool --poolmetadata main/%_meta -c 64k ^_data
+lv -L 512K
+lvconvert --type cache --cachepool main/%_data --cachemode writeback ^
+dirty %
+@ -CACHE-084
+lv -L 512K
+mk %_fast -L 8M -an -Zn
+lvconvert --type cache --cachevol %_fast --cachemode writeback ^
+dirty %
+@ -CACHE-087 LVM-VAL-CACHE-020
+lv -L 512K
+mk %_fast -L 8M -an -Zn
+lvconvert --type cache --cachevol %_fast --cachemode writeback ^
+dirty %
+@ -CACHE-088
+lv -L 512K
+mk %_fast --type cache-pool -L 4M --poolmetadatasize 2M -c 64k --cachemetadataformat 1
+lvconvert --type cache --cachepool main/%_fast --cachemode writeback ^
+dirty %
+@ LVM-VAL-CACHE-011
+lv -L 512K
+cached % 2 64K 32576K 508=0

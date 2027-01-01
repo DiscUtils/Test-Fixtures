@@ -1,0 +1,145 @@
+{
+ "slug": "lvm-val-vdo-new",
+ "purpose": "VDO pools formatted and never started: by vdoformat, by the kernel at the first start (still to come), and with the smallest slabs.",
+ "configuration": {
+  "size": "16G"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "4m",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-011"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128 allocation/vdo_use_kernel_format=0",
+    "-an",
+    "-Zn",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-039",
+    "main/vdo-039_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-006"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "--vdosettings",
+    "use_kernel_format=1",
+    "-an",
+    "-Zn",
+    "-L",
+    "3g",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-017",
+    "main/vdo-017_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-029"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "2816M",
+    "-n",
+    "vdo-081_pool",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-029"
+   ],
+   "argv": [
+    "vdoformat",
+    "--force",
+    "--slab-bits=13",
+    "--uds-memory-size=0.25",
+    "--logical-size=1025M",
+    "/dev/main/vdo-081_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-029"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "vdo-pool",
+    "--config",
+    "allocation/vdo_slab_size_mb=128",
+    "-Zn",
+    "-V",
+    "1g",
+    "-n",
+    "vdo-081",
+    "main/vdo-081_pool"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-VDO-006"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "text:main/logical_volumes/vdo-017_pool/segment1: type = \"vdo-pool\" => type = \"vdo-pool+VDOFORMAT\"",
+    "lv:main/vdo-017_pool_vdata:+0=zero:4194304"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VAL-VDO-006": "Looks for VDO structures in a pool that was never formatted, or shows its zeros as an error.",
+  "LVM-VAL-VDO-011": "Refuses the state 'new'; the volume reads as zeros.",
+  "LVM-VAL-VDO-029": "Assumes slabs of 128 MiB or more: finds the blocks of the smallest slabs in the wrong places."
+ }
+}

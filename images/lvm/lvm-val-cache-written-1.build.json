@@ -1,0 +1,2714 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "lvm-val-cache-written-1",
+  "catalog": "lvm",
+  "built_as": "lvm-cache-written-1",
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44 (git 78606201edbd)",
+      "role": "format-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5 (git 32d994b7be9a)",
+      "role": "format-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1 (git 53a0f58da4e0)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-24T13:49:06.205Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "500M",
+        "$WORK/lvm-cache-written-1-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:06.205Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:06.265Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:06.324Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/lvm-cache-written-1-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "lvm",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "lvm-cache-written-1",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:45.426Z",
+      "cases_introduced": [
+        "LVM-CACHE-005",
+        "LVM-CACHE-006",
+        "LVM-CACHE-027",
+        "LVM-CACHE-034",
+        "LVM-CACHE-036"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:08.548Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:08.681Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "y"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:08.768Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:08.931Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "pvcreate",
+        "-qq",
+        "-y",
+        "--norestorefile",
+        "--uuid",
+        "000000-0000-0000-0000-0000-0000-000001",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:08.964Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:09.148Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgcreate",
+        "-qq",
+        "-y",
+        "-s",
+        "64k",
+        "main",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:09.186Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:09.364Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "512K",
+        "-n",
+        "cache-005",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:09.414Z",
+      "cases_introduced": [
+        "LVM-CACHE-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:09.570Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-005",
+        "0:262144",
+        "458752:65536",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/main/cache-005",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:09.781Z",
+      "cases_introduced": [
+        "LVM-CACHE-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:09.914Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "4096K",
+        "-Wn",
+        "-n",
+        "cache-005_fast",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:09.935Z",
+      "cases_introduced": [
+        "LVM-CACHE-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:10.076Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "8M",
+        "-Wn",
+        "-n",
+        "cache-005_meta",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:10.097Z",
+      "cases_introduced": [
+        "LVM-CACHE-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:10.230Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-005_fast",
+        "0:65536",
+        "--at",
+        "65536",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/main/cache-005",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:10.388Z",
+      "cases_introduced": [
+        "LVM-CACHE-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:10.532Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-005_fast",
+        "196608:65536",
+        "--at",
+        "0",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/main/cache-005#2",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:10.678Z",
+      "cases_introduced": [
+        "LVM-CACHE-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:10.800Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-005_fast",
+        "65536:65536",
+        "--at",
+        "0",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/old/cache-005",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:10.940Z",
+      "cases_introduced": [
+        "LVM-CACHE-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:11.063Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "cache-meta",
+        "main/cache-005_meta",
+        "64",
+        "128",
+        "1",
+        "0=1c",
+        "3=0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:11.230Z",
+      "cases_introduced": [
+        "LVM-CACHE-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:11.378Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvchange",
+        "-qq",
+        "-y",
+        "-a",
+        "n",
+        "main/cache-005_fast",
+        "main/cache-005_meta",
+        "main/cache-005"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:11.408Z",
+      "cases_introduced": [
+        "LVM-CACHE-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:11.555Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvconvert",
+        "-qq",
+        "-y",
+        "--type",
+        "cache-pool",
+        "--poolmetadata",
+        "main/cache-005_meta",
+        "-c",
+        "64k",
+        "--cachemetadataformat",
+        "1",
+        "-Zn",
+        "main/cache-005_fast"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:11.595Z",
+      "cases_introduced": [
+        "LVM-CACHE-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:11.739Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvconvert",
+        "-qq",
+        "-y",
+        "--type",
+        "cache",
+        "--cachepool",
+        "main/cache-005_fast",
+        "-Zn",
+        "--cachemode",
+        "writeback",
+        "main/cache-005"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:11.755Z",
+      "cases_introduced": [
+        "LVM-CACHE-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:11.906Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "512K",
+        "-n",
+        "cache-030",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:11.926Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:12.059Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-030",
+        "0:262144",
+        "458752:65536",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/main/cache-030",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:12.232Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:12.392Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "--type",
+        "cache-pool",
+        "-L",
+        "4M",
+        "--poolmetadatasize",
+        "2M",
+        "-c",
+        "64k",
+        "--cachemetadataformat",
+        "1",
+        "-n",
+        "cache-030_fast",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:12.424Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:12.576Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvconvert",
+        "-qq",
+        "-y",
+        "--type",
+        "cache",
+        "--cachepool",
+        "main/cache-030_fast",
+        "--cachemode",
+        "writeback",
+        "main/cache-030"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:12.623Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:12.786Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "promote",
+        "main/cache-030",
+        "1",
+        "0:65536"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:13.770Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:13.925Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "dmsetup",
+        "message",
+        "main-cache--030",
+        "0",
+        "migration_threshold",
+        "0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:13.930Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:14.083Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-030",
+        "0:65536",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/main/cache-030#2",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:14.262Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:14.394Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-030",
+        "0:65536",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/main/cache-030#3",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:14.559Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:14.694Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "512K",
+        "-n",
+        "cache-006",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:14.717Z",
+      "cases_introduced": [
+        "LVM-CACHE-006",
+        "LVM-CACHE-034"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:14.874Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-006",
+        "0:262144",
+        "458752:65536",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/main/cache-006",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:15.048Z",
+      "cases_introduced": [
+        "LVM-CACHE-006",
+        "LVM-CACHE-034"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:15.202Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "--type",
+        "cache-pool",
+        "-L",
+        "4M",
+        "--poolmetadatasize",
+        "2M",
+        "-c",
+        "64k",
+        "--cachemetadataformat",
+        "2",
+        "-n",
+        "cache-006_fast",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:15.229Z",
+      "cases_introduced": [
+        "LVM-CACHE-006",
+        "LVM-CACHE-034"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:15.371Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvconvert",
+        "-qq",
+        "-y",
+        "--type",
+        "cache",
+        "--cachepool",
+        "main/cache-006_fast",
+        "--cachemode",
+        "writeback",
+        "main/cache-006"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:15.414Z",
+      "cases_introduced": [
+        "LVM-CACHE-006",
+        "LVM-CACHE-034"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:15.574Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "promote",
+        "main/cache-006",
+        "1",
+        "0:65536"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:16.595Z",
+      "cases_introduced": [
+        "LVM-CACHE-006",
+        "LVM-CACHE-034"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:16.759Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "dmsetup",
+        "message",
+        "main-cache--006",
+        "0",
+        "migration_threshold",
+        "0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:16.765Z",
+      "cases_introduced": [
+        "LVM-CACHE-006",
+        "LVM-CACHE-034"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:16.916Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-006",
+        "0:65536",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/main/cache-006#2",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:17.125Z",
+      "cases_introduced": [
+        "LVM-CACHE-006",
+        "LVM-CACHE-034"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:17.281Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-006",
+        "0:65536",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/main/cache-006#3",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:17.460Z",
+      "cases_introduced": [
+        "LVM-CACHE-006",
+        "LVM-CACHE-034"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:17.590Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "512K",
+        "-n",
+        "cache-012",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:17.612Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:17.746Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-012",
+        "0:262144",
+        "458752:65536",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/main/cache-012",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:17.911Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:18.047Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "4096K",
+        "-Wn",
+        "-n",
+        "cache-012_fast",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:18.091Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:18.219Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "8M",
+        "-Wn",
+        "-n",
+        "cache-012_meta",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:18.242Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:18.393Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-012_fast",
+        "196608:65536",
+        "--at",
+        "0",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/main/cache-012",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:18.595Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:18.772Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-012_fast",
+        "65536:65536",
+        "--at",
+        "65536",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/main/cache-012",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:18.961Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:19.118Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-012_fast",
+        "0:65536",
+        "--at",
+        "0",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/old/cache-012",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:19.313Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:19.474Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "cache-meta",
+        "main/cache-012_meta",
+        "64",
+        "128",
+        "2",
+        "3=0c",
+        "1=1c"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:19.666Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:19.816Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvchange",
+        "-qq",
+        "-y",
+        "-a",
+        "n",
+        "main/cache-012_fast",
+        "main/cache-012_meta",
+        "main/cache-012"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:19.838Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:19.987Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvconvert",
+        "-qq",
+        "-y",
+        "--type",
+        "cache-pool",
+        "--poolmetadata",
+        "main/cache-012_meta",
+        "-c",
+        "64k",
+        "--cachemetadataformat",
+        "2",
+        "-Zn",
+        "main/cache-012_fast"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:20.007Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:20.164Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvconvert",
+        "-qq",
+        "-y",
+        "--type",
+        "cache",
+        "--cachepool",
+        "main/cache-012_fast",
+        "-Zn",
+        "--cachemode",
+        "writethrough",
+        "--cachepolicy",
+        "cleaner",
+        "main/cache-012"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:20.184Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:20.336Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvchange",
+        "-qq",
+        "-y",
+        "-ay",
+        "main/cache-012"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:20.373Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:20.548Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvchange",
+        "-qq",
+        "-y",
+        "-an",
+        "main/cache-012"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:20.596Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:20.765Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "512K",
+        "-n",
+        "cache-035.63",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:20.792Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:20.962Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-035.63",
+        "0:262144",
+        "458752:65536",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/main/cache-035.63",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:21.168Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:21.345Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "4032K",
+        "-Wn",
+        "-n",
+        "cache-035.63_fast",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:21.371Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:21.517Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "8M",
+        "-Wn",
+        "-n",
+        "cache-035.63_meta",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:21.541Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:21.701Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-035.63_fast",
+        "4063232:65536",
+        "--at",
+        "0",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/main/cache-035.63#2",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:21.902Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:22.077Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-035.63_fast",
+        "0:65536",
+        "--at",
+        "0",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/old/cache-035.63",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:22.293Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:22.451Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "cache-meta",
+        "main/cache-035.63_meta",
+        "63",
+        "128",
+        "2",
+        "62=0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:22.636Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:22.798Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvchange",
+        "-qq",
+        "-y",
+        "-a",
+        "n",
+        "main/cache-035.63_fast",
+        "main/cache-035.63_meta",
+        "main/cache-035.63"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:22.823Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:22.975Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvconvert",
+        "-qq",
+        "-y",
+        "--type",
+        "cache-pool",
+        "--poolmetadata",
+        "main/cache-035.63_meta",
+        "-c",
+        "64k",
+        "--cachemetadataformat",
+        "2",
+        "-Zn",
+        "main/cache-035.63_fast"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:22.995Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:23.163Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvconvert",
+        "-qq",
+        "-y",
+        "--type",
+        "cache",
+        "--cachepool",
+        "main/cache-035.63_fast",
+        "-Zn",
+        "--cachemode",
+        "writeback",
+        "main/cache-035.63"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:23.187Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:23.344Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "512K",
+        "-n",
+        "cache-035.64",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:23.370Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:23.552Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-035.64",
+        "0:262144",
+        "458752:65536",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/main/cache-035.64",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:23.729Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:23.896Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "4096K",
+        "-Wn",
+        "-n",
+        "cache-035.64_fast",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:23.934Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:24.102Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "8M",
+        "-Wn",
+        "-n",
+        "cache-035.64_meta",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:24.129Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:24.298Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-035.64_fast",
+        "4128768:65536",
+        "--at",
+        "0",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/main/cache-035.64#2",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:24.537Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:24.699Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-035.64_fast",
+        "0:65536",
+        "--at",
+        "0",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/old/cache-035.64",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:24.884Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:25.042Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "cache-meta",
+        "main/cache-035.64_meta",
+        "64",
+        "128",
+        "2",
+        "63=0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:25.237Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:25.391Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvchange",
+        "-qq",
+        "-y",
+        "-a",
+        "n",
+        "main/cache-035.64_fast",
+        "main/cache-035.64_meta",
+        "main/cache-035.64"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:25.415Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:25.570Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvconvert",
+        "-qq",
+        "-y",
+        "--type",
+        "cache-pool",
+        "--poolmetadata",
+        "main/cache-035.64_meta",
+        "-c",
+        "64k",
+        "--cachemetadataformat",
+        "2",
+        "-Zn",
+        "main/cache-035.64_fast"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:25.600Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:25.753Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvconvert",
+        "-qq",
+        "-y",
+        "--type",
+        "cache",
+        "--cachepool",
+        "main/cache-035.64_fast",
+        "-Zn",
+        "--cachemode",
+        "writeback",
+        "main/cache-035.64"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:25.774Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:25.918Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "512K",
+        "-n",
+        "cache-035.65",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:25.945Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:26.085Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-035.65",
+        "0:262144",
+        "458752:65536",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/main/cache-035.65",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:26.296Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:26.449Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "4160K",
+        "-Wn",
+        "-n",
+        "cache-035.65_fast",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:26.476Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:26.648Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "8M",
+        "-Wn",
+        "-n",
+        "cache-035.65_meta",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:26.672Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:26.818Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-035.65_fast",
+        "4194304:65536",
+        "--at",
+        "0",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/main/cache-035.65#2",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:26.993Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:27.141Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-035.65_fast",
+        "0:65536",
+        "--at",
+        "0",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/old/cache-035.65",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:27.324Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:27.477Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "cache-meta",
+        "main/cache-035.65_meta",
+        "65",
+        "128",
+        "2",
+        "64=0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:27.659Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:27.839Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvchange",
+        "-qq",
+        "-y",
+        "-a",
+        "n",
+        "main/cache-035.65_fast",
+        "main/cache-035.65_meta",
+        "main/cache-035.65"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:27.863Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:28.000Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvconvert",
+        "-qq",
+        "-y",
+        "--type",
+        "cache-pool",
+        "--poolmetadata",
+        "main/cache-035.65_meta",
+        "-c",
+        "64k",
+        "--cachemetadataformat",
+        "2",
+        "-Zn",
+        "main/cache-035.65_fast"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:28.022Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:28.170Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvconvert",
+        "-qq",
+        "-y",
+        "--type",
+        "cache",
+        "--cachepool",
+        "main/cache-035.65_fast",
+        "-Zn",
+        "--cachemode",
+        "writeback",
+        "main/cache-035.65"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:28.191Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:28.333Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "2M",
+        "-n",
+        "cache-033.all",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:28.357Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:28.491Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-033.all",
+        "0:262144",
+        "2031616:65536",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/main/cache-033.all",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:28.680Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:28.845Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "1024K",
+        "-Wn",
+        "-n",
+        "cache-033.all_fast",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:28.871Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:29.004Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "8M",
+        "-Wn",
+        "-n",
+        "cache-033.all_meta",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:29.031Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:29.221Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-033.all_fast",
+        "0:524288",
+        "--at",
+        "1572864",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/main/cache-033.all#2",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:29.614Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:29.767Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-033.all_fast",
+        "524288:524288",
+        "--at",
+        "0",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/main/cache-033.all#2",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:30.015Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:30.159Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "cache-meta",
+        "main/cache-033.all_meta",
+        "2",
+        "1024",
+        "2",
+        "0=3",
+        "1=0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:30.347Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:30.488Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvchange",
+        "-qq",
+        "-y",
+        "-a",
+        "n",
+        "main/cache-033.all_fast",
+        "main/cache-033.all_meta",
+        "main/cache-033.all"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:30.514Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:30.677Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvconvert",
+        "-qq",
+        "-y",
+        "--type",
+        "cache-pool",
+        "--poolmetadata",
+        "main/cache-033.all_meta",
+        "-c",
+        "512k",
+        "--cachemetadataformat",
+        "2",
+        "-Zn",
+        "main/cache-033.all_fast"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:30.698Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:30.892Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvconvert",
+        "-qq",
+        "-y",
+        "--type",
+        "cache",
+        "--cachepool",
+        "main/cache-033.all_fast",
+        "-Zn",
+        "--cachemode",
+        "writeback",
+        "main/cache-033.all"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:30.924Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:31.092Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "2M",
+        "-n",
+        "cache-033.half",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:31.118Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:31.279Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-033.half",
+        "0:262144",
+        "2031616:65536",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/main/cache-033.half",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:31.465Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:31.617Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "1024K",
+        "-Wn",
+        "-n",
+        "cache-033.half_fast",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:31.637Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:31.861Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "8M",
+        "-Wn",
+        "-n",
+        "cache-033.half_meta",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:31.883Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:32.090Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-033.half_fast",
+        "524288:524288",
+        "--at",
+        "0",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/main/cache-033.half#2",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:32.278Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:32.431Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-033.half_fast",
+        "0:524288",
+        "--at",
+        "0",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/old/cache-033.half",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:32.614Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:32.766Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "cache-meta",
+        "main/cache-033.half_meta",
+        "2",
+        "1024",
+        "2",
+        "1=0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:32.931Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:33.133Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvchange",
+        "-qq",
+        "-y",
+        "-a",
+        "n",
+        "main/cache-033.half_fast",
+        "main/cache-033.half_meta",
+        "main/cache-033.half"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:33.156Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:33.316Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvconvert",
+        "-qq",
+        "-y",
+        "--type",
+        "cache-pool",
+        "--poolmetadata",
+        "main/cache-033.half_meta",
+        "-c",
+        "512k",
+        "--cachemetadataformat",
+        "2",
+        "-Zn",
+        "main/cache-033.half_fast"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:33.338Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:33.505Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvconvert",
+        "-qq",
+        "-y",
+        "--type",
+        "cache",
+        "--cachepool",
+        "main/cache-033.half_fast",
+        "-Zn",
+        "--cachemode",
+        "writeback",
+        "main/cache-033.half"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:33.531Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:33.688Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "2M",
+        "-n",
+        "cache-033.none",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:33.713Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:33.880Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-033.none",
+        "0:262144",
+        "2031616:65536",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/main/cache-033.none",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:34.060Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:34.222Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "1024K",
+        "-Wn",
+        "-n",
+        "cache-033.none_fast",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:34.244Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:34.387Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "8M",
+        "-Wn",
+        "-n",
+        "cache-033.none_meta",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:34.409Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:34.573Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-033.none_fast",
+        "0:524288",
+        "--at",
+        "0",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/old/cache-033.none",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:34.769Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:34.923Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "cache-meta",
+        "main/cache-033.none_meta",
+        "2",
+        "1024",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:35.088Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:35.285Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvchange",
+        "-qq",
+        "-y",
+        "-a",
+        "n",
+        "main/cache-033.none_fast",
+        "main/cache-033.none_meta",
+        "main/cache-033.none"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:35.312Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:35.473Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvconvert",
+        "-qq",
+        "-y",
+        "--type",
+        "cache-pool",
+        "--poolmetadata",
+        "main/cache-033.none_meta",
+        "-c",
+        "512k",
+        "--cachemetadataformat",
+        "2",
+        "-Zn",
+        "main/cache-033.none_fast"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:35.497Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:35.665Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvconvert",
+        "-qq",
+        "-y",
+        "--type",
+        "cache",
+        "--cachepool",
+        "main/cache-033.none_fast",
+        "-Zn",
+        "--cachemode",
+        "writeback",
+        "main/cache-033.none"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:35.689Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:35.845Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "2M",
+        "-n",
+        "cache-036",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:35.868Z",
+      "cases_introduced": [
+        "LVM-CACHE-036"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:36.027Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-036",
+        "0:262144",
+        "2031616:65536",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/main/cache-036",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:36.210Z",
+      "cases_introduced": [
+        "LVM-CACHE-036"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:36.383Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "--type",
+        "cache-pool",
+        "-L",
+        "4M",
+        "--poolmetadatasize",
+        "2M",
+        "-c",
+        "64k",
+        "-n",
+        "cache-036_fast",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:36.409Z",
+      "cases_introduced": [
+        "LVM-CACHE-036"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:36.556Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvconvert",
+        "-qq",
+        "-y",
+        "--type",
+        "cache",
+        "--cachepool",
+        "main/cache-036_fast",
+        "--cachemode",
+        "writeback",
+        "main/cache-036"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:36.605Z",
+      "cases_introduced": [
+        "LVM-CACHE-036"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:36.750Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "promote",
+        "main/cache-036",
+        "1",
+        "0:65536"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:37.782Z",
+      "cases_introduced": [
+        "LVM-CACHE-036"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:37.938Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "dmsetup",
+        "message",
+        "main-cache--036",
+        "0",
+        "migration_threshold",
+        "0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:37.942Z",
+      "cases_introduced": [
+        "LVM-CACHE-036"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:38.099Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-036",
+        "0:65536",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/main/cache-036#2",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:38.307Z",
+      "cases_introduced": [
+        "LVM-CACHE-036"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:38.492Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-036",
+        "0:65536",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/main/cache-036#3",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:38.649Z",
+      "cases_introduced": [
+        "LVM-CACHE-036"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:38.826Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "discard",
+        "main/cache-036",
+        "1048576:524288"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:38.996Z",
+      "cases_introduced": [
+        "LVM-CACHE-036"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:39.132Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "2M",
+        "-n",
+        "cache-027",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:39.162Z",
+      "cases_introduced": [
+        "LVM-CACHE-027"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:39.303Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-027",
+        "0:262144",
+        "2031616:65536",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/main/cache-027",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:39.513Z",
+      "cases_introduced": [
+        "LVM-CACHE-027"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:39.655Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "8M",
+        "-an",
+        "-Zn",
+        "-n",
+        "cache-027_fast",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:39.674Z",
+      "cases_introduced": [
+        "LVM-CACHE-027"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:39.806Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvconvert",
+        "-qq",
+        "-y",
+        "--type",
+        "cache",
+        "--cachevol",
+        "cache-027_fast",
+        "--cachemode",
+        "writeback",
+        "main/cache-027"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:39.849Z",
+      "cases_introduced": [
+        "LVM-CACHE-027"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:39.995Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "promote",
+        "main/cache-027",
+        "1",
+        "0:65536"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:40.978Z",
+      "cases_introduced": [
+        "LVM-CACHE-027"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:41.134Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "dmsetup",
+        "message",
+        "main-cache--027",
+        "0",
+        "migration_threshold",
+        "0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:41.138Z",
+      "cases_introduced": [
+        "LVM-CACHE-027"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:41.270Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-027",
+        "0:65536",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/main/cache-027#2",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:41.437Z",
+      "cases_introduced": [
+        "LVM-CACHE-027"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:41.621Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-027",
+        "0:65536",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/main/cache-027#3",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:41.791Z",
+      "cases_introduced": [
+        "LVM-CACHE-027"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:41.945Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "read",
+        "main/cache-027",
+        "0:65536",
+        "1048576:4096"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:42.105Z",
+      "cases_introduced": [
+        "LVM-CACHE-027"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:42.244Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-027",
+        "1310720:4096",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/main/cache-027#2",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:42.402Z",
+      "cases_introduced": [
+        "LVM-CACHE-027"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T13:49:42.544Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "512K",
+        "-n",
+        "cache-007",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:42.571Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:42.722Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-007",
+        "0:262144",
+        "458752:65536",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/main/cache-007",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:42.915Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:43.042Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "--type",
+        "cache-pool",
+        "-L",
+        "4M",
+        "--poolmetadatasize",
+        "2M",
+        "-c",
+        "64k",
+        "-n",
+        "cache-007_fast",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:43.072Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:43.210Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvconvert",
+        "-qq",
+        "-y",
+        "--type",
+        "cache",
+        "--cachepool",
+        "main/cache-007_fast",
+        "--cachemode",
+        "writeback",
+        "main/cache-007"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:43.257Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:43.461Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "promote",
+        "main/cache-007",
+        "1",
+        "0:65536"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:44.460Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:44.621Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "dmsetup",
+        "message",
+        "main-cache--007",
+        "0",
+        "migration_threshold",
+        "0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:44.625Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:44.789Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-007",
+        "0:65536",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/main/cache-007#2",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:44.972Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:45.142Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/cache-007",
+        "0:65536",
+        "--seed",
+        "lvm-cache-written-1",
+        "--identity",
+        "/main/cache-007#3",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:45.324Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:45.466Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "n"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:45.620Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:45.634Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 lvm warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:45.689Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py",
+        "$WORK/lvm-cache-written-1-img0.dd",
+        "--",
+        "lv:main/cache-036_corig:+1048576=old:524288*lvm-cache-written-1*/old/cache-036"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T13:49:45.793Z"
+    },
+    {
+      "timestamp": "2026-12-24T13:49:45.853Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py $WORK/lvm-cache-written-1-img0.dd -- lv:main/cache-036_corig:+1048576=old:524288*lvm-cache-written-1*/old/cache-036"
+    }
+  ],
+  "design": "fe3f6954642ab7e32a5dc5afe5715f2aa7af2753187346c898d792aaad9fd557",
+  "cases_added": [
+    "LVM-VAL-CACHE-020"
+  ]
+}

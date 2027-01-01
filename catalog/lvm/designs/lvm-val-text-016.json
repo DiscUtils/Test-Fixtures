@@ -1,0 +1,71 @@
+{
+ "slug": "lvm-val-text-016",
+ "purpose": "lvm2_text_metadata of VG vg: the section name pv0 of physical_volumes is written in double quotes (\"pv0\" {)",
+ "configuration": {
+  "size": "64M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "1m",
+    "vg",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-l",
+    "1",
+    "-n",
+    "lv0",
+    "vg"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "write",
+    "vg/lv0",
+    "0:262144",
+    "983040:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/vg/lv0"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-TEXT-016"
+   ],
+   "where": "host",
+   "argv": [
+    "$LVMEDIT",
+    "$IMG",
+    "--",
+    "text:vg/physical_volumes: pv0 { => \"pv0\" {"
+   ]
+  }
+ ],
+ "shows": {
+  "LVM-VAL-TEXT-016": "A reader that takes a quoted word at the start of a line for a value and not for a section name refuses the text: its user sees the group missing."
+ }
+}

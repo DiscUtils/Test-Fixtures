@@ -1,0 +1,160 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "lvm-val-integrity-journal",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-val-integrity-journal-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 34603008,
+      "sha256": "5dc9ee33ad013330f2a80830294cbae446d44c65e96325e9654f4a9811b3a944",
+      "published": {
+        "path": "lvm-5/lvm-val-integrity-journal-img0.vhdx.zst",
+        "bytes": 305530,
+        "sha256": "85b2ca3e04b8375e3b84e29f4a29834b8fd0d5f0e940e164afd28b10b6d94aa1"
+      }
+    },
+    {
+      "file": "lvm-val-integrity-journal-img1.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 34603008,
+      "sha256": "0bed31477321227bd137906f6e82225b3819bdbd14a8f24542a47bea2cdd6a7e",
+      "published": {
+        "path": "lvm-5/lvm-val-integrity-journal-img1.vhdx.zst",
+        "bytes": 305547,
+        "sha256": "bdb99583073ac75ab8804514b5cbc99ab7ead3ac5ded6e2620c54daaf3a740af"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-val-integrity-journal.view.jsonl",
+      "bytes": 166001,
+      "sha256": "916520ecd9a95fc7157ba8d6af3232ade274b94c3e257f6739885726802f65a7",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-5/lvm-val-integrity-journal.view.jsonl.zst",
+        "bytes": 5148,
+        "sha256": "8c09c0b2debd00eab9372fda9e4c9ba8e0686d73df14c8b4e6346cbbf3f32126"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-val-integrity-journal.dump.txt",
+      "bytes": 50547,
+      "sha256": "01999fb5e632a34749a433f09f172846e716b1e7dbef1a356f688640286da888",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-5/lvm-val-integrity-journal.dump.txt.zst",
+        "bytes": 4316,
+        "sha256": "287c5c7baabc19df3401e504140c479b762e1f0cc06ed9837455e8730bb7fafc"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-val-integrity-journal.tally.json",
+      "bytes": 118296,
+      "sha256": "3aaac182f0a7c5d3a2bc9f0585b27772056956b9dacddc1e365657c49773b0b0",
+      "published": {
+        "path": "lvm-5/lvm-val-integrity-journal.tally.json.zst",
+        "bytes": 6483,
+        "sha256": "ee316c861413c66ef204c76db6b72fffe20d4b92d5c8c8dfae0bc1da13e64ee3"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-VAL-INTEGRITY-013",
+        "class": "VAL",
+        "paths": [
+          "/main/integ-050.blk_rimage_0"
+        ],
+        "holds": "lvm:ij.used>0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that ignores the committed journal returns the old sector 8 instead of the journaled block that replay writes there.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-INTEGRITY-023",
+        "class": "VAL",
+        "volume": true,
+        "form": "Unclean stop in bitmap mode: a set bitmap bit over a block whose stored tag is stale",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that verifies tags in a region the dirty bitmap marks reports a checksum error on sector 0 instead of returning the changed data.",
+        "proven": false,
+        "unproven": "refuses"
+      },
+      {
+        "id": "LVM-VAL-INTEGRITY-024",
+        "class": "VAL",
+        "paths": [
+          "/main/integ-133.wrap",
+          "/main/integ-133.wrap_rimage_0",
+          "/main/integ-133.wrap_rimage_1"
+        ],
+        "form": "Unclean stop: one sector journalled twice in committed sections, the older entry in a higher-numbered section than the newer one",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that takes the largest sequence number for the newest replays the sections in the wrong order and does not end with 0xbb in sector 8.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-INTEGRITY-025",
+        "class": "VAL",
+        "volume": true,
+        "form": "Unclean stop during a commit: a second journal section partly written (mixed commit ids) after a complete one",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that replays a section whose sectors do not all carry the expected sequence writes torn data to sector 16 instead of keeping its old data.",
+        "proven": true
+      }
+    ]
+  }
+}

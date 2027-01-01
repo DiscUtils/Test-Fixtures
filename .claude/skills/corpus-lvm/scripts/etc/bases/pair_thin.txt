@@ -1,0 +1,13 @@
+disks: 2*64M
+group vg 0-1 -s 4m
+lv a -l 1
+lv b -l 1
+lv ext -l 1
+lvchange --permission r vg/ext
+lvchange -an vg/ext
+mk pool --type thin-pool -L 8M --chunksize 64k vg
+mk thin1 -V 8M --thinpool pool vg
+fill thin1 256K
+lvcreate -s -kn -n snap vg/thin1
+lvcreate -s -kn --thinpool vg/pool -n thin2 vg/ext
+mk pool2 --type thin-pool -L 4M --chunksize 64k vg

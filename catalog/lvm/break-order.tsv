@@ -1,0 +1,36 @@
+id	n	rank	kind	why
+LVM-CHK-CACHE-031	0	1	first	version 0 is below minimum; reader skipping the version check reads garbage
+LVM-CHK-CACHE-031	1	2	variant	upper bound of the same version check
+LVM-CHK-CACHE-035	2	1	first	stale checksum is the plainest header fault
+LVM-CHK-CACHE-035	0	2	different	value_size check in array_block_check is separate from the checksum; a reader verifying only csum strides values wrongly.
+LVM-CHK-CACHE-035	1	3	different	Outcome differs: cache_check exits 0 and only the kernel refuses at resume on blocknr.
+LVM-CHK-INTEGRITY-030	0	1	first	Magic check is the first thing a reader meets; one byte on the integrity image.
+LVM-CHK-INTEGRITY-030	1	2	different	Table loads, resume fails superblock check: activation succeeds, image reads fail with EINVAL, raid1 read may succeed. Different outcome from refusal.
+LVM-CHK-INTEGRITY-031	1	1	first	Newer version 8: a reader ignoring version would parse an unknown format.
+LVM-CHK-INTEGRITY-031	0	2	variant	Same range check, lower bound.
+LVM-VAL-LABEL-008	1	1	first	Moved pv_header: a reader assuming offset 32 reads shifted uuid and area lists.
+LVM-DMG-RAID-068	0	1	first	raid5 two images missing: reader must not reconstruct
+LVM-DMG-RAID-068	1	2	different	raid0 loses one leg: lvm2 activates degraded and reads fail on access, not an activation refusal like the raid5 case.
+LVM-CHK-SNAPSHOT-021	0	1	first	Version ignored: reader parses the store anyway
+LVM-CHK-SNAPSHOT-021	1	2	variant	Same equality test
+LVM-GRD-SNAPSHOT-022	1	2	different	Upper-bound check the metadata-chunk exclusion never reaches; outcome is EIO past device end instead of silent wrong data.
+LVM-CHK-TEXT-011	0	1	first	Unknown version silently accepted by readers ignoring it.
+LVM-CHK-TEXT-011	1	2	variant	Missing key fails the same check.
+LVM-CHK-TEXT-012	0	1	first	Unknown flag name is usually ignored by simple readers.
+LVM-CHK-TEXT-012	1	2	different	Flags lists ignore unknown names except after CACHE_VOL (flags.c:201-223); a reader strict on status but lenient on flags misses this refusal.
+LVM-CHK-THIN-044	0	2	different	Kernel node_check refuses a node with neither bit, reads give EIO; the first choice (flags 6) is not detected.
+LVM-CHK-VDO-048	1	1	first	major version check is the obvious one
+LVM-CHK-VDO-048	0	2	different	Header id check (ID mismatch, component id error), separate from the version comparison the first choice hits.
+LVM-CHK-VDO-048	2	3	different	Minor 1 with major 5: a plausible reader comparing only the major version refuses 6 but accepts 5.1.
+LVM-CHK-VDO-052	1	1	first	plain super block version mismatch
+LVM-CHK-VDO-052	2	2	different	Lower-bound size check, reached only after id and version pass; a reader checking both but ignoring header.size accepts it.
+LVM-CHK-VDO-052	0	3	variant	Same vdo_validate_header identity comparison as the version break, on another field; a reader comparing the header tuple refuses both alike.
+LVM-GRD-VDO-056	0	1	first	Out-of-range PBN must be rejected before reading.
+LVM-GRD-VDO-056	1	2	different	A reader bounding pbn only by volume size rejects element 0 but returns index-region bytes; needs the slab data-block test.
+LVM-GRD-VDO-056	2	3	different	Unmapped with nonzero pbn is a state/pbn consistency check, not a range check; a reader testing state alone silently returns zeros.
+LVM-GRD-VDO-056	3	4	different	Compressed state on pbn 0: a reader short-circuiting pbn 0 to zeros misses it; opposite inconsistency to break 2.
+LVM-CHK-VDO-057	1	1	first	Oversized fragment overruns the block if unchecked.
+LVM-CHK-VDO-057	0	2	different	Header version check is separate from the slot-size bounds; a reader checking only bounds decompresses and returns data.
+LVM-CHK-VDO-057	2	3	different	Size 0 passes every bounds check; only the decompressed-length check fails, which a reader may omit and return zeros.
+LVM-VAL-VG-025	1	1	first	Truncated seqno can pick the wrong copy, undetected.
+LVM-VAL-VG-025	0	2	different	Missing key is refused; a reader handling the truncated oversize value can still default an absent seqno or fail differently.

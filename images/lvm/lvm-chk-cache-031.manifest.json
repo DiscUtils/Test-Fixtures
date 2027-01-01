@@ -1,0 +1,156 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "lvm-chk-cache-031",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-chk-cache-031-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "ac0107265a3007124fbe9e881b1e101b1ff3e18a67097805fbfdeff2c81d18de",
+      "published": {
+        "path": "lvm-5/lvm-chk-cache-031-img0.vhdx.zst",
+        "bytes": 12195,
+        "sha256": "7dcbf19f4fd88379371be571ad0d859d7b158ca6f413ca254d056ebad477956d"
+      }
+    },
+    {
+      "file": "lvm-chk-cache-031-img1.vhdx",
+      "role": "pv",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "38e25f1b14a916281861c28ad58db1bc43ce743b920f30dd1374864fde12137c",
+      "published": {
+        "path": "lvm-5/lvm-chk-cache-031-img1.vhdx.zst",
+        "bytes": 6771,
+        "sha256": "66e6238fad24525e81aa24e773030280ce2a388992589f7fa33d7149070cb6e4"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-chk-cache-031.view.jsonl",
+      "bytes": 24184,
+      "sha256": "6acf1277424c6b09936f867cbaa081ab800bdb9639b894822fd004adad8927e1",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-5/lvm-chk-cache-031.view.jsonl.zst",
+        "bytes": 1787,
+        "sha256": "f914de9edbb6570e9e1d8f6bca2d6a9cc399dec3590f2da47c53075727700475"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-chk-cache-031.dump.txt",
+      "bytes": 10897,
+      "sha256": "b28de5deac684d630d1cf4ef8aad4eb92856359f4010b21e6545695b77c3799c",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-5/lvm-chk-cache-031.dump.txt.zst",
+        "bytes": 1825,
+        "sha256": "faab20c589f38600e74ebcfded6df7b125640e2863eea05b4a32b0b20f247fdd"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-chk-cache-031.tally.json",
+      "bytes": 25817,
+      "sha256": "8639db262863c515fd29aa3f5aa9534e6e0f6bebea5c6c5551373dfb576c2683",
+      "published": {
+        "path": "lvm-5/lvm-chk-cache-031.tally.json.zst",
+        "bytes": 3668,
+        "sha256": "c8a7d6c267467bd74a0c902887baa22d61c1901ee6e28bbde003a28ce6fb9bf8"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "LVM-CHK-CACHE-031",
+        "path": "/vg/origin",
+        "field": "errors",
+        "value": {
+          "read": "EIO"
+        }
+      }
+    ],
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-CHK-CACHE-031",
+        "class": "CHK",
+        "paths": [
+          "/vg/origin"
+        ],
+        "edit": "cache:vg/cpool_cpool_cmeta:version=le32:0",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/vg/origin",
+            "field": "errors",
+            "value": null
+          },
+          {
+            "path": "/vg/origin",
+            "field": "content",
+            "value": {
+              "sha256": "73adff823c7cd2078d5e85a96e20211c7aadde822ccbbd9de5cd6a36b1e13e36",
+              "holes": []
+            }
+          }
+        ],
+        "basis": "defined",
+        "fails": "the content of /vg/origin",
+        "still_reads": "none: the view of the disk gives content for no other volume",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "Takes version 0 for 1, whose dirty flags stand in the mapping and not in a bitset: every cached block looks clean, and the older bytes of the origin come out.",
+        "proven": true
+      }
+    ]
+  }
+}

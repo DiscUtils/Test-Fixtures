@@ -1,0 +1,276 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "lvm-val-writecache-020",
+  "catalog": "lvm",
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44 (git 78606201edbd)",
+      "role": "format-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5 (git 32d994b7be9a)",
+      "role": "format-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1 (git 53a0f58da4e0)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-31T08:45:30.497Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "64M",
+        "$WORK/lvm-val-writecache-020-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T08:45:30.498Z"
+    },
+    {
+      "timestamp": "2026-12-31T08:45:30.558Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-31T08:45:30.614Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$REPO/.claude/skills/corpus-base-setup/scripts/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/lvm-val-writecache-020-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "lvm",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "lvm-val-writecache-020",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T08:45:33.835Z",
+      "cases_introduced": [
+        "LVM-VAL-WRITECACHE-020"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T08:45:32.570Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-31T08:45:32.683Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "y"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T08:45:32.731Z"
+    },
+    {
+      "timestamp": "2026-12-31T08:45:32.857Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "pvcreate",
+        "-qq",
+        "-y",
+        "--norestorefile",
+        "--uuid",
+        "000000-0000-0000-0000-0000-0000-000001",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T08:45:32.880Z"
+    },
+    {
+      "timestamp": "2026-12-31T08:45:33.024Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgcreate",
+        "-qq",
+        "-y",
+        "-s",
+        "64k",
+        "main",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T08:45:33.049Z"
+    },
+    {
+      "timestamp": "2026-12-31T08:45:33.186Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "512K",
+        "-n",
+        "wcache-020",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T08:45:33.208Z",
+      "cases_introduced": [
+        "LVM-VAL-WRITECACHE-020"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T08:45:33.357Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/ops.py",
+        "write",
+        "main/wcache-020",
+        "0:262144",
+        "458752:65536",
+        "--seed",
+        "lvm-val-writecache-020",
+        "--identity",
+        "/main/wcache-020",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T08:45:33.513Z",
+      "cases_introduced": [
+        "LVM-VAL-WRITECACHE-020"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T08:45:33.629Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvcreate",
+        "-qq",
+        "-y",
+        "-L",
+        "4M",
+        "-an",
+        "-Zn",
+        "-n",
+        "wcache-020_fast",
+        "main"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T08:45:33.645Z",
+      "cases_introduced": [
+        "LVM-VAL-WRITECACHE-020"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T08:45:33.767Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "lvconvert",
+        "-qq",
+        "-y",
+        "--type",
+        "writecache",
+        "--cachevol",
+        "wcache-020_fast",
+        "--cachesettings",
+        "block_size=4096",
+        "main/wcache-020"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T08:45:33.807Z",
+      "cases_introduced": [
+        "LVM-VAL-WRITECACHE-020"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T08:45:33.927Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "vgchange",
+        "-qq",
+        "-a",
+        "n"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T08:45:33.955Z"
+    },
+    {
+      "timestamp": "2026-12-31T08:45:33.990Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 lvm warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-31T08:45:34.065Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py",
+        "$WORK/lvm-val-writecache-020-img0.dd",
+        "--",
+        "wc:main/wcache-020_fast_cvol:seq_count=le64:0x8000000000000100",
+        "lv:main/wcache-020_fast_cvol:+64=le64:8",
+        "lv:main/wcache-020_fast_cvol:+72=le64:0x7fffffffffffffff",
+        "lv:main/wcache-020_fast_cvol:+16384=copy:main/wcache-020_wcorig+0*4096"
+      ],
+      "exit": 0,
+      "ended": "2026-12-31T08:45:34.152Z",
+      "cases_introduced": [
+        "LVM-VAL-WRITECACHE-020"
+      ]
+    },
+    {
+      "timestamp": "2026-12-31T08:45:34.231Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-lvm/scripts/lvmedit.py $WORK/lvm-val-writecache-020-img0.dd -- wc:main/wcache-020_fast_cvol:seq_count=le64:0x8000000000000100 lv:main/wcache-020_fast_cvol:+64=le64:8 lv:main/wcache-020_fast_cvol:+72=le64:0x7fffffffffffffff lv:main/wcache-020_fast_cvol:+16384=copy:main/wcache-020_wcorig+0*4096",
+      "cases_introduced": [
+        "LVM-VAL-WRITECACHE-020"
+      ]
+    }
+  ],
+  "design": "64f23b7c5df6ea23243de5e67607dbdc1f64d6d6b90ed057bd57682cefcb69b9"
+}

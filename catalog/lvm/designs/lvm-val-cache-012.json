@@ -1,0 +1,336 @@
+{
+ "slug": "lvm-val-cache-012",
+ "purpose": "A cache with more than 128268 cache blocks, so that the mapping array has more array blocks than one node of its tree can name: an inner root over leaves.",
+ "size_note": "the cache's data LV has 4010 MiB, nearly all of it a hole",
+ "configuration": {
+  "size": "4200M"
+ },
+ "steps": [
+  {
+   "argv": [
+    "pvcreate",
+    "-qq",
+    "-y",
+    "--norestorefile",
+    "--uuid",
+    "000000-0000-0000-0000-0000-0000-000001",
+    "$DEV"
+   ]
+  },
+  {
+   "argv": [
+    "vgcreate",
+    "-qq",
+    "-y",
+    "-s",
+    "64k",
+    "main",
+    "$DEV"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-012"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "512K",
+    "-n",
+    "cache-042",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-012"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-042",
+    "0:262144",
+    "458752:65536",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-042"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-012"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "4106240K",
+    "-Wn",
+    "-n",
+    "cache-042_fast",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-012"
+   ],
+   "argv": [
+    "lvcreate",
+    "-qq",
+    "-y",
+    "-L",
+    "12M",
+    "-Wn",
+    "-n",
+    "cache-042_meta",
+    "main"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-012"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-042_fast",
+    "0:32768",
+    "--at",
+    "32768",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-042#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-012"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-042_fast",
+    "98304:32768",
+    "--at",
+    "98304",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-042#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-012"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-042_fast",
+    "4203085824:32768",
+    "--at",
+    "163840",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-042#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-012"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-042_fast",
+    "4204134400:32768",
+    "--at",
+    "491520",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/main/cache-042#2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-012"
+   ],
+   "argv": [
+    "$OPS",
+    "write",
+    "main/cache-042_fast",
+    "32768:32768",
+    "--at",
+    "0",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/old/cache-042",
+    "--stream",
+    "2"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-012"
+   ],
+   "argv": [
+    "$OPS",
+    "cache-meta",
+    "main/cache-042_meta",
+    "128320",
+    "64",
+    "2",
+    "0=1",
+    "3=3",
+    "128268=5",
+    "128300=15"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-012"
+   ],
+   "argv": [
+    "lvchange",
+    "-qq",
+    "-y",
+    "-a",
+    "n",
+    "main/cache-042_fast",
+    "main/cache-042_meta",
+    "main/cache-042"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-012"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache-pool",
+    "--poolmetadata",
+    "main/cache-042_meta",
+    "-c",
+    "32k",
+    "--cachemetadataformat",
+    "2",
+    "-Zn",
+    "main/cache-042_fast"
+   ]
+  },
+  {
+   "case": [
+    "LVM-VAL-CACHE-012"
+   ],
+   "argv": [
+    "lvconvert",
+    "-qq",
+    "-y",
+    "--type",
+    "cache",
+    "--cachepool",
+    "main/cache-042_fast",
+    "-Zn",
+    "--cachemode",
+    "writeback",
+    "main/cache-042"
+   ]
+  }
+ ],
+ "old_data": {
+  "/main/cache-042_fast_cpool_cdata@32768+32768": "/old/cache-042, in a cache block that no entry names"
+ },
+ "content": {
+  "/main/cache-042": [
+   {
+    "offset": 0,
+    "length": 32768,
+    "kind": "content",
+    "identity": "/main/cache-042",
+    "at": 0
+   },
+   {
+    "offset": 32768,
+    "length": 32768,
+    "kind": "content",
+    "identity": "/main/cache-042#2",
+    "at": 32768
+   },
+   {
+    "offset": 65536,
+    "length": 32768,
+    "kind": "content",
+    "identity": "/main/cache-042",
+    "at": 65536
+   },
+   {
+    "offset": 98304,
+    "length": 32768,
+    "kind": "content",
+    "identity": "/main/cache-042#2",
+    "at": 98304
+   },
+   {
+    "offset": 131072,
+    "length": 32768,
+    "kind": "content",
+    "identity": "/main/cache-042",
+    "at": 131072
+   },
+   {
+    "offset": 163840,
+    "length": 32768,
+    "kind": "content",
+    "identity": "/main/cache-042#2",
+    "at": 163840
+   },
+   {
+    "offset": 196608,
+    "length": 65536,
+    "kind": "content",
+    "identity": "/main/cache-042",
+    "at": 196608
+   },
+   {
+    "offset": 262144,
+    "length": 196608,
+    "kind": "zero"
+   },
+   {
+    "offset": 458752,
+    "length": 32768,
+    "kind": "content",
+    "identity": "/main/cache-042",
+    "at": 458752
+   },
+   {
+    "offset": 491520,
+    "length": 32768,
+    "kind": "content",
+    "identity": "/main/cache-042#2",
+    "at": 491520
+   }
+  ]
+ },
+ "shows": {
+  "LVM-VAL-CACHE-012": "Takes the root of the mapping array's tree for a leaf, or reads its first leaf only: the numbers of leaves are taken for array blocks, or the cache blocks behind the first leaf have no mapping, and the dirty data of blocks 128268 and 128300 comes out as the origin's old bytes."
+ },
+ "wrong": {
+  "LVM-VAL-CACHE-012": [
+   "first-array-block",
+   "origin-only"
+  ]
+ }
+}

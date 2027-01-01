@@ -1,0 +1,17 @@
+purpose: A raid1 whose lost leg was replaced by error segments, and a dirty raid5 without one image.
+accept: kernel (checked): => the checker's copy: pvck --repair writes the blank disks' headers again, so the lost legs come back empty, without superblocks (linux:drivers/md/dm-raid.c super_init_validation)
+disks: 5*200M
+size: each case loses a disk and has its own group
+group gone 0-1 -s 64k
+@ LVM-VAL-RAID-057
+raid -L 1M --type raid1 -m 1
+lvchange -an ^
+# the lost leg of this one is the second: its superblock is on a disk that stays
+raid %.kept -L 1M --type raid1 -m 1 gone $DEV1 $DEV
+lvchange -an ^.kept
+now disk:0:+0=zero:1048576
+vgreduce --removemissing --force gone
+group dirty 2-4 -s 64k
+@ LVM-DMG-RAID-061
+raid -L 1M --type raid5 -i 2 -I 64k
+edit rsb:^_rmeta_0:array_resync_offset=le64:0 ;; rsb:^_rmeta_1:array_resync_offset=le64:0 ;; rsb:^_rmeta_2:array_resync_offset=le64:0 ;; disk:3:+0=zero:209715200

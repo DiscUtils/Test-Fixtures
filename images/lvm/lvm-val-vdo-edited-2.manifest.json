@@ -1,0 +1,138 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "lvm-val-vdo-edited-2",
+  "catalog": "lvm",
+  "images": [
+    {
+      "file": "lvm-val-vdo-edited-2-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 44040192,
+      "sha256": "551eb757b8b56281d5c059dfc25bb750d2246c227ac14f5fb179f201487d0ab8",
+      "published": {
+        "path": "lvm-6/lvm-val-vdo-edited-2-img0.vhdx.zst",
+        "bytes": 31814,
+        "sha256": "45a12fa0dd965f98e37fb2c845ca908c38c5a7d9426fe5e982212fbeb6e469cf"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "lvm-val-vdo-edited-2.view.jsonl",
+      "bytes": 34457,
+      "sha256": "bf8cedceb85b0a4beca9129975a38e96a50f340a56438b324a4ec67a2f05f591",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "lvm-6/lvm-val-vdo-edited-2.view.jsonl.zst",
+        "bytes": 2470,
+        "sha256": "b197073b2ec8369d83f97e1e5f5de2c0df69a501fd675d23776a42615f19c651"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "lvm-val-vdo-edited-2.dump.txt",
+      "bytes": 9043,
+      "sha256": "b2344ba400b614a1155ea958d9cda733ac63042c509edea66347e734bc02f55a",
+      "tool": "lvm2",
+      "published": {
+        "path": "lvm-6/lvm-val-vdo-edited-2.dump.txt.zst",
+        "bytes": 2243,
+        "sha256": "22221d1d384cc1df9b5f99a802f0176bf05d335ca413c6281b330c76002480d7"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "lvm-val-vdo-edited-2.tally.json",
+      "bytes": 34802,
+      "sha256": "4edf460d23a2bff5371d892dd3b974290ea9eea8f81d2ba0e22b1da7ff8980a9",
+      "published": {
+        "path": "lvm-6/lvm-val-vdo-edited-2.tally.json.zst",
+        "bytes": 4223,
+        "sha256": "f5fa254411892599c00b88f7afbcd8c2ad54f956053ffd5d56f7806f44607b96"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "lvm2",
+      "version": "2.03.44",
+      "pin": "v2.03.44",
+      "role": "dump-tool"
+    },
+    {
+      "name": "thin-provisioning-tools",
+      "version": "1.3.5",
+      "pin": "v1.3.5",
+      "role": "dump-tool"
+    },
+    {
+      "name": "vdo",
+      "version": "8.3.2.1",
+      "pin": "v8.3.2.1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "lvm:warnings",
+      "lvm:lv_active",
+      "lvm:sync_percent",
+      "lvm:vdo_compression_state",
+      "lvm:lv_host",
+      "lvm:data_percent",
+      "lvm:metadata_percent",
+      "lvm:vdo_operating_mode"
+    ],
+    "cases": [
+      {
+        "id": "LVM-VAL-VDO-013",
+        "class": "VAL",
+        "paths": [
+          "/main/vdo-043_pool"
+        ],
+        "holds": "lvm:vsb.state_name=recovering",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that refuses a super block in state RECOVERING refuses a volume the driver loads normally.",
+        "proven": false,
+        "unproven": "refuses"
+      },
+      {
+        "id": "LVM-VAL-VDO-014",
+        "class": "VAL",
+        "paths": [
+          "/main/vdo-044_pool"
+        ],
+        "holds": "lvm:vsb.state_name=replaying",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that replays the journal only in states 0 and 4 shows zeros for data the driver replays in state REPLAYING.",
+        "proven": true
+      },
+      {
+        "id": "LVM-VAL-VDO-030",
+        "class": "VAL",
+        "paths": [
+          "/main/vdo-099_pool"
+        ],
+        "holds": "lvm:vsb.logical_is=smaller",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that sizes the VDO LV from the super block's logical_blocks instead of the table shows it too small.",
+        "proven": true
+      }
+    ]
+  }
+}

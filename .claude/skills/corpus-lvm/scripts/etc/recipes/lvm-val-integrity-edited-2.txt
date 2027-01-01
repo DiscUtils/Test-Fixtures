@@ -1,0 +1,108 @@
+purpose: dm-integrity under a raid1 as a crash or an edit leaves it: committed journal entries not yet in place, a bad leg, other tags and hashes, a mode that does not match the superblock, a superblock not yet written.
+accept: Checksum failed at sector 0x0 => the bad block of LVM-DMG-INTEGRITY-021 (linux:drivers/md/dm-integrity.c integrity_metadata)
+accept: "path": "/main", "fact": "seqno" => activation starts the recalculation, takes the key recalculate out and writes the text again (lvm2:tools/toollib.c:852)
+accept: "path": "/main/integ-124", "fact": "content" => lvmdisk.py checks no tags and shows the first leg; the driver returns the other one's bytes
+accept: rescheduling sector 0 => the bad block of LVM-DMG-INTEGRITY-021 (linux:drivers/md/raid1.c:427)
+accept: redirecting sector 0 to other mirror => the bad block of LVM-DMG-INTEGRITY-021, read from the other leg (linux:drivers/md/raid1.c:1374)
+accept: read error corrected (8 sectors at 0 => the bad block of LVM-DMG-INTEGRITY-021 (linux:drivers/md/raid1.c:2447)
+accept: Error on tag mismatch when replaying journal => the journal copy of sector 8 of the first leg of LVM-DMG-INTEGRITY-020 does not match its entry's tag (linux:drivers/md/dm-integrity.c replay_journal)
+accept: Disk failure on dm- => the first leg of LVM-DMG-INTEGRITY-020, whose integrity device failed at the replay; the other leg answers (linux:drivers/md/raid1.c raid1_error)
+accept: "path": "/main/integ-115", "fact": "content" => lvmdisk.py compares no journal entry's tag and shows the first leg; the driver returns the other one's bytes
+disks: 2*600M
+size: dm-integrity writes a journal of 4 MiB or more on each leg when it formats
+group main 0-1 -s 64k
+@ LVM-VAL-INTEGRITY-013
+raid -L 1M --type raid1 -m 1 --raidintegrity y
+edit jent:^_rimage_0_imeta:0=8*$SEED*/main/%#2 ;; jent:^_rimage_0_imeta:1=9*$SEED*/main/%#2 ;; jent:^_rimage_1_imeta:0=8*$SEED*/main/%#2 ;; jent:^_rimage_1_imeta:1=9*$SEED*/main/%#2
+holds % 0+4K=% 4K+1K=%#2 5K+251K=% 960K+64K=%
+@ -INTEG-052
+raid -L 72M --type raid1 -m 1 --raidintegrity y
+edit jent:^_rimage_0_imeta:0=8*$SEED*/main/%#2 ;; jent:^_rimage_0_imeta:1=9*$SEED*/main/%#2 ;; jent:^_rimage_1_imeta:0=8*$SEED*/main/%#2 ;; jent:^_rimage_1_imeta:1=9*$SEED*/main/%#2
+holds % 0+4K=% 4K+1K=%#2 5K+251K=% 73664K+64K=%
+@ -INTEG-053
+raid -L 72M --type raid1 -m 1 --raidintegrity y
+edit jent:^_rimage_0_imeta:0@2=8*$SEED*/main/%#2 ;; jent:^_rimage_0_imeta:1@2=9*$SEED*/main/%#2 ;; jsec:^_rimage_0_imeta:0-1=2 ;; jsec:^_rimage_0_imeta:2-3=1 ;; jsec:^_rimage_0_imeta:4-5=0 ;; jent:^_rimage_1_imeta:0@2=8*$SEED*/main/%#2 ;; jent:^_rimage_1_imeta:1@2=9*$SEED*/main/%#2 ;; jsec:^_rimage_1_imeta:0-1=2 ;; jsec:^_rimage_1_imeta:2-3=1 ;; jsec:^_rimage_1_imeta:4-5=0
+holds % 0+4K=% 4K+1K=%#2 5K+251K=% 73664K+64K=%
+@ LVM-VAL-INTEGRITY-027
+raid -L 1M --type raid1 -m 1 --raidintegrity y
+edit jent:^_rimage_0_imeta:0=8*$SEED*/main/%#2 ;; jent:^_rimage_0_imeta:1=9*$SEED*/main/%#2 ;; text:main/logical_volumes/%_rimage_0/segment1: mode = "J" => mode = "B" ;; jent:^_rimage_1_imeta:0=8*$SEED*/main/%#2 ;; jent:^_rimage_1_imeta:1=9*$SEED*/main/%#2 ;; text:main/logical_volumes/%_rimage_1/segment1: mode = "J" => mode = "B"
+holds % 0+4K=% 4K+1K=%#2 5K+251K=% 960K+64K=%
+@ -INTEG-051
+raid -L 1M --type raid1 -m 1 --raidintegrity y
+edit lv:^_rimage_0_imeta:+4100=le32:0xfffffffe ;; lv:^_rimage_1_imeta:+4100=le32:0xfffffffe
+@ LVM-VAL-INTEGRITY-001
+raid -L 1M --type raid1 -m 1 --raidintegrity y
+edit lv:^_rimage_0_imeta:+0=zero:4096 ;; lv:^_rimage_1_imeta:+0=zero:4096
+@ LVM-DMG-INTEGRITY-021
+raid -L 1M --type raid1 -m 1 --raidintegrity y
+edit lv:^_rimage_0_iorig:+100=xor8:0xff
+@ -INTEG-045
+raid -L 1M --type raid1 -m 1 --raidintegrity y --raidintegritymode bitmap
+edit integrity:^_rimage_0_imeta:recalc_sector=le64:3 ;; integrity:^_rimage_1_imeta:recalc_sector=le64:3
+@ -INTEG-125
+raid -L 1M --type raid1 -m 1 --raidintegrity y --raidintegritymode bitmap
+edit integrity:^_rimage_0_imeta:flags=le32:6 ;; integrity:^_rimage_0_imeta:+29=le8:16 ;; integrity:^_rimage_1_imeta:flags=le32:6 ;; integrity:^_rimage_1_imeta:+29=le8:16
+@ -INTEG-033
+raid -L 1M --type raid1 -m 1 --raidintegrity y --raidintegritymode bitmap
+edit integrity:^_rimage_0_imeta:flags=le32:6 ;; integrity:^_rimage_1_imeta:flags=le32:6
+@ -INTEG-027
+raid -L 1M --type raid1 -m 1 --raidintegrity y --raidintegritymode bitmap
+edit integrity:^_rimage_0_imeta:flags=le32:4 ;; integrity:^_rimage_1_imeta:flags=le32:4
+@ -INTEG-136
+raid -L 1M --type raid1 -m 1 --raidintegrity y --raidintegritymode bitmap
+edit text:main/logical_volumes/%_rimage_0/segment1: mode = "B" => mode = "J" ;; integrity:^_rimage_0_imeta:flags=le32:6 ;; lv:^_rimage_0_imeta:+4096=hex:01 ;; text:main/logical_volumes/%_rimage_1/segment1: mode = "B" => mode = "J" ;; integrity:^_rimage_1_imeta:flags=le32:6 ;; lv:^_rimage_1_imeta:+4096=hex:01
+@ LVM-VAL-INTEGRITY-012
+raid -L 1M --type raid1 -m 1 --raidintegrity y
+edit integrity:^_rimage_0_imeta:recalc_sector=le64:0 ;; integrity:^_rimage_1_imeta:recalc_sector=le64:0 ;; py:edit('lv:main/%_rimage_0_imeta:+'+str(ld.Integrity(lv('main/%_rimage_0_imeta')).tags_at)+'=zero:8192') ;; py:edit('lv:main/%_rimage_1_imeta:+'+str(ld.Integrity(lv('main/%_rimage_1_imeta')).tags_at)+'=zero:8192')
+@ -INTEG-043
+raid -L 1M --type raid1 -m 1 --raidintegrity y
+edit integrity:^_rimage_0_imeta:recalc_sector=le64:1024 ;; integrity:^_rimage_1_imeta:recalc_sector=le64:1024 ;; py:edit('lv:main/%_rimage_0_iorig:+524288=hex:'+'5a'*512) ;; py:edit('lv:main/%_rimage_0_imeta:+'+str(ld.Integrity(lv('main/%_rimage_0_imeta')).tags_at+4096)+'=zero:4096') ;; py:edit('lv:main/%_rimage_1_iorig:+524288=hex:'+'5a'*512) ;; py:edit('lv:main/%_rimage_1_imeta:+'+str(ld.Integrity(lv('main/%_rimage_1_imeta')).tags_at+4096)+'=zero:4096')
+holds % 0+256K=% 512K+512=0x5a 960K+64K=%
+@ -INTEG-032
+raid -L 1M --type raid1 -m 1 --raidintegrity y
+edit integrity:^_rimage_0_imeta:flags=le32:0 ;; integrity:^_rimage_1_imeta:flags=le32:0
+@ -INTEG-064
+raid -L 1M --type raid1 -m 1 --raidintegrity y
+edit text:main/logical_volumes/%_rimage_0/segment1: internal_hash = "crc32c" => internal_hash = "crc32c"\nrecalculate = 1 ;; text:main/logical_volumes/%_rimage_1/segment1: internal_hash = "crc32c" => internal_hash = "crc32c"\nrecalculate = 1
+@ -INTEG-067
+raid -L 1M --type raid1 -m 1 --raidintegrity y
+edit text:main/logical_volumes/%_rimage_0/segment1: internal_hash = "crc32c" => internal_hash = "crc32c"\nbuffer_sectors = 128
+@ -INTEG-071
+raid -L 1M --type raid1 -m 1 --raidintegrity y
+edit text:main/logical_volumes/%_rimage_0/segment1: internal_hash = "crc32c" => internal_hash = "crc32c"\nsectors_per_bit = 32768
+@ LVM-VAL-INTEGRITY-007
+raid -L 1M --type raid1 -m 1 --raidintegrity y
+lvchange -an ^
+now text:main/logical_volumes/%_rimage_0/segment1: tag_size = 4 => tag_size = 8 ;; text:main/logical_volumes/%_rimage_0/segment1: internal_hash = "crc32c" => internal_hash = "sha256"\nrecalculate = 1 ;; lv:^_rimage_0_imeta:+0=zero:4096 ;; text:main/logical_volumes/%_rimage_1/segment1: tag_size = 4 => tag_size = 8 ;; text:main/logical_volumes/%_rimage_1/segment1: internal_hash = "crc32c" => internal_hash = "sha256"\nrecalculate = 1 ;; lv:^_rimage_1_imeta:+0=zero:4096
+lvchange -ay ^
+sync %
+sleep 2
+lvchange -an ^
+@ -INTEG-017
+raid -L 1M --type raid1 -m 1 --raidintegrity y
+lvchange -an ^
+now text:main/logical_volumes/%_rimage_0/segment1: tag_size = 4 => tag_size = 32 ;; text:main/logical_volumes/%_rimage_0/segment1: internal_hash = "crc32c" => internal_hash = "sha256"\nrecalculate = 1 ;; lv:^_rimage_0_imeta:+0=zero:4096 ;; text:main/logical_volumes/%_rimage_1/segment1: tag_size = 4 => tag_size = 32 ;; text:main/logical_volumes/%_rimage_1/segment1: internal_hash = "crc32c" => internal_hash = "sha256"\nrecalculate = 1 ;; lv:^_rimage_1_imeta:+0=zero:4096
+lvchange -ay ^
+sync %
+sleep 2
+lvchange -an ^
+@ LVM-VAL-INTEGRITY-008
+raid -L 1M --type raid1 -m 1 --raidintegrity y
+lvchange -an ^
+now text:main/logical_volumes/%_rimage_0/segment1: tag_size = 4 => tag_size = 255 ;; text:main/logical_volumes/%_rimage_0/segment1: internal_hash = "crc32c" => internal_hash = "sha256"\nrecalculate = 1 ;; lv:^_rimage_0_imeta:+0=zero:4096 ;; text:main/logical_volumes/%_rimage_1/segment1: tag_size = 4 => tag_size = 255 ;; text:main/logical_volumes/%_rimage_1/segment1: internal_hash = "crc32c" => internal_hash = "sha256"\nrecalculate = 1 ;; lv:^_rimage_1_imeta:+0=zero:4096
+lvchange -ay ^
+sync %
+sleep 2
+lvchange -an ^
+@ -INTEG-090 LVM-VAL-INTEGRITY-018
+raid -L 1M --type raid1 -m 1 --raidintegrity y
+lvchange -an ^
+now text:main/logical_volumes/%_rimage_0/segment1: tag_size = 4 => tag_size = 20 ;; text:main/logical_volumes/%_rimage_0/segment1: internal_hash = "crc32c" => internal_hash = "sha1"\nrecalculate = 1 ;; lv:^_rimage_0_imeta:+0=zero:4096 ;; text:main/logical_volumes/%_rimage_1/segment1: tag_size = 4 => tag_size = 20 ;; text:main/logical_volumes/%_rimage_1/segment1: internal_hash = "crc32c" => internal_hash = "sha1"\nrecalculate = 1 ;; lv:^_rimage_1_imeta:+0=zero:4096
+lvchange -ay ^
+sync %
+sleep 2
+lvchange -an ^
+@ LVM-DMG-INTEGRITY-020
+raid -L 1M --type raid1 -m 1 --raidintegrity y
+edit jent:^_rimage_0_imeta:0=8*$SEED*/main/%#2 ;; jent:^_rimage_0_imeta:1=9*$SEED*/main/%#2 ;; lv:^_rimage_0_imeta:+8292=xor8:0xff ;; jent:^_rimage_1_imeta:0=8*$SEED*/main/%#2 ;; jent:^_rimage_1_imeta:1=9*$SEED*/main/%#2
+holds % 0+4K=% 4K+1K=%#2 5K+251K=% 960K+64K=%
