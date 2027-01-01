@@ -1,0 +1,835 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "xfs-val-4k-log-append-maps",
+  "catalog": "xfs",
+  "built_as": "xfs-4k-log-append-maps",
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0 (git e02d0a8efd81)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-22T10:38:30.413Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "300M",
+        "$WORK/xfs-4k-log-append-maps-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:30.414Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:30.535Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "SOURCE_DATE_EPOCH=1767225600",
+        "DETERMINISTIC_SEED=1",
+        "mkfs.xfs",
+        "-q",
+        "-f",
+        "-m",
+        "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-5ed03d7bb220",
+        "-b",
+        "size=4096",
+        "-s",
+        "size=512",
+        "-d",
+        "agcount=4,noalign",
+        "-i",
+        "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+        "-l",
+        "internal=1,version=2,size=64m,lazy-count=1",
+        "-n",
+        "size=4096,version=2,ftype=1,parent=1",
+        "-L",
+        "log-append-m",
+        "-K",
+        "$WORK/xfs-4k-log-append-maps-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:30.548Z",
+      "cases_introduced": [
+        "XFS-LOG-092"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T10:38:30.653Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:30.734Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-log-append-maps-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:34.215Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:33.471Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:33.673Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:33.752Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:33.947Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:33.956Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:34.138Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:34.151Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:34.334Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:34.360Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:34.407Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:34.494Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-log-append-maps-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "xfs-4k-log-append-maps",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:46.780Z",
+      "cases_introduced": [
+        "XFS-LOG-092",
+        "XFS-LOG-199"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T10:38:37.259Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:37.533Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:37.597Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:37.813Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-LOG-090"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:37.820Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:38.029Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-090/s",
+        "--seed",
+        "xfs-4k-log-append-maps",
+        "--identity",
+        "/cases/XFS-LOG-090/s",
+        "--ranges",
+        "0:8192",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:38.249Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:38.463Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-LOG-091"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:38.481Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:38.699Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-091/s",
+        "--seed",
+        "xfs-4k-log-append-maps",
+        "--identity",
+        "/cases/XFS-LOG-091/s",
+        "--ranges",
+        "0:8192",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:38.921Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:39.187Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-LOG-092"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:39.198Z",
+      "cases_introduced": [
+        "XFS-LOG-092"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T10:38:39.520Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-092/s",
+        "--seed",
+        "xfs-4k-log-append-maps",
+        "--identity",
+        "/cases/XFS-LOG-092/s",
+        "--ranges",
+        "0:8192",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:39.811Z",
+      "cases_introduced": [
+        "XFS-LOG-092"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T10:38:40.057Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-LOG-096"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:40.065Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:40.307Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-096/a",
+        "--seed",
+        "xfs-4k-log-append-maps",
+        "--identity",
+        "/cases/XFS-LOG-096/a",
+        "--ranges",
+        "0:8192",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:40.530Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:40.778Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-096/b",
+        "--seed",
+        "xfs-4k-log-append-maps",
+        "--identity",
+        "/cases/XFS-LOG-096/b",
+        "--ranges",
+        "0:8192",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:40.967Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:41.177Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-LOG-097"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:41.181Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:41.366Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-097/a",
+        "--seed",
+        "xfs-4k-log-append-maps",
+        "--identity",
+        "/cases/XFS-LOG-097/a",
+        "--ranges",
+        "0:8192",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:41.533Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:41.709Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-097/b",
+        "--seed",
+        "xfs-4k-log-append-maps",
+        "--identity",
+        "/cases/XFS-LOG-097/b",
+        "--ranges",
+        "0:8192",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:41.887Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:42.089Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-LOG-193"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:42.096Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:42.284Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-193/s",
+        "--seed",
+        "xfs-4k-log-append-maps",
+        "--identity",
+        "/cases/XFS-LOG-193/s",
+        "--ranges",
+        "0:8192",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:42.433Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:42.595Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-LOG-195"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:42.600Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:42.776Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-195/s",
+        "--seed",
+        "xfs-4k-log-append-maps",
+        "--identity",
+        "/cases/XFS-LOG-195/s",
+        "--ranges",
+        "0:8192",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:42.968Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:43.160Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-LOG-196"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:43.164Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:43.338Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-196/s",
+        "--seed",
+        "xfs-4k-log-append-maps",
+        "--identity",
+        "/cases/XFS-LOG-196/s",
+        "--ranges",
+        "0:8192",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:43.505Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:43.729Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-LOG-198"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:43.734Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:43.979Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-198/s",
+        "--seed",
+        "xfs-4k-log-append-maps",
+        "--identity",
+        "/cases/XFS-LOG-198/s",
+        "--ranges",
+        "0:8192",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:44.222Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:44.467Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-LOG-199"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:44.476Z",
+      "cases_introduced": [
+        "XFS-LOG-199"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T10:38:44.767Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-199/s",
+        "--seed",
+        "xfs-4k-log-append-maps",
+        "--identity",
+        "/cases/XFS-LOG-199/s",
+        "--ranges",
+        "0:8192",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:44.953Z",
+      "cases_introduced": [
+        "XFS-LOG-199"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T10:38:45.204Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "24576",
+        "$MOUNT/cases/XFS-LOG-199/s"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:45.213Z",
+      "cases_introduced": [
+        "XFS-LOG-199"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T10:38:45.448Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-LOG-201"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:45.453Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:45.673Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-201/s",
+        "--seed",
+        "xfs-4k-log-append-maps",
+        "--identity",
+        "/cases/XFS-LOG-201/s",
+        "--ranges",
+        "0:8192",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:45.847Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:46.057Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "24576",
+        "$MOUNT/cases/XFS-LOG-201/s"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:46.065Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:46.290Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-LOG-203"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:46.297Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:46.523Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-203/s",
+        "--seed",
+        "xfs-4k-log-append-maps",
+        "--identity",
+        "/cases/XFS-LOG-203/s",
+        "--ranges",
+        "0:8192",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:46.740Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:46.963Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "24576",
+        "$MOUNT/cases/XFS-LOG-203/s"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:46.968Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:47.191Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:47.561Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:47.814Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:47.845Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:47.007Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:47.262Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py",
+        "set",
+        "inode:/cases/XFS-LOG-096/a",
+        "--crc",
+        "recompute",
+        "gen=4097",
+        "$WORK/xfs-4k-log-append-maps-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:47.373Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:47.468Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py",
+        "set",
+        "inode:/cases/XFS-LOG-096/b",
+        "--crc",
+        "recompute",
+        "gen=4098",
+        "$WORK/xfs-4k-log-append-maps-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:47.577Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:47.689Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py",
+        "set",
+        "inode:/cases/XFS-LOG-097/a",
+        "--crc",
+        "recompute",
+        "gen=8193",
+        "$WORK/xfs-4k-log-append-maps-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:47.814Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:47.898Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py",
+        "set",
+        "inode:/cases/XFS-LOG-097/b",
+        "--crc",
+        "recompute",
+        "gen=8194",
+        "$WORK/xfs-4k-log-append-maps-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:48.038Z"
+    },
+    {
+      "timestamp": "2026-12-22T10:38:48.174Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py",
+        "log-append",
+        "[{\"tid\":1,\"items\":[[{\"le\":\"HHIQQQQII\",\"v\":[4672,1,1,1,\"ino('/cases/XFS-LOG-090/s')\",\"start('/cases/XFS-LOG-090/s',0)\",0,2,1]}],[{\"le\":\"HHIQQQQII\",\"v\":[4672,1,1,2,\"ino('/cases/XFS-LOG-090/s')\",\"start('/cases/XFS-LOG-090/s',0)\",0,2,3]}],[{\"le\":\"HHIQQQQII\",\"v\":[4672,1,1,3,\"ino('/cases/XFS-LOG-090/s')\",\"start('/cases/XFS-LOG-090/s',0)\",0,2,5]}],[{\"le\":\"HHIQQQQII\",\"v\":[4672,1,1,4,\"ino('/cases/XFS-LOG-090/s')\",\"start('/cases/XFS-LOG-090/s',0)\",0,2,536870913]}],[{\"le\":\"HHIQQQQII\",\"v\":[4672,1,1,5,\"ino('/cases/XFS-LOG-090/s')\",\"start('/cases/XFS-LOG-090/s',0)\",0,2,2147483649]}],[{\"le\":\"HHIQQQQII\",\"v\":[4672,1,1,6,\"ino('/cases/XFS-LOG-090/s')\",\"start('/cases/XFS-LOG-090/s',0)\",0,2,1073741825]}],[{\"le\":\"HHIQQQQII\",\"v\":[4672,1,1,7,18446744073709551611,\"start('/cases/XFS-LOG-090/s',0)\",0,2,1]}]]},{\"tid\":2,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4673,1,0,1]}],[{\"le\":\"HHIQ\",\"v\":[4673,1,0,2]}],[{\"le\":\"HHIQ\",\"v\":[4673,1,0,3]}],[{\"le\":\"HHIQ\",\"v\":[4673,1,0,4]}],[{\"le\":\"HHIQ\",\"v\":[4673,1,0,5]}],[{\"le\":\"HHIQ\",\"v\":[4673,1,0,6]}],[{\"le\":\"HHIQ\",\"v\":[4673,1,0,7]}]]},{\"tid\":3,\"items\":[[{\"le\":\"HHIQQII\",\"v\":[4674,1,1,8,\"start('/cases/XFS-LOG-091/s',0)\",2,1]}],[{\"le\":\"HHIQQII\",\"v\":[4674,1,1,9,\"start('/cases/XFS-LOG-091/s',0)\",2,2]}],[{\"le\":\"HHIQQII\",\"v\":[4674,1,1,10,\"start('/cases/XFS-LOG-091/s',0)\",2,3]}],[{\"le\":\"HHIQQII\",\"v\":[4674,1,1,11,\"start('/cases/XFS-LOG-091/s',0)\",2,4]}]]},{\"tid\":4,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4675,1,0,8]}],[{\"le\":\"HHIQ\",\"v\":[4675,1,0,9]}],[{\"le\":\"HHIQ\",\"v\":[4675,1,0,10]}],[{\"le\":\"HHIQ\",\"v\":[4675,1,0,11]}]]},{\"tid\":5,\"items\":[[{\"le\":\"HHIQQQQII\",\"v\":[4676,1,1,12,\"ino('/cases/XFS-LOG-092/s')\",\"start('/cases/XFS-LOG-092/s',0)\",0,2,1]}],[{\"le\":\"HHIQQQQII\",\"v\":[4676,1,1,13,\"ino('/cases/XFS-LOG-092/s')\",\"start('/cases/XFS-LOG-092/s',0)\",0,2,2]}],[{\"le\":\"HHIQQQQII\",\"v\":[4676,1,1,14,\"ino('/cases/XFS-LOG-092/s')\",\"start('/cases/XFS-LOG-092/s',0)\",0,2,2147483649]}],[{\"le\":\"HHIQQQQII\",\"v\":[4676,1,1,15,\"ino('/cases/XFS-LOG-092/s')\",\"start('/cases/XFS-LOG-092/s',0)\",0,2,1073741825]}]]},{\"tid\":6,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4677,1,0,12]}],[{\"le\":\"HHIQ\",\"v\":[4677,1,0,13]}],[{\"le\":\"HHIQ\",\"v\":[4677,1,0,14]}],[{\"le\":\"HHIQ\",\"v\":[4677,1,0,15]}]]},{\"tid\":7,\"items\":[[{\"le\":\"HHIQQQIIQQQQQQ\",\"v\":[4680,1,0,16,\"ino('/cases/XFS-LOG-096/a')\",\"ino('/cases/XFS-LOG-096/b')\",4097,4098,0,0,2,0,8192,8192]}]]},{\"tid\":8,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4681,1,0,16]}]]},{\"tid\":9,\"items\":[[{\"le\":\"HHIQQQIIQQQQQQ\",\"v\":[4680,1,0,17,\"ino('/cases/XFS-LOG-097/a')\",\"ino('/cases/XFS-LOG-097/b')\",8193,8194,0,0,2,1,8192,8192]}],[{\"le\":\"HHIQQQIIQQQQQQ\",\"v\":[4680,1,0,18,\"ino('/cases/XFS-LOG-097/a')\",\"ino('/cases/XFS-LOG-097/b')\",8193,8194,0,0,2,2,8192,8192]}],[{\"le\":\"HHIQQQIIQQQQQQ\",\"v\":[4680,1,0,19,\"ino('/cases/XFS-LOG-097/a')\",\"ino('/cases/XFS-LOG-097/b')\",8193,8194,0,0,2,4,8192,8192]}],[{\"le\":\"HHIQQQIIQQQQQQ\",\"v\":[4680,1,0,20,\"ino('/cases/XFS-LOG-097/a')\",\"ino('/cases/XFS-LOG-097/b')\",8193,8194,0,0,2,8,8192,8192]}],[{\"le\":\"HHIQQQIIQQQQQQ\",\"v\":[4680,1,0,21,\"ino('/cases/XFS-LOG-097/a')\",\"ino('/cases/XFS-LOG-097/b')\",8193,8194,0,0,2,16,8192,8192]}],[{\"le\":\"HHIQQQIIQQQQQQ\",\"v\":[4680,1,0,22,\"ino('/cases/XFS-LOG-097/a')\",\"ino('/cases/XFS-LOG-097/b')\",8193,8194,0,0,2,31,8192,8192]}]]},{\"tid\":10,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4681,1,0,17]}],[{\"le\":\"HHIQ\",\"v\":[4681,1,0,18]}],[{\"le\":\"HHIQ\",\"v\":[4681,1,0,19]}],[{\"le\":\"HHIQ\",\"v\":[4681,1,0,20]}],[{\"le\":\"HHIQ\",\"v\":[4681,1,0,21]}],[{\"le\":\"HHIQ\",\"v\":[4681,1,0,22]}]]},{\"tid\":11,\"items\":[[{\"le\":\"HHIQQQQIIQQQII\",\"v\":[4672,1,2,23,\"ino('/cases/XFS-LOG-193/s')\",\"start('/cases/XFS-LOG-193/s',0)\",0,2,3,\"ino('/cases/XFS-LOG-193/s')\",\"start('/cases/XFS-LOG-193/s',0)\",0,2,1]}]]},{\"tid\":12,\"items\":[[{\"le\":\"HHIQQQQII\",\"v\":[4672,1,1,24,\"ino('/cases/XFS-LOG-195/s')\",\"start('/cases/XFS-LOG-195/s',0)\",0,2,3]}]]},{\"tid\":13,\"items\":[[{\"le\":\"HHIQQQQII\",\"v\":[4672,1,1,25,\"ino('/cases/XFS-LOG-195/s')\",\"start('/cases/XFS-LOG-195/s',0)\",0,2,1]}]]},{\"tid\":14,\"items\":[[{\"join\":[{\"le\":\"HHIQ\",\"v\":[4672,1,1020,26]},{\"le\":\"QQQIIQQQII\",\"v\":[\"ino('/cases/XFS-LOG-195/s')\",\"start('/cases/XFS-LOG-195/s',0)\",0,2,3,\"ino('/cases/XFS-LOG-195/s')\",\"start('/cases/XFS-LOG-195/s',0)\",0,2,1],\"times\":510}]}]]},{\"tid\":15,\"items\":[[{\"le\":\"HHIQQIIQII\",\"v\":[4674,1,2,27,\"start('/cases/XFS-LOG-196/s',0)\",2,1,\"start('/cases/XFS-LOG-196/s',0)\",2,2]}]]},{\"tid\":16,\"items\":[[{\"le\":\"HHIQQII\",\"v\":[4674,1,1,28,\"start('/cases/XFS-LOG-198/s',0)\",2,1]}]]},{\"tid\":17,\"items\":[[{\"le\":\"HHIQQII\",\"v\":[4674,1,1,29,\"start('/cases/XFS-LOG-198/s',0)\",2,2]}]]},{\"tid\":18,\"items\":[[{\"join\":[{\"le\":\"HHIQ\",\"v\":[4674,1,2042,30]},{\"le\":\"QIIQII\",\"v\":[\"start('/cases/XFS-LOG-198/s',0)\",2,1,\"start('/cases/XFS-LOG-198/s',0)\",2,2],\"times\":1021}]}]]},{\"tid\":19,\"items\":[[{\"le\":\"HHIQQQQII\",\"v\":[4676,1,1,31,\"ino('/cases/XFS-LOG-199/s')\",\"start('/cases/XFS-LOG-199/s',0)\",0,2,2]}]]},{\"tid\":20,\"items\":[[{\"le\":\"HHIQQQQII\",\"v\":[4676,1,1,32,\"ino('/cases/XFS-LOG-199/s')\",\"start('/cases/XFS-LOG-199/s',0)\",4,2,1]}]]},{\"tid\":21,\"items\":[[{\"le\":\"HHIQQQQII\",\"v\":[4676,1,1,33,\"ino('/cases/XFS-LOG-201/s')\",\"start('/cases/XFS-LOG-201/s',0)\",0,2,2]}]]},{\"tid\":22,\"items\":[[{\"le\":\"HHIQQQQII\",\"v\":[4676,1,1,34,\"ino('/cases/XFS-LOG-201/s')\",\"start('/cases/XFS-LOG-201/s',0)\",4,2,1]}]]},{\"tid\":23,\"items\":[[{\"le\":\"HHIQQQQII\",\"v\":[4676,1,1,35,\"ino('/cases/XFS-LOG-203/s')\",\"start('/cases/XFS-LOG-203/s',0)\",0,2,2]}]]},{\"tid\":24,\"items\":[[{\"le\":\"HHIQQQQII\",\"v\":[4676,1,1,36,\"ino('/cases/XFS-LOG-203/s')\",\"start('/cases/XFS-LOG-203/s',0)\",4,2,1]}]]}]",
+        "$WORK/xfs-4k-log-append-maps-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T10:38:48.475Z",
+      "cases_introduced": [
+        "XFS-LOG-092",
+        "XFS-LOG-199"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T10:38:48.579Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py set inode:/cases/XFS-LOG-096/a --crc recompute gen=4097 $WORK/xfs-4k-log-append-maps-img0.dd; python3 $REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py set inode:/cases/XFS-LOG-096/b --crc recompute gen=4098 $WORK/xfs-4k-log-append-maps-img0.dd; python3 $REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py set inode:/cases/XFS-LOG-097/a --crc recompute gen=8193 $WORK/xfs-4k-log-append-maps-img0.dd; python3 $REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py set inode:/cases/XFS-LOG-097/b --crc recompute gen=8194 $WORK/xfs-4k-log-append-maps-img0.dd; python3 $REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py log-append [{\"tid\":1,\"items\":[[{\"le\":\"HHIQQQQII\",\"v\":[4672,1,1,1,\"ino('/cases/XFS-LOG-090/s')\",\"start('/cases/XFS-LOG-090/s',0)\",0,2,1]}],[{\"le\":\"HHIQQQQII\",\"v\":[4672,1,1,2,\"ino('/cases/XFS-LOG-090/s')\",\"start('/cases/XFS-LOG-090/s',0)\",0,2,3]}],[{\"le\":\"HHIQQQQII\",\"v\":[4672,1,1,3,\"ino('/cases/XFS-LOG-090/s')\",\"start('/cases/XFS-LOG-090/s',0)\",0,2,5]}],[{\"le\":\"HHIQQQQII\",\"v\":[4672,1,1,4,\"ino('/cases/XFS-LOG-090/s')\",\"start('/cases/XFS-LOG-090/s',0)\",0,2,536870913]}],[{\"le\":\"HHIQQQQII\",\"v\":[4672,1,1,5,\"ino('/cases/XFS-LOG-090/s')\",\"start('/cases/XFS-LOG-090/s',0)\",0,2,2147483649]}],[{\"le\":\"HHIQQQQII\",\"v\":[4672,1,1,6,\"ino('/cases/XFS-LOG-090/s')\",\"start('/cases/XFS-LOG-090/s',0)\",0,2,1073741825]}],[{\"le\":\"HHIQQQQII\",\"v\":[4672,1,1,7,18446744073709551611,\"start('/cases/XFS-LOG-090/s',0)\",0,2,1]}]]},{\"tid\":2,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4673,1,0,1]}],[{\"le\":\"HHIQ\",\"v\":[4673,1,0,2]}],[{\"le\":\"HHIQ\",\"v\":[4673,1,0,3]}],[{\"le\":\"HHIQ\",\"v\":[4673,1,0,4]}],[{\"le\":\"HHIQ\",\"v\":[4673,1,0,5]}],[{\"le\":\"HHIQ\",\"v\":[4673,1,0,6]}],[{\"le\":\"HHIQ\",\"v\":[4673,1,0,7]}]]},{\"tid\":3,\"items\":[[{\"le\":\"HHIQQII\",\"v\":[4674,1,1,8,\"start('/cases/XFS-LOG-091/s',0)\",2,1]}],[{\"le\":\"HHIQQII\",\"v\":[4674,1,1,9,\"start('/cases/XFS-LOG-091/s',0)\",2,2]}],[{\"le\":\"HHIQQII\",\"v\":[4674,1,1,10,\"start('/cases/XFS-LOG-091/s',0)\",2,3]}],[{\"le\":\"HHIQQII\",\"v\":[4674,1,1,11,\"start('/cases/XFS-LOG-091/s',0)\",2,4]}]]},{\"tid\":4,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4675,1,0,8]}],[{\"le\":\"HHIQ\",\"v\":[4675,1,0,9]}],[{\"le\":\"HHIQ\",\"v\":[4675,1,0,10]}],[{\"le\":\"HHIQ\",\"v\":[4675,1,0,11]}]]},{\"tid\":5,\"items\":[[{\"le\":\"HHIQQQQII\",\"v\":[4676,1,1,12,\"ino('/cases/XFS-LOG-092/s')\",\"start('/cases/XFS-LOG-092/s',0)\",0,2,1]}],[{\"le\":\"HHIQQQQII\",\"v\":[4676,1,1,13,\"ino('/cases/XFS-LOG-092/s')\",\"start('/cases/XFS-LOG-092/s',0)\",0,2,2]}],[{\"le\":\"HHIQQQQII\",\"v\":[4676,1,1,14,\"ino('/cases/XFS-LOG-092/s')\",\"start('/cases/XFS-LOG-092/s',0)\",0,2,2147483649]}],[{\"le\":\"HHIQQQQII\",\"v\":[4676,1,1,15,\"ino('/cases/XFS-LOG-092/s')\",\"start('/cases/XFS-LOG-092/s',0)\",0,2,1073741825]}]]},{\"tid\":6,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4677,1,0,12]}],[{\"le\":\"HHIQ\",\"v\":[4677,1,0,13]}],[{\"le\":\"HHIQ\",\"v\":[4677,1,0,14]}],[{\"le\":\"HHIQ\",\"v\":[4677,1,0,15]}]]},{\"tid\":7,\"items\":[[{\"le\":\"HHIQQQIIQQQQQQ\",\"v\":[4680,1,0,16,\"ino('/cases/XFS-LOG-096/a')\",\"ino('/cases/XFS-LOG-096/b')\",4097,4098,0,0,2,0,8192,8192]}]]},{\"tid\":8,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4681,1,0,16]}]]},{\"tid\":9,\"items\":[[{\"le\":\"HHIQQQIIQQQQQQ\",\"v\":[4680,1,0,17,\"ino('/cases/XFS-LOG-097/a')\",\"ino('/cases/XFS-LOG-097/b')\",8193,8194,0,0,2,1,8192,8192]}],[{\"le\":\"HHIQQQIIQQQQQQ\",\"v\":[4680,1,0,18,\"ino('/cases/XFS-LOG-097/a')\",\"ino('/cases/XFS-LOG-097/b')\",8193,8194,0,0,2,2,8192,8192]}],[{\"le\":\"HHIQQQIIQQQQQQ\",\"v\":[4680,1,0,19,\"ino('/cases/XFS-LOG-097/a')\",\"ino('/cases/XFS-LOG-097/b')\",8193,8194,0,0,2,4,8192,8192]}],[{\"le\":\"HHIQQQIIQQQQQQ\",\"v\":[4680,1,0,20,\"ino('/cases/XFS-LOG-097/a')\",\"ino('/cases/XFS-LOG-097/b')\",8193,8194,0,0,2,8,8192,8192]}],[{\"le\":\"HHIQQQIIQQQQQQ\",\"v\":[4680,1,0,21,\"ino('/cases/XFS-LOG-097/a')\",\"ino('/cases/XFS-LOG-097/b')\",8193,8194,0,0,2,16,8192,8192]}],[{\"le\":\"HHIQQQIIQQQQQQ\",\"v\":[4680,1,0,22,\"ino('/cases/XFS-LOG-097/a')\",\"ino('/cases/XFS-LOG-097/b')\",8193,8194,0,0,2,31,8192,8192]}]]},{\"tid\":10,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4681,1,0,17]}],[{\"le\":\"HHIQ\",\"v\":[4681,1,0,18]}],[{\"le\":\"HHIQ\",\"v\":[4681,1,0,19]}],[{\"le\":\"HHIQ\",\"v\":[4681,1,0,20]}],[{\"le\":\"HHIQ\",\"v\":[4681,1,0,21]}],[{\"le\":\"HHIQ\",\"v\":[4681,1,0,22]}]]},{\"tid\":11,\"items\":[[{\"le\":\"HHIQQQQIIQQQII\",\"v\":[4672,1,2,23,\"ino('/cases/XFS-LOG-193/s')\",\"start('/cases/XFS-LOG-193/s',0)\",0,2,3,\"ino('/cases/XFS-LOG-193/s')\",\"start('/cases/XFS-LOG-193/s',0)\",0,2,1]}]]},{\"tid\":12,\"items\":[[{\"le\":\"HHIQQQQII\",\"v\":[4672,1,1,24,\"ino('/cases/XFS-LOG-195/s')\",\"start('/cases/XFS-LOG-195/s',0)\",0,2,3]}]]},{\"tid\":13,\"items\":[[{\"le\":\"HHIQQQQII\",\"v\":[4672,1,1,25,\"ino('/cases/XFS-LOG-195/s')\",\"start('/cases/XFS-LOG-195/s',0)\",0,2,1]}]]},{\"tid\":14,\"items\":[[{\"join\":[{\"le\":\"HHIQ\",\"v\":[4672,1,1020,26]},{\"le\":\"QQQIIQQQII\",\"v\":[\"ino('/cases/XFS-LOG-195/s')\",\"start('/cases/XFS-LOG-195/s',0)\",0,2,3,\"ino('/cases/XFS-LOG-195/s')\",\"start('/cases/XFS-LOG-195/s',0)\",0,2,1],\"times\":510}]}]]},{\"tid\":15,\"items\":[[{\"le\":\"HHIQQIIQII\",\"v\":[4674,1,2,27,\"start('/cases/XFS-LOG-196/s',0)\",2,1,\"start('/cases/XFS-LOG-196/s',0)\",2,2]}]]},{\"tid\":16,\"items\":[[{\"le\":\"HHIQQII\",\"v\":[4674,1,1,28,\"start('/cases/XFS-LOG-198/s',0)\",2,1]}]]},{\"tid\":17,\"items\":[[{\"le\":\"HHIQQII\",\"v\":[4674,1,1,29,\"start('/cases/XFS-LOG-198/s',0)\",2,2]}]]},{\"tid\":18,\"items\":[[{\"join\":[{\"le\":\"HHIQ\",\"v\":[4674,1,2042,30]},{\"le\":\"QIIQII\",\"v\":[\"start('/cases/XFS-LOG-198/s',0)\",2,1,\"start('/cases/XFS-LOG-198/s',0)\",2,2],\"times\":1021}]}]]},{\"tid\":19,\"items\":[[{\"le\":\"HHIQQQQII\",\"v\":[4676,1,1,31,\"ino('/cases/XFS-LOG-199/s')\",\"start('/cases/XFS-LOG-199/s',0)\",0,2,2]}]]},{\"tid\":20,\"items\":[[{\"le\":\"HHIQQQQII\",\"v\":[4676,1,1,32,\"ino('/cases/XFS-LOG-199/s')\",\"start('/cases/XFS-LOG-199/s',0)\",4,2,1]}]]},{\"tid\":21,\"items\":[[{\"le\":\"HHIQQQQII\",\"v\":[4676,1,1,33,\"ino('/cases/XFS-LOG-201/s')\",\"start('/cases/XFS-LOG-201/s',0)\",0,2,2]}]]},{\"tid\":22,\"items\":[[{\"le\":\"HHIQQQQII\",\"v\":[4676,1,1,34,\"ino('/cases/XFS-LOG-201/s')\",\"start('/cases/XFS-LOG-201/s',0)\",4,2,1]}]]},{\"tid\":23,\"items\":[[{\"le\":\"HHIQQQQII\",\"v\":[4676,1,1,35,\"ino('/cases/XFS-LOG-203/s')\",\"start('/cases/XFS-LOG-203/s',0)\",0,2,2]}]]},{\"tid\":24,\"items\":[[{\"le\":\"HHIQQQQII\",\"v\":[4676,1,1,36,\"ino('/cases/XFS-LOG-203/s')\",\"start('/cases/XFS-LOG-203/s',0)\",4,2,1]}]]}] $WORK/xfs-4k-log-append-maps-img0.dd",
+      "cases_introduced": [
+        "XFS-LOG-092",
+        "XFS-LOG-199"
+      ]
+    }
+  ]
+}

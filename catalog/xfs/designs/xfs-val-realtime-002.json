@@ -1,0 +1,286 @@
+{
+ "slug": "xfs-val-realtime-002",
+ "purpose": "A realtime device without realtime groups: bitmap and summary files without block headers, realtime extents of one block and free space in pieces.",
+ "configuration": {
+  "size": "300M",
+  "devices": [
+   {
+    "role": "realtime",
+    "size": "64M"
+   }
+  ],
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=0,reflink=0,metadir=0,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-70106556fea9",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-r",
+   "rtdev=$IMG1,extsize=4096",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "rt",
+   "-K"
+  ],
+  "mount": [
+   "rtdev=/dev/vdb"
+  ]
+ },
+ "shows": {
+  "XFS-VAL-REALTIME-002": "[realtime] reads the file from the data device: other bytes; right is the content from the realtime device"
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-RT-002",
+    "$MOUNT/cases/XFS-RT-005",
+    "$MOUNT/cases/XFS-RT-015",
+    "$MOUNT/cases/XFS-RT-012"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "chattr +t",
+    "$MOUNT/cases/XFS-RT-002"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-RT-002/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-RT-002/subject",
+    "--ranges",
+    "0:12288"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/cases/XFS-RT-002/subject"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "chattr +t",
+    "$MOUNT/cases/XFS-RT-005"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-RT-005/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-RT-005/subject",
+    "--ranges",
+    "0:12288"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/cases/XFS-RT-005/subject"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "chattr +t",
+    "$MOUNT/cases/XFS-RT-015"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-RT-015/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-RT-015/subject",
+    "--ranges",
+    "0:12288"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/cases/XFS-RT-015/subject"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "chattr +t",
+    "$MOUNT/cases/XFS-RT-012"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-f",
+    "-c",
+    "falloc 0 4096",
+    "-c",
+    "fsync",
+    "$MOUNT/cases/XFS-RT-012/keep-0"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-f",
+    "-c",
+    "falloc 0 32768",
+    "-c",
+    "fsync",
+    "$MOUNT/cases/XFS-RT-012/gone-1"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-f",
+    "-c",
+    "falloc 0 4096",
+    "-c",
+    "fsync",
+    "$MOUNT/cases/XFS-RT-012/keep-2"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-f",
+    "-c",
+    "falloc 0 262144",
+    "-c",
+    "fsync",
+    "$MOUNT/cases/XFS-RT-012/gone-3"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-f",
+    "-c",
+    "falloc 0 4096",
+    "-c",
+    "fsync",
+    "$MOUNT/cases/XFS-RT-012/keep-4"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-f",
+    "-c",
+    "falloc 0 1228800",
+    "-c",
+    "fsync",
+    "$MOUNT/cases/XFS-RT-012/gone-5"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-f",
+    "-c",
+    "falloc 0 4096",
+    "-c",
+    "fsync",
+    "$MOUNT/cases/XFS-RT-012/keep-6"
+   ]
+  },
+  {
+   "argv": [
+    "rm",
+    "$MOUNT/cases/XFS-RT-012/gone-1",
+    "$MOUNT/cases/XFS-RT-012/gone-3",
+    "$MOUNT/cases/XFS-RT-012/gone-5"
+   ]
+  },
+  {
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-REALTIME-002"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-RT-016"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-REALTIME-002"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "chattr +t",
+    "$MOUNT/cases/XFS-RT-016"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-REALTIME-002"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-RT-016/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-RT-016/subject",
+    "--ranges",
+    "0:65536"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-REALTIME-002"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fsync",
+    "$MOUNT/cases/XFS-RT-016/subject"
+   ]
+  }
+ ]
+}

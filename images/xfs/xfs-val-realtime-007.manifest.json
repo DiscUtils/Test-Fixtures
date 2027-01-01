@@ -1,0 +1,121 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "xfs-val-realtime-007",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-val-realtime-007-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 14680064,
+      "sha256": "a732d7015abff68ecb6aa5c0a751572784018e69199e6f843ea356fccbfcb5ec",
+      "published": {
+        "path": "xfs-3/xfs-val-realtime-007-img0.vhdx.zst",
+        "bytes": 13036,
+        "sha256": "a43a06e3b7bbcc30b0f048f024105c56b4dfa6c8fb4a1917271834f7480e08f2"
+      }
+    },
+    {
+      "file": "xfs-val-realtime-007-img1.vhdx",
+      "role": "realtime",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "b995a32f0d40077526698e5ce21ca8a456b01b3f599a575550c27296543897af",
+      "published": {
+        "path": "xfs-3/xfs-val-realtime-007-img1.vhdx.zst",
+        "bytes": 67983,
+        "sha256": "ec9e2edfc4625899eec2096f4368f584dfca47f67fa5e79be521eb1546236464"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-val-realtime-007.view.jsonl",
+      "bytes": 7122,
+      "sha256": "a7d4f9c12ea8dd8c57c9f2f1df4882882d247b7a557b2590ce4101b948629d65",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rtdev=/dev/vdb"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-val-realtime-007.view.jsonl.zst",
+        "bytes": 1605,
+        "sha256": "8f16aca87e31c25a41b21b92ddef197f51153101eb732cad891b27af48f13522"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-val-realtime-007.dump.txt",
+      "bytes": 23185,
+      "sha256": "c0eabb8035699bcf8b73d2af0881f0ea75a343336097915040a55c6ab0ebc8e1",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-val-realtime-007.dump.txt.zst",
+        "bytes": 3198,
+        "sha256": "7145a38a7d3be850ccbe654358ee63c4513fe81eb08ab87aed42cf88b371c314"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-val-realtime-007.tally.json",
+      "bytes": 16806,
+      "sha256": "07a9258a2508c92371ed12c458068e476224f3664f606d31ec1483cd405b5055",
+      "published": {
+        "path": "xfs-3/xfs-val-realtime-007.tally.json.zst",
+        "bytes": 2960,
+        "sha256": "7acdf26f7fe6d301bf3995414686c9ad6b06aa4a4bb245d4470d26c1e61f71e4"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-VAL-REALTIME-007",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-RT-052",
+          "/cases/XFS-LOG-064"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.buf.type.rtbitmap & xfs:log.buf.type.rtsummary",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes the logged buffers of the realtime bitmap and summary for blocks with a header, or does not know their type, and stops the replay: the realtime file is missing or empty; the right reader gives 1 MiB.",
+        "proven": true
+      }
+    ]
+  }
+}

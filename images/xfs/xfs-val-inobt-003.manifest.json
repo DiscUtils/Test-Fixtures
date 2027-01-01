@@ -1,0 +1,131 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "xfs-val-inobt-003",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-val-inobt-003-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "5003c35fed454bb65b1f4cc985afe7f7189bf882dbe956be0e17f3ad6cd8b92d",
+      "published": {
+        "path": "xfs-3/xfs-val-inobt-003-img0.vhdx.zst",
+        "bytes": 56528,
+        "sha256": "7f2947fc58d757b5cbf39f5239cebd03541f0889c8876025b26d7b144e981053"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-val-inobt-003.view.jsonl",
+      "bytes": 233544,
+      "sha256": "4321ce83a71d76ce9eb2f290075717f1cad7513e4ace87d96b908a203f6e672c",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-val-inobt-003.view.jsonl.zst",
+        "bytes": 14040,
+        "sha256": "4d8e4b427871d3655a49bd1bb484a54387f66cfed5fa4f2a135451e986b7cc65"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-val-inobt-003.dump.txt",
+      "bytes": 190124,
+      "sha256": "7e32d689f026657a9f01888fc624d5021a152135927fb23d399d337858254b0a",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-val-inobt-003.dump.txt.zst",
+        "bytes": 6038,
+        "sha256": "75ab0545833235a9f60b9282c89ace857de140567241566700c09e7df460b5bb"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-val-inobt-003.tally.json",
+      "bytes": 325342,
+      "sha256": "801ffc7e5305368ba4699c6a493b123e4c15305bf1c8920494d6bd279199c78e",
+      "published": {
+        "path": "xfs-3/xfs-val-inobt-003.tally.json.zst",
+        "bytes": 10255,
+        "sha256": "c5f6087e4231074796c503d7ac378b54687704596b07d2b5c6f5f814b6e272b1"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "no_case": [
+      {
+        "path": "/cases/XFS-ALLOC-006",
+        "was": "XFS-ALLOC-006"
+      },
+      {
+        "path": "/cases/XFS-RMAP-024",
+        "was": "XFS-RMAP-024"
+      }
+    ],
+    "cases": [
+      {
+        "id": "XFS-VAL-INOBT-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-INOBT-012"
+        ],
+        "holds": "xfs:sb.last_ag_short & xfs:inobt.last_of_ag",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that refuses the chunk of inodes that ends at the end of the short last group: the files of subject in it cannot be read",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-INOBT-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-INOBT-012/subject"
+        ],
+        "holds": "xfs:inobt.sparse_chunks>0 & xfs:sb.incompat.spinodes",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Takes the record for one without ir_holemask and refuses it, and the volume or the 32 files with it: ir_holemask 0x00ff and ir_count 32 read as the 32-bit ir_freecount are 0x00ff2000 free inodes of 64. Or takes the four blocks of the hole for inodes and reports 32 damaged ones on a sound volume.",
+        "proven": false,
+        "unproven": "refuses"
+      }
+    ]
+  }
+}

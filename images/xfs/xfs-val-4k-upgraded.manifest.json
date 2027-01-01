@@ -1,0 +1,120 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "xfs-val-4k-upgraded",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-val-4k-upgraded-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "f9f56f76e98e87f3433e11dbe63a1affa8a31c3f6902174abb0a1e4edc41451a",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-upgraded-img0.vhdx.zst",
+        "bytes": 18001,
+        "sha256": "c2104b4adcb3b3f33dcf455f6069902039b292c75132afec564d2ca6190c3d2a"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-val-4k-upgraded.view.jsonl",
+      "bytes": 11736,
+      "sha256": "6b216dad52fba1ecff05c18b159f6e7ef9dc052db75859e73d4cec15697e8daa",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-val-4k-upgraded.view.jsonl.zst",
+        "bytes": 1946,
+        "sha256": "8a22ae62ce220348862901c1188d78dd5f96fa31e79d942306a2556d1580b589"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-val-4k-upgraded.dump.txt",
+      "bytes": 26511,
+      "sha256": "6532adb0be89f37a6f2a0098b4c31690f643ed78466f11ae0d10d2034931cc48",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-upgraded.dump.txt.zst",
+        "bytes": 2848,
+        "sha256": "dc29c4ceade9a69354c16f92605203da1b387005757efef0ce14b37c688be848"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-val-4k-upgraded.tally.json",
+      "bytes": 28837,
+      "sha256": "8c148aeebd164ce8fe8ef4f3e30d67b9dbebdef7be9c6716c1eb557fe572e555",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-upgraded.tally.json.zst",
+        "bytes": 3439,
+        "sha256": "b5270ab7664d64191de50ae44e595e4b5928c322535a17fff23f92a6f98eee81"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-VAL-INODE-011",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-INODE-079"
+        ],
+        "holds": "xfs:sb.incompat.bigtime & !xfs:inode.flag2.bigtime & xfs:inode.type=file & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that decodes every inode's times in one way, by the superblock: one of the two files shows another date; the right reader gives 2001-02-03 for 'subject' and 2031-06-07 for 'new'",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-INODE-012",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-INODE-084"
+        ],
+        "holds": "xfs:sb.incompat.nrext64 & !xfs:inode.flag2.nrext64 & xfs:inode.type=file & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes every inode's extent count from the field of one layout, by the superblock: one of the two files has no extents and reads as zeros; the right reader gives three blocks of data with holes between in both.",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,133 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "xfs-val-4k-log-append-rt",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-val-4k-log-append-rt-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "27604b8f8886741e98d517885377ad48d7c1b58391899432cb2d01279f9c0621",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-log-append-rt-img0.vhdx.zst",
+        "bytes": 17338,
+        "sha256": "6fe36e88a30ff498bf03bf19b5c7b6aec2fb96e30239acd02dc53be1bfcef08d"
+      }
+    },
+    {
+      "file": "xfs-val-4k-log-append-rt-img1.vhdx",
+      "role": "realtime",
+      "container": "vhdx",
+      "bytes": 12582912,
+      "sha256": "32d9779aae57aff468de808d5d28cd437189dc159f6c64f852658d20257c3b15",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-log-append-rt-img1.vhdx.zst",
+        "bytes": 2682,
+        "sha256": "79ab0201ea9a632b2ae6eaca4d86002cf3fbe21c72f61db5aca228afd1decc6b"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-val-4k-log-append-rt.view.jsonl",
+      "bytes": 12233,
+      "sha256": "a20d35086d85accb86732d2ebc385dca83476de9f4a00602e68f5da78a3b4174",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rtdev=/dev/vdb"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-val-4k-log-append-rt.view.jsonl.zst",
+        "bytes": 2026,
+        "sha256": "4f751c13c1929a7b13b3167fe2735e00634b36ad199b8cb1a15942d87ef5924d"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-val-4k-log-append-rt.dump.txt",
+      "bytes": 35225,
+      "sha256": "6bcad29d9c8a5c4e64bca122aca77bd5dfb0fc7ca98a3abe90f665b2709a6444",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-log-append-rt.dump.txt.zst",
+        "bytes": 3747,
+        "sha256": "3d2fb7b15fac66f1cb79f38e3f695a1aa7c890f104179aabd5ea6e9b3c6a6c2a"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-val-4k-log-append-rt.tally.json",
+      "bytes": 75706,
+      "sha256": "dc573908335e51f471a57178e661850045e772d970d6bb513a7d326b63fefee9",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-log-append-rt.tally.json.zst",
+        "bytes": 4549,
+        "sha256": "8bc60bfde04337b393c6de2ab6ae16b22cffbd6560c3a18772b60efb9fd9ca5f"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-VAL-LOG-049",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-LOG-202",
+          "/cases/XFS-LOG-089"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.item.efi_rt>0 & xfs:log.item.rui_rt>0 & xfs:log.item.cui_rt>0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A replaying reader that does not know the realtime log item types stops or refuses there, so s keeps mode 644 where the right replay gives 600.",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-LOG-054",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-LOG-230"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.bui.realtime",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A replaying reader that verifies an rt BUI start block against the data device (ignoring the REALTIME flag) refuses or maps the wrong blocks.",
+        "proven": true
+      }
+    ]
+  }
+}

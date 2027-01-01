@@ -1,0 +1,146 @@
+{
+ "slug": "xfs-dmg-super-033",
+ "purpose": "A grow from four to five allocation groups was cut off before the copies of the superblock were written: the first superblock has 5 groups and 96000 blocks, all four copies have 4 groups and 76800 blocks, with sb_inprogress 1.",
+ "configuration": {
+  "size": "375M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=0,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-0cc6fbb6afbc",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "size=300m,agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "edit-grow-cu",
+   "-K"
+  ],
+  "mount": [
+   "uquota"
+  ]
+ },
+ "shows": {
+  "XFS-DMG-SUPER-033": "takes the geometry from the copies, which all agree on 4 groups: the file, which lies in group 4, is outside the volume; right is the primary with 5 groups"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-DMG-SUPER-033"
+   ],
+   "argv": [
+    "xfs_growfs",
+    "-D",
+    "96000",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DMG-SUPER-033"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/d1",
+    "$MOUNT/d2",
+    "$MOUNT/d3",
+    "$MOUNT/d4",
+    "$MOUNT/cases/XFS-SB-103"
+   ]
+  },
+  {
+   "case": [
+    "XFS-DMG-SUPER-033"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-SB-103/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-SB-103/subject",
+    "--size",
+    "65536"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-DMG-SUPER-033"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "sb:1",
+    "--crc",
+    "recompute",
+    "dblocks=76800",
+    "agcount=4",
+    "inprogress=1",
+    "uquotino=0",
+    "qflags=0"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-DMG-SUPER-033"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "sb:2",
+    "--crc",
+    "recompute",
+    "dblocks=76800",
+    "agcount=4",
+    "inprogress=1",
+    "uquotino=0",
+    "qflags=0"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-DMG-SUPER-033"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "sb:3",
+    "--crc",
+    "recompute",
+    "dblocks=76800",
+    "agcount=4",
+    "inprogress=1",
+    "uquotino=0",
+    "qflags=0"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-DMG-SUPER-033"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "sb:4",
+    "--crc",
+    "recompute",
+    "dblocks=76800",
+    "agcount=4",
+    "inprogress=1"
+   ]
+  }
+ ]
+}

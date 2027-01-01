@@ -1,0 +1,217 @@
+{
+ "slug": "xfs-val-zoned-001",
+ "purpose": "A zoned realtime device on an ordinary disk: every realtime group is a zone, with no bitmap or summary, space counted from the reverse map, and zones left empty, partly written, full and reclaimable.",
+ "configuration": {
+  "size": "300M",
+  "devices": [
+   {
+    "role": "realtime",
+    "size": "1280M"
+   }
+  ],
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=0,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-24ae023b6aa8",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "zoned",
+   "-K",
+   "-r",
+   "zoned=1,rtdev=$IMG1,rgsize=16m"
+  ],
+  "mount": [
+   "rtdev=/dev/vdb"
+  ]
+ },
+ "shows": {
+  "XFS-VAL-ZONED-001": "[realtime] looks for a bitmap that is not there, or reads the file from the data device; right is the content from the realtime device"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-VAL-ZONED-001"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-SB-031",
+    "$MOUNT/cases/XFS-ZONED-001",
+    "$MOUNT/cases/XFS-ZONED-003",
+    "$MOUNT/cases/XFS-ZONED-004",
+    "$MOUNT/cases/XFS-ZONED-008",
+    "$MOUNT/cases/XFS-ZONED-009"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-ZONED-009/subject-full",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-ZONED-009/subject-full",
+    "--ranges",
+    "0:65536"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "pwrite -q -S 0 -b 1m 65536 16711680",
+    "$MOUNT/cases/XFS-ZONED-009/subject-full"
+   ]
+  },
+  {
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-ZONED-009/subject-reclaimable",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-ZONED-009/subject-reclaimable",
+    "--ranges",
+    "8388608:65536"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "pwrite -q -S 0 -b 1m 0 8388608",
+    "$MOUNT/cases/XFS-ZONED-009/subject-reclaimable"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "pwrite -q -S 0 -b 1m 8454144 8323072",
+    "$MOUNT/cases/XFS-ZONED-009/subject-reclaimable"
+   ]
+  },
+  {
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fpunch 0 8388608",
+    "$MOUNT/cases/XFS-ZONED-009/subject-reclaimable"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-ZONED-009/subject-open",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-ZONED-009/subject-open",
+    "--ranges",
+    "0:65536"
+   ]
+  },
+  {
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-SB-031/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-SB-031/subject",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-ZONED-001"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-ZONED-001/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-ZONED-001/subject",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-ZONED-003/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-ZONED-003/subject",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-ZONED-004/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-ZONED-004/subject",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-ZONED-008/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-ZONED-008/subject",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "argv": [
+    "sync"
+   ]
+  }
+ ]
+}

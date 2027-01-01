@@ -1,0 +1,144 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "xfs-val-4k-dirty-many",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-val-4k-dirty-many-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 26214400,
+      "sha256": "0889d6eae41c84de1d9c01c8e947f49b9be1bcf6fd7ab2ced3f451ebd1123ef3",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-dirty-many-img0.vhdx.zst",
+        "bytes": 500629,
+        "sha256": "65707266225511a1bba25b1b4cc3d6da0610c8650dd6d1b0aa93a46cdc1a8851"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-val-4k-dirty-many.view.jsonl",
+      "bytes": 6939299,
+      "sha256": "7753b3ea0103be4de6ee34b2ddcea6a45b7f95fef43949dab0884d977a3ce924",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-val-4k-dirty-many.view.jsonl.zst",
+        "bytes": 123262,
+        "sha256": "b5bd7d5663ce415ae964fbcba9318ca21fc7e9b7f1294f2d252d54da903e49c5"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-val-4k-dirty-many.dump.txt",
+      "bytes": 9277925,
+      "sha256": "107ac48b0bdc38660bd9f3788bb3b53e44f2fb481cabcad636cfbe3a51efb96e",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-dirty-many.dump.txt.zst",
+        "bytes": 174356,
+        "sha256": "927e39a50eb52ffc794d08459545f50915d0ddabddef970262a91833119646c7"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-val-4k-dirty-many.tally.json",
+      "bytes": 7482742,
+      "sha256": "09b81a5cc2cefdcc400c41442cee616499f044ddc1b4a9d1ccded762ad79dcec",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-dirty-many.tally.json.zst",
+        "bytes": 74235,
+        "sha256": "5548b52b5bffe097afb59466bc0cbd27d7016e81e12a1364d8e7e82f863b4359"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-VAL-LOG-038",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-LOG-100",
+          "/cases/XFS-LOG-055",
+          "/cases/XFS-LOG-151"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.buf.cancelled_earlier",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A replaying reader that skips every item of a block that was cancelled once loses the names written after the cancel: /cases/XFS-LOG-100/folder lacks its 24 b-names, or /cases/XFS-LOG-151/folder its last 30; the right reader lists all of them (24 and 30). A reader that does not replay lacks both folders.",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-LOG-044",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-LOG-147",
+          "/cases/XFS-DIR-098",
+          "/cases/XFS-DIR-109",
+          "/cases/XFS-LOG-063",
+          "/cases/XFS-LOG-160",
+          "/cases/XFS-LOG-161",
+          "/cases/XFS-LOG-162",
+          "/cases/XFS-LOG-163",
+          "/cases/XFS-LOG-164",
+          "/cases/XFS-LOG-165",
+          "/cases/XFS-LOG-166"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.buf.partial",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that does not replay: the added name is missing; a reader that copies only the first run of the bitmap has a directory block whose entries and hash list disagree",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-LOG-047",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-LOG-213",
+          "/cases/XFS-LOG-174"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.icreate.cancelled_reused",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A replaying reader that initialises the inode chunk of an icreate item whose cluster buffers are cancelled later in the log wipes the inodes of that chunk, and its user sees files missing that the volume holds.",
+        "proven": true
+      }
+    ]
+  }
+}

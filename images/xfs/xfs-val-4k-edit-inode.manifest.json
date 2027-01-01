@@ -1,0 +1,161 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "xfs-val-4k-edit-inode",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-val-4k-edit-inode-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "48003685d681468c9d188b5a828fcaafef44b6029bb1260e42e994306c761755",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-edit-inode-img0.vhdx.zst",
+        "bytes": 18022,
+        "sha256": "a0720c19bf1a643fc2fd9cadf2d2e94bea68d7dab0101585073a11b7e74ee65d"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-val-4k-edit-inode.view.jsonl",
+      "bytes": 17447,
+      "sha256": "30f4f3f5a078d09de110318eaf71343d079e268fe1bea3728fdda610cbde7a76",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-val-4k-edit-inode.view.jsonl.zst",
+        "bytes": 2410,
+        "sha256": "0c4bdf43c9667e8f6f35eabda24b6c1ebaf80d9f85b840628512fe6687e9079d"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-val-4k-edit-inode.dump.txt",
+      "bytes": 41640,
+      "sha256": "0228b3d47d6dd9a115d2433b7f1f377571f528db3be6f9e6c8078a376b6a51b9",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-edit-inode.dump.txt.zst",
+        "bytes": 3540,
+        "sha256": "e04a8a37eadedcecf53d0b1d503f0096135447d25fcd3ff0605b65b57ed0659f"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-val-4k-edit-inode.tally.json",
+      "bytes": 50194,
+      "sha256": "23a578e9ac8b5f972c05210920c493bc3930433295800fc3067b43c15b910692",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-edit-inode.tally.json.zst",
+        "bytes": 4205,
+        "sha256": "86b4617ca5f0a5d65eaebf6781d0b813326fa581360c6f458d41645193eea7e7"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "XFS-VAL-INODE-002",
+        "path": "/cases/XFS-INODE-013/subject",
+        "field": "owner",
+        "value": {
+          "uid": 4294967295,
+          "gid": 4294967295
+        }
+      }
+    ],
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "no_case": [
+      {
+        "path": "/cases/XFS-INODE-054",
+        "was": "XFS-INODE-054"
+      }
+    ],
+    "cases": [
+      {
+        "id": "XFS-VAL-INODE-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-INODE-013"
+        ],
+        "holds": "xfs:inode.setid & xfs:inode.uid=65534 & xfs:inode.gid=65534 & !xfs:inode.internal | xfs:inode.setid & xfs:inode.uid=4294967295 & xfs:inode.gid=4294967295 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that drops setuid, setgid or sticky; the right reader gives 6751 and 1777. The owner 65534 fits in 16 bits, so it does not tell; xfs-val-4k-edit-inode has larger ones.",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-INODE-006",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-INODE-030"
+        ],
+        "holds": "xfs:inode.flag2.bigtime & xfs:inode.time_edge & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that reads the time as two numbers of 32 bits: other dates; the right reader gives the times of the view.",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-INODE-009",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-INODE-069"
+        ],
+        "holds": "xfs:inode.type=file & xfs:inode.flag.prealloc & xfs:inode.flag.immutable & xfs:inode.flag.append & xfs:inode.flag.sync & xfs:inode.flag.noatime & xfs:inode.flag.nodump & xfs:inode.flag.extsize & xfs:inode.flag.nodefrag & xfs:inode.flag.filestream & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A careless reader maps the di_flags bits wrongly and reports wrong attributes (immutable, append-only, noatime, nodump) for /cases/XFS-INODE-069/subject and /cases/XFS-INODE-069/subject-d.",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-SPECIAL-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-SPECIAL-008"
+        ],
+        "holds": "xfs:inode.setid & xfs:inode.type=file & !xfs:inode.internal | xfs:inode.setid & xfs:inode.type=dir & !xfs:inode.internal | xfs:inode.setid & xfs:inode.type=chardev & !xfs:inode.internal | xfs:inode.setid & xfs:inode.type=blockdev & !xfs:inode.internal | xfs:inode.setid & xfs:inode.type=fifo & !xfs:inode.internal | xfs:inode.setid & xfs:inode.type=socket & !xfs:inode.internal | xfs:inode.setid & xfs:inode.type=symlink & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes the type from too few or too many bits: the setuid, setgid and sticky bits change the type",
+        "proven": true
+      }
+    ]
+  }
+}

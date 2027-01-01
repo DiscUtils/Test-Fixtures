@@ -1,0 +1,346 @@
+{
+ "slug": "xfs-val-4k-edit-inode",
+ "purpose": "Inode and extent record fields at their limits, which xfs_repair passes.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-9aa24a9839e4",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "edit-inode",
+   "-K"
+  ],
+  "mount": []
+ },
+ "accepted": [
+  {
+   "text": "\"path\": \"/cases/XFS-BMAP-009/subject\", \"fact\": \"extents\"",
+   "reason": "the case itself: FIEMAP counts in bytes up to 2^63 and cannot reach file block 2^54-1"
+  },
+  {
+   "text": "\"path\": \"/cases/XFS-INODE-013/subject\", \"fact\": \"owner\"",
+   "reason": "the case itself: the kernel has no user or group 4294967295 and shows its overflow id, 65534"
+  }
+ ],
+ "shows": {
+  "XFS-VAL-INODE-002": "[mode-9|ids-16] drops setuid, setgid or sticky, or shows owner and group -1 as signed or 16-bit; right is 07777 and 4294967295",
+  "XFS-VAL-INODE-006": "[no-bigtime] treats the seconds as signed or with the epoch of 1970: other dates; right are 1901, 1970 and 2486",
+  "XFS-VAL-INODE-009": "[flags-in-a-row] maps the bits to other flags, or treats the reserved combination as damage; right are the flags as the view lists them, and a readable file and folder",
+  "XFS-VAL-SPECIAL-003": "[mode-9] takes the type from more bits than 0170000: the link is no link; right is a symbolic link with mode 07777"
+ },
+ "content": {
+  "/cases/XFS-BMAP-009/subject": [
+   {
+    "offset": 0,
+    "length": 17592186044416,
+    "kind": "zero"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-VAL-INODE-006",
+    "XFS-VAL-INODE-009",
+    "XFS-VAL-INODE-002",
+    "XFS-VAL-SPECIAL-003"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-BMAP-009",
+    "$MOUNT/cases/XFS-INODE-030",
+    "$MOUNT/cases/XFS-INODE-054",
+    "$MOUNT/cases/XFS-INODE-069",
+    "$MOUNT/cases/XFS-INODE-013",
+    "$MOUNT/cases/XFS-SPECIAL-008"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-BMAP-009/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-BMAP-009/subject",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-INODE-006"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-INODE-030/subject-a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-INODE-030/subject-a",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-INODE-006"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-INODE-030/subject-b",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-INODE-030/subject-b",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-INODE-006"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-INODE-030/subject-c",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-INODE-030/subject-c",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-INODE-054/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-INODE-054/subject",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-INODE-009"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-INODE-069/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-INODE-069/subject",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-INODE-009"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/XFS-INODE-069/subject-d"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-INODE-002"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-INODE-013/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-INODE-013/subject",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-SPECIAL-003"
+   ],
+   "argv": [
+    "ln",
+    "-s",
+    "target",
+    "$MOUNT/cases/XFS-SPECIAL-008/subject"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$EDIT",
+    "set",
+    "extent:/cases/XFS-BMAP-009/subject:0",
+    "--crc",
+    "recompute",
+    "startoff=18014398509481983"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$EDIT",
+    "set",
+    "rec:rmapbt:0:/cases/XFS-BMAP-009/subject",
+    "--crc",
+    "recompute",
+    "offset=18014398509481983"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-BMAP-009/subject",
+    "--crc",
+    "recompute",
+    "size=17592186044416"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-VAL-INODE-006"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-INODE-030/subject-a",
+    "--crc",
+    "recompute",
+    "+40:8=0"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-VAL-INODE-006"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-INODE-030/subject-b",
+    "--crc",
+    "recompute",
+    "+40:8=0x1DCD650000000000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-VAL-INODE-006"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-INODE-030/subject-c",
+    "--crc",
+    "recompute",
+    "+40:8=0xFFFFFFFF9A1A5000"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-INODE-054/subject",
+    "--crc",
+    "recompute",
+    "+92:4=0xffffffff",
+    "+104:8=0xffffffffffffffff"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-VAL-INODE-009"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-INODE-069/subject",
+    "--crc",
+    "recompute",
+    "+90:2=0x68fa",
+    "+72:4=1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-VAL-INODE-009"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-INODE-069/subject-d",
+    "--crc",
+    "recompute",
+    "+90:2=0x77f8",
+    "+72:4=1"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-VAL-INODE-002"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-INODE-013/subject",
+    "--crc",
+    "recompute",
+    "+2:2=0x8fff",
+    "+8:4=0xffffffff",
+    "+12:4=0xffffffff"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-VAL-SPECIAL-003"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-SPECIAL-008/subject",
+    "--crc",
+    "recompute",
+    "+2:2=0xafff"
+   ]
+  }
+ ]
+}

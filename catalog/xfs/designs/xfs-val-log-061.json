@@ -1,0 +1,121 @@
+{
+ "slug": "xfs-val-log-061",
+ "refuses": true,
+ "purpose": "A dirty log with an AGF buffer item against an AGF on disk that carries another UUID and the LSN of the record: recovery applies it all the same.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-a0219406b1a8",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "log-append-u",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-VAL-LOG-061": "[log-lsn-alone] a replayer that skips the item by LSN alone leaves the foreign UUID in the AGF, and the driver then refuses that block, so the volume cannot be used; a mount without recovery refuses the volume; right are the files as the view has them"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-VAL-LOG-061"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-264"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-LOG-061"
+   ],
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-LOG-061"
+   ],
+   "argv": [
+    "$OPS",
+    "hold-writeback"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-LOG-061"
+   ],
+   "argv": [
+    "mount",
+    "-t",
+    "xfs",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-LOG-061"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-264/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-264/subject",
+    "--ranges",
+    "0:1048576"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-LOG-061"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "crash": "shutdown",
+   "case": [
+    "XFS-VAL-LOG-061"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-VAL-LOG-061"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "agf:0",
+    "--crc",
+    "recompute",
+    "+64:16=fill:0xa5:16",
+    "+208:8=4294967318"
+   ]
+  }
+ ]
+}

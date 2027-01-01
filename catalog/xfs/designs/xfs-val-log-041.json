@@ -1,0 +1,154 @@
+{
+ "slug": "xfs-val-log-041",
+ "purpose": "A dirty log with folder blocks of 64 KiB in records of 16 KiB: a region goes on over several records.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-1ce31ada88ea",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=65536,version=2,ftype=1,parent=1",
+   "-L",
+   "dirty-split",
+   "-K"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-VAL-LOG-041"
+   ],
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-LOG-041"
+   ],
+   "argv": [
+    "$OPS",
+    "hold-writeback"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-LOG-041"
+   ],
+   "argv": [
+    "mount",
+    "-t",
+    "xfs",
+    "-o",
+    "logbsize=16384",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-LOG-041"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-046",
+    "$MOUNT/cases/XFS-LOG-137"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-LOG-041"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/XFS-LOG-046/d"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/cases/XFS-LOG-046/d",
+    "--count",
+    "900",
+    "--name-len",
+    "72",
+    "--size",
+    "0",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/cases/XFS-LOG-046/d"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-LOG-041"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/XFS-LOG-137/d"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-LOG-041"
+   ],
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/cases/XFS-LOG-137/d",
+    "--count",
+    "900",
+    "--name-len",
+    "72",
+    "--size",
+    "0",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/cases/XFS-LOG-137/d"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-LOG-041"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "crash": "shutdown",
+   "case": [
+    "XFS-VAL-LOG-041"
+   ]
+  }
+ ],
+ "shows": {
+  "XFS-VAL-LOG-041": "[log-join-two] joins two parts of a region only: the replay stops and the 900 files are missing; right are all"
+ }
+}

@@ -1,0 +1,579 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "xfs-val-4k-log-append-rt",
+  "catalog": "xfs",
+  "built_as": "xfs-4k-log-append-rt",
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0 (git e02d0a8efd81)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-27T21:34:41.384Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "300M",
+        "$WORK/xfs-4k-log-append-rt-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:34:41.386Z"
+    },
+    {
+      "timestamp": "2026-12-27T21:34:41.562Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "--size",
+        "64M",
+        "$WORK/xfs-4k-log-append-rt-img1.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:34:41.563Z"
+    },
+    {
+      "timestamp": "2026-12-27T21:34:43.765Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "SOURCE_DATE_EPOCH=1767225600",
+        "DETERMINISTIC_SEED=1",
+        "mkfs.xfs",
+        "-q",
+        "-f",
+        "-m",
+        "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-73932ec06be2",
+        "-b",
+        "size=4096",
+        "-s",
+        "size=512",
+        "-d",
+        "agcount=4,noalign",
+        "-i",
+        "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+        "-l",
+        "internal=1,version=2,size=64m,lazy-count=1",
+        "-n",
+        "size=4096,version=2,ftype=1,parent=1",
+        "-L",
+        "log-app-rt",
+        "-K",
+        "-r",
+        "rtdev=$WORK/xfs-4k-log-append-rt-img1.dd,rgsize=16m",
+        "$WORK/xfs-4k-log-append-rt-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:34:43.782Z",
+      "cases_introduced": [
+        "XFS-LOG-202",
+        "XFS-LOG-230"
+      ]
+    },
+    {
+      "timestamp": "2026-12-27T21:34:43.891Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "devices: xfs-4k-log-append-rt-img1.dd realtime"
+    },
+    {
+      "timestamp": "2026-12-27T21:34:44.032Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-27T21:34:44.165Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-log-append-rt-img0.dd",
+        "--disk",
+        "$WORK/xfs-4k-log-append-rt-img1.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "prepare",
+        "--opts",
+        "rtdev=/dev/vdb"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:34:49.683Z"
+    },
+    {
+      "timestamp": "2026-12-27T21:34:47.756Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-27T21:34:48.068Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "-o",
+        "rtdev=/dev/vdb",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:34:48.099Z"
+    },
+    {
+      "timestamp": "2026-12-27T21:34:48.427Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:34:48.436Z"
+    },
+    {
+      "timestamp": "2026-12-27T21:34:48.871Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:34:48.921Z"
+    },
+    {
+      "timestamp": "2026-12-27T21:34:49.477Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:34:49.504Z"
+    },
+    {
+      "timestamp": "2026-12-27T21:34:50.218Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-27T21:34:50.386Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-log-append-rt-img0.dd",
+        "--disk",
+        "$WORK/xfs-4k-log-append-rt-img1.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "steps",
+        "--opts",
+        "rtdev=/dev/vdb",
+        "--seed",
+        "xfs-4k-log-append-rt",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:35:03.943Z",
+      "cases_introduced": [
+        "XFS-LOG-202",
+        "XFS-LOG-230"
+      ]
+    },
+    {
+      "timestamp": "2026-12-27T21:34:55.542Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-27T21:34:55.969Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "-o",
+        "rtdev=/dev/vdb",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:34:56.013Z"
+    },
+    {
+      "timestamp": "2026-12-27T21:34:56.451Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-LOG-089",
+        "$MOUNT/cases/XFS-LOG-202",
+        "$MOUNT/cases/XFS-LOG-230",
+        "$MOUNT/cases/XFS-LOG-231"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:34:56.479Z",
+      "cases_introduced": [
+        "XFS-LOG-202",
+        "XFS-LOG-230"
+      ]
+    },
+    {
+      "timestamp": "2026-12-27T21:34:56.947Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "xfs_io",
+        "-c",
+        "chattr +t",
+        "$MOUNT/cases/XFS-LOG-089"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:34:56.967Z"
+    },
+    {
+      "timestamp": "2026-12-27T21:34:57.381Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "xfs_io",
+        "-c",
+        "chattr +t",
+        "$MOUNT/cases/XFS-LOG-202"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:34:57.407Z",
+      "cases_introduced": [
+        "XFS-LOG-202"
+      ]
+    },
+    {
+      "timestamp": "2026-12-27T21:34:57.849Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "xfs_io",
+        "-c",
+        "chattr +t",
+        "$MOUNT/cases/XFS-LOG-230"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:34:57.862Z",
+      "cases_introduced": [
+        "XFS-LOG-230"
+      ]
+    },
+    {
+      "timestamp": "2026-12-27T21:34:58.268Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "xfs_io",
+        "-c",
+        "chattr +t",
+        "$MOUNT/cases/XFS-LOG-231"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:34:58.292Z"
+    },
+    {
+      "timestamp": "2026-12-27T21:34:58.918Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-089/s",
+        "--seed",
+        "xfs-4k-log-append-rt",
+        "--identity",
+        "/cases/XFS-LOG-089/s",
+        "--size",
+        "8192",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:34:59.278Z"
+    },
+    {
+      "timestamp": "2026-12-27T21:34:59.705Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-202/s",
+        "--seed",
+        "xfs-4k-log-append-rt",
+        "--identity",
+        "/cases/XFS-LOG-202/s",
+        "--size",
+        "8192",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:35:00.029Z",
+      "cases_introduced": [
+        "XFS-LOG-202"
+      ]
+    },
+    {
+      "timestamp": "2026-12-27T21:35:00.520Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "chmod",
+        "644",
+        "$MOUNT/cases/XFS-LOG-202/s"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:35:00.528Z",
+      "cases_introduced": [
+        "XFS-LOG-202"
+      ]
+    },
+    {
+      "timestamp": "2026-12-27T21:35:01.043Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-230/s",
+        "--seed",
+        "xfs-4k-log-append-rt",
+        "--identity",
+        "/cases/XFS-LOG-230/s",
+        "--size",
+        "8192",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:35:01.443Z",
+      "cases_introduced": [
+        "XFS-LOG-230"
+      ]
+    },
+    {
+      "timestamp": "2026-12-27T21:35:01.864Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "24576",
+        "$MOUNT/cases/XFS-LOG-230/s"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:35:01.885Z",
+      "cases_introduced": [
+        "XFS-LOG-230"
+      ]
+    },
+    {
+      "timestamp": "2026-12-27T21:35:02.426Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-231/a",
+        "--seed",
+        "xfs-4k-log-append-rt",
+        "--identity",
+        "/cases/XFS-LOG-231/a",
+        "--size",
+        "8192",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:35:02.949Z"
+    },
+    {
+      "timestamp": "2026-12-27T21:35:03.396Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-231/b",
+        "--seed",
+        "xfs-4k-log-append-rt",
+        "--identity",
+        "/cases/XFS-LOG-231/b",
+        "--size",
+        "8192",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:35:03.753Z"
+    },
+    {
+      "timestamp": "2026-12-27T21:35:04.159Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:35:04.222Z"
+    },
+    {
+      "timestamp": "2026-12-27T21:35:04.680Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:35:04.730Z"
+    },
+    {
+      "timestamp": "2026-12-27T21:35:04.316Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-27T21:35:04.635Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py",
+        "set",
+        "inode:/cases/XFS-LOG-202/s",
+        "--crc",
+        "recompute",
+        "gen=203",
+        "$WORK/xfs-4k-log-append-rt-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:35:04.760Z",
+      "cases_introduced": [
+        "XFS-LOG-202"
+      ]
+    },
+    {
+      "timestamp": "2026-12-27T21:35:04.867Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py",
+        "set",
+        "inode:/cases/XFS-LOG-231/a",
+        "--crc",
+        "recompute",
+        "gen=201",
+        "$WORK/xfs-4k-log-append-rt-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:35:05.010Z"
+    },
+    {
+      "timestamp": "2026-12-27T21:35:05.140Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py",
+        "set",
+        "inode:/cases/XFS-LOG-231/b",
+        "--crc",
+        "recompute",
+        "gen=202",
+        "$WORK/xfs-4k-log-append-rt-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:35:05.270Z"
+    },
+    {
+      "timestamp": "2026-12-27T21:35:05.394Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py",
+        "log-append",
+        "[{\"tid\":1,\"items\":[[{\"join\":[{\"le\":\"HHIQ\",\"v\":[4682,1,1,1]},{\"le\":\"QII\",\"v\":[\"start('/cases/XFS-LOG-089/s',0)\",2,0]}]}]]},{\"tid\":2,\"items\":[[{\"join\":[{\"le\":\"HHIQ\",\"v\":[4683,1,1,1]},{\"le\":\"QII\",\"v\":[\"start('/cases/XFS-LOG-089/s',0)\",2,0]}]}]]},{\"tid\":3,\"items\":[[{\"join\":[{\"le\":\"HHIQ\",\"v\":[4682,1,1,2]},{\"le\":\"QII\",\"v\":[\"start('/cases/XFS-LOG-202/s',0)\",2,0]}]}],[{\"join\":[{\"le\":\"HHIQ\",\"v\":[4684,1,1,3]},{\"le\":\"QQQII\",\"v\":[\"ino('/cases/XFS-LOG-202/s')\",\"start('/cases/XFS-LOG-202/s',0)\",0,2,1]}]}],[{\"join\":[{\"le\":\"HHIQ\",\"v\":[4686,1,1,4]},{\"le\":\"QII\",\"v\":[\"start('/cases/XFS-LOG-202/s',0)\",2,1]}]}]]},{\"tid\":4,\"items\":[[{\"join\":[{\"le\":\"HHIQ\",\"v\":[4683,1,1,2]},{\"le\":\"QII\",\"v\":[\"start('/cases/XFS-LOG-202/s',0)\",2,0]}]}],[{\"le\":\"HHIQ\",\"v\":[4685,1,0,3]}],[{\"le\":\"HHIQ\",\"v\":[4687,1,0,4]}]]},{\"tid\":202,\"items\":[[{\"join\":[{\"le\":\"HHIHHIQ\",\"v\":[4667,2,1,0,0,0,\"ino('/cases/XFS-LOG-202/s')\"]},{\"zero\":16},{\"le\":\"qii\",\"v\":[\"((((ino('/cases/XFS-LOG-202/s'))>>18)*19200+((((ino('/cases/XFS-LOG-202/s'))&262143)>>3)&-4))*8)\",32,\"((ino('/cases/XFS-LOG-202/s'))&31)*512\"]}]},{\"join\":[{\"le\":\"HHbbHIIIHHQ\",\"v\":[18766,33152,3,2,0,0,0,1,0,0,1]},{\"le\":\"QQQQQ\",\"v\":[3847483648000000000,3847483648000000000,3847483648000000000,8192,2]},{\"le\":\"IIHBbIHHIIIQQQI\",\"v\":[0,0,0,24,1,0,0,1,203,4294967295,0,5,0,24,0]},{\"hex\":\"000000000000000000000000\"},{\"le\":\"QQ\",\"v\":[3847483648000000000,\"ino('/cases/XFS-LOG-202/s')\"]},{\"hex\":\"5f3b1c2a0d4e4a6b9c1173932ec06be2\"}]}]]},{\"tid\":5,\"items\":[[{\"join\":[{\"le\":\"HHIQ\",\"v\":[4676,1,1,5]},{\"le\":\"QQQII\",\"v\":[\"ino('/cases/XFS-LOG-230/s')\",\"start('/cases/XFS-LOG-230/s',0)\",0,2,536870914]}]}],[{\"join\":[{\"le\":\"HHIQ\",\"v\":[4676,1,1,6]},{\"le\":\"QQQII\",\"v\":[\"ino('/cases/XFS-LOG-230/s')\",\"start('/cases/XFS-LOG-230/s',0)\",4,2,536870913]}]}]]},{\"tid\":6,\"items\":[[{\"le\":\"HHIQQQIIQQQQqq\",\"v\":[4680,1,0,7,\"ino('/cases/XFS-LOG-231/a')\",\"ino('/cases/XFS-LOG-231/b')\",201,202,0,0,2,0,-1,-1]}]]}]",
+        "$WORK/xfs-4k-log-append-rt-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-27T21:35:05.697Z",
+      "cases_introduced": [
+        "XFS-LOG-202",
+        "XFS-LOG-230"
+      ]
+    },
+    {
+      "timestamp": "2026-12-27T21:35:05.898Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py set inode:/cases/XFS-LOG-202/s --crc recompute gen=203 $WORK/xfs-4k-log-append-rt-img0.dd; python3 $REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py set inode:/cases/XFS-LOG-231/a --crc recompute gen=201 $WORK/xfs-4k-log-append-rt-img0.dd; python3 $REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py set inode:/cases/XFS-LOG-231/b --crc recompute gen=202 $WORK/xfs-4k-log-append-rt-img0.dd; python3 $REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py log-append [{\"tid\":1,\"items\":[[{\"join\":[{\"le\":\"HHIQ\",\"v\":[4682,1,1,1]},{\"le\":\"QII\",\"v\":[\"start('/cases/XFS-LOG-089/s',0)\",2,0]}]}]]},{\"tid\":2,\"items\":[[{\"join\":[{\"le\":\"HHIQ\",\"v\":[4683,1,1,1]},{\"le\":\"QII\",\"v\":[\"start('/cases/XFS-LOG-089/s',0)\",2,0]}]}]]},{\"tid\":3,\"items\":[[{\"join\":[{\"le\":\"HHIQ\",\"v\":[4682,1,1,2]},{\"le\":\"QII\",\"v\":[\"start('/cases/XFS-LOG-202/s',0)\",2,0]}]}],[{\"join\":[{\"le\":\"HHIQ\",\"v\":[4684,1,1,3]},{\"le\":\"QQQII\",\"v\":[\"ino('/cases/XFS-LOG-202/s')\",\"start('/cases/XFS-LOG-202/s',0)\",0,2,1]}]}],[{\"join\":[{\"le\":\"HHIQ\",\"v\":[4686,1,1,4]},{\"le\":\"QII\",\"v\":[\"start('/cases/XFS-LOG-202/s',0)\",2,1]}]}]]},{\"tid\":4,\"items\":[[{\"join\":[{\"le\":\"HHIQ\",\"v\":[4683,1,1,2]},{\"le\":\"QII\",\"v\":[\"start('/cases/XFS-LOG-202/s',0)\",2,0]}]}],[{\"le\":\"HHIQ\",\"v\":[4685,1,0,3]}],[{\"le\":\"HHIQ\",\"v\":[4687,1,0,4]}]]},{\"tid\":202,\"items\":[[{\"join\":[{\"le\":\"HHIHHIQ\",\"v\":[4667,2,1,0,0,0,\"ino('/cases/XFS-LOG-202/s')\"]},{\"zero\":16},{\"le\":\"qii\",\"v\":[\"((((ino('/cases/XFS-LOG-202/s'))>>18)*19200+((((ino('/cases/XFS-LOG-202/s'))&262143)>>3)&-4))*8)\",32,\"((ino('/cases/XFS-LOG-202/s'))&31)*512\"]}]},{\"join\":[{\"le\":\"HHbbHIIIHHQ\",\"v\":[18766,33152,3,2,0,0,0,1,0,0,1]},{\"le\":\"QQQQQ\",\"v\":[3847483648000000000,3847483648000000000,3847483648000000000,8192,2]},{\"le\":\"IIHBbIHHIIIQQQI\",\"v\":[0,0,0,24,1,0,0,1,203,4294967295,0,5,0,24,0]},{\"hex\":\"000000000000000000000000\"},{\"le\":\"QQ\",\"v\":[3847483648000000000,\"ino('/cases/XFS-LOG-202/s')\"]},{\"hex\":\"5f3b1c2a0d4e4a6b9c1173932ec06be2\"}]}]]},{\"tid\":5,\"items\":[[{\"join\":[{\"le\":\"HHIQ\",\"v\":[4676,1,1,5]},{\"le\":\"QQQII\",\"v\":[\"ino('/cases/XFS-LOG-230/s')\",\"start('/cases/XFS-LOG-230/s',0)\",0,2,536870914]}]}],[{\"join\":[{\"le\":\"HHIQ\",\"v\":[4676,1,1,6]},{\"le\":\"QQQII\",\"v\":[\"ino('/cases/XFS-LOG-230/s')\",\"start('/cases/XFS-LOG-230/s',0)\",4,2,536870913]}]}]]},{\"tid\":6,\"items\":[[{\"le\":\"HHIQQQIIQQQQqq\",\"v\":[4680,1,0,7,\"ino('/cases/XFS-LOG-231/a')\",\"ino('/cases/XFS-LOG-231/b')\",201,202,0,0,2,0,-1,-1]}]]}] $WORK/xfs-4k-log-append-rt-img0.dd",
+      "cases_introduced": [
+        "XFS-LOG-202",
+        "XFS-LOG-230"
+      ]
+    }
+  ],
+  "design": "583b522ad91023161b1b8fc38cc32e8ff21424729ed3120b8a1babb0ef9049a0"
+}

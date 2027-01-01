@@ -1,0 +1,13 @@
+{
+ "base": {
+  "mkfs": "-l size=64m",
+  "size": "300m",
+  "steps": "xfs_io -f -c 'truncate 520192' f; for i in $(seq 0 8192 516096); do xfs_io -c \"pwrite $i 4k\" f; done; xfs_io -c fsync f; xfs_io -f -c 'truncate 520192' g; for i in $(seq 0 8192 516096); do xfs_io -c \"pwrite -S 0x67 $i 4k\" g; done; xfs_io -c fsync g",
+  "end": "umount"
+ },
+ "edits": [
+  {
+   "ed": "b=leaf(I('/f'),0,0); g=I('/g'); c=leaf(g,0,0); assert b.get(6,2)==c.get(6,2); b.w(72,bs-72,rd(c.pos+72,bs-72)); b.w(56,8,g.ino)"
+  }
+ ]
+}

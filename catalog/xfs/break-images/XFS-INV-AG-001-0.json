@@ -1,0 +1,30 @@
+{
+ "purpose": "The superblock says a group has 4095 blocks, one less than the smallest group of 16 MiB, where it has 8184.",
+ "shows": "computes the places of the groups from the wrong size: the folders of groups 1 and 2 are lost, and names in `decoy` and `block` show the bytes of other files; right is a refusal",
+ "damage": [
+  "SB sanity check failed",
+  "Metadata corruption detected at xfs_sb_read_verify",
+  "Unmount and run xfs_repair",
+  "First 128 bytes of corrupted metadata buffer",
+  "SB validate failed with error -117"
+ ],
+ "reason": "The break: the superblock is refused before the log is read.",
+ "accepted": [
+  {
+   "text": "wrong checksum: xfs:crc.bad",
+   "reason": "The break: with groups of 4095 blocks every group but the first is looked for in the wrong place; the headers themselves are untouched."
+  }
+ ],
+ "base": "groups",
+ "edits": [
+  {
+   "ed": "sb(0).w(84,4,4095)"
+  },
+  {
+   "ed": "sb(0).w(124,1,12)"
+  },
+  {
+   "ed": "sb(0).w(88,4,8)"
+  }
+ ]
+}

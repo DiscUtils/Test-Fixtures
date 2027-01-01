@@ -1,0 +1,452 @@
+{
+ "slug": "xfs-val-4k-log-append-xattrs",
+ "purpose": "A dirty log with logged attribute operations: parent pointer and user attribute intents released by their done items, and one user attribute set left for recovery to finish, with the log-incompatible xattr bit set; a change of mode behind the parent pointer items.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-2b49ef36f7cb",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "log-append-x",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-VAL-LOG-004": "[log-no-intents] does not finish the pending attribute intent: the file has no attribute user.new; right is user.new with the value replayed",
+  "XFS-VAL-LOG-036": "[log-stop-parents] does not know the operations on parent pointers and stops the replay at them: the mode of set stays 644; right is 600"
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-224"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-LOG-004"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-011"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-LOG-036"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-094"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-095"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-PPTR-019"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-093"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-093/s",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-093/s",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.kept",
+    "-v",
+    "old",
+    "$MOUNT/cases/XFS-LOG-093/s"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-LOG-224",
+    "--crc",
+    "recompute",
+    "gen=5000"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-VAL-LOG-036"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-LOG-094",
+    "--crc",
+    "recompute",
+    "gen=5002"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-PPTR-019",
+    "--crc",
+    "recompute",
+    "gen=5004"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-224/s",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-224/s",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-LOG-004"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-011/s",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-011/s",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-LOG-036"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-094/set",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-094/set",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-LOG-036"
+   ],
+   "argv": [
+    "chmod",
+    "644",
+    "$MOUNT/cases/XFS-LOG-094/set"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-LOG-036"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-094/remove",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-094/remove",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-LOG-036"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-094/old",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-094/old",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-095/user",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-095/user",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-095/root",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-095/root",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-095/secure",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-095/secure",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-PPTR-019/f",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-PPTR-019/f",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.big",
+    "-v",
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "$MOUNT/cases/XFS-PPTR-019/f"
+   ]
+  },
+  {
+   "argv": [
+    "ln",
+    "$MOUNT/cases/XFS-PPTR-019/f",
+    "$MOUNT/cases/XFS-PPTR-019/h"
+   ]
+  },
+  {
+   "argv": [
+    "sync"
+   ]
+  },
+  {
+   "argv": [
+    "ln",
+    "$MOUNT/cases/XFS-PPTR-019/f",
+    "$MOUNT/cases/XFS-PPTR-019/g"
+   ]
+  },
+  {
+   "argv": [
+    "rm",
+    "$MOUNT/cases/XFS-PPTR-019/h"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-LOG-224/s",
+    "--crc",
+    "recompute",
+    "gen=100"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-VAL-LOG-004"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-LOG-011/s",
+    "--crc",
+    "recompute",
+    "gen=101"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-VAL-LOG-036"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-LOG-094/set",
+    "--crc",
+    "recompute",
+    "gen=102"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-VAL-LOG-036"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-LOG-094/remove",
+    "--crc",
+    "recompute",
+    "gen=103"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-VAL-LOG-036"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-LOG-094/old",
+    "--crc",
+    "recompute",
+    "gen=104"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-LOG-095/user",
+    "--crc",
+    "recompute",
+    "gen=105"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-LOG-095/root",
+    "--crc",
+    "recompute",
+    "gen=106"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-LOG-095/secure",
+    "--crc",
+    "recompute",
+    "gen=107"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$EDIT",
+    "set",
+    "inode:/cases/XFS-PPTR-019/f",
+    "--crc",
+    "recompute",
+    "gen=108"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-VAL-LOG-004",
+    "XFS-VAL-LOG-036"
+   ],
+   "argv": [
+    "$EDIT",
+    "log-append",
+    "[{\"tid\":501,\"items\":[[{\"le\":\"HHIQQIIII\",\"v\":[4678,3,0,501,\"ino('/cases/XFS-LOG-093/s')\",1,5,11,0]},{\"hex\":\"6164646564000000\"},{\"hex\":\"6e6f7420746f20636f6d6500\"}]]},{\"tid\":502,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4679,1,0,501]}]]},{\"tid\":503,\"items\":[[{\"le\":\"HHIQQIIII\",\"v\":[4678,2,0,502,\"ino('/cases/XFS-LOG-093/s')\",2,4,0,0]},{\"hex\":\"6b657074\"}]]},{\"tid\":504,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4679,1,0,502]}]]},{\"tid\":505,\"items\":[[{\"le\":\"HHIQQIIII\",\"v\":[4678,3,0,503,\"ino('/cases/XFS-LOG-093/s')\",3,4,11,0]},{\"hex\":\"6b657074\"},{\"hex\":\"6e6f7420746f20636f6d6500\"}]]},{\"tid\":506,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4679,1,0,503]}]]},{\"tid\":1,\"items\":[[{\"le\":\"HHIQQIIII\",\"v\":[4678,3,100,1,\"ino('/cases/XFS-LOG-224/s')\",4,5,12,8]},{\"hex\":\"6578747261000000\"},{\"be\":\"QI\",\"v\":[\"ino('/cases/XFS-LOG-224')\",5000]}]]},{\"tid\":2,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4679,1,0,1]}]]},{\"tid\":3,\"items\":[[{\"le\":\"HHIQQIIII\",\"v\":[4678,3,102,2,\"ino('/cases/XFS-LOG-094/set')\",4,5,12,8]},{\"hex\":\"6578747261000000\"},{\"be\":\"QI\",\"v\":[\"ino('/cases/XFS-LOG-094')\",5002]}]]},{\"tid\":4,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4679,1,0,2]}]]},{\"tid\":5,\"items\":[[{\"le\":\"HHIQQIIII\",\"v\":[4678,3,103,3,\"ino('/cases/XFS-LOG-094/remove')\",5,6,12,8]},{\"hex\":\"72656d6f76650000\"},{\"be\":\"QI\",\"v\":[\"ino('/cases/XFS-LOG-094')\",5002]}]]},{\"tid\":6,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4679,1,0,3]}]]},{\"tid\":7,\"items\":[[{\"le\":\"HHIQQIHHII\",\"v\":[4678,5,104,4,\"ino('/cases/XFS-LOG-094/old')\",6,3,3,12,8]},{\"hex\":\"6f6c6400\"},{\"hex\":\"6e657700\"},{\"be\":\"QI\",\"v\":[\"ino('/cases/XFS-LOG-094')\",5002]},{\"be\":\"QI\",\"v\":[\"ino('/cases/XFS-LOG-094')\",5002]}]]},{\"tid\":8,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4679,1,0,4]}]]},{\"tid\":94,\"items\":[[{\"join\":[{\"le\":\"HHIHHIQ\",\"v\":[4667,2,1,0,0,0,\"ino('/cases/XFS-LOG-094/set')\"]},{\"zero\":16},{\"le\":\"qii\",\"v\":[\"((((ino('/cases/XFS-LOG-094/set'))>>18)*19200+((((ino('/cases/XFS-LOG-094/set'))&262143)>>3)&-4))*8)\",32,\"((ino('/cases/XFS-LOG-094/set'))&31)*512\"]}]},{\"join\":[{\"le\":\"HHbbHIIIHHQ\",\"v\":[18766,33152,3,2,0,0,0,1,0,0,1]},{\"le\":\"QQQQQ\",\"v\":[3847483648000000000,3847483648000000000,3847483648000000000,8192,2]},{\"le\":\"IIHBbIHHIIIQQQI\",\"v\":[0,0,0,24,1,0,0,0,102,4294967295,0,5,0,24,0]},{\"hex\":\"000000000000000000000000\"},{\"le\":\"QQ\",\"v\":[3847483648000000000,\"ino('/cases/XFS-LOG-094/set')\"]},{\"hex\":\"5f3b1c2a0d4e4a6b9c112b49ef36f7cb\"}]}]]},{\"tid\":9,\"items\":[[{\"le\":\"HHIQQIIII\",\"v\":[4678,3,105,5,\"ino('/cases/XFS-LOG-095/user')\",1,255,5,0]},{\"hex\":\"6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e00\"},{\"hex\":\"7676767676000000\"}]]},{\"tid\":10,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4679,1,0,5]}]]},{\"tid\":11,\"items\":[[{\"le\":\"HHIQQIIII\",\"v\":[4678,3,106,6,\"ino('/cases/XFS-LOG-095/root')\",1,1,3,2]},{\"hex\":\"72000000\"},{\"hex\":\"77777700\"}]]},{\"tid\":12,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4679,1,0,6]}]]},{\"ops\":[{\"tid\":13,\"flags\":1},{\"tid\":13,\"flags\":0,\"data\":{\"le\":\"IIiI\",\"v\":[1414676814,40,0,1]}},{\"tid\":13,\"flags\":0,\"data\":{\"le\":\"HHIQQIIII\",\"v\":[4678,3,107,7,\"ino('/cases/XFS-LOG-095/secure')\",1,1,65536,4]}},{\"tid\":13,\"flags\":0,\"data\":{\"hex\":\"73000000\"}},{\"tid\":13,\"flags\":4,\"data\":{\"zero\":24000}}]},{\"ops\":[{\"tid\":13,\"flags\":12,\"data\":{\"zero\":24000}}]},{\"ops\":[{\"tid\":13,\"flags\":24,\"data\":{\"zero\":17536}},{\"tid\":13,\"flags\":2}]},{\"tid\":14,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4679,1,0,7]}]]},{\"tid\":15,\"items\":[[{\"le\":\"HHIQQIIII\",\"v\":[4678,3,108,8,\"ino('/cases/XFS-PPTR-019/f')\",5,1,12,8]},{\"hex\":\"68000000\"},{\"be\":\"QI\",\"v\":[\"ino('/cases/XFS-PPTR-019')\",5004]}]]},{\"tid\":16,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4679,1,0,8]}]]},{\"tid\":17,\"items\":[[{\"le\":\"HHIQQIIII\",\"v\":[4678,3,108,9,\"ino('/cases/XFS-PPTR-019/f')\",4,1,12,8]},{\"hex\":\"67000000\"},{\"be\":\"QI\",\"v\":[\"ino('/cases/XFS-PPTR-019')\",5004]}]]},{\"tid\":18,\"items\":[[{\"le\":\"HHIQ\",\"v\":[4679,1,0,9]}]]},{\"tid\":19,\"items\":[[{\"le\":\"HHIQQIIII\",\"v\":[4678,3,101,10,\"ino('/cases/XFS-LOG-011/s')\",1,3,8,0]},{\"hex\":\"6e657700\"},{\"hex\":\"7265706c61796564\"}]]}]"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-VAL-LOG-004"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "sb:0",
+    "--crc",
+    "recompute",
+    "features_log_incompat=1"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,113 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "xfs-val-log-037",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-val-log-037-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "1000095157084ab30cd5ff868251ca4b2ceb8d2d46298aa35df1e57e2a38f588",
+      "published": {
+        "path": "xfs-3/xfs-val-log-037-img0.vhdx.zst",
+        "bytes": 18114,
+        "sha256": "36567add14b09d434c4593dea9c2c4c68f11c3a4e7f10d9135446dcb77bd2cbd"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-val-log-037.view.jsonl",
+      "bytes": 13413,
+      "sha256": "620be9d99a0798bfb61a9058aa5ee0c86cea14060cdad27a67b6a84c9b08015e",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-val-log-037.view.jsonl.zst",
+        "bytes": 2194,
+        "sha256": "86863dbcca5b7a5b8ae3fabb2605254a24a0fa3d0c4e09cf6eef90717203c78e"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-val-log-037.dump.txt",
+      "bytes": 35530,
+      "sha256": "190eae3cc3e6fd9e856dedd89ea14a1639c3be76893385b6aa1a79521f6bfc63",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-val-log-037.dump.txt.zst",
+        "bytes": 3501,
+        "sha256": "8ef1de879eebc20e17a4c9363e28d8aa606c2c13bfa03f6d6f750385f565d451"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-val-log-037.tally.json",
+      "bytes": 39476,
+      "sha256": "095ec648ca88d73d447cddd6bf50258000a2c13e6c9f67447640c1206446ff86",
+      "published": {
+        "path": "xfs-3/xfs-val-log-037.tally.json.zst",
+        "bytes": 3813,
+        "sha256": "570391a108a62160a575d9bb67f59d74d41f941430dba7ac1257aae95ea53372"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize",
+      {
+        "case": "XFS-VAL-LOG-037",
+        "path": "/cases/XFS-LOG-099/g",
+        "field": "ctime"
+      }
+    ],
+    "cases": [
+      {
+        "id": "XFS-VAL-LOG-037",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-LOG-099",
+          "/cases/XFS-LOG-098"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.open.efi>0 & xfs:log.open.rui>0 | xfs:log.state=dirty & xfs:log.open.rui>0 & xfs:log.open.cui>0 | xfs:log.state=dirty & xfs:log.open.bui>0 & xfs:log.open.rui>0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A replaying reader that does not finish a chain of pending intents across transactions leaves the volume in its pre-intent state (blocks still mapped or allocated).",
+        "proven": true
+      }
+    ]
+  }
+}

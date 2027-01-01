@@ -1,0 +1,144 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "xfs-val-4k-log-append",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-val-4k-log-append-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "eb27ef6c5cfe5946a6969ca6ba01682ce5eaad5bed1a29c3eee2d4058ebbf717",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-log-append-img0.vhdx.zst",
+        "bytes": 21115,
+        "sha256": "0a0b1e73f10d0529e4322a105fbe4a0a4d123440580aa898660c6da87f1b68d7"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-val-4k-log-append.view.jsonl",
+      "bytes": 21497,
+      "sha256": "923b5d5621f7ccf56e603dec5574be9210d1073fb3e12805ed55b9dc2b333ed4",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-val-4k-log-append.view.jsonl.zst",
+        "bytes": 2595,
+        "sha256": "c41bfaf8acdd462a8f67cda34000dc748f88ac6a078cd5894946bab2dcc13b31"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-val-4k-log-append.dump.txt",
+      "bytes": 49596,
+      "sha256": "e7468053c81ff08aa6acd3c8ca0a006c44f063ef6d293d2a0acebc0a6eab3317",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-log-append.dump.txt.zst",
+        "bytes": 3820,
+        "sha256": "de3a1204665ca833e82136b3a69357469bce5b1f198af0c570dbe0d467077ef1"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-val-4k-log-append.tally.json",
+      "bytes": 56239,
+      "sha256": "f8fab095976d5e173adf6974f26860b3ad56a6b4b298a6ebcc0a93817fa878d1",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-log-append.tally.json.zst",
+        "bytes": 4138,
+        "sha256": "b6a8f8735f6d1a2c282a4e0e172134ba69ea31637df66f8282d498e4b45205b2"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-VAL-LOG-018",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-LOG-047",
+          "/cases/XFS-LOG-139"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.tx.uncommitted>0",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A replaying reader that applies a transaction without its commit record shows changes that were never committed.",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-LOG-019",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-LOG-048"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.tx.interleaved",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A replaying reader that tracks one open transaction at a time loses or mixes the items of two transactions committed in one record.",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-LOG-042",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-LOG-138"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.op.header_split",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A replaying reader that expects the transaction header in one op refuses or misreads a header split across a continuation.",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-LOG-156",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-LOG-049"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.op.commit_end",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that compares the flags with COMMIT alone takes the transaction for unfinished and drops it: the data of the file stays at offset 0.",
+        "proven": true
+      }
+    ]
+  }
+}

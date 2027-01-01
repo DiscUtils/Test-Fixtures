@@ -1,0 +1,85 @@
+{
+ "slug": "xfs-val-super-031",
+ "purpose": "A version 4 superblock without ATTRBIT (0x0010 of sb_versionnum), while a file has the attribute user.one.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "--unsupported",
+   "-m",
+   "crc=0,finobt=0,inobtcount=0,bigtime=0,rmapbt=0,reflink=0,metadir=0,uuid=5f3b1c2a-0d4e-4a6b-9c11-d9fad047288d",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=0,projid32bit=1,nrext64=0,exchange=0,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=0",
+   "-L",
+   "v4-no-attr",
+   "-K"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-VAL-SUPER-031"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-SB-105"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-SUPER-031"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-SB-105/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-SB-105/subject",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-SUPER-031"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.one",
+    "-v",
+    "value",
+    "$MOUNT/cases/XFS-SB-105/subject"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-VAL-SUPER-031"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "sb:0",
+    "versionnum=sb_versionnum&0xffef"
+   ]
+  }
+ ],
+ "shows": {
+  "XFS-VAL-SUPER-031": "[attr-bit-only] looks for attributes only where the superblock has the bit: none; right is user.one"
+ }
+}

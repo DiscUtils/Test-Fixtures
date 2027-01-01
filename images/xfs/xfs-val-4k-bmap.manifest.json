@@ -1,0 +1,133 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "xfs-val-4k-bmap",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-val-4k-bmap-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 46137344,
+      "sha256": "d31c498601744eebc87717a9234927acf3c0c4a2bd00f1180f0551885d979b7c",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-bmap-img0.vhdx.zst",
+        "bytes": 769222,
+        "sha256": "6a10312d8355c3a29cbb3047b2f3d8e01c45abbfac170fff33474f5df1693d6b"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-val-4k-bmap.view.jsonl",
+      "bytes": 1356514,
+      "sha256": "131c135d3ffd0899a4b197761fcbaff9a9fd929a04ca0f64c8bf8b620978d592",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-val-4k-bmap.view.jsonl.zst",
+        "bytes": 54653,
+        "sha256": "bbe668c66f054076bbcf110866932f8953a40b50411a88597be3fdd728964ac7"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-val-4k-bmap.dump.txt",
+      "bytes": 38312,
+      "sha256": "10a07b2f68c08593bcbdb06a1c9231d92be43e3c42f59f2c46ef38af363d2b98",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-bmap.dump.txt.zst",
+        "bytes": 3782,
+        "sha256": "6946cf217787c1c084a149ad2edbf0e5cdb504e158de12a8955cbffc5b7aa0bd"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-val-4k-bmap.tally.json",
+      "bytes": 371895,
+      "sha256": "263255124668138366bd68f14c60d831dbe80e4998f75f4cd5e327f9dd7a9810",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-bmap.tally.json.zst",
+        "bytes": 21583,
+        "sha256": "23f157cb161f2119f5ec5367fadb1965673fb3ef398926f49df0ae7c71cf51ad"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-VAL-EXTENT-009",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-BMAP-035"
+        ],
+        "holds": "xfs:data.root_full & !xfs:inode.internal | xfs:data.root_records=2 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that places the pointers of the root by the record count instead of the maximum: subject-a, with 2 records in a root that holds 11, reads wrong or fails.",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-EXTENT-010",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-BMAP-036"
+        ],
+        "holds": "xfs:data.levels=3 & !xfs:inode.internal | xfs:data.levels=4 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that follows a fixed number of levels and shows zeros or an error for parts of subject; the right reader gives the written blocks between holes.",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-EXTENT-011",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-BMAP-038",
+          "/cases/XFS-BMAP-018"
+        ],
+        "holds": "xfs:sb.blocksize=4096 & xfs:data.levels>=3 & !xfs:inode.internal | xfs:sb.blocksize=1024 & xfs:data.levels>=3 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that places the pointers of an interior bmbt block right after the keys in use (by numrecs), not after room for the most keys, follows wrong blocks: extents are lost or other data is read.",
+        "proven": true
+      }
+    ]
+  }
+}

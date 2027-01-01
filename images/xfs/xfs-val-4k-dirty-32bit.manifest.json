@@ -1,0 +1,119 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "xfs-val-4k-dirty-32bit",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-val-4k-dirty-32bit-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "4bdf0f05b87a1a773a2b39d544c5b41b88e7fe5a39bf91b761b795019a54ea50",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-dirty-32bit-img0.vhdx.zst",
+        "bytes": 16188,
+        "sha256": "9f34727823940cc00b77b7a63ecd501878aff62b7e63db1326880ac2b108bc25"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-val-4k-dirty-32bit.view.jsonl",
+      "bytes": 8219,
+      "sha256": "cbd21ad90b58f9c8bf9c19efd72d20001a14b0343bf5a0015b1c7dd16ddd55fd",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-val-4k-dirty-32bit.view.jsonl.zst",
+        "bytes": 1742,
+        "sha256": "696d8516be53100224f0a17cc6926c6a67ca2248ae31c3f0abefd6001bd77d19"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-val-4k-dirty-32bit.dump.txt",
+      "bytes": 25675,
+      "sha256": "c61b7ef44398d000c1f1893cf62042510440f3334679b94debfaa88c7d73efed",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-dirty-32bit.dump.txt.zst",
+        "bytes": 3134,
+        "sha256": "6180e57c2e2b17327487c73bc70ffa83a68c38e32d99d3bf37b3327a650f143c"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-val-4k-dirty-32bit.tally.json",
+      "bytes": 29004,
+      "sha256": "a7180c294ddca8242168ea2fc183d9d414b5b0778044717750555752fec750d0",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-dirty-32bit.tally.json.zst",
+        "bytes": 3559,
+        "sha256": "f96ffa570ded96b42613a5546e10fa278ba8c9df5b1abbfb9b79bc7906780aa4"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-VAL-LOG-034",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-LOG-088"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.efi.layout32",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A replaying reader that assumes the 64-bit EFI extent layout misreads a 32-bit EFI (12-byte extents) and frees the wrong blocks or refuses the log.",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-LOG-045",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-LOG-181"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.inode.layout32",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A replaying reader that assumes the 56-byte native inode log format misreads a 52-byte 32-bit item (ilf_ino at 12, not 16) and replays the inode onto the wrong place or refuses a log Linux replays.",
+        "proven": true
+      }
+    ]
+  }
+}

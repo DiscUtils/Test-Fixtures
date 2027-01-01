@@ -1,0 +1,521 @@
+{
+ "slug": "xfs-val-log-056",
+ "purpose": "A dirty log the driver wrote on a volume with realtime groups: bitmap, summary and realtime btree buffers, the logged roots of the realtime btrees, a label change that neither superblock holds yet, and a copy-on-write staging extent left on the realtime device.",
+ "configuration": {
+  "size": "300M",
+  "devices": [
+   {
+    "role": "realtime",
+    "size": "64M"
+   }
+  ],
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-1e2adc119f04",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "dirty-rtgrou",
+   "-K",
+   "-r",
+   "rtdev=$IMG1,rgsize=16m"
+  ],
+  "mount": [
+   "rtdev=/dev/vdb"
+  ]
+ },
+ "shows": {
+  "XFS-VAL-LOG-056": "[log-no-super@volume] does not replay the superblock buffer: the label is dirty-rtgrou; right is rtlabel-000b, in the primary superblock and in the realtime superblock, which the log does not hold"
+ },
+ "steps": [
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "hold-writeback"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "xfs",
+    "-o",
+    "rtdev=/dev/vdb",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-LOG-056"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-169",
+    "$MOUNT/cases/XFS-LOG-170",
+    "$MOUNT/cases/XFS-LOG-229",
+    "$MOUNT/cases/XFS-LOG-256",
+    "$MOUNT/cases/XFS-LOG-266",
+    "$MOUNT/cases/XFS-LOG-216",
+    "$MOUNT/cases/XFS-REFLINK-042"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "chattr +t",
+    "$MOUNT/cases/XFS-LOG-169"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "chattr +t",
+    "$MOUNT/cases/XFS-LOG-170"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "chattr +t",
+    "$MOUNT/cases/XFS-LOG-229"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-LOG-056"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "chattr +t",
+    "$MOUNT/cases/XFS-LOG-256"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "chattr +t",
+    "$MOUNT/cases/XFS-LOG-266"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-c",
+    "chattr +t",
+    "$MOUNT/cases/XFS-REFLINK-042"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-REFLINK-042/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-REFLINK-042/a",
+    "--ranges",
+    "0:131072"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-f",
+    "-c",
+    "reflink $MOUNT/cases/XFS-REFLINK-042/a",
+    "$MOUNT/cases/XFS-REFLINK-042/b"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-REFLINK-042/b",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-REFLINK-042/b",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_freeze",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_freeze",
+    "-u",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-229/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-229/a",
+    "--ranges",
+    "0:524288"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-f",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 0 0 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 8192 8192 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 16384 16384 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 24576 24576 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 32768 32768 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 40960 40960 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 49152 49152 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 57344 57344 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 65536 65536 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 73728 73728 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 81920 81920 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 90112 90112 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 98304 98304 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 106496 106496 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 114688 114688 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 122880 122880 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 131072 131072 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 139264 139264 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 147456 147456 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 155648 155648 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 163840 163840 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 172032 172032 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 180224 180224 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 188416 188416 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 196608 196608 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 204800 204800 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 212992 212992 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 221184 221184 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 229376 229376 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 237568 237568 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 245760 245760 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 253952 253952 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 262144 262144 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 270336 270336 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 278528 278528 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 286720 286720 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 294912 294912 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 303104 303104 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 311296 311296 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 319488 319488 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 327680 327680 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 335872 335872 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 344064 344064 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 352256 352256 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 360448 360448 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 368640 368640 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 376832 376832 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 385024 385024 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 393216 393216 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 401408 401408 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 409600 409600 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 417792 417792 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 425984 425984 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 434176 434176 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 442368 442368 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 450560 450560 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 458752 458752 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 466944 466944 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 475136 475136 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 483328 483328 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 491520 491520 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 499712 499712 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 507904 507904 4096",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-229/a 516096 516096 4096",
+    "$MOUNT/cases/XFS-LOG-229/b"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-169/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-169/subject",
+    "--ranges",
+    "0:1048576"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-170/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-170/subject",
+    "--ranges",
+    "0:1048576"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-266/a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-266/a",
+    "--ranges",
+    "0:65536"
+   ]
+  },
+  {
+   "argv": [
+    "xfs_io",
+    "-f",
+    "-c",
+    "reflink $MOUNT/cases/XFS-LOG-266/a",
+    "$MOUNT/cases/XFS-LOG-266/b"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-LOG-056"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-256/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-256/subject",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-216/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-216/subject",
+    "--size",
+    "4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-LOG-056"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-LOG-056"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "label -s rtlabel-000b",
+    "$MOUNT"
+   ]
+  },
+  {
+   "crash": "shutdown",
+   "case": [
+    "XFS-VAL-LOG-056"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-VAL-LOG-056"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "sb:0",
+    "--crc",
+    "recompute",
+    "fname=text:dirty-rtgrou",
+    "lsn=0"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-VAL-LOG-056"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "sb:1",
+    "--crc",
+    "recompute",
+    "fname=text:dirty-rtgrou"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-VAL-LOG-056"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "sb:2",
+    "--crc",
+    "recompute",
+    "fname=text:dirty-rtgrou"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-VAL-LOG-056"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "sb:3",
+    "--crc",
+    "recompute",
+    "fname=text:dirty-rtgrou"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-VAL-LOG-056"
+   ],
+   "argv": [
+    "$EDIT",
+    "--rt",
+    "$IMG1",
+    "set",
+    "rtsb",
+    "--crc",
+    "recompute",
+    "fname=text:dirty-rtgrou"
+   ]
+  }
+ ]
+}

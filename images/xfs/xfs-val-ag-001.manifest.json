@@ -1,0 +1,108 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "xfs-val-ag-001",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-val-ag-001-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 16777216,
+      "sha256": "99380ffa7f92855a8849d0aed5e0cb8522db9d3d3a32aee1ab6808a2a4326eaf",
+      "published": {
+        "path": "xfs-3/xfs-val-ag-001-img0.vhdx.zst",
+        "bytes": 19000,
+        "sha256": "6d5d853b0e9ff3228a9c7005824ea315c6b48a8080d3989937f0f555d64f948b"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-val-ag-001.view.jsonl",
+      "bytes": 13558,
+      "sha256": "aaa4eafcdcdf0e9112685db0017dd3dc100431c25cea69b4d90efc3d0759835f",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-val-ag-001.view.jsonl.zst",
+        "bytes": 1976,
+        "sha256": "40b4f506048d6cba87bc4178c7803fe15660f64d4feb968ff7536c6802b7cd5a"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-val-ag-001.dump.txt",
+      "bytes": 37281,
+      "sha256": "8a0dffad68a56da2356cf72e87f6a2694958d662f68f0e78d5ed57de5cf24a06",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-val-ag-001.dump.txt.zst",
+        "bytes": 3114,
+        "sha256": "eb6f773044c40fa566319400f26e66fcaa0bdbf5f533693bc2b56489cb1c7c8d"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-val-ag-001.tally.json",
+      "bytes": 40980,
+      "sha256": "dd225f854182f7075972126cd17826785a47d9cfad6ce764a41c2e6a8c0ea837",
+      "published": {
+        "path": "xfs-3/xfs-val-ag-001.tally.json.zst",
+        "bytes": 3573,
+        "sha256": "27bc1b854eb4e7fb1bd9525be8aa33eb7845f2ac72277976281e25689f79dc9d"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-VAL-AG-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-AG-003"
+        ],
+        "holds": "xfs:sb.last_ag_short & xfs:sb.last_ag_blocks>=64 & xfs:sb.last_ag_blocks<4096 & xfs:sb.blocksize=4096",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that counts whole groups only and misses the inodes of the short last group",
+        "proven": true
+      }
+    ]
+  }
+}

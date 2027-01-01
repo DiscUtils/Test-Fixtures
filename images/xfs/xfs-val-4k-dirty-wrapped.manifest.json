@@ -1,0 +1,122 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "xfs-val-4k-dirty-wrapped",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-val-4k-dirty-wrapped-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 19922944,
+      "sha256": "de04327403d66e9b89ee48855dff3d05b98e6135ff8256649c93ba2ef54a9d90",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-dirty-wrapped-img0.vhdx.zst",
+        "bytes": 193823,
+        "sha256": "6bdfaa32fb8c210e9f7a5c18d626eaece56c7d017588c73209fa03c75c62b1d3"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-val-4k-dirty-wrapped.view.jsonl",
+      "bytes": 167573,
+      "sha256": "fbfd40f299be84f79aea768989578efe213a2006621dd87adf356f067e0c74be",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-val-4k-dirty-wrapped.view.jsonl.zst",
+        "bytes": 6075,
+        "sha256": "8777cbe733177edd79e36ecd20617e7efeeb94accd749fd3e9717a4282149a94"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-val-4k-dirty-wrapped.dump.txt",
+      "bytes": 405800,
+      "sha256": "2be4918766e4d4cfcd5142107f0cd864f3f8684d07ce4d5e8e4daa140a87a841",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-dirty-wrapped.dump.txt.zst",
+        "bytes": 11544,
+        "sha256": "0b5f187c62f83baa6d6a84767cd7f2fee784ca17c02cfcfa2a37c27e2aefb831"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-val-4k-dirty-wrapped.tally.json",
+      "bytes": 44199,
+      "sha256": "07c266ac4e9f48b5d314f41ee3198d1659f595ad7665f8a75f51cfed51a1c269",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-dirty-wrapped.tally.json.zst",
+        "bytes": 4085,
+        "sha256": "a10d082da5d86b127a55a131b9ad55093e72fb04d37b48c6566edcc6f6f5a564"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-VAL-LOG-009",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-LOG-017",
+          "/cases/XFS-LOG-021",
+          "/cases/XFS-LOG-101",
+          "/cases/XFS-LOG-125"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.wrapped",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes a head block below the tail block as an empty log and does not replay: the subject keeps its first name; the right reader gives after-the-end.",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-LOG-040",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-LOG-122"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.record_wraps",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that does not join the two parts of a record split at the log's end and stops there: the folder's files, all logged after it, are missing",
+        "proven": true
+      }
+    ]
+  }
+}

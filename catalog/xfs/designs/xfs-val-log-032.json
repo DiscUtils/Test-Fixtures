@@ -1,0 +1,155 @@
+{
+ "slug": "xfs-val-log-032",
+ "purpose": "A version 4 volume written by Linux 3.10 and cut off after user quota was switched off while mounted: the dirty log holds the two quotaoff items.",
+ "writers": {
+  "linux": "3.10"
+ },
+ "kernel_warnings_expected": true,
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=0,finobt=0,rmapbt=0,reflink=0,inobtcount=0,bigtime=0,metadir=0,uuid=5f3b1c2a-0d4e-4a6b-9c11-a9aaffd61672",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=0,projid32bit=1,nrext64=0,exchange=0,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=0,parent=0",
+   "-L",
+   "dirty-quotao",
+   "-K"
+  ],
+  "mount": [
+   "uquota"
+  ]
+ },
+ "shows": {
+  "XFS-VAL-LOG-032": "[log-no-quotaoff] refuses the log at the quotaoff item: the owner of subject stays 1000; right is 2000"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-VAL-LOG-032"
+   ],
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-LOG-032"
+   ],
+   "argv": [
+    "$OPS",
+    "hold-writeback"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-LOG-032"
+   ],
+   "argv": [
+    "mount",
+    "-t",
+    "xfs",
+    "-o",
+    "uquota",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-LOG-032"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-LOG-083"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-LOG-032"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-LOG-083/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-LOG-083/subject",
+    "--ranges",
+    "0:8192"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-LOG-032"
+   ],
+   "argv": [
+    "chown",
+    "1000",
+    "$MOUNT/cases/XFS-LOG-083/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-LOG-032"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-LOG-032"
+   ],
+   "argv": [
+    "xfs_quota",
+    "-x",
+    "-c",
+    "off -u",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-LOG-032"
+   ],
+   "argv": [
+    "chown",
+    "2000",
+    "$MOUNT/cases/XFS-LOG-083/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-LOG-032"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "crash": "shutdown",
+   "case": [
+    "XFS-VAL-LOG-032"
+   ]
+  }
+ ]
+}

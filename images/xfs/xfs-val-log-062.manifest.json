@@ -1,0 +1,120 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "xfs-val-log-062",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-val-log-062-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "4d57e91cce7cbcbf92ef6813b7c95f0033a020a28c6df75df756624e9e5574d2",
+      "published": {
+        "path": "xfs-3/xfs-val-log-062-img0.vhdx.zst",
+        "bytes": 15924,
+        "sha256": "22421f366672767abc8ad75ab413e6a39f3f08ddb80ae167eaa4288f8bbf67f9"
+      }
+    },
+    {
+      "file": "xfs-val-log-062-img1.vhdx",
+      "role": "realtime",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "c3872ff6040fe93b0d42d35c619df249b754ee0f30e14b90f61625117327b80d",
+      "published": {
+        "path": "xfs-3/xfs-val-log-062-img1.vhdx.zst",
+        "bytes": 137612,
+        "sha256": "2fc372040ee1084947023a154e8d1d7aee4f4bbbf78c18d02650b6385b1b6b25"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-val-log-062.view.jsonl",
+      "bytes": 6812,
+      "sha256": "a9bcb873e32280ce51d35f447b24feac3bcfa05fde02a7c21ac655ab3d7c5fe3",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "rtdev=/dev/vdb"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-val-log-062.view.jsonl.zst",
+        "bytes": 1722,
+        "sha256": "96d9fc3f5611ffa9a37a6464330de275af4ad7e128d8490152062fe8804fef7f"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-val-log-062.dump.txt",
+      "bytes": 31216,
+      "sha256": "4cd41d3c61ae6b49904ea02098987f0aa9775e243f0804b6dfdd941bd3e5b443",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-val-log-062.dump.txt.zst",
+        "bytes": 3700,
+        "sha256": "8f06ebda8cba271903c04feea40ad989f1d5c2d285ce21da7e1215ed203da329"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-val-log-062.tally.json",
+      "bytes": 56853,
+      "sha256": "504cfb020edec24a22c5eb8e57fe01c08f7bfe2842e539fd6f1073715a203113",
+      "published": {
+        "path": "xfs-3/xfs-val-log-062.tally.json.zst",
+        "bytes": 3953,
+        "sha256": "4d443f604c7face89576f5b5a0d57545bf2f07b84e61a426ca182c0dfba981aa"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-VAL-LOG-062",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-LOG-265"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.buf.sb_raises_rgcount & xfs:log.buf.sb_raises_rblocks",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that does not replay the log: the volume keeps 4 realtime groups and the file written after the growfs is missing or empty; the right reader gives 4 MiB, at least 3 MiB of it in the groups that only the log knows.",
+        "proven": true
+      }
+    ]
+  }
+}
