@@ -1,0 +1,245 @@
+{
+ "slug": "xfs-val-4k-edit-attr-fixed",
+ "purpose": "Attribute and ACL forms that the driver reads and xfs_repair removes, on a volume without parent pointers.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-76bf6a5f80f3",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=0",
+   "-L",
+   "edit-attr-fx",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-VAL-ACL-004": "[acl-not-empty] rejects the empty list or invents entries; right is an ACL without entries",
+  "XFS-VAL-XATTR-013": "[no-attributes-is-damage] takes the block without entries for damage: an error; right is a file without attributes"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-VAL-ACL-004",
+    "XFS-VAL-XATTR-013"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-ACL-007",
+    "$MOUNT/cases/XFS-ACL-012",
+    "$MOUNT/cases/XFS-ATTR-025"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-ACL-004"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-ACL-007/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-ACL-007/subject",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-ACL-004"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "trusted.SGI_ACL_FILE",
+    "-v",
+    "0x00000000",
+    "$MOUNT/cases/XFS-ACL-007/subject"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-ACL-012/subject-a",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-ACL-012/subject-a",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "argv": [
+    "setfacl",
+    "-m",
+    "u::rw-,u:1000:r-x,g::r--,m::rwx,o::---",
+    "$MOUNT/cases/XFS-ACL-012/subject-a"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-ACL-012/subject-b",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-ACL-012/subject-b",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "argv": [
+    "setfacl",
+    "-m",
+    "u::rw-,u:1000:r-x,g::r--,m::rwx,o::---",
+    "$MOUNT/cases/XFS-ACL-012/subject-b"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-XATTR-013"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-ATTR-025/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-ATTR-025/subject",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-XATTR-013"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.a",
+    "-v",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "$MOUNT/cases/XFS-ATTR-025/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-XATTR-013"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.b",
+    "-v",
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "$MOUNT/cases/XFS-ATTR-025/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-XATTR-013"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.c",
+    "-v",
+    "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "$MOUNT/cases/XFS-ATTR-025/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-XATTR-013"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.d",
+    "-v",
+    "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "$MOUNT/cases/XFS-ATTR-025/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-XATTR-013"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.e",
+    "-v",
+    "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "$MOUNT/cases/XFS-ATTR-025/subject"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$EDIT",
+    "set",
+    "attr:/cases/XFS-ACL-012/subject-a:trusted.SGI_ACL_FILE",
+    "--crc",
+    "recompute",
+    "+27:2=0x00FF"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$EDIT",
+    "set",
+    "attr:/cases/XFS-ACL-012/subject-b:trusted.SGI_ACL_FILE",
+    "--crc",
+    "recompute",
+    "+29:2=0xA5A5"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-VAL-XATTR-013"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "attrblk:/cases/XFS-ATTR-025/subject:0",
+    "--crc",
+    "recompute",
+    "+56:2=0",
+    "+58:2=0",
+    "+60:2=4096",
+    "+64:2=80",
+    "+66:2=4016"
+   ]
+  }
+ ],
+ "accepted": [
+  {
+   "text": "checker word of XFS-VAL-XATTR-013",
+   "reason": "xfs_repair removes the empty attribute block: the file has one block and the mark hasattr less, and no name, value or byte is lost"
+  }
+ ]
+}

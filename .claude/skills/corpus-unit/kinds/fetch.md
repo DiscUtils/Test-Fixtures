@@ -1,45 +1,49 @@
-# Kind: fetch
+# Kind: fetch (step 1)
 
-Implements corpus-discover step 1, "Fetch" (and "The plug-in"). One script unit per source (the last one, or its own, does the includes and the plug-in): the source is in
-the cache at its pinned version, its paths exist, and the headers the sources include are listed. Common rules: corpus-unit.
+Four parts; the brief names one. No packet. Gates: none, except lint in `keys-locators`.
 
-**Brief supplies:** the source, whether the unit also does items 5 and 6, the downloads to make (names, URLs, versions; within the standing approval of conventions, "Sources", or approved by the user: nothing else may be downloaded), the sources to pin that are
-not pinned yet, and the plug-in decision (a spec-only format needs none).
+## Part source: one source is in the cache at its pinned version
+**Brief supplies:** the source, the downloads allowed (name, URL, version; nothing else may be downloaded), whether this unit also does includes and the plug-in.
 
-**Packet:** none. Inputs: `catalog/<fs>/sources.json`, the cache (`${CORPUS_SRC:-$HOME/.cache/corpus-src}`).
+1. **Pin** in `sources.json`: a release tag from `git ls-remote --tags`, never a branch, or a tarball URL and version; and `paths`: what reads or writes structures on disk, plus
+   the manual or changelog, no build glue. `name` is the cache folder, unique, normally the last part of the repository URL. Edit only your source's entry, under the lock that the
+   fetcher takes too: `mkdir catalog/<fs>/sources.json.lock` (wait while it exists), edit, `rmdir`.
+2. **Git source:** `tools/corpus/common/fetch-sources.sh --fs <fs> --source <name>` until it exits 0. Other catalogs share the checkout; the script only adds paths, and writes
+   `commit` and `history_from` back.
+3. **Archive or document:** download into `<cache>/.downloads/`, unpack or copy to `<cache>/<name>/<version>/`. Convert a document to text with section numbers and tables kept,
+   with a converter that is there (antiword, catdoc, pandoc, a small reader of your own); if none works, keep the original and say so.
+4. **Includes:** `follow-includes.py --fs <fs>` lists headers outside `paths`. Add those with on-disk structures, constants, or helpers that decide values on disk (byte order,
+   time); list every other one in `includes-left-out.tsv` (`path reason`). Fetch again.
+5. **Plug-in** (formats with git trees): `scripts/plugin.py` after conventions section 1, with the ext4 plug-in as the model. Check the release-tag patterns against the tags that
+   `git tag` really lists. It must load: `python -c "import sys; sys.path.insert(0,'tools/corpus/common'); import gitrel; gitrel.load_plugin('<fs>')"`.
 
-## Method
+**Check:** every path is there at the tag; no `<...>` left in the entry; `follow-includes.py` lists nothing that is neither added nor left out with a reason. **Counts:** paths,
+headers added and left out.
 
-1. **Pin open versions.** For each source the brief names, pin the exact version in `sources.json` (a release tag from
-   `git ls-remote --tags`, never a branch; a tarball URL and version) and its `paths`: what reads or writes on-disk structures, plus
-   the manual or changelog; not build glue. A source's `name` is its folder in the cache: unique, and for a git source normally
-   the last part of its repository URL. Remove a path that does not exist at the tag and say so in `log.md`. You may edit your own source's entry of `sources.json` for this and for
-   nothing else, under the lock the fetcher also takes, since other units write the file too: `mkdir catalog/<fs>/sources.json.lock` (wait while it exists), edit, `rmdir` it.
-2. **Git sources:** `tools/corpus/common/fetch-sources.sh --fs <fs> --source <name>` (it retries a slow server a few times). It is shared with other catalogs: it only adds paths to a
-   shared checkout and locks it. It writes `commit` and `history_from` back. Fix and rerun until it exits 0.
-3. **Archive sources** (a release tarball): download into `<cache>/.downloads/`, unpack as plain files to `<cache>/<name>/<version>/`,
-   set `paths` to the files that matter.
-4. **Document sources** (a specification): download into `<cache>/<name>/<version>/`; convert to text, keeping section numbers and
-   tables, with a converter already on the machine (antiword, catdoc, pandoc, a standard-library reader you write in `tmp/`). If none
-   works keep the original and say so. Do not install packages.
-5. **Includes:** `python tools/corpus/common/follow-includes.py --fs <fs>` lists headers the driver includes that are not in
-   `paths`. Add each that defines on-disk structures or constants, or helpers that decide on-disk values (byte order, time
-   conversion); leave kernel plumbing out; rerun the fetcher. Write every header left out, with a reason, to
-   `.corpus-work/<fs>/fetch/sources/includes-left-out.tsv` (`path<TAB>reason`).
-6. **Plug-in** (format with git trees): write `scripts/plugin.py` in your unit folder (the orchestrator installs it as
-   `.claude/skills/corpus-<fs>/scripts/plugin.py`), following conventions section 1 ("The plug-in contract") and the ext4 plug-in as
-   the example: `TREES` (primary tree prefix `""`; release-tag regexes checked against the tags `git tag` really lists, with what they
-   include and exclude noted in `log.md`; `cutoff` = the oldest release tag of the history), `INCLUDE_ROOTS`, `BLOCK_IO`
-   (the real block-read call names), `WRITER_COMMAND`, `SAMPLE_FILE`, `derived_names`, `CORE_WRITERS`, `VOLUME_KINDS`. Check it
-   loads: `python -c "import sys; sys.path.insert(0,'tools/corpus/common'); import gitrel; p=gitrel.load_plugin('<fs>'); print(sorted(n for n in dir(p) if n.isupper()))"`.
+## Part facts: answers for `rules.md`
+Write `answers.md`: a `##` section per question, a few lines each, every claim with a pointer, "not stated" where the sources are silent.
 
-## Output
+1. **Checker:** none, or its repair command that asks nothing and repairs all it can; its exit codes; whether they tell clean, repaired, left and stopped apart; the code on a sound
+   volume (a `run` unit confirms it); what stops it.
+2. **Log or state flags:** who sets and clears them; what the reference reader and the checker do on an unclean volume; what a replay counts as.
+3. **Reader:** the path from open or mount to file data, and the options that change how existing forms are read.
+4. **Outside readers:** working systems and tools of other origin that read this format, where each runs, and which could be the two of a broken image.
+5. **Places:** structures that an allocator places and an edit must reach, with the formula that finds each from fixed fields; a closed list of reference kinds.
+6. **Edit values:** byte order, packing, and every derived value that an edit can make stale (checksums, counts, copies).
+7. **Compressed structures:** which, and whether a writer can store each uncompressed.
+8. **Objects:** what a reader resolves, and which structs belong to each.
+9. **Authority:** what defines the format, and where the reference reader departs from it. Stop searching after 20 minutes.
+10. **The rest:** the one pinned build host; which options are settings and which are actions; the oldest release tag in each history (the cut-off).
 
-Changes to `sources.json`, the cache, `includes-left-out.tsv`, `scripts/plugin.py` (when the format has one), `log.md`.
+## Part keys-locators: `keys.tsv` and `locators.tsv`
+Write `scripts/make-keys.py` and `scripts/make-locators.py` (arguments `--lists`, `--out`; the ext4 scripts are the model) and run them into your folder.
+- `keys.tsv` (`key tool kind pointer`): `<tool>:<option>` for every option in `lists/recipe/`, `<tool>:env`, `mount:<option>`, `<file>:<key>`. Actions and arguments are no keys.
+- `locators.tsv` (`structure size locator kind pointer`; kind `fixed` or `field`): every struct of the on-disk list, every structure that `rules.md` names, and each variable part
+  behind a fixed one as its own row with an empty `size`, offsets counted from its start. Leave none out: an edit to a structure without a row fails lint.
 
-## Before you finish
+**Check:** both scripts run from a fresh shell; `lint-catalog.py` takes both files; name each struct without a row and why.
 
-A git source: `fetch-sources.sh --fs <fs> --source <name>` exits 0; an archive or document: every file of `paths` is in the cache. No `<...>` placeholder left in the source's entry; `follow-includes.py` lists nothing that is neither
-added nor in `includes-left-out.tsv`; the plug-in loads.
-
-**Gates:** none. **Summary counts:** sources fetched, paths per source, headers added, headers left out, `unobserved`/missing documents.
+## Part other-writers: what the reference writer does not make
+From the specification, the peers' sources and the reference reader's open path, find forms that closed systems, peer drivers or old versions write and the reference writer does
+not. Write `findings.tsv` (`area form writers reference_behaviour kind pointer notes`; kind `candidate` or `scope?`), one row per form, and `summary.md` under 40 lines with the
+scope questions explained. Every area of the brief has rows or the line "nothing material". About 25 turns.

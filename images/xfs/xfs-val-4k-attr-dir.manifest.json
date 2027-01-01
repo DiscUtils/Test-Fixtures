@@ -1,0 +1,223 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "xfs-val-4k-attr-dir",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-val-4k-attr-dir-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "154cde09ed476dfaf13ad9c9ac0822b050e66c61624efa2f09f1e5e61bb6939c",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-attr-dir-img0.vhdx.zst",
+        "bytes": 85051,
+        "sha256": "c23ccc491c7c2679d0809733745341eb964858e785023be700328c6202b71009"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-val-4k-attr-dir.view.jsonl",
+      "bytes": 2649664,
+      "sha256": "16d11bb8954119fe3c3aa426a396d16689ed0e4348e914b80f77b89b0b919aa1",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-val-4k-attr-dir.view.jsonl.zst",
+        "bytes": 11062,
+        "sha256": "3a02e2fdfc35b86baf14e59748e410d70a410e7a1476d0362681147d8034e569"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-val-4k-attr-dir.dump.txt",
+      "bytes": 84745,
+      "sha256": "c3542ac06ec7ece1860f1cb68f8742cf7274bfc52c016f23786e06a70d2485fa",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-attr-dir.dump.txt.zst",
+        "bytes": 5465,
+        "sha256": "4a59ec94816a37d627b55623cb48b8f1725fef9f2d0c6488d2e3b26c2509e149"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-val-4k-attr-dir.tally.json",
+      "bytes": 128365,
+      "sha256": "7dd02d593a866c169e7ffd501c3e1a3089619e9c1e93e99c591b6333a6a01867",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-attr-dir.tally.json.zst",
+        "bytes": 7595,
+        "sha256": "0bddb4e78513acdf60b48e16c67543d515efaf6402b6d82a1d3ac1a623ddd191"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "no_case": [
+      {
+        "path": "/cases/XFS-ATTR-027",
+        "was": "XFS-ATTR-027"
+      }
+    ],
+    "cases": [
+      {
+        "id": "XFS-VAL-DIR-010",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-DIR-019"
+        ],
+        "holds": "xfs:dir.form=block & xfs:dir.block_full & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that wants room behind each name, one entry short of the leaf array, drops the last name of a block folder without any room left.",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-DIR-011",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-DIR-020",
+          "/cases/XFS-DIR-103"
+        ],
+        "holds": "xfs:dir.form=block & xfs:dir.name_min=1 & xfs:dir.name_max=255 & xfs:dir.hash_dups>0 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that stops below 255 bytes cuts or drops the long names, and one that takes the first entry of a hash finds the wrong file for abaaaaya",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-DIR-015",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-DIR-028"
+        ],
+        "holds": "xfs:dir.form=leaf & xfs:dir.hole & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes the first unmapped block of the folder for its end lists only the names before the hole, or fails there.",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-DIR-017",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-DIR-032"
+        ],
+        "holds": "xfs:dir.form=node & xfs:dir.leaf_blocks=1 & xfs:dir.node_blocks=0 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that expects a node block (or a single leaf block) at 32 GiB meets a LEAFN and finds no name by lookup.",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-DIR-019",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-DIR-035"
+        ],
+        "holds": "xfs:dir.form=node & xfs:dir.dup_run_split & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that reads the first block only: most names are missing; a lookup that stays in one leaf block misses names of the same hash",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-DIR-027",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-DIR-080"
+        ],
+        "holds": "xfs:dir.form=leaf & xfs:dir.leaf_full & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that bounds the entry count of the hash block one too low refuses the folder, or loses the last of its 500 names (502 leaf entries with . and ..).",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-XATTR-009",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-ATTR-026"
+        ],
+        "holds": "xfs:xattr.leaf_full & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that reads a version 5 attribute leaf with the 32-byte version 4 header (entries at 32) finds no attributes or wrong ones; right are all attributes of the leaf files.",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-XATTR-018",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-ATTR-033"
+        ],
+        "holds": "xfs:xattr.form=node & xfs:xattr.dup_run_split & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that stops in the first child that has the hash: the other names of the same hash, in later leaves, are missing",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-XATTR-019",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-ATTR-034"
+        ],
+        "holds": "xfs:inode.aformat=btree & !xfs:inode.internal | xfs:inode.aformat=extents & xfs:inode.anextents>0 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that knows attributes in the inode only: the attributes of both files are missing",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-XATTR-024",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-ATTR-068"
+        ],
+        "holds": "xfs:xattr.form=leaf & xfs:xattr.hash_dups>0 & !xfs:xattr.two_namespaces & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes the first entry with the hash without comparing names: user.qmmmc reads as 200 x; the right reader gives 200 y.",
+        "proven": true
+      }
+    ]
+  }
+}

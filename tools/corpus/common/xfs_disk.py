@@ -873,6 +873,13 @@ ILOG = [(1, "core"), (2, "ddata"), (4, "dext"), (8, "dbroot"), (0x10, "dev"), (0
 OPFLAGS = [(1, "start"), (2, "commit"), (4, "continue"), (8, "was_cont"), (0x10, "end"), (0x20, "unmount")]
 
 
+def next_cycle(cycle):
+    """The log's cycle number after `cycle`, as xlog_state_switch_iclogs counts it: 32 bits, so 0xFFFFFFFF wraps to 0, and never
+    XLOG_HEADER_MAGIC_NUM (0xFEEDBABE), which it skips."""
+    cycle = (cycle + 1) & NULL32
+    return cycle + 1 if cycle == 0xFEEDBABE else cycle
+
+
 class Log:
     """The log as it lies: its records, head, tail, and the transactions between them.
 
@@ -941,9 +948,12 @@ class Log:
         self.cycles = cyc
         self.records = [r for r in (self.rec(i) for i in range(n) if buf[i * BB:i * BB + 4] == b"\xfe\xed\xba\xbe") if r]
         self.zeroed = not any(cyc)
+        # block 0 of cycle 0: Linux takes the whole log for zeroed, whatever lies behind it (xlog_find_zeroed, xfs_log_recover.c:1411-1414),
+        # also the records after a cycle 0xFFFFFFFF that wrapped to 0 (xlog_state_switch_iclogs skips only XLOG_HEADER_MAGIC_NUM)
+        self.first_zero = not self.zeroed and cyc[0] == 0
         self.state, self.head, self.tail, self.last = "zeroed", 0, 0, None
         self.active = []
-        if self.zeroed:
+        if self.zeroed or self.first_zero:
             return
         first, last = cyc[0], cyc[-1]
         if last == 0:   # partly written: the head is the first block of cycle 0
@@ -969,7 +979,7 @@ class Log:
         while order:
             r = order[-1]
             r["crc_kind"] = self.record_crc(r)
-            whole = all(self.cycles[(r["bno"] + k) % n] == (r["cycle"] if r["bno"] + k < n else r["cycle"] + 1)
+            whole = all(self.cycles[(r["bno"] + k) % n] == (r["cycle"] if r["bno"] + k < n else next_cycle(r["cycle"]))
                         for k in range(r["hblks"] + r["dblks"]))
             if whole and r["crc_kind"] in ("ok", "other", "zero"):
                 break
@@ -988,7 +998,7 @@ class Log:
             return
         self.last = r = order[-1]
         self.head = (r["bno"] + r["hblks"] + r["dblks"]) % n
-        self.head_cycle = r["cycle"] + (1 if r["bno"] + r["hblks"] + r["dblks"] >= n else 0)
+        self.head_cycle = next_cycle(r["cycle"]) if r["bno"] + r["hblks"] + r["dblks"] >= n else r["cycle"]
         tail_lsn = r["tail_lsn"]
         self.tail_cycle, self.tail = tail_lsn >> 32, tail_lsn & NULL32
         self.active = [x for x in order if x["lsn"] >= tail_lsn]

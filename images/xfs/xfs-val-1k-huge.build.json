@@ -1,0 +1,2905 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "xfs-val-1k-huge",
+  "catalog": "xfs",
+  "built_as": "xfs-1k-huge",
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0 (git e02d0a8efd81)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-23T15:20:14.432Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "5T",
+        "$WORK/xfs-1k-huge-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:14.433Z"
+    },
+    {
+      "timestamp": "2026-12-23T15:20:14.546Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "SOURCE_DATE_EPOCH=1767225600",
+        "DETERMINISTIC_SEED=1",
+        "mkfs.xfs",
+        "-q",
+        "-f",
+        "--unsupported",
+        "-m",
+        "crc=1,finobt=0,rmapbt=0,reflink=0,uuid=5f3b1c2a-0d4e-4a6b-9c11-6875676531b0",
+        "-b",
+        "size=1024",
+        "-s",
+        "size=512",
+        "-d",
+        "agcount=10,noalign",
+        "-i",
+        "size=512,sparse=0,maxpct=25",
+        "-l",
+        "internal=1,version=2,size=64m",
+        "-n",
+        "size=4096,ftype=1,parent=1",
+        "-L",
+        "huge",
+        "-K",
+        "$WORK/xfs-1k-huge-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:14.558Z",
+      "cases_introduced": [
+        "XFS-DIR-004",
+        "XFS-DIR-005",
+        "XFS-DIR-043",
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:14.655Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-23T15:20:14.707Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-1k-huge-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:17.757Z"
+    },
+    {
+      "timestamp": "2026-12-23T15:20:16.962Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T15:20:17.119Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:17.180Z"
+    },
+    {
+      "timestamp": "2026-12-23T15:20:17.366Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:17.375Z"
+    },
+    {
+      "timestamp": "2026-12-23T15:20:17.550Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:17.566Z"
+    },
+    {
+      "timestamp": "2026-12-23T15:20:17.745Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:17.767Z"
+    },
+    {
+      "timestamp": "2026-12-23T15:20:17.894Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T15:20:17.989Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-1k-huge-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "xfs-1k-huge",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:56.534Z",
+      "cases_introduced": [
+        "XFS-DIR-004",
+        "XFS-DIR-005",
+        "XFS-DIR-043",
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:20.233Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T15:20:20.418Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:20.475Z"
+    },
+    {
+      "timestamp": "2026-12-23T15:20:20.657Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-INODE-059",
+        "$MOUNT/cases/XFS-DIR-004",
+        "$MOUNT/cases/XFS-DIR-043",
+        "$MOUNT/cases/XFS-DIR-113",
+        "$MOUNT/cases/XFS-PPTR-020"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:20.671Z",
+      "cases_introduced": [
+        "XFS-INODE-059",
+        "XFS-DIR-004",
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:20.871Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/XFS-INODE-059/group5",
+        "$MOUNT/cases/XFS-INODE-059/group6",
+        "$MOUNT/cases/XFS-INODE-059/group7",
+        "$MOUNT/cases/XFS-INODE-059/group8",
+        "$MOUNT/cases/XFS-INODE-059/group9",
+        "$MOUNT/cases/XFS-INODE-059/group0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:20.886Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:21.076Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group5/0",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group5/0",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:21.249Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:21.458Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group5/1",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group5/1",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:21.654Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:21.859Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group5/2",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group5/2",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:22.079Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:22.352Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group5/3",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group5/3",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:22.615Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:22.882Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group5/4",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group5/4",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:23.094Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:23.318Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group5/5",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group5/5",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:23.538Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:23.757Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group5/6",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group5/6",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:23.943Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:24.158Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group5/7",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group5/7",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:24.336Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:24.539Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group6/0",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group6/0",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:24.728Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:24.926Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group6/1",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group6/1",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:25.103Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:25.313Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group6/2",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group6/2",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:25.494Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:25.689Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group6/3",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group6/3",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:25.872Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:26.073Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group6/4",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group6/4",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:26.242Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:26.425Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group6/5",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group6/5",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:26.621Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:26.842Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group6/6",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group6/6",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:27.032Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:27.225Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group6/7",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group6/7",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:27.405Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:27.596Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group7/0",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group7/0",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:27.767Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:27.961Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group7/1",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group7/1",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:28.132Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:28.314Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group7/2",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group7/2",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:28.485Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:28.674Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group7/3",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group7/3",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:28.846Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:29.041Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group7/4",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group7/4",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:29.210Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:29.405Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group7/5",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group7/5",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:29.577Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:29.762Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group7/6",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group7/6",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:29.930Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:30.127Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group7/7",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group7/7",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:30.297Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:30.491Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group8/0",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group8/0",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:30.662Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:30.856Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group8/1",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group8/1",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:31.028Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:31.217Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group8/2",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group8/2",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:31.394Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:31.575Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group8/3",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group8/3",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:31.728Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:31.902Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group8/4",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group8/4",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:32.054Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:32.235Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group8/5",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group8/5",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:32.381Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:32.548Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group8/6",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group8/6",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:32.696Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:32.855Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group8/7",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group8/7",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:33.007Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:33.169Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group9/0",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group9/0",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:33.329Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:33.490Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group9/1",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group9/1",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:33.636Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:33.813Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group9/2",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group9/2",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:33.963Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:34.131Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group9/3",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group9/3",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:34.289Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:34.454Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group9/4",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group9/4",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:34.603Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:34.766Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group9/5",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group9/5",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:34.918Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:35.086Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group9/6",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group9/6",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:35.230Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:35.405Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group9/7",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group9/7",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:35.553Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:35.721Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group0/0",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group0/0",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:35.876Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:36.053Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group0/1",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group0/1",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:36.207Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:36.372Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group0/2",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group0/2",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:36.528Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:36.692Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group0/3",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group0/3",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:36.855Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:37.022Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group0/4",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group0/4",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:37.171Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:37.357Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group0/5",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group0/5",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:37.525Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:37.702Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group0/6",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group0/6",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:37.853Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:38.038Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-INODE-059/group0/7",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-INODE-059/group0/7",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:38.187Z",
+      "cases_introduced": [
+        "XFS-INODE-059"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:38.354Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group8/6",
+        "$MOUNT/cases/XFS-DIR-004/file"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:38.359Z",
+      "cases_introduced": [
+        "XFS-DIR-004"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:38.518Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group8/5",
+        "$MOUNT/cases/XFS-DIR-113/file"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:38.522Z"
+    },
+    {
+      "timestamp": "2026-12-23T15:20:38.698Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/XFS-DIR-043/block",
+        "$MOUNT/cases/XFS-DIR-043/leaf"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:38.702Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:38.867Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group8/0",
+        "$MOUNT/cases/XFS-DIR-043/block/namenamenamenamenamenamenamenamenamenamenamename00"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:38.871Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:39.041Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group0/0",
+        "$MOUNT/cases/XFS-DIR-043/block/namenamenamenamenamenamenamenamenamenamenamename01"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:39.044Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:39.204Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group9/0",
+        "$MOUNT/cases/XFS-DIR-043/block/namenamenamenamenamenamenamenamenamenamenamename02"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:39.207Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:39.373Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group6/0",
+        "$MOUNT/cases/XFS-DIR-043/block/namenamenamenamenamenamenamenamenamenamenamename03"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:39.376Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:39.542Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group8/1",
+        "$MOUNT/cases/XFS-DIR-043/block/namenamenamenamenamenamenamenamenamenamenamename04"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:39.546Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:39.736Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group0/1",
+        "$MOUNT/cases/XFS-DIR-043/block/namenamenamenamenamenamenamenamenamenamenamename05"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:39.739Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:39.930Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group9/1",
+        "$MOUNT/cases/XFS-DIR-043/block/namenamenamenamenamenamenamenamenamenamenamename06"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:39.935Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:40.113Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group6/1",
+        "$MOUNT/cases/XFS-DIR-043/block/namenamenamenamenamenamenamenamenamenamenamename07"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:40.116Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:40.303Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group8/2",
+        "$MOUNT/cases/XFS-DIR-043/block/namenamenamenamenamenamenamenamenamenamenamename08"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:40.307Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:40.494Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group0/2",
+        "$MOUNT/cases/XFS-DIR-043/block/namenamenamenamenamenamenamenamenamenamenamename09"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:40.498Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:40.670Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group9/2",
+        "$MOUNT/cases/XFS-DIR-043/block/namenamenamenamenamenamenamenamenamenamenamename10"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:40.675Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:40.861Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group6/2",
+        "$MOUNT/cases/XFS-DIR-043/block/namenamenamenamenamenamenamenamenamenamenamename11"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:40.865Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:41.055Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group8/3",
+        "$MOUNT/cases/XFS-DIR-043/block/namenamenamenamenamenamenamenamenamenamenamename12"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:41.059Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:41.231Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group0/3",
+        "$MOUNT/cases/XFS-DIR-043/block/namenamenamenamenamenamenamenamenamenamenamename13"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:41.234Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:41.410Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group9/3",
+        "$MOUNT/cases/XFS-DIR-043/block/namenamenamenamenamenamenamenamenamenamenamename14"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:41.414Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:41.579Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group6/3",
+        "$MOUNT/cases/XFS-DIR-043/block/namenamenamenamenamenamenamenamenamenamenamename15"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:41.583Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:41.739Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group8/4",
+        "$MOUNT/cases/XFS-DIR-043/block/namenamenamenamenamenamenamenamenamenamenamename16"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:41.742Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:41.917Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group0/4",
+        "$MOUNT/cases/XFS-DIR-043/block/namenamenamenamenamenamenamenamenamenamenamename17"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:41.922Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:42.084Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group9/4",
+        "$MOUNT/cases/XFS-DIR-043/block/namenamenamenamenamenamenamenamenamenamenamename18"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:42.088Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:42.247Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group6/4",
+        "$MOUNT/cases/XFS-DIR-043/block/namenamenamenamenamenamenamenamenamenamenamename19"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:42.251Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:42.409Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group8/5",
+        "$MOUNT/cases/XFS-DIR-043/block/namenamenamenamenamenamenamenamenamenamenamename20"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:42.413Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:42.579Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group0/5",
+        "$MOUNT/cases/XFS-DIR-043/block/namenamenamenamenamenamenamenamenamenamenamename21"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:42.584Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:42.747Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group9/5",
+        "$MOUNT/cases/XFS-DIR-043/block/namenamenamenamenamenamenamenamenamenamenamename22"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:42.751Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:42.926Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group6/5",
+        "$MOUNT/cases/XFS-DIR-043/block/namenamenamenamenamenamenamenamenamenamenamename23"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:42.931Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:43.088Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group8/0",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename00"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:43.092Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:43.260Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group0/0",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename01"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:43.265Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:43.428Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group9/0",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename02"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:43.432Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:43.599Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group6/0",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename03"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:43.603Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:43.762Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group8/1",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename04"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:43.766Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:43.937Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group0/1",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename05"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:43.942Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:44.106Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group9/1",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename06"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:44.110Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:44.269Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group6/1",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename07"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:44.273Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:44.431Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group8/2",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename08"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:44.436Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:44.603Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group0/2",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename09"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:44.606Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:44.771Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group9/2",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename10"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:44.773Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:44.934Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group6/2",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename11"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:44.937Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:45.113Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group8/3",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename12"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:45.117Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:45.280Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group0/3",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename13"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:45.283Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:45.451Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group9/3",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename14"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:45.456Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:45.618Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group6/3",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename15"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:45.621Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:45.791Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group8/4",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename16"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:45.795Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:45.996Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group0/4",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename17"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:46.000Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:46.189Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group9/4",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename18"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:46.194Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:46.357Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group6/4",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename19"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:46.360Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:46.521Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group8/5",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename20"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:46.524Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:46.681Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group0/5",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename21"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:46.685Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:46.843Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group9/5",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename22"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:46.846Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:47.043Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group6/5",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename23"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:47.046Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:47.237Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group8/6",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename24"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:47.242Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:47.427Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group0/6",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename25"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:47.431Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:47.603Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group9/6",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename26"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:47.609Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:47.801Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group6/6",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename27"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:47.805Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:47.989Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group8/7",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename28"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:47.993Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:48.162Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group0/7",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename29"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:48.167Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:48.336Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group9/7",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename30"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:48.340Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:48.509Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group6/7",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename31"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:48.513Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:48.675Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group8/0",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename32"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:48.678Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:48.838Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group0/0",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename33"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:48.842Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:49.005Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group9/0",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename34"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:49.008Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:49.195Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group6/0",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename35"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:49.202Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:49.403Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group8/1",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename36"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:49.407Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:49.590Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group0/1",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename37"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:49.594Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:49.777Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group9/1",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename38"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:49.781Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:49.950Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group6/1",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename39"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:49.954Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:50.130Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group8/2",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename40"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:50.135Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:50.324Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group0/2",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename41"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:50.328Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:50.511Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group9/2",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename42"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:50.514Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:50.692Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group6/2",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename43"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:50.697Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:50.884Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group8/3",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename44"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:50.888Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:51.060Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group0/3",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename45"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:51.063Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:51.231Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group9/3",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename46"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:51.235Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:51.401Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group6/3",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename47"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:51.405Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:51.592Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group8/4",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename48"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:51.596Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:51.767Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group0/4",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename49"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:51.771Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:51.941Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group9/4",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename50"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:51.945Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:52.116Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group6/4",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename51"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:52.121Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:52.289Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group8/5",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename52"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:52.293Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:52.467Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group0/5",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename53"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:52.472Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:52.653Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group9/5",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename54"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:52.658Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:52.829Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group6/5",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename55"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:52.834Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:53.012Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group8/6",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename56"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:53.017Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:53.188Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group0/6",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename57"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:53.193Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:53.358Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group9/6",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename58"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:53.362Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:53.529Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group6/6",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename59"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:53.532Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:53.715Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group8/7",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename60"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:53.719Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:53.886Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group0/7",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename61"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:53.890Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:54.058Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group9/7",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename62"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:54.062Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:54.233Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "ln",
+        "$MOUNT/cases/XFS-INODE-059/group6/7",
+        "$MOUNT/cases/XFS-DIR-043/leaf/namenamenamenamenamenamenamenamenamenamenamename63"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:54.238Z",
+      "cases_introduced": [
+        "XFS-DIR-043"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:54.407Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-PPTR-020/subject",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-PPTR-020/subject",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:54.551Z"
+    },
+    {
+      "timestamp": "2026-12-23T15:20:54.724Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "setfattr",
+        "-n",
+        "user.long",
+        "-v",
+        "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "$MOUNT/cases/XFS-PPTR-020/subject"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:54.729Z"
+    },
+    {
+      "timestamp": "2026-12-23T15:20:54.906Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/XFS-DIR-005"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:54.912Z",
+      "cases_introduced": [
+        "XFS-DIR-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:55.075Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/ops.py",
+        "last-inode",
+        "$MOUNT/cases/XFS-INODE-059/work",
+        "$MOUNT/cases/XFS-DIR-005/last",
+        "--group",
+        "3",
+        "--group-blocks",
+        "536870912",
+        "--block",
+        "1024"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:55.301Z",
+      "cases_introduced": [
+        "XFS-DIR-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:55.494Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-DIR-005/last",
+        "--seed",
+        "xfs-1k-huge",
+        "--identity",
+        "/cases/XFS-DIR-005/last",
+        "--size",
+        "2048",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:55.645Z",
+      "cases_introduced": [
+        "XFS-DIR-005"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T15:20:55.837Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:55.853Z"
+    },
+    {
+      "timestamp": "2026-12-23T15:20:56.050Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T15:20:56.081Z"
+    },
+    {
+      "timestamp": "2026-12-23T15:20:56.668Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    }
+  ],
+  "design": "023188b22e25126e7bd56e236b2d22f18ba15a17758c427589b29e71489f5824"
+}

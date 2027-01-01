@@ -1,0 +1,108 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "xfs-val-log-066",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-val-log-066-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 79691776,
+      "sha256": "ad15d610c8ad1b6070f751c425bf3fb3e3f45da4bc262edc79d35e6a8685e488",
+      "published": {
+        "path": "xfs-3/xfs-val-log-066-img0.vhdx.zst",
+        "bytes": 16826,
+        "sha256": "07d35ba1d42bb25d32703ca01a1b1acfd2d456e25d7c8dd6770d3b2d22b6138d"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-val-log-066.view.jsonl",
+      "bytes": 6222,
+      "sha256": "f50f0b4d1830e41198e361679b8cf06961f5833e2d54297dae34335433bc0e35",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-val-log-066.view.jsonl.zst",
+        "bytes": 1529,
+        "sha256": "1e1fa59c40d2bd7248123464b53191ef910b972b47c6610c8ad6a43b8f89eb33"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-val-log-066.dump.txt",
+      "bytes": 20421,
+      "sha256": "a150311f341b6feea322cd6b6145ee385249b21d4188326dcce35217cbdaa25b",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-val-log-066.dump.txt.zst",
+        "bytes": 2586,
+        "sha256": "daaa3ff900c7627afc1bbc7800cdc5c9515e9e5f303620505adebb496d5399bc"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-val-log-066.tally.json",
+      "bytes": 23969,
+      "sha256": "0106722aaf58057b2bc086ac5faf556b7f763b4b5fb4320491a21dbb9ba19c2f",
+      "published": {
+        "path": "xfs-3/xfs-val-log-066.tally.json.zst",
+        "bytes": 3159,
+        "sha256": "a4928f2e01872752b5044e05f6d9148e3c36b32d5498b0a27954a14b5cfcbd4d"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-VAL-LOG-066",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-LOG-270"
+        ],
+        "holds": "xfs:log.state=clean & xfs:log.head_cycle>=2 & xfs:log.rec.crc_zero & !xfs:log.rec.crc_ok & xfs:log.stale_cycles",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes the log for dirty, as its tail lies in an earlier cycle than its head, and refuses the volume or replays old records; the right reader gives that it opens with the files as they are.",
+        "proven": true
+      }
+    ]
+  }
+}

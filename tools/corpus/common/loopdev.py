@@ -6,7 +6,8 @@ loop device's number is whatever is free, so it is not in the logged command; th
 s_journal_dev (the driver rewrites it with the journal_path= mount option).
 
 Usage (Linux, as root):
-    loopdev.py FILE -- COMMAND [ARG...]
+    loopdev.py [--sector-size N] FILE -- COMMAND [ARG...]
+N: the loop device's sector size, 512 (the default) or 4096.
 
 Prints the command's output. Exits with the command's exit code; 2 when the file cannot be attached. Python 3.9+, standard library
 only.
@@ -18,11 +19,14 @@ TOKEN = "@LOOP@"
 
 
 def main(argv):
+    sector = []
+    if argv[:1] == ["--sector-size"]:
+        sector, argv = argv[:2], argv[2:]
     if len(argv) < 3 or argv[1] != "--":
-        print("usage: loopdev.py FILE -- COMMAND [ARG...]", file=sys.stderr)
+        print("usage: loopdev.py [--sector-size N] FILE -- COMMAND [ARG...]", file=sys.stderr)
         return 2
     path, cmd = argv[0], argv[2:]
-    r = subprocess.run(["losetup", "--find", "--show", path], capture_output=True, text=True)
+    r = subprocess.run(["losetup", "--find", "--show", *sector, path], capture_output=True, text=True)
     dev = r.stdout.strip()
     if r.returncode != 0 or not dev.startswith("/dev/loop"):
         print(f"loopdev: cannot attach {path}: {(r.stderr or r.stdout).strip()}", file=sys.stderr)

@@ -71,7 +71,7 @@ check(md.record_steps(build) == [["$EDIT", "set", "agf:1", "--crc", "recompute",
 check(md.record_steps({**build, "edits": [{**edit, "size": 16, "value": "fill 0xa5 16"}]})[0][-1] == "+208:16=fill:0xa5:16", "a record's fill")
 for change in ({"value": "the h_lsn of the record"}, {"value": "fill 0xa5 9"}, {"structure": "the inode of f"}, {"offset": "after the header"}):
     check(not refused(md.record_steps, {**build, "edits": [{**edit, **change}]}).startswith("no refusal"), f"refused: {change}")
-check(not refused(md.record_steps, {**build, "base": "XFS-AG-005"}).startswith("no refusal"), "a record that edits another case's volume")
+check(not refused(md.record_steps, {**build, "base": "XFS-VAL-AG-002"}).startswith("no refusal"), "a record that edits another case's volume")
 
 # the steps of a design
 cfg = {"mount": ["logdev=/dev/vdb"], "devices": [{"role": "log"}]}
@@ -134,28 +134,30 @@ with tempfile.TemporaryDirectory() as d:
     ob.subprocess.run = copy_run
 
 # break files
-inv = {"XFS-INV-LOG-090": {"id": "XFS-INV-LOG-090", "rule": "r", "break": [{"how": "one"}, {"how": "two"}]}}
-good = {"id": "XFS-INV-LOG-090-1", "base": {"mkfs": "-l size=9m -m crc=1", "size": "64m", "steps": "mkdir d; echo abc >d/f; sync", "end": "umount"},
+CASE, OLD = "XFS-GRD-LOG-999", "XFS-INV-LOG-999"   # made-up names: a case, and the older one that its break file has
+files = {OLD + "-1": (CASE, OLD, "xfs-4k-inv-log-999-1")}
+records = {CASE: {"id": CASE, "mistake": "two"}}
+good = {"id": OLD + "-1", "base": {"mkfs": "-l size=9m -m crc=1", "size": "64m", "steps": "mkdir d; echo abc >d/f; sync", "end": "umount"},
         "edits": [{"ed": "I('/d/f').w(76,4,1)"}], "crc": "recompute", "expected": {"reader": "refuses"}}
 
 
 def broken(d, **change):
     with tempfile.TemporaryDirectory() as t:
-        f = Path(t) / "XFS-INV-LOG-090-1.json"
+        f = Path(t) / (OLD + "-1.json")
         f.write_text(json.dumps({**d, **change}), encoding="utf-8")
         try:
-            return md.break_design(f, inv)
+            return md.break_design(f, files, records)
         except md.Cannot as e:
             return str(e)
 
 
 d = broken(good)
-check(d["slug"] == "xfs-4k-inv-log-090-1" and d["purpose"].endswith("two"), "a break's name")
+check(d["slug"] == CASE.lower() and d["purpose"].endswith("two"), "a break's name")
 check(d["configuration"]["format"][:5] == ["mkfs.xfs", "--unsupported", "-l", "size=9m", "-m"] and d["configuration"]["format"][5].startswith("crc=1,uuid="), "a break's options")
 check([s["argv"][:3] for s in d["steps"][:2]] == [["mkdir", "$MOUNT/d"], ["$CONTENT", "write", "$MOUNT/d/f"]] and "/d/f" in d["steps"][1]["argv"], f"a break's steps {d['steps'][:2]}")
-check(json.loads(d["steps"][-1]["argv"][1]) == {"edits": good["edits"], "crc": "recompute"} and d["steps"][-1]["case"] == ["XFS-INV-LOG-090"], "a break's edit")
+check(json.loads(d["steps"][-1]["argv"][1]) == {"edits": good["edits"], "crc": "recompute"} and d["steps"][-1]["case"] == [CASE], "a break's edit")
 d = broken(good, expected={"reader": "error-on-access"})
-check(json.loads(d["steps"][-1]["argv"][1])["edits"] == [{"ed": "I('/cases/XFS-INV-LOG-090/d/f').w(76,4,1)"}] and d["steps"][1]["argv"] == ["mkdir", "$MOUNT/cases/XFS-INV-LOG-090/d"], "a break in its folder")
+check(json.loads(d["steps"][-1]["argv"][1])["edits"] == [{"ed": f"I('/cases/{OLD}/d/f').w(76,4,1)"}] and d["steps"][1]["argv"] == ["mkdir", f"$MOUNT/cases/{OLD}/d"], "a break in its folder")
 d = broken(good, expected={"reader": "error-on-access"}, edits=[{"db": ["path /", "write core.size 1"]}])
 check(d["steps"][0]["argv"] == ["mkdir", "$MOUNT/d"], "a break of the root")
 d = broken(good, base={**good["base"], "end": "shutdown"})
@@ -184,6 +186,56 @@ for c in ("exchangerange $MOUNT/b", "pwrite -i /x 0 1", "falloc 0 8b", "pwrite -
         check(False, f"xfs_io {c} was told: {io(c)}")
     except el.Fatal:
         pass
+
+
+def script(name):
+    s = importlib.util.spec_from_file_location(name.replace("-", "_"), HERE / f"{name}.py")
+    m = importlib.util.module_from_spec(s)
+    s.loader.exec_module(m)
+    return m
+
+
+pb, td, bt = script("prove-break"), script("try-design"), script("break-text")
+wr, aa = script("wrong-readers"), script("against-answers")
+for n in {**wr.READERS, **wr.RIGHT_READERS, **wr.LOG_READERS, **wr.VOLUME_READERS}:   # a reader whose text the right one no longer has stops every survey
+    try:
+        wr.module(n)
+    except SystemExit as e:
+        check(False, str(e))
+f = {"type": "file", "size": 6, "mode_octal": "0100644", "content": {"sha256": "ab" * 32, "holes": []}}
+right, short = {"type": "file", "size": 6, "content": "ab" * 32}, {"type": "file", "size": 3, "content": "cd" * 32}
+check(aa.versus({"/f": aa.line_of(f)}, {"/f": right}) == ([], []), "a reader that gives the answer")
+check(aa.versus({"/f": aa.line_of(f)}, {"/f": short})[0] == ["/f size, content"], "a reader that gives something else")
+check(aa.versus({"/f": {"error": True}}, {"/f": right})[0] == ["/f shown, where an error is right"], "a reader that shows what has to fail")
+check(aa.versus({"/f": aa.line_of(f)}, {"/f": {"error": True}}) == ([], ["/f fails"]), "a reader that fails loudly")
+data = bytes(range(32))
+disk = type("Disk", (), {"size": 32, "read": lambda self, at, n: data[at:at + n]})()
+fork = pb.behind(type("I", (), {"ino": 1, "vol": type("V", (), {"disk": disk, "ino_offset": lambda self, ino: 8})()})(), 4, 6)
+check(len(fork) == 6 and fork[8] == 20 and fork[4:9] == data[16:21], "a fork that is read past its end")
+
+with tempfile.TemporaryDirectory() as t:
+    t = Path(t)
+    td.ROOT, td.fl = t / "root", type("Fl", (), {"image_dir": staticmethod(lambda fs: t / "stored"), "is_kept": staticmethod(Path.is_file), "kept": staticmethod(lambda p: p),
+                                                  "image_owner": staticmethod(lambda n: n.rsplit("-img", 1)[0])})
+    images = td.ROOT / "images" / "xfs"
+    for p in (images, t / "stored", t / "repo" / "images" / "xfs"):
+        p.mkdir(parents=True)
+    for s in ("a", "b", "c"):
+        (images / f"xfs-{s}.manifest.json").write_text(json.dumps({"images": [{"file": "xfs-b-img0.vhdx"}]}), encoding="utf-8")
+        (images / f"xfs-{s}.build.json").write_text("{}", encoding="utf-8")
+    (t / "design.json").write_text(json.dumps({"base_fixture": "xfs-a", "steps": []}), encoding="utf-8")
+    td.bring_base(t / "design.json", t / "repo", t / "store")
+    check(sorted(p.name for p in (t / "repo" / "images" / "xfs").iterdir()) == [f"xfs-{s}.{k}.json" for s in "ab" for k in ("build", "manifest")], "the base and the owner of its image come along")
+
+    bt.ROOT, bt.READMES = t, t / "readmes.json"
+    (t / "catalog" / "xfs" / "designs").mkdir(parents=True)
+    (t / "catalog" / "xfs" / "designs" / "xfs-x.json").write_text("-m crc=0", encoding="utf-8")
+    line = f"fsblock 13 (image byte 53248) 512:512 {'01' * 512} -> {'00' * 512}"
+    check(bt.places(["level 0 of inode 133 /f: 1 blocks, numrecs [60]", line], "xfs-x") ==
+          ["The leaf of the extent tree of `/f` (filesystem block 13), byte 512 (byte 53760 of the image), 512 bytes: zeros, was the end of record 30 and records 31 to 59."], "a zeroed sector of a leaf")
+    check("zeros, was `" in bt.places([line], "xfs-x")[0], "a zeroed sector of another block")
+    bt.text, sys.argv = lambda s: "The break: x", ["break-text.py", "xfs-x"]
+    check(bt.main() == 0 and json.loads(bt.READMES.read_text(encoding="utf-8")) == {"xfs-x": "The break: x"}, "break-text without readmes.json")
 
 print(f"{'FAILED' if failures else 'passed'}: {failures} failure(s)")
 sys.exit(1 if failures else 0)

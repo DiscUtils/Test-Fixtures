@@ -296,7 +296,7 @@ The log of `int-forced`, zeroed from the record with the ATTRD (block 3794) on; 
 | `run:int-forced-cut-ro` | ro | the same link counts; pointers not counted |
 | `run:int-forced-cut-bit` | rw, with `sb_features_log_incompat` bit 0 set | the same; the bit is 0 afterwards |
 
-- All print only the two recovery notices: `reads-as-valid`. There is no "experimental" or other warning. The state of XFS-LOG-011 is the last row.
+- All print only the two recovery notices: `reads-as-valid`. There is no "experimental" or other warning. The state of XFS-VAL-LOG-004 is the last row.
 - Repair 1/2/1. `-n` on the image with the bit: "would sync log incompat feature in AG n super, 0x1 != 0x0".
 
 ## base: the form "Small dirty log with one record"
@@ -318,7 +318,7 @@ Record 0 rewritten, `h_len` 84, 4 ops (`run:r145-v5`, `run:r145-v4`). It replays
 - An op with the UNMOUNT flag among them: "Unmount LR" twice, then it mounts: `warn-continue`.
 - `h_crc` 0: v4 replays; v5 refuses (-117).
 
-## base: XFS-LOG-011
+## base: XFS-VAL-LOG-004
 
 Built from `int-forced` as in "replay of an unfinished ATTRI", because the base of the record (the form "dirty log with finished parent pointer intents") holds no ATTRI.
 
@@ -401,9 +401,9 @@ Compared row by row with `catalog/xfs/traces/log-head-tail.md`, which was read f
 
 ## check: open
 
-- `unobserved`: XFS-LOG-011 through the exact steps of the form "dirty log with finished parent pointer intents". Those steps leave no ATTRI, so another base was used.
+- `unobserved`: XFS-VAL-LOG-004 through the exact steps of the form "dirty log with finished parent pointer intents". Those steps leave no ATTRI, so another base was used.
 - `unobserved`: a log force between an EFI, RUI, CUI, BUI or XMI and its done item. Only the ATTRI pair was made.
-- `unobserved`: every header edit on a wrapped log (base XFS-LOG-017) and on records with an extended header (base XFS-LOG-029).
+- `unobserved`: every header edit on a wrapped log (base XFS-VAL-LOG-009) and on records with an extended header (base XFS-VAL-LOG-013).
 - `unobserved`: the empty cells of the head and tail tables.
 - `unobserved`: the cause of the hang in difference 2; the reading fits, no run separates it from another.
 - `unobserved`: the line in `xfs_logprint` that overruns its buffer (difference 9).

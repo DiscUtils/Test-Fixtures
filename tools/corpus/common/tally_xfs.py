@@ -17,9 +17,8 @@ TALLY_ROLES = ("image",)
 SIBLING_FACTS = True
 VOLUME_PREFIXES = ("xfs:sb.", "xfs:ag.", "xfs:agf.", "xfs:agi.", "xfs:agfl.", "xfs:bnobt.", "xfs:cntbt.", "xfs:inobt.", "xfs:finobt.",
                    "xfs:rmapbt.", "xfs:refcountbt.", "xfs:log.", "xfs:quota.", "xfs:rt.", "xfs:crc.")
-# rules that hold where a checksum is wrong, and the cases about one (tally.py checksums)
+# rules that hold where a checksum is wrong (tally.py checksums)
 WRONG_CHECKSUMS = ("xfs:crc.bad", "xfs:log.torn_crc", "xfs:log.torn & !xfs:log.torn_crc", "xfs:log.tail_crc_bad", "xfs:log.rec.crc_bad & !xfs:log.tail_crc_bad")
-CHECKSUM_CASES = {"XFS-LOG-020", "XFS-LOG-127", "XFS-LOG-261"}
 OF_AN_INODE = ("inode", "dir", "dirleaf", "dirfree", "attr", "attrrmt", "symlink", "rtbitmap", "rtsummary", "dquot")
 
 
@@ -82,7 +81,9 @@ VOCABULARY = [
     ("xfs:refcountbt.", "volume", "computed", "as xfs:bnobt.; and shared (records in the shared domain), cow (records in the CoW domain), refcount_max, one_block, adjacent (two touching records with different counts), to_ag_end, root_min, one_leaf (a tree of one level)"),
     # the log
     ("xfs:log.external", "volume", "read", "the log is on its own device (sb_logstart 0)"),
-    ("xfs:log.state", "volume", "computed", "clean (the last record is an unmount record), dirty, zeroed (every block's cycle is 0) or no-record"),
+    ("xfs:log.state", "volume", "computed", "clean (the last record is an unmount record), dirty, zeroed (every block's cycle is 0, or block 0's: Linux reads no further) or no-record"),
+    ("xfs:log.first_block_zero", "volume", "computed", "block 0 has cycle 0 while other blocks are written: the driver takes the log for totally zeroed and replays nothing"),
+    ("xfs:log.max_cycle", "volume", "computed", "a block carries cycle 0xFFFFFFFF, the last before the cycle number wraps to 0"),
     ("xfs:log.blocks", "volume", "read", "the log's size in 512-byte blocks"),
     ("xfs:log.head", "volume", "computed", "the head: the 512-byte block after the last good record"),
     ("xfs:log.tail", "volume", "read", "the tail: the block h_tail_lsn of the last good record names (clean: the head)"),
@@ -106,7 +107,7 @@ VOCABULARY = [
     ("xfs:log.attri.", "volume", "read", "ATTRI items: op.<1 set, 2 remove, 3 replace, 4-6 the parent pointer forms>, name_max, value_max, ns.<user, root, secure, parent>"),
     ("xfs:log.xmi.", "volume", "read", "XMI items: flag.<1, 2, 4, 8, 16>, flags (the combinations found)"),
     ("xfs:log.dquot.", "volume", "read", "dquot items: type.<user, project, group>, bigtime, nonroot, disk_newer"),
-    ("xfs:log.icreate.", "volume", "read", "icreate items: count_max, count_min, isize"),
+    ("xfs:log.icreate.", "volume", "read", "icreate items: count_max, count_min, isize, cancelled (a cluster of its chunk is cancelled later in the log), cancelled_reused (the last logged data fork of a regular file, later than the icreate, maps a written extent into such a chunk: initialising the chunk would overwrite file data that the replay does not write)"),
     ("xfs:log.quotaoff.flags", "volume", "read", "qf_flags of the quotaoff items"),
     # quota
     ("xfs:quota.user.", "volume", "computed", "the user quota file: inode, extents, blocks, format, levels, dquots (records in use), ids (the first 64 ids in use), records (the first 16: the id and its fields that are not zero, as stored, for no mounted view has them), id_max, limits, no_limits (counts without limits), over_soft, over_hard, btimer, itimer, bigtime (a dquot with the BIGTIME bit), legacy_nonroot (a non-root dquot without it), rt (realtime limit or count), warns, root_limits, root_timers, lsn, pad_nonzero, hole_at_zero, holes, max_counter, no_blocks"),
@@ -974,6 +975,7 @@ def log(vol, f):
     put(f, p, external=lg.external)
     f[p + "state"], f[p + "blocks"] = lg.state, lg.blocks
     f[p + "written_blocks"] = sum(1 for c in lg.cycles if c)
+    put(f, p, first_block_zero=lg.first_zero, max_cycle=0xFFFFFFFF in lg.cycles)
     put(f, p, torn=len(lg.torn) or None, torn_crc=any(t["whole"] and t["crc"] == "bad" for t in lg.torn),
         torn_commit=any(t["commit"] for t in lg.torn))
     if not lg.last:
@@ -1136,16 +1138,22 @@ def buffers(vol, f, items):
 def inodes(vol, f, items):
     q, seen = "xfs:log.inode.", {}
     cancelled = {it["blkno"] for _, _, it in items if it["type"] == "buf" and "cancel" in it.get("flags", ())}
+    chunks, files = [], {}   # (transaction, first and end sector) of the chunks of icreate items with a cancelled cluster
     for n, t, it in items:
         if it["type"] == "icreate" and cancelled and "agbno" in it:
             ag = xd.be(it["regions"][0], 4, 4)
             d = (ag * vol.sb["agblocks"] + it["agbno"]) * vol.bs // 512
-            put(f, "xfs:log.icreate.", cancelled=any(d <= b < d + it["length"] * vol.bs // 512 for b in cancelled))
+            hit = any(d <= b < d + it["length"] * vol.bs // 512 for b in cancelled)
+            put(f, "xfs:log.icreate.", cancelled=hit)
+            if hit:
+                chunks.append((n, d, d + it["length"] * vol.bs // 512))
         if it["type"] != "inode" or "fields" not in it:
             continue
         for x in it["fields"]:
             f[q + "field." + x] = f.get(q + "field." + x, 0) + 1
         f[q + "nregs_max"] = max(f.get(q + "nregs_max", 0), it["nregs"])
+        if chunks and "dext" in it["fields"] and len(it["regions"]) > 2 and it.get("core") and it["core"]["mode"] & 0o170000 == 0o100000:
+            files[it["ino"]] = (n, it["regions"][2])   # the last logged extent list of a regular file: data the replay does not write
         f[q + "boffset_max"] = max(f.get(q + "boffset_max", 0), it["boffset"])
         seen.setdefault(it["ino"], set()).add(n)
         attr = set(it["fields"]) & {"adata", "aext", "abroot"}
@@ -1173,6 +1181,17 @@ def inodes(vol, f, items):
         elif c["version"] < 3:
             on = xd.be(disk, 30, 2)
             put(f, q, flushiter_lower=c["flushiter"] < on, flushiter_equal_or_higher=c["flushiter"] >= on)
+    for n, ext in files.values():
+        for off in range(0, len(ext) - 15, 16):
+            _, start, count, unwritten = xd.bmbt_rec(ext, off)
+            if unwritten:   # reads as zeros whatever lies there
+                continue
+            try:
+                s0 = vol.fsb(start) // 512
+            except xd.Bad:
+                continue
+            if any(c < n and s0 < e and d < s0 + count * vol.bs // 512 for c, d, e in chunks):
+                put(f, "xfs:log.icreate.", cancelled_reused=True)
 
 
 # ---- the whole ----------------------------------------------------------------------------------------------------------------------
@@ -1278,7 +1297,7 @@ def facts_md():
             "Generated by `tools/corpus/common/tally.py facts-md --fs xfs` from `VOCABULARY` in `tools/corpus/common/tally_xfs.py`; do not "
             "edit by hand.", "",
             "Every fact of an XFS tally (fixture.md section 8) is `xfs:<structure>.<field>`, read from the disks' bytes by "
-            "`tools/corpus/common/xfs_disk.py`; a dirty log is not replayed. The case rules (`case-rules.tsv`) are expressions over these "
+            "`tools/corpus/common/xfs_disk.py`; a dirty log is not replayed. The case rules (`tally-rules.tsv`) are expressions over these "
             "facts. A name ending in `.` is a family: any name with that prefix. Scope `volume`: a fact of the volume; `object`: a fact of "
             "one inode in use. Source `read`: a stored field; `computed`: derived from stored fields.", "",
             "| Fact | Scope | Source | Meaning |", "|---|---|---|---|"]

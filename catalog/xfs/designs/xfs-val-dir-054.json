@@ -1,0 +1,150 @@
+{
+ "slug": "xfs-val-dir-054",
+ "purpose": "Type bytes of 0 (unknown) in a folder in the inode and in a folder of one block, on a volume with type bytes.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-0e14000000d1",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "type-0",
+   "-K"
+  ],
+  "mount": []
+ },
+ "shows": {
+  "XFS-VAL-DIR-054": "takes the type from the entry alone: file, sub and link have an unknown type or are left out; right are a file, a folder and a symbolic link, as their inodes say"
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-VAL-DIR-054"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-DIR-011/short/sub",
+    "$MOUNT/cases/XFS-DIR-011/block"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-DIR-054"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-DIR-011/short/file",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-DIR-011/short/file",
+    "--size",
+    "5000"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-DIR-054"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-DIR-011/short/sub/inner",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-DIR-011/short/sub/inner",
+    "--size",
+    "3000"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-DIR-054"
+   ],
+   "argv": [
+    "$FSOP",
+    "fill",
+    "$MOUNT/cases/XFS-DIR-011/block",
+    "--count",
+    "60",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/cases/XFS-DIR-011/block",
+    "--size",
+    "100"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-DIR-054"
+   ],
+   "argv": [
+    "ln",
+    "-s",
+    "../short/file",
+    "$MOUNT/cases/XFS-DIR-011/block/link"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-VAL-DIR-054"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "dirent:/cases/XFS-DIR-011/short/file",
+    "--crc",
+    "recompute",
+    "ftype=0",
+    "$IMG"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-VAL-DIR-054"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "dirent:/cases/XFS-DIR-011/short/sub",
+    "--crc",
+    "recompute",
+    "ftype=0",
+    "$IMG"
+   ]
+  },
+  {
+   "where": "host",
+   "case": [
+    "XFS-VAL-DIR-054"
+   ],
+   "argv": [
+    "$EDIT",
+    "set",
+    "dirent:/cases/XFS-DIR-011/block/link",
+    "--crc",
+    "recompute",
+    "ftype=0",
+    "$IMG"
+   ]
+  }
+ ]
+}

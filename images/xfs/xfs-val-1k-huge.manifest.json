@@ -1,0 +1,146 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "xfs-val-1k-huge",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-val-1k-huge-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 66060288,
+      "sha256": "0cd3ec620a19a242ffda669fd427531e828397e42f607f161bad382426d08971",
+      "published": {
+        "path": "xfs-3/xfs-val-1k-huge-img0.vhdx.zst",
+        "bytes": 56396,
+        "sha256": "7ec7c3c0bf6247e57f6186cbe86be745d6bbc765efdc447db6a8da06181d633a"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-val-1k-huge.view.jsonl",
+      "bytes": 172707,
+      "sha256": "abc108f41b2d2e7c7540c6db6349e4fe9fb41c518b439571fb649a1b7f399539",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-val-1k-huge.view.jsonl.zst",
+        "bytes": 6907,
+        "sha256": "2affc730e16bc2b36eaac463f4e5c2f8da6046f509f5b1f5ad12bbf8c5e7f6cf"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-val-1k-huge.dump.txt",
+      "bytes": 173535,
+      "sha256": "b7b60b247a021dd0d0244bf3817a331db46077d59e835bdd7c995b327e4eed59",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-val-1k-huge.dump.txt.zst",
+        "bytes": 7361,
+        "sha256": "22b3d3922ec4a29ee602da117bd00524f2d15664a676f961468fd216d9561c71"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-val-1k-huge.tally.json",
+      "bytes": 156035,
+      "sha256": "84b82cbc76b215425a5d55ec774daa5bb2bc98961b358147c8e780edbff3b74c",
+      "published": {
+        "path": "xfs-3/xfs-val-1k-huge.tally.json.zst",
+        "bytes": 6666,
+        "sha256": "c6467b091c12d8408229bebc4e0aa8f7576bcb7f0c3e9aab7ff142f070a225ae"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-VAL-DIR-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-DIR-004",
+          "/cases/XFS-DIR-113"
+        ],
+        "holds": "xfs:dir.form=short & xfs:dir.i8count>0 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that ignores i8count and walks the short form with 4-byte inode numbers and a 6-byte header reads every entry from the wrong offset: the names and files of the folder are garbage or missing.",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-DIR-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-DIR-005"
+        ],
+        "holds": "xfs:dir.form=short & xfs:dir.inumber_ffffffff & xfs:dir.i8count=0 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes the number 0xffffffff for `no inode`, or adds one to it in 32 bits: `last` is missing; the right reader gives a file of 2048 bytes.",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-DIR-024",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-DIR-043",
+          "/cases/XFS-PPTR-020"
+        ],
+        "holds": "xfs:dir.form=block & xfs:dir.inumber_high & !xfs:inode.internal | xfs:dir.form=leaf & xfs:dir.inumber_high & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that cuts the 8-byte inumber of a block or leaf entry to 32 bits: in /cases/XFS-DIR-043/block and /cases/XFS-DIR-043/leaf three names of every four (name00, name02, name03, name04, ...) show another file, a folder (/cases, group0) or nothing; name01, name05, ... (inodes in AG 0) stay right.",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-INODE-008",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-INODE-059"
+        ],
+        "holds": "xfs:inode.ag>0 & !xfs:inode.internal | xfs:inode.number>4294967295 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that cuts the inode number of an entry to 32 bits: group8/4 to group8/7 show the content of group0/0 to group0/3. One that cuts a file's block number ([block-32]) shows group0/0 for group8/0, and so on to 7",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """`$BREAK` in a design: the edits of a break file (catalog/xfs/breaks/), made by run-break.py's own `edit`, so that the image is the one
-the catalog run looked at. Usage: break-edit.py '{"edits": [...], "crc": "recompute"|"stale"|"force"}' IMAGE [RT_IMAGE]
+run-break.py looked at. Usage: break-edit.py '{"edits": [...], "crc": "recompute"|"stale"|"force"}' IMAGE [RT_IMAGE]
 With RT_IMAGE the edits see the realtime device behind the end of the image, as a base of run-break.py has it.
 The log of a corpus volume starts with the boot that made /cases, which a base of run-break.py does not have: `"rec": "first"` or a number
 above 0, and the items an edit can name, count from the records behind it. `"nth": "mid"` is the middle one of the items that match, so that the log has

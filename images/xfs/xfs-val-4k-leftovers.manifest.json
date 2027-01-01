@@ -1,0 +1,168 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "xfs-val-4k-leftovers",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-val-4k-leftovers-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "8c74fe9aa1edd37c8195322b1f46f5bbda7e53e2b25b7f4d28e7a413bbc30b8b",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-leftovers-img0.vhdx.zst",
+        "bytes": 18598,
+        "sha256": "f5dabd39708902840103651a593fa35eba4b9730c354d8a8eb89e9ffa8d20060"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-val-4k-leftovers.view.jsonl",
+      "bytes": 14189,
+      "sha256": "53cfea46bef4596b11c921e8d1ad264facc45c2f81c4c148b14b0950098dafc4",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-val-4k-leftovers.view.jsonl.zst",
+        "bytes": 2213,
+        "sha256": "7dc97aaa0432d9925fd3cacb5f32493b5ca67c2106de86404b82c3915af53c35"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-val-4k-leftovers.dump.txt",
+      "bytes": 34789,
+      "sha256": "527aecf682d5a3a5f4a6a297e8e5ec1d9be03ce26eaaf80f684b2f628aa7ec82",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-leftovers.dump.txt.zst",
+        "bytes": 3243,
+        "sha256": "d8d0b7845509c3b6ee646bd771152ab7ae7c0382a9cdbb19f9033fb2cabf7c22"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-val-4k-leftovers.tally.json",
+      "bytes": 41435,
+      "sha256": "a109ee37d71ea803684b958e2d19e56d25c3ab0fc789e4bbfa6b78d1778de824",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-leftovers.tally.json.zst",
+        "bytes": 3932,
+        "sha256": "8eb3f91e8dae1ea5957d8376df28183f486212f1df0954fe278e2b3f40e7c859"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-VAL-DIR-032",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-DIR-124"
+        ],
+        "holds": "xfs:dir.case_twins & !xfs:sb.versionnum_bit.borg & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that compares names without case: both spellings open one file; the right reader gives a file for each",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-EXTENT-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-BMAP-083"
+        ],
+        "holds": "xfs:data.hole_end & xfs:data.count=2 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that fails where no extent is left, or ends the file there: right are zeros up to the size; joining the extents changes nothing here, because the only hole is at the end",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-EXTENT-014",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-BMAP-084"
+        ],
+        "holds": "xfs:data.startoff_max=4294967296 & xfs:data.written & xfs:data.count=2 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that cuts the file offset in blocks to 32 bits: the block at 16 TiB lands at offset 0; the right reader gives each at its place.",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-EXTENT-028",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-BMAP-083"
+        ],
+        "holds": "xfs:data.hole_end & xfs:data.count=2 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that reads the records up to one of zeros, not to di_nextents, shows the old block in the hole at 16384.",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-SYMLINK-007",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-SYMLINK-021"
+        ],
+        "holds": "xfs:symlink.form=local & xfs:symlink.room>=100 & !xfs:inode.internal | xfs:sb.version=4 & xfs:symlink.form=remote & xfs:symlink.target_bytes=450 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that reads the target to a zero byte or to the end of the inode or block instead of di_size: the end of the old target follows; the right reader gives di_size bytes.",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-XATTR-045",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-ATTR-097"
+        ],
+        "holds": "xfs:xattr.form=short & xfs:xattr.ns.user & xfs:xattr.slack>=12 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that reads on to a zero byte, not to the stored count and size, lists the removed attribute user.gone.",
+        "proven": true
+      }
+    ]
+  }
+}

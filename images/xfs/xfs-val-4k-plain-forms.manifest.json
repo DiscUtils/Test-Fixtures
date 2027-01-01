@@ -1,0 +1,120 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "xfs-val-4k-plain-forms",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-val-4k-plain-forms-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "d4e3f73a6c11bac953971babd531a93e39747f1fe505e43bac18e12d873d59f1",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-plain-forms-img0.vhdx.zst",
+        "bytes": 48257,
+        "sha256": "7e3625cee3f9a677e0cac1579ce893148fa03ad8d81972fff8c6f39070b335ee"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-val-4k-plain-forms.view.jsonl",
+      "bytes": 1467482,
+      "sha256": "7635954386265bd5dc2e3f1e419beea57b59c929066d69f70bccd08b36478aff",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-val-4k-plain-forms.view.jsonl.zst",
+        "bytes": 7840,
+        "sha256": "1169e4f8ac14142c3aef11369b08860ee954e5bd8875cbca7753ac7d6534a6da"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-val-4k-plain-forms.dump.txt",
+      "bytes": 53289,
+      "sha256": "ba018abcd8ff8f03afc37497262249253265292b7cef2366b4260b62e3c85886",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-plain-forms.dump.txt.zst",
+        "bytes": 4472,
+        "sha256": "89a51ace95c254822ec27e29ec415d4a0ace7ee08409f7dc7070f62af242646c"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-val-4k-plain-forms.tally.json",
+      "bytes": 81692,
+      "sha256": "d4a13b54385fc319df0b4979f230dda4108b2e4f5f8b55a35e30d6580966d6ec",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-plain-forms.tally.json.zst",
+        "bytes": 6400,
+        "sha256": "3516438bd2382326a02262a60a32ea6a3d3e70a6885f668d0d3cb4275724f180"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-VAL-DIR-020",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-DIR-037"
+        ],
+        "holds": "xfs:inode.type=dir & xfs:inode.format=extents & xfs:dir.form=node & !xfs:inode.internal | xfs:inode.type=dir & xfs:inode.format=btree & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that knows the extent list in the inode only finds the folder whose data fork is a btree empty, or fails on it.",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-XATTR-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-ATTR-007"
+        ],
+        "holds": "xfs:xattr.form=short & xfs:xattr.slack<8 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes di_forkoff for bytes and bounds the fork by another area: entries are lost; the right reader gives five attributes of subject, inside its inode to the last byte, and five of converted, in a block.",
+        "proven": true
+      }
+    ]
+  }
+}

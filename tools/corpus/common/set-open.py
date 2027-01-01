@@ -9,7 +9,7 @@ becomes `{"question", "kind", "unit"}` appended to the record's `open` list, unl
 be in one of the record files. The files are rewritten in place (sorted by ID, through a temporary file and a replace), or, with one
 input file, written to --out (the dispute unit's out.jsonl). Exit 1 on an unknown ID, 2 on bad input. Python 3.9+, stdlib only.
     python tools/corpus/common/set-open.py RECORDS.jsonl [MORE.jsonl ...] --clear ID QUESTION [--out F]
-removes one open entry from record ID (SI-092, SI-095): the entry whose question is QUESTION, else, when QUESTION is a number N, the
+removes one open entry from record ID: the entry whose question is QUESTION, else, when QUESTION is a number N, the
 N-th entry (from 1); the `open` field goes when it is empty. The file holding ID is written as above. Exit 1 when the ID or the
 entry is not found.
 """

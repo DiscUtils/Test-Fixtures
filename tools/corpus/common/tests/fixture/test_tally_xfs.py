@@ -144,6 +144,12 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         check(f"operations counted: {what}", r["ops_mismatch"], want)
     run("log-zero", img)
     check("zeroed log", xd.Log(xd.Volume(str(img))).state, "zeroed")
+    run("set", "lograw:1024:4", "+0:4=hex:ffffffff", img)   # a written block behind block 0 of cycle 0: Linux reads no further (xlog_find_zeroed)
+    log = xd.Log(xd.Volume(str(img)))
+    check("block 0 of cycle 0", (log.state, log.zeroed, log.first_zero, log.last), ("zeroed", False, True, None))
+    facts = {}
+    tally_xfs.log(xd.Volume(str(img)), facts)
+    check("block 0 of cycle 0: facts", (facts["xfs:log.state"], facts.get("xfs:log.first_block_zero"), facts.get("xfs:log.max_cycle")), ("zeroed", True, True))
 
 # a record over 32 KiB: of an extended header block the checksum covers the cycle and its 64 words, not the reserved bytes (xlog_cksum)
 two = xd.Log.__new__(xd.Log)
@@ -157,6 +163,44 @@ check("checksum of a record with an extended header", two.record_crc({"bno": 0, 
 objects = [{"path": "/a", "xfs:inode.number": 131}, {"path": "/b", "xfs:inode.number": 4}]
 check("the object of a wrong checksum", [tally_xfs.checksum_path(e, objects) for e in ("inode 131", "dir 4/0", "attrrmt 131/7", "agf 131", "bnobt 4/1", "rtsb")],
       ["/a", "/b", "/a", None, None, None])
+
+class ChunkVol:   # 4 groups of 1000 blocks of 4 KiB, agblklog 10
+    bs, sb = 4096, {"agblocks": 1000, "agblklog": 10, "agcount": 4}
+
+
+    class disk:
+        def read(off, n):
+            raise xd.Bad("no disk")
+    fsb = xd.Volume.fsb
+
+
+def rec(start, count):   # a packed extent record: offset 0, start fsblock, count
+    return struct.pack(">QQ", (start >> 43) & ((1 << 54) - 1), ((start & ((1 << 43) - 1)) << 21) | count)
+
+
+def chunk_items(extent, mode=0o100644):
+    icr = bytearray(28)
+    icr[4:8] = (1).to_bytes(4, "big")   # group 1
+    chunk = (1000 + 400) * 8            # sector of group 1 block 400
+    return [(1, {}, {"type": "icreate", "agbno": 400, "length": 8, "regions": [bytes(icr)]}),
+            (2, {}, {"type": "buf", "blkno": chunk, "flags": ["cancel"]}),
+            (3, {}, {"type": "inode", "fields": ["core", "dext"], "regions": [b"", b"", extent], "nregs": 3, "boffset": 0, "ino": 99, "blkno": 8,
+                     "core": {"mode": mode, "version": 2, "dmevmask": 0, "dmstate": 0, "format": 2, "flushiter": 0}})]
+
+
+for what, extent, want in (("a later file extent in the cancelled chunk", rec((1 << 10) | 402, 2), True),
+                           ("a later file extent beside the chunk", rec((1 << 10) | 408, 4), None),
+                           ("a directory's extent in the chunk (its blocks are logged)", rec((1 << 10) | 402, 2), None)):
+    f = {}
+    tally_xfs.inodes(ChunkVol(), f, chunk_items(extent, 0o40755 if "directory" in what else 0o100644))
+    check("icreate cancelled: " + what, (f.get("xfs:log.icreate.cancelled"), f.get("xfs:log.icreate.cancelled_reused")), (True, want))
+
+
+# the cycle after the head's at the end of the ring: 32 bits, the record magic skipped (NOTE-12d, xlog_state_switch_iclogs)
+check("next_cycle counts on", xd.next_cycle(5), 6)
+check("next_cycle wraps 0xFFFFFFFF to 0", xd.next_cycle(0xFFFFFFFF), 0)
+check("next_cycle skips XLOG_HEADER_MAGIC_NUM", xd.next_cycle(0xFEEDBABD), 0xFEEDBABF)
+
 
 print("test_tally_xfs: " + ("ok" if not failed else f"{failed} failed"))
 sys.exit(bool(failed))

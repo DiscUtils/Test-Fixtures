@@ -1,0 +1,120 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "xfs-val-4k-dirty-small-fields",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-val-4k-dirty-small-fields-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "aa4317b363fc342e67d30e0d1e7d5d766f827e52f0563bb534c4b365d8add3f6",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-dirty-small-fields-img0.vhdx.zst",
+        "bytes": 45929,
+        "sha256": "4054246049d421b4863628916b7ed2372bb3a081be6a7c3beadcd138a8a9f1c7"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-val-4k-dirty-small-fields.view.jsonl",
+      "bytes": 84369,
+      "sha256": "7f9901ce3c1994467824ad19e2ac9a901c80fe5034a1ee60bd4fbbc6aeaa10fe",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-val-4k-dirty-small-fields.view.jsonl.zst",
+        "bytes": 7313,
+        "sha256": "b03ab9f473feaac838a9412d8223ff58a07a5ccc694cc2ad7389ed1d6237c7dd"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-val-4k-dirty-small-fields.dump.txt",
+      "bytes": 29751,
+      "sha256": "6ca69df9c5ed1b9dbbb2ac863eb0817e5966fb74153151f00443498b5e50bf1f",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-dirty-small-fields.dump.txt.zst",
+        "bytes": 3358,
+        "sha256": "1ab865e748428d86eb7a1eca1c48a47f8c8041145f51d267a6357be7d6b79bc4"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-val-4k-dirty-small-fields.tally.json",
+      "bytes": 19123,
+      "sha256": "505038a526e27bbce5c53986f7671e67335bc8e8e62a1c5287d555a7f810fd2a",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-dirty-small-fields.tally.json.zst",
+        "bytes": 3042,
+        "sha256": "5bfb14a6ffcf409b7979acfb33ce0aa94eea757f59e576cbc7a52702f9b52794"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-VAL-LOG-023",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-LOG-068",
+          "/cases/XFS-LOG-076"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.inode.field.dext>0 & xfs:log.inode.field.dbroot>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A replaying reader that copies the DBROOT region of the inode item into the data fork as it copies the DEXT list, instead of converting the logged in-memory btree root to the on-disk root (linux:fs/xfs/xfs_inode_item_recover.c:516-517 xlog_recover_inode_dbroot), leaves a root with the wrong header: the file of 200 pieces reads wrong or not at all; the right reader gives 3 and 200 pieces.",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-LOG-027",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-LOG-075"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.inode.legacy_time",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that does not replay: the file is missing; the right reader gives its time in 2020 (one that takes a logged time for a count of nanoseconds shows another).",
+        "proven": true
+      }
+    ]
+  }
+}

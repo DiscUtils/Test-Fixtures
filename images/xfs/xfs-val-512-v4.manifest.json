@@ -1,0 +1,138 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "xfs-val-512-v4",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-val-512-v4-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "03d4e6445dcec8d4e010871e87a4cdf73185112bbea2b57fa4ebb725c8b50a33",
+      "published": {
+        "path": "xfs-3/xfs-val-512-v4-img0.vhdx.zst",
+        "bytes": 22255,
+        "sha256": "01ad28e7fd1df9fa13c3a81be5873ecc971b59813977c74760aa03c59cd8a30c"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-val-512-v4.view.jsonl",
+      "bytes": 54610,
+      "sha256": "cba8d64eca131ef828a2a335a3334edb0833658dd55a18608e0db36b9fa2759a",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-val-512-v4.view.jsonl.zst",
+        "bytes": 5212,
+        "sha256": "7061bc6491a4cdab06dba6cd01bbcf5067477aea1521d5a96041839c61b5da45"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-val-512-v4.dump.txt",
+      "bytes": 26984,
+      "sha256": "9d58ee369c1f393dd69203a4e3034c561bd12200daba4d9db50c7656e7a25989",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-val-512-v4.dump.txt.zst",
+        "bytes": 2719,
+        "sha256": "036ca38051b19fd2b1c350ff7c6fc6a10c9c91aedb7a5da655bd44af976fd617"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-val-512-v4.tally.json",
+      "bytes": 47918,
+      "sha256": "2427d63f377e029651fc2dd5c6793ee2c08cf2433c1738411ad979647ea92701",
+      "published": {
+        "path": "xfs-3/xfs-val-512-v4.tally.json.zst",
+        "bytes": 4678,
+        "sha256": "00a0b44c1c8a2937115474ef1ea733e6e5c0d7ffcac21023f43e5bbe9495b0f5"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "no_case": [
+      {
+        "path": "/cases/XFS-ALLOC-021",
+        "was": "XFS-ALLOC-021"
+      }
+    ],
+    "cases": [
+      {
+        "id": "XFS-VAL-SUPER-009",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-SB-036"
+        ],
+        "holds": "xfs:sb.blocksize=512",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that accepts only the block sizes of version 5 (1024 bytes and up) refuses the 512-byte-block volume or reads it with a larger block: other data; the right reader gives three runs of blocks of 512 bytes with holes between them.",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-SYMLINK-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-SYMLINK-007"
+        ],
+        "holds": "xfs:sb.version=4 & xfs:sb.blocksize=512 & xfs:symlink.form=remote & xfs:symlink.blocks=2 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that reads the first block of the target only: 512 bytes; the right reader gives 1023.",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-XATTR-017",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-ATTR-032"
+        ],
+        "holds": "xfs:xattr.form=node & xfs:xattr.levels>=2 & !xfs:inode.internal | xfs:xattr.form=node & xfs:xattr.node_full & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes the children of every node root for leaves reads the two node blocks under the level-2 root of subject-b as leaves, or stops: its 70 attributes are missing or wrong.",
+        "proven": true
+      }
+    ]
+  }
+}

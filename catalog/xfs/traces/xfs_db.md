@@ -72,4 +72,4 @@ Source: xfsprogs-dev v7.3.0 (`X:` = xfsprogs-dev), linux v7.3 where named. All c
 - Navigation per reference kind: sb/agf/agi/agfl of AG k: `sb k`, `agf k`, `agi k`, `agfl k`; inode N: `inode N`; dir block n of dir D: `inode D`, `dblock n`; bmbt or dir pointer: `inode N`, `addr <ptr field>`; raw sector: `daddr`, `fsblock`; internal log block: `logblock`; external log: `daddr -l`.
 - CRC rule: default and `-d` leave a valid CRC; `-c` leaves the old CRC (stale after the edit); `crc -i` leaves valid data and CRC+1; `crc -r` recomputes. `data` buffers and the log: no CRC support.
 - Without -x nothing can be written. Kernel-state forms (dirty log from operations, torn writes, errortag) are not reachable by xfs_db: xfs_io shutdown, dm-flakey or a VM.
-- Stubs served: XFS-DIR-015/022/025/031/044/051, XFS-INV-INV-DIR-007/012/022/023, XFS-INV-LOG-010/011/067, XFS-LOG-020/025/027/034-037/049/062/069/074/127/152-170/176/179/206/207/211.
+- Stubs served: XFS-VAL-DIR-008/022/025/031/044/051, XFS-DMG-DIR-047/012/022/023, XFS-INV-LOG-010/011/067, XFS-VAL-LOG-011/025/027/034-037/049/062/069/074/127/152-170/176/179/206/207/211.

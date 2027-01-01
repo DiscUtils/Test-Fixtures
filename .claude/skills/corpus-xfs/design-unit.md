@@ -52,7 +52,7 @@ bend the steps, or choose a subject, so that the rule holds and the scenario doe
   folder comes out right. Then the line is false or the case is too weak: change the steps, or say `nothing differs`. A line without a name is only your judgement.
 - **A dirty log must change something the view shows** (bytes, a size, a name, a mode). When it changes the bytes of a file, say what the file holds afterwards, for
   the whole file: `"content": {"<path>": [{"offset": 0, "length": 16384, "kind": "zero"}, {"offset": 16384, "length": 8192, "kind": "content",
-  "identity": "<path>", "at": 0}]}`, or null when the file is gone. `xfs-4k-log-append-maps` is an example.
+  "identity": "<path>", "at": 0}]}`, or null when the file is gone. `xfs-val-4k-log-append-maps` is an example.
 - **Old data under a block** (an unwritten extent, a block behind the end of the file, a zeroed realtime extent, a COW leftover): right before the step that
   allocates it write a file `old` of the same size in the case's folder, `sync -f`, `rm` it, `sync -f`. Then name the case's file in
   `"stale": {"<path>": "<what lay there>"}`: each try and each final build reads the raw blocks and is NOT CLEAN when they hold zeros. A hole has no
@@ -69,7 +69,7 @@ bend the steps, or choose a subject, so that the rule holds and the scenario doe
 - Fragmented files: write every other block (`--ranges 0:4096,8192:4096,...`), or `$FSOP` (its head lists what it does); a forced order on
   the disk needs `sync` or `xfs_io -c fsync` between writes.
 - An edit is made with `$EDIT ... --crc recompute`. `--crc stale` only when the case is about a wrong checksum.
-- Refer to things by path (`inode:/cases/XFS-X-001/subject`), never by an inode, block or record number you saw in one build.
+- Refer to things by path (`inode:/cases/XFS-VAL-X-001/subject`), never by an inode, block or record number you saw in one build.
   The reverse map record of a file is `rec:rmapbt:AG:/PATH`; an edit of an extent needs the same change there, else the driver shuts the volume down.
 - A build that runs out of space starts again with twice the size, which changes the geometry: look at `sb.dblocks`, `sb.rgcount` in the facts when the case
   is about it. A log or group size that the 1 GiB reference volume cannot hold needs `"exact_size": true` beside `size`.

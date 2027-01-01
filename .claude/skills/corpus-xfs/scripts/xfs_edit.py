@@ -598,11 +598,17 @@ def region(r, vol):
     raise Usage(f"not a region: {r}")
 
 
+def cycle_word(cycle):
+    """A log's cycle number as the driver stores it: 32 bits, and never the magic number of a record's header (xlog_state_switch_iclogs)."""
+    cycle &= 0xFFFFFFFF
+    return cycle + 1 if cycle == 0xFEEDBABE else cycle
+
+
 def log_append(vol, spec):
     log = xd.Log(vol)
     if log.state != "clean":
         raise xd.Bad(f"log-append needs a clean log, this one is {log.state}")
-    head, cycle, prev = log.head, log.head_cycle, log.last["bno"]
+    head, cycle, prev = log.head, cycle_word(log.head_cycle), log.last["bno"]
     unit = max(vol.sb["logsunit"], 512, 1 if not vol.sb["logsectlog"] else 1 << vol.sb["logsectlog"])
     first = cycle << 32 | head
     uuid = bytes.fromhex(vol.sb["uuid"].replace("-", ""))
@@ -650,7 +656,7 @@ def log_append(vol, spec):
             print(f"record {n}: block {head}, cycle {cycle}, {len(ops)} ops, {len(data)} bytes, crc {crc:#010x}")
             prev, head = head, head + total // 512
             if head == log.blocks:
-                head, cycle = 0, cycle + 1
+                head, cycle = 0, cycle_word(cycle + 1)
 
 
 def log_zero(vol):

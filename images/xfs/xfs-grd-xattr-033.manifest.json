@@ -1,0 +1,134 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "xfs-grd-xattr-033",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-grd-xattr-033-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "887567763435814df1c9bb5ea429582ff59e01de60b07ad4a5050819e1bb433d",
+      "published": {
+        "path": "xfs-3/xfs-grd-xattr-033-img0.vhdx.zst",
+        "bytes": 40930,
+        "sha256": "0dc9e30f3459f30bf4a43c7aa0f91a15dfb9d70eb64d9a7c16225bd4e6f6b2c8"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-grd-xattr-033.view.jsonl",
+      "bytes": 295631,
+      "sha256": "1d116f775b84e44c1dba6d82943df68aaef6bbf86657651ebbdb7045fac92290",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-grd-xattr-033.view.jsonl.zst",
+        "bytes": 15234,
+        "sha256": "f75c86712f0bbd290cc1733f94370a0602aa29c40948384a902112068e172730"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-grd-xattr-033.dump.txt",
+      "bytes": 224841,
+      "sha256": "58b321ff925ea47493b371159d6cd4b9a6584c963d056958dd5e63f42b94b9a7",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-grd-xattr-033.dump.txt.zst",
+        "bytes": 5732,
+        "sha256": "5552353f092b1a23d4f4f7628d9ee388cb6d82b1a7436d1ae468a9ebdc91b354"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-grd-xattr-033.tally.json",
+      "bytes": 299854,
+      "sha256": "65c600ca4f884418661927a8d615865dd20cf12e917d892b8186e2ab968a4336",
+      "published": {
+        "path": "xfs-3/xfs-grd-xattr-033.tally.json.zst",
+        "bytes": 7737,
+        "sha256": "492295377eed5ee94e7f950756fb9b8d4d64d0f277ee121f9fbf2277be5614da"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-GRD-XATTR-033",
+        "class": "GRD",
+        "paths": [
+          "/cases/XFS-INV-ATTR-006/f"
+        ],
+        "edit": "The hash or attribute block at filesystem block 12, byte 3588 (byte 52740 of the image), 2 bytes: `0200`, was `0190`.",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "/cases/XFS-INV-ATTR-006/f",
+            "field": "xattrs",
+            "value": {
+              "user.a": {
+                "bytes": 100,
+                "sha256": "2816597888e4a0d3a36b82b83316ab32680eb8f00f8cd3b904d681246d285a0e"
+              },
+              "user.b": null
+            }
+          },
+          {
+            "path": "/cases/XFS-INV-ATTR-006/f",
+            "field": "errors",
+            "value": {
+              "getxattr:user.b": "EIO"
+            }
+          }
+        ],
+        "basis": "defined",
+        "fails": "listxattr of /cases/XFS-INV-ATTR-006/f gives EUCLEAN",
+        "still_reads": "every other file and folder of the volume",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "A careless reader trusts the value length of a local attribute that runs past the end of the leaf block and shows bytes of the next block as the value.",
+        "proven": true
+      }
+    ]
+  }
+}

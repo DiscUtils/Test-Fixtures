@@ -3,7 +3,7 @@
 
 Each case of a design has its steps in catalog/xfs/case-steps.json: `vm`, the commands on the mounted volume, and `host`, those on the
 unmounted image, with `$C` for the case's folder. `by` says where they come from:
-  recipe  translated from the experiment that the catalog run made for the case
+  recipe  translated from the case's experiment for run-break.py
   record  the field edits its record names, when all are fixed bytes of a superblock, an AG header
   form    a volume just formatted with the design's options holds the case's rule (tried here, as a value of the whole volume)
   hand    written by a person, into that file; never changed here
@@ -19,11 +19,11 @@ Usage (from the repository root; `write` and `refresh` in WSL as root, the pinne
   make-designs.py refresh [SLUG...]   make the steps of the changed cases again and write their designs. Hand-written ones stay listed
                                 until `accept`; a retired case leaves its design. The image then has to be built again
   make-designs.py accept ID...|SLUG...   the hand-written steps, or a hand-made design's cases, still fit the changed record
-  make-designs.py check-break FILE...   whether each break file (catalog/xfs/breaks/<invariant>-<n>.json, one experiment of run-break.py with its
+  make-designs.py check-break FILE...   whether each break file (catalog/xfs/breaks/, breaks.md: one experiment of run-break.py with its
                                 base inline) can become an image: exit 1 and the reason when not
-  make-designs.py break FILE... the designs xfs-<block size>-inv-<area>-<number>-<n> of break files, one image each
+  make-designs.py break FILE... the design of each file's broken case, <case in lower case>, one image each
   make-designs.py sources [SLUG...]   where the steps of each planned case would come from, and why not; nothing is written
-Options: --catalog DIR, when another branch has the newer records; --recipes DIR, the catalog run's folder of experiments (`*.tsv` whose
+Options: --catalog DIR, when another branch has the newer records; --recipes DIR, a folder of experiments (`*.tsv` whose
 first column is a record's ID and whose last is `<part>/out/<experiment>.txt`, `<part>/*.json` as run-break.py reads them). Without it
 recipes are neither used nor compared. Exit 0, or 1 when something was refused or is stale."""
 import argparse
@@ -42,6 +42,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 sys.path.insert(0, str(ROOT / "tools" / "corpus" / "common"))
+import casebook as cb  # noqa: E402
 import tally  # noqa: E402
 import tally_xfs as tx  # noqa: E402
 
@@ -294,8 +295,7 @@ class Work:
         self.cases = {c["id"]: c for c in self.mp.load(a.catalog)[0]}
         self.rules = tally.load_rules("xfs")
         self.rows = {r[0]: r for r in (x.split("\t") for x in self.mp.make(a.catalog)[0].splitlines()[1:])}
-        self.invariants = {x["id"]: x for x in (json.loads(y) for y in (a.catalog / "invariants.jsonl").read_text(encoding="utf-8").splitlines() if y.strip())
-                           if x.get("status") != "retired"}
+        self.broken = {c: r for c, r in cb.cases(a.catalog).items() if r["class"] != "VAL"}   # their designs come from break files
         self.store = json.loads(STORE.read_text(encoding="utf-8")) if STORE.is_file() else {}
         self.recipes = self.read_recipes(a.recipes) if a.recipes else None
         self.fresh = {}
@@ -330,11 +330,11 @@ class Work:
 
     # -- what a design was made from
     def record(self, cid):
-        return self.cases.get(cid) or self.invariants.get(cid)
+        return self.cases.get(cid) or self.broken.get(cid)
 
     def of(self, cid):
         r = self.record(cid)
-        out = {k: short(r.get(k)) for k in (("scenario", "build", "requires", "excludes") if cid in self.cases else ("rule", "break"))}
+        out = {k: short(r.get(k)) for k in ("scenario", "build", "requires", "excludes")}
         out["reader"] = short((r.get("expected") or {}).get("reader"))
         out["tally-rule"] = short(self.rules[cid][0] if cid in self.rules else "-")
         if self.recipes is not None:
@@ -373,7 +373,7 @@ class Work:
             except Cannot as e:
                 why.append(f"recipe {x['id']}: {e}")
         if edit:
-            b = self.cases[cid]["build"]
+            b = self.cases[cid].get("build", [])
             b = next(x for x in (b if isinstance(b, list) else [b]) if x["by"] == "field-edit")
             try:
                 return {"by": "record", "vm": [], "host": record_steps(b)}
@@ -536,6 +536,23 @@ class Work:
 
 
 # ---- break files
+def break_files(catalog=CAT):
+    """{stem of a break file: (case, the name its folder under /cases has, the image name that seeds its UUID, or None)}: a file is named by
+    its case, or by an older rule and number, which names.tsv translates."""
+    records, out = cb.cases(catalog), {}
+    for r in cb.names(catalog):
+        m = re.fullmatch(r"xfs-\w+-inv-.*-(\d+)", r["old_image"])
+        if r["new"] in records and m:
+            out[f"{r['old']}-{m[1]}"] = (r["new"], r["old"], r["old_image"])
+    return {**{c: (c, c, None) for c in records}, **out}
+
+
+def break_file(cid, catalog=CAT):
+    """The break file of a case, or None."""
+    stems = [s for s, x in break_files(catalog).items() if x[0] == cid]
+    return next((p for s in stems for p in [catalog / "breaks" / f"{s}.json"] if p.is_file()), None)
+
+
 EDIT_KEYS = ({"db"}, {"ed"}, {"at", "size", "value", "order"}, {"rec", "off", "size", "value", "order"}, {"rec", "data", "size", "value", "order"}, {"rec", "zero"},
              {"item", "region", "off", "size", "value", "order", "op", "hdr", "match", "nth", "resize"}, {"batch"}, {"append"}, {"word", "size", "value"})
 LOG_EDITS = {"rec", "item", "batch", "append", "word"}
@@ -613,16 +630,14 @@ def merged(steps):
     return out
 
 
-def break_design(path, invariants):
+def break_design(path, files, records):
     """The design of a break file; Cannot when a part of it has no translation. The files lie at the volume's root, as in the file: an edit finds
-    them by path. The options are the file's own words, with a fixed UUID: the volume must be the one the catalog run looked at."""
-    m = re.fullmatch(r"(XFS-INV-((?:INV-)?[A-Z0-9]+)-(\d+))-(\d+)\.json", path.name)
-    if not m:
-        raise Cannot("a name that is not <invariant ID>-<n>.json")
+    them by path. The options are the file's own words, with a fixed UUID: the volume must be the one run-break.py looked at."""
+    if path.stem not in files:
+        raise Cannot("no case has this break")
+    cid, folder, image = files[path.stem]
     x = json.loads(path.read_text(encoding="utf-8"))
-    cid, b = m[1], x.get("base")
-    if cid not in invariants:
-        raise Cannot(f"no live invariant {cid}")
+    b = x.get("base")
     if x.get("id") != path.stem:
         raise Cannot(f"its id is `{x.get('id')}`")
     known = {"id", "base", "edits", "crc", "mount", "note", "expected", "after", "needs", "run"}   # `after`, a write the run tried on the damage, and `needs` are not the image's
@@ -630,7 +645,7 @@ def break_design(path, invariants):
         raise Cannot("fields the format has not: " + ", ".join(sorted(set(x) - known | (set(b) if isinstance(b, dict) else {"base"})
                                                                           - {"mkfs", "size", "mount", "rt", "steps", "end"})))
     if x.get("run") is False:
-        raise Cannot(f"the catalog run could not run it: {x.get('needs')}")
+        raise Cannot(f"run-break.py cannot run it: {x.get('needs')}")
     x.setdefault("crc", "recompute")
     if x["crc"] not in ("recompute", "stale", "force"):
         raise Cannot("`crc` is recompute, stale or force")
@@ -657,8 +672,9 @@ def break_design(path, invariants):
         raise Cannot("a second disk needs both `rt` and $RT")
     block = next((re.search(r"(?:^|,)size=(\w+)", w)[1] for f, w in zip(words, words[1:]) if f == "-b" and "size=" in w), "4096")
     nbytes = int(block[:-1]) << 10 if block.endswith("k") else int(block)
-    slug = f"xfs-{nbytes if nbytes < 1024 else f'{nbytes >> 10}k'}-inv-{m[2].lower()}-{m[3]}-{m[4]}"
-    uuid = "uuid=" + UUID + hashlib.sha256(slug.encode()).hexdigest()[:12]
+    slug = cid.lower()
+    image = image or f"xfs-{nbytes if nbytes < 1024 else f'{nbytes >> 10}k'}-{slug[4:]}"
+    uuid = "uuid=" + UUID + hashlib.sha256(image.encode()).hexdigest()[:12]
     words = [w.replace("$RT", "$IMG1") for w in words]
     if "--unsupported" in words:
         words.remove("--unsupported")
@@ -672,7 +688,7 @@ def break_design(path, invariants):
     cfg["mount"] = [o.replace("$RT", "/dev/vdb").replace("$R", "/dev/vdb") for o in str(b.get("mount") or "rw").split(",") if o != "rw"]
     steps, crash = [], end == "shutdown"
     # observe's reader reads the case's folder: a break that only shows when something is read has its files there
-    word, top = str((x.get("expected") or {}).get("reader")), f"/cases/{cid}"
+    word, top = str((x.get("expected") or {}).get("reader")), f"/cases/{folder}"
     edits = None if word in ("refuses", "read-only-only") or not b.get("steps") else moved(x["edits"], top)
     if edits is None:
         edits, top = x["edits"], ""
@@ -688,20 +704,15 @@ def break_design(path, invariants):
     if crash:
         steps.append({"crash": "shutdown-logflush"})   # run-break.py's `shutdown -f`
     steps.append({"where": "host", "case": [cid], "argv": ["$BREAK", json.dumps({"edits": edits, "crc": x["crc"]}, ensure_ascii=False), "$IMG"]})
-    r = invariants[cid]
-    n = int(m[4])
-    breaks = r["break"] if isinstance(r["break"], list) else [r["break"]]
-    if n >= len(breaks):
-        raise Cannot(f"{cid} has {len(breaks)} breaks, numbered from 0")
-    return {"slug": slug, "purpose": f"Break {n} of {cid}: {str(x.get('note') or breaks[n].get('how') or r['rule']).strip()[:400]}", "configuration": cfg, "steps": steps}
+    return {"slug": slug, "purpose": f"{cid}: {str(x.get('note') or records[cid].get('mistake') or records[cid].get('scenario')).strip()[:400]}", "configuration": cfg, "steps": steps}
 
 
-def breaks(what, files):
-    invariants = {r["id"]: r for r in (json.loads(y) for y in (CAT / "invariants.jsonl").read_text(encoding="utf-8").splitlines() if y.strip()) if r.get("status") != "retired"}
+def breaks(what, names):
+    files, records = break_files(), cb.cases(CAT)
     bad = 0
-    for f in files:
+    for f in names:
         try:
-            d = break_design(Path(f), invariants)
+            d = break_design(Path(f), files, records)
         except (Cannot, ValueError) as e:
             bad += 1
             print(f"{Path(f).name}\t{e}")
@@ -709,7 +720,7 @@ def breaks(what, files):
         if what == "break":
             (CAT / "designs" / f"{d['slug']}.json").write_text(json.dumps(d, indent=1, ensure_ascii=False), encoding="utf-8", newline="\n")
             print(d["slug"])
-    print(f"make-designs: {len(files) - bad} of {len(files)} break files " + ("have a design" if what == "break" else "can become an image"))
+    print(f"make-designs: {len(names) - bad} of {len(names)} break files " + ("have a design" if what == "break" else "can become an image"))
     return 1 if bad else 0
 
 

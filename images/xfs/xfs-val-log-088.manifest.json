@@ -1,0 +1,107 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "xfs-val-log-088",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-val-log-088-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "3d7e65a19905cdcebfadc85c3a541db4edeee767dfe074e3a861bce0d24c831d",
+      "published": {
+        "path": "xfs-3/xfs-val-log-088-img0.vhdx.zst",
+        "bytes": 14717,
+        "sha256": "140e4a0cd8d8de1d10ecb3b390c944e634c04afe58fff800b0f14fe01aa1c0fd"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-val-log-088.view.jsonl",
+      "bytes": 6415,
+      "sha256": "163b3ae9d2be106e7c7d5cbf2517194525bf40ca5af763f7a29cdc27083e2816",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-val-log-088.view.jsonl.zst",
+        "bytes": 1589,
+        "sha256": "8f3ae3e306dd99b3ab57faa788b2c7daf82870ee1fcaa1fd6e06a1018fa4b5b2"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-val-log-088.dump.txt",
+      "bytes": 21174,
+      "sha256": "02adf25b86d479ebb8f8ff939cbabc6a04843dd12db26a8c1b73d56bc254dd60",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-val-log-088.dump.txt.zst",
+        "bytes": 2705,
+        "sha256": "a8fbb3ab16ca824731b8c96ff0ea27c10ae0dc6ed44437a87a027f7137f07f34"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-val-log-088.tally.json",
+      "bytes": 24585,
+      "sha256": "558b8c07e5c3bf97372c1c7095cbcb91c50fefb9e3f221c0b8058fd8aef977e3",
+      "published": {
+        "path": "xfs-3/xfs-val-log-088.tally.json.zst",
+        "bytes": 3224,
+        "sha256": "20f6aa1f5d3b690b6293b5c46a409651a9a9a3ba55ac7621d049c07d780b530c"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-VAL-LOG-088",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-LOG-141"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.op.unmount_inside",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A replay that takes an unmount operation met inside the active log for the end of a clean log stops there and shows the moved file's data in its old place, where Linux drops only that transaction and replays the next.",
+        "proven": true
+      }
+    ]
+  }
+}

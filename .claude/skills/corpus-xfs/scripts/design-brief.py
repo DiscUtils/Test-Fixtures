@@ -28,7 +28,7 @@ def main():
     ap.add_argument("images", nargs="+")
     a = ap.parse_args()
     plan = {x[0]: x for x in table("fixture-plan.tsv")}
-    rules = {x[0]: x[1:] for x in table("case-rules.tsv")}
+    rules = {x[0]: x[1:] for x in table("tally-rules.tsv")}
     records = {}
     for line in (CAT / "cases.jsonl").read_text(encoding="utf-8").splitlines():
         if line.strip():
@@ -45,7 +45,7 @@ def main():
     if a.note:
         out += [a.note, ""]
     md = (CAT / "fixture-plan.md").read_text(encoding="utf-8").splitlines()
-    base = json.loads((CAT / "designs" / "xfs-4k-default.json").read_text(encoding="utf-8"))["configuration"]
+    base = json.loads((CAT / "designs" / "xfs-val-4k-default.json").read_text(encoding="utf-8"))["configuration"]
     wrong = []
     for n, (slug, ids) in enumerate(images):
         ids = ids.split(",") if ids else [c for c, x in plan.items() if x[1] == slug]

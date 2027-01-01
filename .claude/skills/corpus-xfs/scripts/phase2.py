@@ -1,4 +1,4 @@
-"""XFS's part of the Phase 2 engine (tools/corpus/phase2/formats.py says what each name is for): xfsprogs and the kernel driver, an
+"""XFS's part of the build engine (tools/corpus/phase2/formats.py says what each name is for): xfsprogs and the kernel driver, an
 external log and a realtime device as the other disks, the view (norecovery, or, of a dirty log, what a normal mount gives after it
 replayed the log), the dump, the second oracle over the tally's facts, and xfs_repair's exit codes (rules.md
 section 3). The host's part and the build VM's; imported, not run.
@@ -329,6 +329,7 @@ class Xfs(formats.Format):
     PLAIN_FLAGS = {"mkfs.xfs": ("-q", "-f")}
     STEP_TOOLS = ("xfs_io", "xfs_quota", "xfs_growfs", "xfs_freeze", "xfs_spaceman", "xfs_rtcp")
     HOST_TOOLS = ("xfs_db", "xfs_admin", "xfs_repair", "xfs_copy", "xfs_metadump", "xfs_mdrestore")
+    IDLE_LINES = re.compile(r"^(No modify flag|Cannot get host|Repair may fail|the image and the host|Phase \d|\s+- |\s*$)")   # xfs_repair's frame, so that a row shows the finding
     KERNEL_PROBLEMS = rf"XFS(?: \([^)]*\))?: (?!{QUIET})"
     REPLAY_LINES = r"XFS(?: \([^)]*\))?: Starting recovery"
     CANNOT_RUN = (r"Deprecated (V4 format|ASCII case-insensitivity feature) \(\S+\) not supported by kernel|quota support not available"
@@ -379,9 +380,17 @@ class Xfs(formats.Format):
         return io_steps(argv, path) if name == "xfs_io" else []
 
     # ---- the driver
+    def given(self, mount):
+        """The options without those that name a disk that is not there (`missing`): the driver's own complaint is wanted, not one about the option."""
+        gone = {f"/dev/vd{chr(ord('a') + n)}" for n in self.missing}
+        return [o for o in mount if o.split("=")[-1] not in gone]
+
+    def reader_options(self, mount):
+        return super().reader_options(self.given(mount))
+
     def view_options(self, mount):
         """As the volume lies: read-only and no log recovery, the other disks still named, no quota option (it needs a write)."""
-        return ["ro", "norecovery"] + [o for o in mount if o.split("=")[0] in ("logdev", "rtdev", "nouuid")]
+        return ["ro", "norecovery"] + [o for o in self.given(mount) if o.split("=")[0] in ("logdev", "rtdev", "nouuid")]
 
     def replayed_options(self, facts, mount):
         """A normal read-only mount, which replays the log, when the log as it lies (the tally's xfs:log.state) is not clean or zeroed; and

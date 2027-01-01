@@ -1,0 +1,443 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "xfs-val-realtime-007",
+  "catalog": "xfs",
+  "built_as": "xfs-4k-dirty-rt",
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0 (git e02d0a8efd81)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-22T11:32:59.780Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "300M",
+        "$WORK/xfs-4k-dirty-rt-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:32:59.781Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:32:59.927Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "--size",
+        "64M",
+        "$WORK/xfs-4k-dirty-rt-img1.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:32:59.929Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:33:00.044Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "SOURCE_DATE_EPOCH=1767225600",
+        "DETERMINISTIC_SEED=1",
+        "mkfs.xfs",
+        "-q",
+        "-f",
+        "-m",
+        "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=0,reflink=0,metadir=0,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-14a8e8d4116c",
+        "-b",
+        "size=4096",
+        "-s",
+        "size=512",
+        "-d",
+        "agcount=4,noalign",
+        "-i",
+        "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+        "-l",
+        "internal=1,version=2,size=64m,lazy-count=1",
+        "-n",
+        "size=4096,version=2,ftype=1,parent=1",
+        "-L",
+        "dirty-rt",
+        "-r",
+        "rtdev=$WORK/xfs-4k-dirty-rt-img1.dd,extsize=4k",
+        "-K",
+        "$WORK/xfs-4k-dirty-rt-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:33:00.064Z",
+      "cases_introduced": [
+        "XFS-RT-052"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:33:00.177Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "devices: xfs-4k-dirty-rt-img1.dd realtime"
+    },
+    {
+      "timestamp": "2026-12-22T11:33:00.262Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-22T11:33:00.336Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-dirty-rt-img0.dd",
+        "--disk",
+        "$WORK/xfs-4k-dirty-rt-img1.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "prepare",
+        "--opts",
+        "rtdev=/dev/vdb"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:33:05.277Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:33:04.118Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T11:33:04.403Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "-o",
+        "rtdev=/dev/vdb",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:33:04.451Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:33:04.697Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:33:04.712Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:33:05.019Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:33:05.053Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:33:05.466Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:33:05.506Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:33:05.569Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-22T11:33:05.693Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-dirty-rt-img0.dd",
+        "--disk",
+        "$WORK/xfs-4k-dirty-rt-img1.dd",
+        "--crash",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "steps",
+        "--opts",
+        "rtdev=/dev/vdb",
+        "--seed",
+        "xfs-4k-dirty-rt",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:33:14.738Z",
+      "cases_introduced": [
+        "XFS-RT-052"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:33:08.859Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T11:33:09.243Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "-o",
+        "rtdev=/dev/vdb",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:33:09.291Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:33:09.689Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:33:09.738Z",
+      "cases_introduced": [
+        "XFS-RT-052"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:33:10.152Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/ops.py",
+        "hold-writeback"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:33:10.646Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:33:11.077Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "-o",
+        "rtdev=/dev/vdb",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:33:11.117Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:33:11.516Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-LOG-064"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:33:11.530Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:33:11.953Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "xfs_io",
+        "-c",
+        "chattr +t",
+        "$MOUNT/cases/XFS-LOG-064"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:33:11.989Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:33:12.423Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-064/subject",
+        "--seed",
+        "xfs-4k-dirty-rt",
+        "--identity",
+        "/cases/XFS-LOG-064/subject",
+        "--ranges",
+        "0:1048576",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:33:12.735Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:33:13.058Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:33:13.109Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:33:13.430Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-RT-052"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:33:13.444Z",
+      "cases_introduced": [
+        "XFS-RT-052"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:33:13.758Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "xfs_io",
+        "-c",
+        "chattr +t",
+        "$MOUNT/cases/XFS-RT-052"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:33:13.776Z",
+      "cases_introduced": [
+        "XFS-RT-052"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:33:14.133Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-RT-052/subject",
+        "--seed",
+        "xfs-4k-dirty-rt",
+        "--identity",
+        "/cases/XFS-RT-052/subject",
+        "--ranges",
+        "0:1048576",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:33:14.480Z",
+      "cases_introduced": [
+        "XFS-RT-052"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:33:14.806Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:33:14.827Z",
+      "cases_introduced": [
+        "XFS-RT-052"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:33:15.081Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "crash",
+        "shutdown",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:33:15.455Z",
+      "cases_introduced": [
+        "XFS-RT-052"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:33:14.990Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 xfs warning or error line(s) in its kernel log; the boot ended by the crash step (shutdown) with the volume mounted, no sync, no unmount: vm-run.sh exit 0 with --crash, no exit file from the VM, the image left as a power cut leaves it",
+      "cases_introduced": [
+        "XFS-RT-052"
+      ]
+    }
+  ]
+}

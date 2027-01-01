@@ -4,14 +4,14 @@
 Usage:
     python verify-manifest.py MANIFEST... [--images DIR]
 
-For each <slug>.manifest.json: every file of its `images`, `views`, `dumps` and `tally` is present, in the manifest's own folder
+For each <slug>.manifest.json: a `sector_size` is 512 or 4096 (absent means 512), and every file of its `images`, `views`, `dumps` and `tally` is present, in the manifest's own folder
 else in --images, as the plain file or as `<file>.zst` (the published form, zstd seekable format; the plain file is preferred).
 Its size equals `bytes` (a plain file of the wrong size is not hashed), its SHA-256 equals `sha256` (hashed in 1 MiB chunks; of a
 `.zst` the decompressed stream), and an image starts with the signature of its `container` (a VHDX: `vhdxfile`). A `.zst` that
 the entry's `published` describes also has that size and SHA-256. The disk inside a container is never hashed.
 
 Prints one line per problem, `<manifest> [code] message` (codes: manifest-json, then per kind image/view/dump/tally: -missing, -bytes,
--sha256; image-container; zst-read, published-bytes, published-sha256), then a one-line summary. Exit 0 when every manifest checks
+-sha256; image-container; sector-size; zst-read, published-bytes, published-sha256), then a one-line summary. Exit 0 when every manifest checks
 out, 1 otherwise. Python 3 standard library only, no other file of the repository: copy it anywhere (`zstandard`, or Python 3.14's
 own zstd, is needed only when a `.zst` is met). lint-fixture.py and the build's final validation call verify() from here.
 """
@@ -91,6 +91,8 @@ def verify(manifest_path, images=None):
     if not isinstance(m, dict):
         return [("manifest-json", "not a JSON object")]
     out = []
+    if "sector_size" in m and m["sector_size"] not in (512, 4096):
+        out.append(("sector-size", f"sector_size is 512 or 4096, not {m['sector_size']!r}"))
     folders = [mp.parent] + ([Path(images)] if images else [])
     for key, kind in KINDS:
         for e in m.get(key) or []:

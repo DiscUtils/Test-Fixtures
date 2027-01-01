@@ -3,11 +3,12 @@
 
 Usage:
     python publish.py <catalog> --store DIR [DIR...] --out DIR [--upload] [--repo DiscUtils/Test-Fixtures]
-                      [--manifests DIR] [--limit 800] [--fixtures 200] [--workers 4] [--rehash] [--gh gh]
+                      [--manifests DIR] [--first N] [--limit 800] [--fixtures 200] [--workers 4] [--rehash] [--gh gh]
 
 For each manifest in images/<catalog>/ (or --manifests), in slug order:
   1. the fixture's release: the tag of its existing `published.path` (`<catalog>-<N>/...`), else the last release with room for
-     all its files (at most --limit assets and --fixtures fixtures per release), else the next N. A published fixture never moves. A fixture's own files are
+     all its files (at most --limit assets and --fixtures fixtures per release), else the next N. A published fixture never moves.
+     With --first N, releases below N are left alone: a `published` that names one is forgotten, and the fixture is placed anew. A fixture's own files are
      its images named <slug>-img<N>.vhdx, and its views, dumps and tally; a shared image is published once, by its owner.
   2. each own file is compressed to <out>/<file>.zst (seekzstd.py: zstd seekable format, level 8, 4 MiB frames) unless the .zst is
      there already (final: only its seek table is checked against the manifest's `bytes`). The file is looked up by name in each
@@ -50,9 +51,9 @@ def own_entries(m, slug):
             if isinstance(e, dict) and isinstance(e.get("file"), str) and (k != "images" or fl.image_owner(e["file"]) == slug)]
 
 
-def assign(fixtures, catalog, limit, most=200):
+def assign(fixtures, catalog, limit, most=200, first=1):
     """{slug: tag}: `fixtures` is [(slug, number of own files, existing tag or None)] in slug order. A release is full at `limit` files or
-    `most` fixtures, whichever comes first."""
+    `most` fixtures, whichever comes first. No release gets a number below `first`."""
     counts, held = {}, {}
     for _, n, tag in fixtures:
         if tag:
@@ -65,7 +66,7 @@ def assign(fixtures, catalog, limit, most=200):
             continue
         num = next((k for k in sorted(counts, reverse=True) if counts[k] + n <= limit and held[k] < most), None)
         if num is None:
-            num = max(counts, default=0) + 1
+            num = max(max(counts, default=0) + 1, first)
         counts[num], held[num] = counts.get(num, 0) + n, held.get(num, 0) + 1
         out[slug] = f"{catalog}-{num}"
     return out
@@ -171,6 +172,7 @@ def main():
     ap.add_argument("--upload", action="store_true", help="create the missing releases and upload the missing assets with gh")
     ap.add_argument("--repo", default="DiscUtils/Test-Fixtures", help="the repository whose releases hold the assets (--upload)")
     ap.add_argument("--manifests", help="the folder of the manifests (default images/<catalog>/ of this checkout)")
+    ap.add_argument("--first", type=int, default=1, help="the lowest release number to use: fixtures published in a lower one are published again")
     ap.add_argument("--limit", type=int, default=800, help="at most this many assets per release")
     ap.add_argument("--fixtures", type=int, default=200, help="at most this many fixtures per release: with --limit, room for one more file of each (GitHub's cap is 1000)")
     ap.add_argument("--workers", type=int, default=4, help="files prepared at once")
@@ -187,10 +189,15 @@ def main():
         print(f"publish: no manifest in {folder}", file=sys.stderr)
         return 2
     plan = []
+    for _, m in mans.values():
+        for e in (e for k in KEYS for e in m.get(k) or [] if isinstance(e, dict)):
+            tag = release_tag(e)
+            if tag and int(tag.rsplit("-", 1)[1]) < a.first:
+                del e["published"]
     for slug, (_, m) in mans.items():
         own = own_entries(m, slug)
         plan.append((slug, len(own), next((t for t in map(release_tag, own) if t), None)))
-    tags = assign(plan, a.catalog, a.limit, a.fixtures)
+    tags = assign(plan, a.catalog, a.limit, a.fixtures, a.first)
     threads = max(1, (os.cpu_count() or 1) // max(1, a.workers))
     jobs = [(slug, e) for slug, (_, m) in mans.items() for e in own_entries(m, slug)]
     stats = {"compressed": 0, "kept": 0, "pending": 0, "failed": 0}

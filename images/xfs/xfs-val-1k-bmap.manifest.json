@@ -1,0 +1,108 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "xfs-val-1k-bmap",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-val-1k-bmap-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 16777216,
+      "sha256": "60325fc4bd715b2b3a3554e4d957ef84341b4d08005c13beea791bf24fde862d",
+      "published": {
+        "path": "xfs-3/xfs-val-1k-bmap-img0.vhdx.zst",
+        "bytes": 86012,
+        "sha256": "307d9a43bd8860b95be88fdc5f6e7e1a6615d938fca24a486080b18813985dac"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-val-1k-bmap.view.jsonl",
+      "bytes": 306647,
+      "sha256": "33163de1b1d92a6904713a93701145120b0171df216880ce1df9e151933f0ec3",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-val-1k-bmap.view.jsonl.zst",
+        "bytes": 20657,
+        "sha256": "0eb48e853502768f13ae93ef016ce4b867ab18825280e63ef39236da3e2e5480"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-val-1k-bmap.dump.txt",
+      "bytes": 19019,
+      "sha256": "efd9a32a8140fd04eab6420cadf9fdc9c6abdad5cd7491cb4dea3e8617cda0af",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-val-1k-bmap.dump.txt.zst",
+        "bytes": 2958,
+        "sha256": "d0284d67810066c2ba96f0e494a965dafa839ac23a9db8c64a3b3c10268c734b"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-val-1k-bmap.tally.json",
+      "bytes": 93859,
+      "sha256": "b2428591e447e14e44362a9f8d69425b4d623a10670d6ccb3c6922d8a63ee312",
+      "published": {
+        "path": "xfs-3/xfs-val-1k-bmap.tally.json.zst",
+        "bytes": 7254,
+        "sha256": "8e6fdfe1fa499a412da40a3e397441241d826455cc4de5210b7ef61dbc9befa5"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-VAL-EXTENT-011",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-BMAP-038"
+        ],
+        "holds": "xfs:sb.blocksize=4096 & xfs:data.levels>=3 & !xfs:inode.internal | xfs:sb.blocksize=1024 & xfs:data.levels>=3 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that places the pointers of an interior bmbt block right after the keys in use (by numrecs), not after room for the most keys, follows wrong blocks: extents are lost or other data is read.",
+        "proven": true
+      }
+    ]
+  }
+}

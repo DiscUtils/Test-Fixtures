@@ -6,8 +6,8 @@ Usage (from the repository root, on Windows or in WSL as root):
   python .claude/skills/corpus-xfs/scripts/wrong-readers.py --all SLUG...  every reader on every case, to choose from
   python .claude/skills/corpus-xfs/scripts/wrong-readers.py --list         the readers
 A reader named `log-...` replays the log as xfs_checks.py does, with one mistake, and is compared with the right replay.
-A line names its reader first: `"XFS-BMAP-028": "[unwritten] ignores the unwritten flag: ..."`; `[a|b]` names several, and each must be wrong. A line
-without a name is a judgement. `[no-replay@XFS-LOG-080]` looks in another case's folder, `[no-replay@volume]` at the volume's label and size. A reader is tools/corpus/common/xfs_disk.py, with READ below, and one piece of source text replaced (READERS); those of
+A line names its reader first: `"XFS-VAL-EXTENT-007": "[unwritten] ignores the unwritten flag: ..."`; `[a|b]` names several, and each must be wrong. A line
+without a name is a judgement. `[no-replay@XFS-VAL-LOG-029]` looks in another case's folder, `[no-replay@volume]` at the volume's label and size. A reader is tools/corpus/common/xfs_disk.py, with READ below, and one piece of source text replaced (READERS); those of
 VOLUME_READERS answer for the whole volume: which inodes are in use, the quota report, whether the log is clean. `log-words` compares what is stored: the log's items
 with and without the saved first words. First the
 unchanged reader must return what the driver's view says for every object under /cases, or nothing is proven: `the right reader differs`.
@@ -315,6 +315,7 @@ READERS = {
     "offset-32": ("cuts a file offset in blocks to 32 bits", [("((l0 >> 9) & ((1 << 54) - 1)", "((l0 >> 9) & ((1 << 32) - 1)")]),
     "small-counts": ("takes the extent count from the small field", [('big = "nrext64" in self.flags2', "big = False")]),
     "large-counts": ("takes the extent count from the large field", [('big = "nrext64" in self.flags2', "big = True")]),
+    "format-as-extents": ("reads a fork of a format it does not know as a list of extents", [('        if fmt == "extents":\n', '        if fmt not in ("local", "btree", "dev"):\n')]),
     "no-forkoff": ("ignores where the attribute fork starts", [('self.dsize = f["forkoff"] * 8 if f["forkoff"] else area', "self.dsize = area")]),
     "forkoff-in-bytes": ("takes the attribute fork's offset in bytes", [('self.dsize = f["forkoff"] * 8 if', 'self.dsize = f["forkoff"] if')]),
     "core-v2": ("puts the forks behind a version 2 core", [("self.core = 176 if self.v3 else 100", "self.core = 100")]),
@@ -423,10 +424,29 @@ READERS = {
     "group-end": ("refuses an extent that ends at the last block of its group", [('        return self.disk.read(self.fsb(fsblock), n)\n',
         '        if (fsblock & ((1 << self.sb["agblklog"]) - 1)) + n // self.bs >= self.sb["agblocks"]:\n            raise Bad("an extent past its group")\n        return self.disk.read(self.fsb(fsblock), n)\n')]),
     "mode-9": ("drops setuid, setgid and sticky", [("i.mode & 0o7777", "i.mode & 0o777")]),
+    "short-4-bytes": ("reads a folder in the inode with numbers of 4 bytes, whatever its count of long ones says", [("        w = 8 if i8 else 4\n", "        w = 4\n")]),
+    "short-of-156": ("reads the entries of a folder in the inode as far as an inode of 256 bytes holds them", [("            n, off = raw[pos], be(raw, pos + 1, 2)\n", "            n, off = raw[pos], be(raw, pos + 1, 2)\n            if pos + 3 + n + w > 156:\n                break\n")]),
+    "folder-one-short": ("drops the last name of a folder block where no further entry fits behind it", [("                if name not in (b\".\", b\"..\"):\n                    d[\"entries\"]", "                if name not in (b\".\", b\"..\") and pos + n + 24 <= end:\n                    d[\"entries\"]")]),
+    "folder-hole-is-end": ("takes the first block that a folder does not have for its end", [("        for db in data:\n", "        for db in [b for k, b in enumerate(data) if b == k * per]:\n")]),
+    "empty-folder-is-damage": ("takes a folder without a name for damage", [("        count, i8 = raw[0], raw[1]\n", "        count, i8 = raw[0], raw[1]\n        if not count:\n            raise Bad(\"an empty folder\")\n")]),
+    "empty-value-is-none": ("takes an attribute without a value for none", [("        if e[\"incomplete\"]:\n", "        if e[\"incomplete\"] or not e[\"length\"]:\n")]),
+    "no-trees": ("knows extents in the inode only, and takes a tree for no extents", [("            self.vol.walk_bmbt(self, fk)\n", "            pass\n")]),
+    "always-v5": ("reads every volume as version 5", [("        self.v5 = self.version == 5\n", "        self.v5 = True\n")]),
+    "attribute-v5-header": ("uses version 5's header of an attribute leaf", [("(56, 80) if m == 0x3BEE else (12, 32)", "(56, 80)")]),
+    "value-header-always": ("skips a header in each block of a remote value on version 4 too", [("        head = 56 if self.v5 else 0\n        blocks", "        head = 56\n        blocks")]),
+    "attribute-one-node": ("takes the children of the root of an attribute tree for leaves", [("                a[\"form\"] = \"node\"\n                at, head", "                if a[\"nodes\"]:\n                    continue\n                a[\"form\"] = \"node\"\n                at, head")]),
+    "inode-1-unknown": ("refuses an inode of version 1", [("        self.v3 = f[\"version\"] >= 3\n", "        self.v3 = f[\"version\"] >= 3\n        if f[\"version\"] == 1:\n            raise Bad(\"an inode of version 1\")\n")]),
+    "links-signed": ("keeps the link count in 32 bits with a sign", [("\"nlink\": i.nlink,", "\"nlink\": i.nlink - (i.nlink >> 31 << 32),")]),
+    "time-wraps": ("cuts the nanoseconds of a time to less than a second and does not carry", [("* 10 ** 9 + (v & NULL32)\n", "* 10 ** 9 + (v & NULL32) % 10 ** 9\n")]),
+    "folder-end-16": ("keeps the end of a folder block in 16 bits", [("            end = len(buf)\n            if block:\n", "            end = len(buf) & 0xFFFF\n            if block:\n")]),
+    "rt-whole-extents": ("refuses a realtime file with a record that is not of whole realtime extents", [("    realtime = i.f[\"flags\"] & 1\n", "    realtime = i.f[\"flags\"] & 1\n    if realtime and any(c % v.sb[\"rextsize\"] for _, _, c, _ in fk.extents):\n        raise Bad(\"a part of a realtime extent\")\n")]),
 }
 # readers of a dirty log: the replay of xfs_checks.py with one mistake. Compared with the right replay, which is the driver's (against-linux.py)
 LOG_READERS = {
     "no-replay": ("does not replay the log", [('        if log.state != "dirty":\n            self.pending = []', '        if True:\n            self.pending = []')]),
+    "cycle-wrap-replay": ("takes cycle 0 behind 0xFFFFFFFF for the next cycle, and replays across the wrap", [("        self.first_zero = not self.zeroed and cyc[0] == 0\n",
+        "        if not self.zeroed and cyc[0] == 0 and 0xFFFFFFFF in cyc:\n            cyc[:] = [c or 1 << 32 for c in cyc]\n            for r in self.records:\n                if not r[\"cycle\"]:\n                    r[\"cycle\"], r[\"lsn\"] = 1 << 32, r[\"lsn\"] + (1 << 64)\n        self.first_zero = False\n")]),
+    "icreate-ignores-cancel": ("initialises the inodes of an icreate item though the log cancels their buffer", [("self.create(it, cancel)", "self.create(it, {})")]),
     "log-one-header": ("takes one header block for every record", [('r["hblks"] = max(1, -(-size // 32768)) if self.v2 else 1', 'r["hblks"] = 1')]),
     "log-headers-by-length": ("counts the header blocks of a record from the length of its data", [('r["hblks"] = max(1, -(-size // 32768)) if self.v2 else 1', 'r["hblks"] = max(1, -(-r["len"] // 32768)) if self.v2 else 1')]),
     "log-first-words": ("leaves the cycle number in the first word of every block of a record", [("            data[i * BB:i * BB + 4] = head[at:at + 4]\n", "")]),
@@ -515,6 +535,7 @@ LOG_READERS = {
     "log-empty-free": ("refuses an intent to free no extent", [('            need("log.efi", len(b) in', '            need("log.efi", n and len(b) in')]),
     "log-done-alone": ("refuses a done item without its intent", [('        self.flush()\n        done = {', '        self.flush()\n        begun = {(INTENTS[it["type"]], it["id"]) for t in log.transactions for it in t["items"] if it["type"] in INTENTS}\n        need("log.done", all((it["type"], it["id"]) in begun for t in log.transactions for it in t["items"] if it["type"] in INTENTS.values()), "a done item alone")\n        done = {')]),
     "log-intent-data-fork": ("takes every intent for one of the data fork", [('v.maps.setdefault(owner, []).append((bool(fl >> 31),', "v.maps.setdefault(owner, []).append((False,")]),
+    "log-unmount-ends": ("ends the replay at an unmount operation inside a transaction", [("                        self.op_facts.add(\"unmount_inside\")\n", "                        self.uncommitted = []\n                        for t in self.transactions:\n                            self.parse_items(t)\n                        return\n")]),
 }
 # readers that go by the hash tables or show access lists: the Right of xfs_checks.py without its checks, and one mistake
 RIGHT_READERS = {
@@ -531,6 +552,8 @@ RIGHT_READERS = {
     "acl-perm-32": ("takes the padding of an access list entry for a part of its permissions", [("be(b, 12 + 12 * k, 2)", "(be(b, 12 + 12 * k, 2) | be(b, 14 + 12 * k, 2))")]),
     "acl-sorted": ("puts the entries of an access list in the order of their kinds", [("    for k in range(n):\n        tag, who", "    for k in sorted(range(n), key=lambda x: be(b, 4 + 12 * x, 4)):\n        tag, who")]),
     "acl-not-empty": ("refuses an access list without an entry", [("n >= 0 and len(b) == 4 + 12 * n and", "n > 0 and len(b) == 4 + 12 * n and"), ("    out = struct.pack(\"<I\", 2)\n", "    if n < 1:\n        raise Bad(\"an empty list\")\n    out = struct.pack(\"<I\", 2)\n")]),
+    "hash-rotation": ("computes the hash of a name with another rotation", [("            return da_hash(name)\n", "            h = 0\n            for c in name:\n                h = c ^ (h << 5 | h >> 27) & 0xFFFFFFFF\n            return h\n")]),
+    "folder-root-is-node": ("looks for a node at the root of a large folder's hash table and finds no name where it is a leaf", [("            kinds = (\"leaf1\",) if form == \"leaf\" else (\"node\", \"leafn\")\n", "            kinds = (\"leaf1\",) if form == \"leaf\" else (\"node\", \"leafn\")\n            if form == \"node\" and self.folder_block(i, fk, leaf_at, kinds)[0] == \"leafn\":\n                return None\n")]),
 }
 
 
@@ -583,12 +606,13 @@ VOLUME_READERS = {
     "state-signed": ("reads a cycle number as signed", [("for r in self.records if r[\"cycle\"])", "for r in self.records if 0 < r[\"cycle\"] < 1 << 31)")], STATE),
     "state-crc-first": ("checks the unmount record's checksum before it sees that the log is clean", [("            if whole and not self.torn and r[\"num_logops\"] == 1:", "            if False:")], STATE),
     "state-size": ("refuses a record longer than its size field says", [("            whole = all(", "            whole = r[\"len\"] <= (r[\"size\"] or 32768) and all(")], STATE),
-    "state-empty-is-damage": ("takes a log of zeros for damage", [("        if self.zeroed:\n            return\n", "        if self.zeroed:\n            raise Bad(\"no log\")\n")], STATE),
+    "state-empty-is-damage": ("takes a log of zeros for damage", [("        if self.zeroed or self.first_zero:\n", "        if self.zeroed:\n            raise Bad(\"no log\")\n        if self.first_zero:\n")], STATE),
     "state-format": ("refuses a record that is not of its own machine's format", [("            whole = all(", "            whole = r[\"fmt\"] == 1 and all(")], STATE),
     "state-version": ("expects the record version that the superblock says", [("            whole = all(", "            whole = r[\"version\"] == (2 if self.v2 else 1) and all(")], STATE),
+    "state-h-len": ("refuses a record whose length is not of whole blocks", [("            whole = all(", "            if r[\"len\"] % BB:\n                raise Bad(\"a record of a part of a block\")\n            whole = all(")], STATE),
 }
 # Refuses what Linux reads: its error is "too strict". Another reader's error comes from bytes it read wrongly: it loses data ("other data").
-REFUSES = {"value-lsn-null", "no-attributes-is-damage", "node-of-two", "short-offsets", "device-zero", "acl-not-empty", "log-strict-tail", "log-reserved", "log-old-types",
+REFUSES = {"empty-folder-is-damage", "inode-1-unknown", "rt-whole-extents", "state-h-len", "value-lsn-null", "no-attributes-is-damage", "node-of-two", "short-offsets", "device-zero", "acl-not-empty", "log-strict-tail", "log-reserved", "log-old-types",
            "log-meta-uuid", "log-no-quotaoff", "log-32k", "log-empty-free", "log-done-alone", "log-inode-56", "quota-over-is-damage", "quota-type-is-one-bit",
            "quota-needs-folder", "state-crc-first", "state-size", "state-empty-is-damage", "state-format", "state-version"}
 
@@ -824,6 +848,18 @@ def tree_outcome(a, b):
     return "" if not wrong else "other data" if any(not below(p) for p in wrong) else "too strict"
 
 
+def folders_of(slug, fl):
+    """folder(case, paths): the path of the case's folder among `paths` of the image, which keeps the name of the day it was built (names.tsv)."""
+    p = ROOT / "images" / "xfs" / f"{slug}.build.json"
+    build = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {"catalog": "xfs"}
+    rows = sorted(fl.case_names(build), key=lambda r: (r["new_image"] != slug, r["reason"].startswith("merged")))   # the case's own folder on this disk first
+
+    def folder(case, paths):
+        names = [b"/cases/" + n.encode() for n in fl.case_folder(build, case, rows)]
+        return next((f for f in names if f in paths), b"/cases/" + case.encode())
+    return folder
+
+
 def prove(slug, everything, fl, tl):
     design = json.loads((ROOT / "catalog" / "xfs" / "designs" / f"{slug}.json").read_text(encoding="utf-8"))
     images, shows = ROOT / "images" / "xfs", design.get("shows") or {}
@@ -867,7 +903,8 @@ def prove(slug, everything, fl, tl):
         elif not refuses and not after:   # after a replay that Linux refuses there is nothing to compare
             out.append(f"{slug}: no view to compare the right reader with")
         seen = tree(right, open_(right), v.sb["rootino"])   # without the checks, as the wrong readers
-        folders = {c: b"/cases/" + c.encode() for c in aimed}
+        folder = folders_of(slug, fl)
+        folders = {c: folder(c, inodes) for c in aimed}
         below = lambda t, f: {p: o for p, o in t.items() if p == f or p.startswith(f + b"/")}  # noqa: E731
         after = after and view   # nothing after a replay that Linux refuses
         words = forgotten_words(right, v) if after and (everything or any(n.startswith("log-words") for x in named.values() for n in x)) else set()
@@ -879,7 +916,7 @@ def prove(slug, everything, fl, tl):
             if name in LOG_READERS:
                 w = replayed_tree(module(name), disks, work)
                 for c, f in folders.items():
-                    if (everything or asked in named.get(c, ())) and outcome(sound, w, "volume" if at == "volume" else b"/cases/" + at.encode() if at else f):
+                    if (everything or asked in named.get(c, ())) and outcome(sound, w, "volume" if at == "volume" else folder(at, sound[0]) if at else f):
                         found[c].append(asked)
                 continue
             if name in VOLUME_READERS:
@@ -892,7 +929,7 @@ def prove(slug, everything, fl, tl):
             if name in RIGHT_READERS:
                 base, w = right.Right(*disks, skip=Loose(), mount=False), module(name).Right(*disks, skip=Loose(), mount=False)
                 for c, f in folders.items():
-                    f = b"/cases/" + at.encode() if at else f
+                    f = folder(at, inodes) if at else f
                     if f in inodes and (everything or asked in named.get(c, ())) and tree(right, base, inodes[f], f) != tree(module(name), w, inodes[f], f):
                         found[c].append(asked)
                 continue
@@ -904,11 +941,11 @@ def prove(slug, everything, fl, tl):
             for c, f in folders.items():
                 if not everything and asked not in named.get(c, ()):
                     continue
-                f = b"/cases/" + at.encode() if at else f
+                f = folder(at, inodes) if at else f
                 if f not in inodes and name in READERS:
                     continue
                 if name == "log-words":
-                    wrong = after is not None and any(o.get("ino") in words for o in below(after, f).values())
+                    wrong = bool(after) and any(o.get("ino") in words for o in below(after, f).values())
                 else:
                     wrong = w is None or (below(tree(m, w, w.sb["rootino"]), f) if name.startswith("root-is") else tree(m, w, inodes[f], f)) != below(seen, f)
                 if wrong:

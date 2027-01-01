@@ -112,7 +112,7 @@ Paths are `linux:fs/xfs/<file>:<line> <symbol>` unless `fs/` or `include/` is wr
 
 ## operation: feature bits set at run time (attr, attr2, quota)
 - ATTRBIT: when the first attr fork is created (`xfs_add_attr`, `linux:libxfs/xfs_inode_util.c:352-356`, `linux:libxfs/xfs_bmap.c:1066-1077`).
-- ATTR2 (features2, and `bad_features2` mirrored on write, `linux:libxfs/xfs_sb.c:1041-1043`): `xfs_add_attr2` is a no-op unless `CONFIG_XFS_SUPPORT_V4` (`linux:xfs_mount.h:522-526`); set when an attr fork is added and when shortform attrs are resized (`linux:libxfs/xfs_attr_leaf.c:800-812`). `noattr2` is a dead option (`linux:xfs_super.c:132`). The 2.6.24 behaviour of XFS-SB-081 is older-era: `unobserved`.
+- ATTR2 (features2, and `bad_features2` mirrored on write, `linux:libxfs/xfs_sb.c:1041-1043`): `xfs_add_attr2` is a no-op unless `CONFIG_XFS_SUPPORT_V4` (`linux:xfs_mount.h:522-526`); set when an attr fork is added and when shortform attrs are resized (`linux:libxfs/xfs_attr_leaf.c:800-812`). `noattr2` is a dead option (`linux:xfs_super.c:132`). The 2.6.24 behaviour of XFS-VAL-SUPER-021 is older-era: `unobserved`.
 - QUOTABIT: `xfs_add_quota` (`linux:xfs_qm.c:979`, metadir `:713`).
 - NREXT64, bigtime and other incompat bits are not set by the driver (no call sites found).
 

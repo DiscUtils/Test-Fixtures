@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""The table that says which broken forms get an image, from the tries of bulk-breaks.py --try-only: catalog/xfs/break-table.tsv, a line for each live rule
-and for the further breaks that may show something else.
+"""What the tries of the broken cases showed (bulk-breaks.py --try-only): catalog/xfs/break-table.tsv, a line for each broken case.
 
 Usage (repository root): python3 .claude/skills/corpus-xfs/scripts/break-table.py [--print KIND|VERDICT]
 A line is for an edit on a base: `key` has a hash of the two, so that a line of an older edit or base is seen as old. Columns: break; key; base (`groups`, `own`,
 `own + company`: make-breaks.py); what Linux does (reader and checker word as seen, and the record's where it differs; `mount only`: the volume opens
 without a replay of its log); the check that refuses; then what each wrong reader of prove-break.py returns: without that check, without those of the
 structure, without any, by another way to read (all that go wrong), with another way to take the log; `counts`, what a checker or a writer would count
-otherwise; the break that shows the same; verdict; note; rule. "The same": the same check in the same way through the code, the same kind and the same
+otherwise; the break that shows the same; verdict; note; the record's mistake (column `rule`). "The same": the same check in the same way through the code, the same kind and the same
 sort of answer. Whether anything is wrong at all is Linux's word, not the right reader's: it fails (error-on-access, refuses, hangs, crashes, or an object of the view
 that cannot be read) or it reads.
 Verdicts:
@@ -23,9 +22,10 @@ Verdicts:
   try again     no try, or no proof came of it: the reason stands in the note
 The design of a break without an image is kept in .corpus-work/xfs/try-designs (make-breaks.py makes it again), so that the catalog has designs of images only.
 catalog/xfs/break-decisions.tsv (break, verdict, why) overrides a verdict;
-break-seconds.tsv (break, why) names the further breaks of a rule that get a line, below all first ones. Python 3.9+, standard library only."""
+Python 3.9+, standard library only."""
 import argparse
 import collections
+import importlib.util
 import hashlib
 import json
 import re
@@ -134,20 +134,21 @@ def judge(b, got, check, kind, seen, proof, places):
     return "type" if TYPE.search(check) else "retire", None, "the reason for Linux's failure is not among the right reader's checks" if check == "-" else ""
 
 
-def line_of(r, tried, places, decided, first, n="0"):
-    case, b = r["id"], r["id"].replace("XFS-INV-", "") + "-" + n
-    file = CAT / "breaks" / f"{case}-{n}.json"
-    design = [p for folder in (WORK / "try-designs", CAT / "designs") for p in folder.glob(f"xfs-*-inv-{b.lower()}.json") if re.fullmatch(r"xfs-\w+-inv-" + b.lower(), p.stem)]   # INV-DIR-001 is not DIR-001
+def line_of(r, md, tried, places, decided, first):
+    case = r["id"]
+    file = md.break_file(case, CAT)
+    b = file.stem.replace("XFS-INV-", "") if file else case   # the key of break-places.tsv and break-decisions.tsv
+    design = [p for folder in (WORK / "try-designs", CAT / "designs") for p in [folder / f"{case.lower()}.json"] if p.is_file()]
     design = [*{p.stem: p for p in design}.values()]   # the catalog's before the kept one of a try
     if len(design) > 1:
         raise SystemExit(f"{b}: two designs, one of an earlier base: {', '.join(p.stem for p in design)}")
     design = design[0] if design else None
-    if not file.is_file() or not design:
+    if not file or not design:
         if b in decided:   # without a try
-            return [b, *["-"] * 11, *decided[b][:2], r["rule"]]
-        return [b, *["-"] * 11, "try again", "the catalog has no break file yet" if not file.is_file() else "make-breaks.py makes no design", r["rule"]]
+            return [b, *["-"] * 11, *decided[b][:2], r.get("mistake", "-")]
+        return [b, *["-"] * 11, "try again", "the catalog has no break file yet" if not file else "make-breaks.py makes no design", r.get("mistake", "-")]
     d, slug, expected = json.loads(design.read_text(encoding="utf-8")), design.stem, json.loads(file.read_text(encoding="utf-8"))["expected"]
-    key = hashlib.sha256(json.dumps([d["configuration"], d["steps"]], sort_keys=True).encode()).hexdigest()[:8]
+    key = hashlib.sha256(json.dumps([d.get("configuration") or d.get("base_fixture"), d["steps"]], sort_keys=True).encode()).hexdigest()[:8]
     p, t = WORK / "tries" / slug / "proof.json", tried.get(slug)
     proof = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {"kind": "none", "check": []}
     if proof.get("key", key) != key:
@@ -180,24 +181,24 @@ def line_of(r, tried, places, decided, first, n="0"):
     log = [f"{k[4:]}: {cell(x)}" for k, x in got.items() if k.startswith("log ")]
     lead = got.get("check") or got.get("Linux's way")
     return [b, key, base_of(d), seen, check, cell(lead), cell(got.get("structure")), cell(got.get("none")), " | ".join(ways) or "-", " | ".join(log) or "-", proof.get("counts") or "-",
-            same if same != b else "-", what, note or "-", r["rule"]]
+            same if same != b else "-", what, note or "-", r.get("mistake", "-")]
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--print", dest="show")
     a = ap.parse_args()
-    live = [r for r in map(json.loads, (CAT / "invariants.jsonl").read_text(encoding="utf-8").splitlines()) if r.get("status") != "retired"]
+    spec = importlib.util.spec_from_file_location("make_designs", Path(__file__).with_name("make-designs.py"))
+    md = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(md)
+    live = [r for r in map(json.loads, (CAT / "cases.jsonl").read_text(encoding="utf-8").splitlines()) if r["class"] != "VAL"]
     tried = {r[0]: r for r in rows(WORK / "bulk.tsv")}
     places = {r[0]: r[1] for r in rows(CAT / "break-places.tsv")}
     decided = {r[0]: r[1:] for r in rows(CAT / "break-decisions.tsv")}
     first = {}
-    log = lambda r: r["id"].startswith("XFS-INV-LOG-")  # noqa: E731
-    made = {r["id"]: line_of(r, tried, places, decided, first) for r in sorted(live, key=log)}   # a mistake on the disk is shown there before a log carries it
+    log = lambda r: r["area"] == "LOG"  # noqa: E731
+    made = {r["id"]: line_of(r, md, tried, places, decided, first) for r in sorted(live, key=log)}   # a mistake on the disk is shown there before a log carries it
     out = [made[r["id"]] for r in live]
-    for b, why in rows(CAT / "break-seconds.tsv"):   # a further break of a rule, kept only where it shows what no first one does
-        rule, n = b.rsplit("-", 1)
-        out += [line_of(r, tried, places, decided, first, n) for r in live if r["id"] == "XFS-INV-" + rule]
     text = HEAD + "\n" + "".join("\t".join(re.sub(r"[\x00-\x1f\x7f]", lambda m: f"\\x{ord(m[0]):02x}", re.sub(r"\s+", " ", str(x)))[:600] for x in line) + "\n" for line in out)
     (CAT / "break-table.tsv").write_text(text, encoding="utf-8", newline="\n")
     at = {n: k for k, n in enumerate(HEAD.split("\t"))}

@@ -1,0 +1,119 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "xfs-val-4k-dirty-v4-log1",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-val-4k-dirty-v4-log1-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 12582912,
+      "sha256": "d8e781e4e326f57b3b63a2de5f00622e15cfa7ccb6a97119a7994248f15022b3",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-dirty-v4-log1-img0.vhdx.zst",
+        "bytes": 5870,
+        "sha256": "4bdf634e1e71e2dd43f519a33ae32a0647f340e239af5b8326a75e0b6fbdde3e"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-val-4k-dirty-v4-log1.view.jsonl",
+      "bytes": 65400,
+      "sha256": "7088ef943c69c67746385a3c9f7d73281c980af2fb714bc5dc02b73e29f10e21",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-val-4k-dirty-v4-log1.view.jsonl.zst",
+        "bytes": 1893,
+        "sha256": "4db942a82be1b1bfcd1039effc7943933f91e778523ed14f91ff012f21bce080"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-val-4k-dirty-v4-log1.dump.txt",
+      "bytes": 51983,
+      "sha256": "5835fc838b930c035720daf196e3295c9cb10eb6fb1f8611d4994c36a3f871b5",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-dirty-v4-log1.dump.txt.zst",
+        "bytes": 2804,
+        "sha256": "df56b77b6466fd5b160accd004d842ecb118b8875bf8a467bd075c5b2f6098aa"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-val-4k-dirty-v4-log1.tally.json",
+      "bytes": 12066,
+      "sha256": "3411d39d9aa4bc355fd8d1bb08b85a6c4698397959375836c5eca55d598808a2",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-dirty-v4-log1.tally.json.zst",
+        "bytes": 2285,
+        "sha256": "1fb7f62e8114de8582f023a1344a2a17c5f9625637609f7e8b1cbde2caf84e01"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-VAL-LOG-053",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-LOG-228"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:sb.version=4 & xfs:log.buf.type.dino>0 & !xfs:log.item.icreate",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A replaying reader that knows a new inode chunk only as an ICREATE item or as a buffer flagged XFS_BLF_INODE_BUF drops the version 4 chunk's buffer items, which Linux replays as ordinary buffers (linux:fs/xfs/xfs_buf_item_recover.c:1099-1128): the 70 files are missing; the right reader gives all.",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-LOG-063",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-LOG-267"
+        ],
+        "holds": "xfs:log.state=dirty & !xfs:sb.versionnum_bit.logv2 & xfs:log.rec.version=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A replaying reader that steps h_len bytes to the next record of a version 1 log, where Linux writes h_len unrounded (linux:fs/xfs/xfs_log.c:1758-1762), instead of whole 512-byte blocks (BTOBB, linux:fs/xfs/xfs_log_recover.c:3168), lands inside a block, finds no next record and loses the file; the right reader gives the file with user.x.",
+        "proven": true
+      }
+    ]
+  }
+}

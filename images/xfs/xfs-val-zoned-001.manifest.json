@@ -1,0 +1,126 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "xfs-val-zoned-001",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-val-zoned-001-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "7272eafd57beb0746f2350eeaf804fba0314a9fea6ebf5aa6791681f9cbca1e3",
+      "published": {
+        "path": "xfs-3/xfs-val-zoned-001-img0.vhdx.zst",
+        "bytes": 19216,
+        "sha256": "6de027addb1ac0eef5df8b88b8fa1f6d497d3b8d16a3d856c422fcc39b404461"
+      }
+    },
+    {
+      "file": "xfs-val-zoned-001-img1.vhdx",
+      "role": "realtime",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "c96838c67b987959e5d12f14d147bf5e1a1ef5cb271f2ee68dae9b604da1559c",
+      "published": {
+        "path": "xfs-3/xfs-val-zoned-001-img1.vhdx.zst",
+        "bytes": 238629,
+        "sha256": "6d1d3a763d275cffc9a375f633d71324aef298fc4b659250608d152eda8874c7"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-val-zoned-001.view.jsonl",
+      "bytes": 18829,
+      "sha256": "5fae969d93812ceab21135d018160dc1c8ee624165dc0b3cafa254439056b0d0",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery",
+        "rtdev=/dev/vdb"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-val-zoned-001.view.jsonl.zst",
+        "bytes": 2279,
+        "sha256": "efafbba17fa81d62ebc1ed49ed237421ca64c8b520b6814970556014bea7a2ee"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-val-zoned-001.dump.txt",
+      "bytes": 46124,
+      "sha256": "67dbea97649d7be3c84cb485bf8aec9641060b545215806058a68e403235c98d",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-val-zoned-001.dump.txt.zst",
+        "bytes": 3930,
+        "sha256": "9b8c8e106c1ae25ab9f599114ac10fc5ca41bb97ccb6b718715d38178e53d908"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-val-zoned-001.tally.json",
+      "bytes": 213111,
+      "sha256": "53d773651cdae8f516772e5f471817358498d5798807b0bdb5d32846aec67d18",
+      "published": {
+        "path": "xfs-3/xfs-val-zoned-001.tally.json.zst",
+        "bytes": 5188,
+        "sha256": "e1eead433645d4f2d5852487757ffea19b592ef03df7d614ad2e5fee825f3a01"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-VAL-ZONED-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-ZONED-001",
+          "/cases/XFS-SB-031",
+          "/cases/XFS-ZONED-003",
+          "/cases/XFS-ZONED-004",
+          "/cases/XFS-ZONED-008",
+          "/cases/XFS-ZONED-009"
+        ],
+        "holds": "xfs:sb.incompat.zoned & !xfs:sb.incompat.zone_gaps & xfs:sb.rextsize=1 & xfs:rt.device=external",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that does not know zoned volumes reads the file from the data device and shows other bytes; right is the content from the realtime device.",
+        "proven": true
+      }
+    ]
+  }
+}

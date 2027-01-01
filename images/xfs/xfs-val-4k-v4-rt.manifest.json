@@ -1,0 +1,145 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "xfs-val-4k-v4-rt",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-val-4k-v4-rt-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "12b40f4c584466e925b5fce3caf8c18301aa383d2b162cf452b3e933d1e0d661",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-v4-rt-img0.vhdx.zst",
+        "bytes": 12716,
+        "sha256": "6304da1d70c9804d64ca53f94646ab543bde57ae2830519f74a3787584b538a4"
+      }
+    },
+    {
+      "file": "xfs-val-4k-v4-rt-img1.vhdx",
+      "role": "realtime",
+      "container": "vhdx",
+      "bytes": 9437184,
+      "sha256": "5aceeb953d94848f3a2d5c566df7dafcba204600835d739c8af3fdfc5074af8d",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-v4-rt-img1.vhdx.zst",
+        "bytes": 6043,
+        "sha256": "f3a17593923cf7e6a6dd84a22900b5c971f9108979b38569752347d2480068ee"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-val-4k-v4-rt.view.jsonl",
+      "bytes": 21333,
+      "sha256": "c28b0b67083d8e0b57d090fa8fa55e5a5007ca81d4caa77c01cd88d61d767317",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery",
+        "rtdev=/dev/vdb"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-val-4k-v4-rt.view.jsonl.zst",
+        "bytes": 2581,
+        "sha256": "2e6e3e5048ee8ddd967749e5882a587867db4c6f5ca94e676c3f883b4ebc7a95"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-val-4k-v4-rt.dump.txt",
+      "bytes": 20760,
+      "sha256": "0fa982337d65dcb83842cf45796f795d5ea63cde55e27b281952d3bb8d1468ca",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-v4-rt.dump.txt.zst",
+        "bytes": 2163,
+        "sha256": "8f1e0905848591049a577bee9409c63960d47e3bd864c9c175b118ce7b5e8689"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-val-4k-v4-rt.tally.json",
+      "bytes": 25102,
+      "sha256": "e0def82bb4e2cdd602af765b191a10706bc6f80b1944781e8d6d65c1f63945bc",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-v4-rt.tally.json.zst",
+        "bytes": 3160,
+        "sha256": "9f5e1280aec8dd4690a9a9c8571098b2e82e89b9c24bdaf880fda43617d0df05"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-VAL-EXTENT-015",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-BMAP-085"
+        ],
+        "holds": "xfs:inode.flag.realtime & xfs:inode.format=btree & xfs:inode.type=file & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "Reads the realtime extents of a file as data-device blocks (or its bmap tree from the realtime device), so the file returns wrong bytes or cannot be read; right are its 40 realtime blocks with zeros between them",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-INODE-013",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-INODE-086"
+        ],
+        "holds": "xfs:sb.version=4 & xfs:symlink.form=local & xfs:symlink.target_bytes=40 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes byte 127 of a version 2 inode for the second flags: the times and the count of extents come out wrong; the right reader gives the times of the version 2 inode.",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-SYMLINK-007",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-INODE-086/subject"
+        ],
+        "holds": "xfs:symlink.form=local & xfs:symlink.room>=100 & !xfs:inode.internal | xfs:sb.version=4 & xfs:symlink.form=remote & xfs:symlink.target_bytes=450 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that reads the target to a zero byte or to the end of the inode or block instead of di_size: the end of the old target follows; the right reader gives di_size bytes.",
+        "proven": true
+      }
+    ]
+  }
+}

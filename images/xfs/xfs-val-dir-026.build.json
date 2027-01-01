@@ -1,0 +1,578 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "xfs-val-dir-026",
+  "catalog": "xfs",
+  "built_as": "xfs-4k-dir-empty-block",
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0 (git e02d0a8efd81)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-23T14:39:39.942Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "300M",
+        "$WORK/xfs-4k-dir-empty-block-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:39:39.943Z"
+    },
+    {
+      "timestamp": "2026-12-23T14:39:40.057Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "SOURCE_DATE_EPOCH=1767225600",
+        "DETERMINISTIC_SEED=1",
+        "mkfs.xfs",
+        "-q",
+        "-f",
+        "-m",
+        "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-df77c9fc6815",
+        "-b",
+        "size=4096",
+        "-s",
+        "size=512",
+        "-d",
+        "agcount=4,noalign",
+        "-i",
+        "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+        "-l",
+        "internal=1,version=2,size=64m,lazy-count=1",
+        "-n",
+        "size=4096,version=2,ftype=1,parent=0",
+        "-L",
+        "empty-block",
+        "-K",
+        "$WORK/xfs-4k-dir-empty-block-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:39:40.069Z",
+      "cases_introduced": [
+        "XFS-DIR-076"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T14:39:40.171Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-23T14:39:40.247Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-dir-empty-block-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:39:46.388Z"
+    },
+    {
+      "timestamp": "2026-12-23T14:39:43.194Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T14:39:43.493Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:39:43.550Z"
+    },
+    {
+      "timestamp": "2026-12-23T14:39:43.804Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:39:43.814Z"
+    },
+    {
+      "timestamp": "2026-12-23T14:39:44.072Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:39:44.086Z"
+    },
+    {
+      "timestamp": "2026-12-23T14:39:44.367Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:39:44.396Z"
+    },
+    {
+      "timestamp": "2026-12-23T14:39:46.518Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T14:39:46.609Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-dir-empty-block-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "xfs-4k-dir-empty-block",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:39:52.436Z",
+      "cases_introduced": [
+        "XFS-DIR-076"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T14:39:49.684Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-23T14:39:49.922Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:39:49.992Z"
+    },
+    {
+      "timestamp": "2026-12-23T14:39:50.264Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-DIR-076"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:39:50.271Z",
+      "cases_introduced": [
+        "XFS-DIR-076"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T14:39:50.523Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-DIR-076/x",
+        "--seed",
+        "xfs-4k-dir-empty-block",
+        "--identity",
+        "/cases/XFS-DIR-076/x",
+        "--size",
+        "4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:39:50.793Z",
+      "cases_introduced": [
+        "XFS-DIR-076"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T14:39:51.091Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/XFS-DIR-076/d"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:39:51.106Z",
+      "cases_introduced": [
+        "XFS-DIR-076"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T14:39:51.391Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "link-many",
+        "$MOUNT/cases/XFS-DIR-076/x",
+        "$MOUNT/cases/XFS-DIR-076/d",
+        "--count",
+        "400",
+        "--name-len",
+        "5",
+        "--prefix",
+        "f0"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:39:51.672Z",
+      "cases_introduced": [
+        "XFS-DIR-076"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T14:39:51.938Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "rm",
+        "$MOUNT/cases/XFS-DIR-076/d/f0167",
+        "$MOUNT/cases/XFS-DIR-076/d/f0168",
+        "$MOUNT/cases/XFS-DIR-076/d/f0169",
+        "$MOUNT/cases/XFS-DIR-076/d/f0170",
+        "$MOUNT/cases/XFS-DIR-076/d/f0171",
+        "$MOUNT/cases/XFS-DIR-076/d/f0172",
+        "$MOUNT/cases/XFS-DIR-076/d/f0173",
+        "$MOUNT/cases/XFS-DIR-076/d/f0174",
+        "$MOUNT/cases/XFS-DIR-076/d/f0175",
+        "$MOUNT/cases/XFS-DIR-076/d/f0176",
+        "$MOUNT/cases/XFS-DIR-076/d/f0177",
+        "$MOUNT/cases/XFS-DIR-076/d/f0178",
+        "$MOUNT/cases/XFS-DIR-076/d/f0179",
+        "$MOUNT/cases/XFS-DIR-076/d/f0180",
+        "$MOUNT/cases/XFS-DIR-076/d/f0181",
+        "$MOUNT/cases/XFS-DIR-076/d/f0182",
+        "$MOUNT/cases/XFS-DIR-076/d/f0183",
+        "$MOUNT/cases/XFS-DIR-076/d/f0184",
+        "$MOUNT/cases/XFS-DIR-076/d/f0185",
+        "$MOUNT/cases/XFS-DIR-076/d/f0186",
+        "$MOUNT/cases/XFS-DIR-076/d/f0187",
+        "$MOUNT/cases/XFS-DIR-076/d/f0188",
+        "$MOUNT/cases/XFS-DIR-076/d/f0189",
+        "$MOUNT/cases/XFS-DIR-076/d/f0190",
+        "$MOUNT/cases/XFS-DIR-076/d/f0191",
+        "$MOUNT/cases/XFS-DIR-076/d/f0192",
+        "$MOUNT/cases/XFS-DIR-076/d/f0193",
+        "$MOUNT/cases/XFS-DIR-076/d/f0194",
+        "$MOUNT/cases/XFS-DIR-076/d/f0195",
+        "$MOUNT/cases/XFS-DIR-076/d/f0196",
+        "$MOUNT/cases/XFS-DIR-076/d/f0197",
+        "$MOUNT/cases/XFS-DIR-076/d/f0198",
+        "$MOUNT/cases/XFS-DIR-076/d/f0199",
+        "$MOUNT/cases/XFS-DIR-076/d/f0200",
+        "$MOUNT/cases/XFS-DIR-076/d/f0201",
+        "$MOUNT/cases/XFS-DIR-076/d/f0202",
+        "$MOUNT/cases/XFS-DIR-076/d/f0203",
+        "$MOUNT/cases/XFS-DIR-076/d/f0204",
+        "$MOUNT/cases/XFS-DIR-076/d/f0205",
+        "$MOUNT/cases/XFS-DIR-076/d/f0206",
+        "$MOUNT/cases/XFS-DIR-076/d/f0207",
+        "$MOUNT/cases/XFS-DIR-076/d/f0208",
+        "$MOUNT/cases/XFS-DIR-076/d/f0209",
+        "$MOUNT/cases/XFS-DIR-076/d/f0210",
+        "$MOUNT/cases/XFS-DIR-076/d/f0211",
+        "$MOUNT/cases/XFS-DIR-076/d/f0212",
+        "$MOUNT/cases/XFS-DIR-076/d/f0213",
+        "$MOUNT/cases/XFS-DIR-076/d/f0214",
+        "$MOUNT/cases/XFS-DIR-076/d/f0215",
+        "$MOUNT/cases/XFS-DIR-076/d/f0216",
+        "$MOUNT/cases/XFS-DIR-076/d/f0217",
+        "$MOUNT/cases/XFS-DIR-076/d/f0218",
+        "$MOUNT/cases/XFS-DIR-076/d/f0219",
+        "$MOUNT/cases/XFS-DIR-076/d/f0220",
+        "$MOUNT/cases/XFS-DIR-076/d/f0221",
+        "$MOUNT/cases/XFS-DIR-076/d/f0222",
+        "$MOUNT/cases/XFS-DIR-076/d/f0223",
+        "$MOUNT/cases/XFS-DIR-076/d/f0224",
+        "$MOUNT/cases/XFS-DIR-076/d/f0225",
+        "$MOUNT/cases/XFS-DIR-076/d/f0226",
+        "$MOUNT/cases/XFS-DIR-076/d/f0227",
+        "$MOUNT/cases/XFS-DIR-076/d/f0228",
+        "$MOUNT/cases/XFS-DIR-076/d/f0229",
+        "$MOUNT/cases/XFS-DIR-076/d/f0230",
+        "$MOUNT/cases/XFS-DIR-076/d/f0231",
+        "$MOUNT/cases/XFS-DIR-076/d/f0232",
+        "$MOUNT/cases/XFS-DIR-076/d/f0233",
+        "$MOUNT/cases/XFS-DIR-076/d/f0234",
+        "$MOUNT/cases/XFS-DIR-076/d/f0235",
+        "$MOUNT/cases/XFS-DIR-076/d/f0236",
+        "$MOUNT/cases/XFS-DIR-076/d/f0237",
+        "$MOUNT/cases/XFS-DIR-076/d/f0238",
+        "$MOUNT/cases/XFS-DIR-076/d/f0239",
+        "$MOUNT/cases/XFS-DIR-076/d/f0240",
+        "$MOUNT/cases/XFS-DIR-076/d/f0241",
+        "$MOUNT/cases/XFS-DIR-076/d/f0242",
+        "$MOUNT/cases/XFS-DIR-076/d/f0243",
+        "$MOUNT/cases/XFS-DIR-076/d/f0244",
+        "$MOUNT/cases/XFS-DIR-076/d/f0245",
+        "$MOUNT/cases/XFS-DIR-076/d/f0246",
+        "$MOUNT/cases/XFS-DIR-076/d/f0247",
+        "$MOUNT/cases/XFS-DIR-076/d/f0248",
+        "$MOUNT/cases/XFS-DIR-076/d/f0249",
+        "$MOUNT/cases/XFS-DIR-076/d/f0250",
+        "$MOUNT/cases/XFS-DIR-076/d/f0251",
+        "$MOUNT/cases/XFS-DIR-076/d/f0252",
+        "$MOUNT/cases/XFS-DIR-076/d/f0253",
+        "$MOUNT/cases/XFS-DIR-076/d/f0254",
+        "$MOUNT/cases/XFS-DIR-076/d/f0255",
+        "$MOUNT/cases/XFS-DIR-076/d/f0256",
+        "$MOUNT/cases/XFS-DIR-076/d/f0257",
+        "$MOUNT/cases/XFS-DIR-076/d/f0258",
+        "$MOUNT/cases/XFS-DIR-076/d/f0259",
+        "$MOUNT/cases/XFS-DIR-076/d/f0260",
+        "$MOUNT/cases/XFS-DIR-076/d/f0261",
+        "$MOUNT/cases/XFS-DIR-076/d/f0262",
+        "$MOUNT/cases/XFS-DIR-076/d/f0263",
+        "$MOUNT/cases/XFS-DIR-076/d/f0264",
+        "$MOUNT/cases/XFS-DIR-076/d/f0265",
+        "$MOUNT/cases/XFS-DIR-076/d/f0266",
+        "$MOUNT/cases/XFS-DIR-076/d/f0267",
+        "$MOUNT/cases/XFS-DIR-076/d/f0268",
+        "$MOUNT/cases/XFS-DIR-076/d/f0269",
+        "$MOUNT/cases/XFS-DIR-076/d/f0270",
+        "$MOUNT/cases/XFS-DIR-076/d/f0271",
+        "$MOUNT/cases/XFS-DIR-076/d/f0272",
+        "$MOUNT/cases/XFS-DIR-076/d/f0273",
+        "$MOUNT/cases/XFS-DIR-076/d/f0274",
+        "$MOUNT/cases/XFS-DIR-076/d/f0275",
+        "$MOUNT/cases/XFS-DIR-076/d/f0276",
+        "$MOUNT/cases/XFS-DIR-076/d/f0277",
+        "$MOUNT/cases/XFS-DIR-076/d/f0278",
+        "$MOUNT/cases/XFS-DIR-076/d/f0279",
+        "$MOUNT/cases/XFS-DIR-076/d/f0280",
+        "$MOUNT/cases/XFS-DIR-076/d/f0281",
+        "$MOUNT/cases/XFS-DIR-076/d/f0282",
+        "$MOUNT/cases/XFS-DIR-076/d/f0283",
+        "$MOUNT/cases/XFS-DIR-076/d/f0284",
+        "$MOUNT/cases/XFS-DIR-076/d/f0285",
+        "$MOUNT/cases/XFS-DIR-076/d/f0286",
+        "$MOUNT/cases/XFS-DIR-076/d/f0287",
+        "$MOUNT/cases/XFS-DIR-076/d/f0288",
+        "$MOUNT/cases/XFS-DIR-076/d/f0289",
+        "$MOUNT/cases/XFS-DIR-076/d/f0290",
+        "$MOUNT/cases/XFS-DIR-076/d/f0291",
+        "$MOUNT/cases/XFS-DIR-076/d/f0292",
+        "$MOUNT/cases/XFS-DIR-076/d/f0293",
+        "$MOUNT/cases/XFS-DIR-076/d/f0294",
+        "$MOUNT/cases/XFS-DIR-076/d/f0295",
+        "$MOUNT/cases/XFS-DIR-076/d/f0296",
+        "$MOUNT/cases/XFS-DIR-076/d/f0297",
+        "$MOUNT/cases/XFS-DIR-076/d/f0298",
+        "$MOUNT/cases/XFS-DIR-076/d/f0299",
+        "$MOUNT/cases/XFS-DIR-076/d/f0300",
+        "$MOUNT/cases/XFS-DIR-076/d/f0301",
+        "$MOUNT/cases/XFS-DIR-076/d/f0302",
+        "$MOUNT/cases/XFS-DIR-076/d/f0303",
+        "$MOUNT/cases/XFS-DIR-076/d/f0304",
+        "$MOUNT/cases/XFS-DIR-076/d/f0305",
+        "$MOUNT/cases/XFS-DIR-076/d/f0306",
+        "$MOUNT/cases/XFS-DIR-076/d/f0307",
+        "$MOUNT/cases/XFS-DIR-076/d/f0308",
+        "$MOUNT/cases/XFS-DIR-076/d/f0309",
+        "$MOUNT/cases/XFS-DIR-076/d/f0310",
+        "$MOUNT/cases/XFS-DIR-076/d/f0311",
+        "$MOUNT/cases/XFS-DIR-076/d/f0312",
+        "$MOUNT/cases/XFS-DIR-076/d/f0313",
+        "$MOUNT/cases/XFS-DIR-076/d/f0314",
+        "$MOUNT/cases/XFS-DIR-076/d/f0315",
+        "$MOUNT/cases/XFS-DIR-076/d/f0316",
+        "$MOUNT/cases/XFS-DIR-076/d/f0317",
+        "$MOUNT/cases/XFS-DIR-076/d/f0318",
+        "$MOUNT/cases/XFS-DIR-076/d/f0319",
+        "$MOUNT/cases/XFS-DIR-076/d/f0320",
+        "$MOUNT/cases/XFS-DIR-076/d/f0321",
+        "$MOUNT/cases/XFS-DIR-076/d/f0322",
+        "$MOUNT/cases/XFS-DIR-076/d/f0323",
+        "$MOUNT/cases/XFS-DIR-076/d/f0324",
+        "$MOUNT/cases/XFS-DIR-076/d/f0325",
+        "$MOUNT/cases/XFS-DIR-076/d/f0326",
+        "$MOUNT/cases/XFS-DIR-076/d/f0327",
+        "$MOUNT/cases/XFS-DIR-076/d/f0328",
+        "$MOUNT/cases/XFS-DIR-076/d/f0329",
+        "$MOUNT/cases/XFS-DIR-076/d/f0330",
+        "$MOUNT/cases/XFS-DIR-076/d/f0331",
+        "$MOUNT/cases/XFS-DIR-076/d/f0332",
+        "$MOUNT/cases/XFS-DIR-076/d/f0333"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:39:51.947Z",
+      "cases_introduced": [
+        "XFS-DIR-076"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T14:39:52.196Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:39:52.208Z"
+    },
+    {
+      "timestamp": "2026-12-23T14:39:52.435Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:39:52.467Z"
+    },
+    {
+      "timestamp": "2026-12-23T14:39:52.556Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-23T14:39:52.767Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py",
+        "set",
+        "dir:/cases/XFS-DIR-076/d:1",
+        "--crc",
+        "recompute",
+        "+64:2=0xffff",
+        "+66:2=0x0fc0",
+        "+4094:2=0x40",
+        "+48:2=0x40",
+        "+50:2=0x0fc0",
+        "$WORK/xfs-4k-dir-empty-block-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:39:52.860Z",
+      "cases_introduced": [
+        "XFS-DIR-076"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T14:39:52.927Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py",
+        "set",
+        "dir:/cases/XFS-DIR-076/d:8388608",
+        "--crc",
+        "recompute",
+        "+1364:4=0",
+        "+58:2=168",
+        "+4088:2=0x0fc0",
+        "$WORK/xfs-4k-dir-empty-block-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:39:53.007Z",
+      "cases_introduced": [
+        "XFS-DIR-076"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T14:39:53.095Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py",
+        "set",
+        "inode:/cases/XFS-DIR-076/x",
+        "--crc",
+        "recompute",
+        "nlink=233",
+        "$WORK/xfs-4k-dir-empty-block-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-23T14:39:53.177Z",
+      "cases_introduced": [
+        "XFS-DIR-076"
+      ]
+    },
+    {
+      "timestamp": "2026-12-23T14:39:53.266Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py set dir:/cases/XFS-DIR-076/d:1 --crc recompute +64:2=0xffff +66:2=0x0fc0 +4094:2=0x40 +48:2=0x40 +50:2=0x0fc0 $WORK/xfs-4k-dir-empty-block-img0.dd; python3 $REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py set dir:/cases/XFS-DIR-076/d:8388608 --crc recompute +1364:4=0 +58:2=168 +4088:2=0x0fc0 $WORK/xfs-4k-dir-empty-block-img0.dd; python3 $REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py set inode:/cases/XFS-DIR-076/x --crc recompute nlink=233 $WORK/xfs-4k-dir-empty-block-img0.dd",
+      "cases_introduced": [
+        "XFS-DIR-076"
+      ]
+    }
+  ],
+  "design": "510c6e3256af1b54243ec02079373fb557a931a7cf2c9bf58befcb17c118dbe9"
+}

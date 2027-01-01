@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fix-scope gate (SI-056): a settle or fix unit may change only the records it was given.
+"""Fix-scope gate: a settle or fix unit may change only the records it was given.
 
 Usage:
     python tools/corpus/common/check-fix-scope.py --fix-list <list> --before <before.jsonl> --after <after.jsonl>
@@ -7,15 +7,16 @@ Usage:
 (--verbose: every OUT-OF-SCOPE and UNTOUCHED line; by default at most 5 of each, then a count)
 
 Fix list: one record ID per line (`#` comments and blank lines ignored); `+<ID>` allows a new record with that ID (a fix that splits a
-record). --allow-new allows any new record (a settle adds stubs for missing scenarios). Records are matched by `id`; a record is
-changed when any field differs. A record of --before missing from --after is always out of scope (IDs are permanent: retire it).
+record). --allow-new allows any new record (a settle adds the forms that were missing). Records are matched by `id`; a record is
+changed when any field differs. A record of --before missing from --after is always out of scope: a case that
+is none after all stays as given and gets a row in back.tsv, from which merge.py moves it.
 --open-only (the dispute unit driver.py creates): the only allowed change is appending `open` entries of kind `dispute`.
 Prints `OUT-OF-SCOPE <ID>: <what>` for each change the list does not allow and `UNTOUCHED <ID>` on stderr for listed records the
 unit did not change. --changed-out writes the IDs of the changed and added records, one per line: the records of the one re-review.
 Exit 1 on any out-of-scope change, 2 on bad input, else 0. Python 3.9+, stdlib only.
 
-Example: a settle given T-DIR-001..T-DIR-003 that retires T-DIR-002 (status, retired_reason, moved_to) and adds stub T-DIR-004 passes
-with the list `T-DIR-001 T-DIR-002 T-DIR-003` (one per line) and --allow-new; changing T-OPS-001 fails.
+Example: a settle given T-VAL-DIR-001 to T-VAL-DIR-003 that corrects T-VAL-DIR-002 and adds T-GRD-DIR-004 passes with those three in the
+list (one per line) and --allow-new; changing T-VAL-OPS-001 fails.
 """
 import argparse
 import json
@@ -73,7 +74,7 @@ def main():
     bad, changed = [], []
     for rid in sorted(set(before) | set(after)):
         if rid not in after:
-            bad.append(f"OUT-OF-SCOPE {rid}: removed (IDs are permanent: retire the record instead)")
+            bad.append(f"OUT-OF-SCOPE {rid}: removed (keep the record as given, with a row in back.tsv)")
         elif rid not in before:
             if (rid in new or a.allow_new) and not a.open_only:
                 changed.append(rid)

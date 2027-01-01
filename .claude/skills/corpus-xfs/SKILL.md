@@ -1,6 +1,6 @@
 ---
 name: corpus-xfs
-description: The XFS catalog's own scripts and guidance for the disk format conformance corpus - the plug-in the common tools load, the anchor and invariant extractors, the keys and locators tables, and the Phase 2 plug-in, on-disk reader, tally part, field editor and fixture plan. Use this with corpus-discover, corpus-invariants or corpus-build whenever the format is XFS - to build, observe, tally or regenerate an XFS fixture, edit fields of an XFS image, append records to an XFS log, read or change an XFS case rule or fact, or read an XFS view, tally or dump (xfs_db, xfs_logprint). The machine itself is set up by corpus-host-setup.
+description: The XFS catalog's own scripts and guidance for the disk format conformance corpus - the plug-ins the common tools load, the list extractors, the keys and locators tables, the on-disk reader, tally part, field editor, fixture plan and break files. Use this with corpus-discover or corpus-build whenever the format is XFS - to build, observe, tally or regenerate an XFS fixture, edit fields of an XFS image, append records to an XFS log, read or change an XFS tally rule or fact, or read an XFS view, tally or dump (xfs_db, xfs_logprint). The machine itself is set up by corpus-host-setup.
 ---
 
 # XFS: the catalog's scripts and guidance
@@ -13,18 +13,21 @@ own. The catalog is `catalog/xfs/`. The build machine (WSL, `/opt/corpus/env-xfs
 
 | Script (`scripts/` unless a path is given) | What it does |
 |---|---|
-| `plugin.py`, `anchors/`, `invariants/`, `make-keys.py`, `make-locators.py` | Phase 1: the source trees, the extractors, `keys.tsv` and `locators.tsv` |
-| `phase2.py` | XFS's part of the Phase 2 engine: mount options of the view, the driver's quiet log lines, the view's own values, the dump, the second oracle, `xfs_repair`'s verdicts, the options that replay a log, the registry texts |
+| `plugin.py`, `anchors/`, `invariants/`, `make-keys.py`, `make-locators.py` | The source trees, the list extractors, `keys.tsv` and `locators.tsv` |
+| `phase2.py` | XFS's part of the build engine: mount options of the view, the driver's quiet log lines, the view's own values, the dump, the second oracle, `xfs_repair`'s verdicts, the options that replay a log, the registry texts |
 | `xfs_edit.py` | The field editor, `$EDIT` in a design: `show`, `set`, `log-zero`, `log-append`. Its head lists the references, fields and values |
 | `ops.py` | `$OPS` in a design: raw attribute names and link targets, a zoned format, write-back held off, a socket. Its head lists them |
-| `make-plan.py` | Writes `catalog/xfs/fixture-plan.tsv` and `.md` from the cases (`--catalog DIR`: those of another worktree) and their rules; placements are its `ROUTES`, those of a rule's other forms (column `forms`) its `FORM_ROUTES` |
-| `make-designs.py` | Writes the design of a planned image from the plan, the catalog run's recipes (`--recipes`) and the records; `stale` lists the images whose records changed, `refresh` makes their designs again, `accept` takes a hand-written one as still right. Steps by case are in `catalog/xfs/case-steps.json`; what it cannot translate it refuses, for a person to write there with `"by": "hand"`. `check-break` and `break` take break files of the catalog run |
-| `make-breaks.py` | Writes the designs of the images of broken forms from `catalog/xfs/breaks/`: the edit, what is wrong and what a reader that misses it shows, on a shared base (`BASES`) in which a wrong number leads to other valid data |
-| `trusting-reader.py` | What a reader that checks nothing returns from those images: right, other data or an error |
-| `break-edit.py` | `$BREAK` in a design: the edits of a break file, by `run-break.py`'s own code |
+| `make-plan.py` | Writes `catalog/xfs/fixture-plan.tsv` and `.md` from the valid cases (`--catalog DIR`: those of another worktree) and their tally rules; placements are its `ROUTES`, those of a rule's other forms (column `forms`) its `FORM_ROUTES` |
+| `make-designs.py` | Writes the design of a planned image from the plan, recipes of `run-break.py` (`--recipes`) and the records; `stale` lists the images whose records changed, `refresh` makes their designs again, `accept` takes a hand-written one as still right. Steps by case are in `catalog/xfs/case-steps.json`; what it cannot translate it refuses, for a person to write there with `"by": "hand"`. `check-break` and `break` take break files |
+| `breaks.md`, `run-break.py`, `run-breaks.py`, `break-edit.py`, `ed.py` | A break file: one edit of an image as it is run against the driver and `xfs_repair`; `$BREAK` in a design makes the same edit |
+| `make-breaks.py`, `bulk-breaks.py`, `break-text.py`, `break-table.py` | Designs of broken cases from their break files, on a shared base in which a wrong number leads to other valid data; many at once; the readme's words; what the tries showed (`break-table.tsv`) |
+| `prove-break.py`, `trusting-reader.py`, `xfs_checks.py` | What readers with one mistake, or with no checks, return from a broken image; `xfs_checks.py` is the right reader with the driver's checks |
+| `against-answers.py` | Any stored image, broken or valid: what a careless reader returns, held against the strict and the lenient answer of its manifest. `fails both` is what `proven` means; enter it in `expect.tsv` with the reader's name. A mistake that passes the lenient answer needs another mistake or another answer |
+| `wrong-readers.py`, `siblings.py`, `against-linux.py` | Proofs of the `shows` lines: a reader with one mistake, where the same reader is right, and the right reader held against the stored view |
+| `record-departures.py` | Holds every design and stored image against its record's `build` and `requires` |
 | `try-design.py` | Builds, tallies and observes a design in a scratch copy and prints what is wrong with it; `--facts` shows what the tally saw; `--final` is the real build. Two run at a time |
 | `design-brief.py`, `design-unit.md` | The brief and the method of a worker unit that writes designs (`dispatch.py`, step `designs`) |
-| `plain-rules.py` | Tries every case rule on nine volumes nothing was done to (v5, v5 without a metadata directory, v4; fresh, used, dirty). A rule one of them meets must have a `plain` row in `catalog/xfs/rule-ok.tsv` with the reason (`rule-check.py --plain` looks at the cases of edits alone, so it calls the other rows stale). Run it after a change of a rule or a fact |
+| `plain-rules.py` | Tries every tally rule on nine volumes nothing was done to (v5, v5 without a metadata directory, v4; fresh, used, dirty). A rule one of them meets must have a `plain` row in `catalog/xfs/rule-ok.tsv` with the reason (`rule-check.py --plain` looks at the cases of edits alone, so it calls the other rows stale). Run it after a change of a rule or a fact |
 | `tools/corpus/common/xfs_disk.py` | The on-disk reader: field tables, checksums, trees, directories, attributes, dquots, the log's records, transactions and items |
 | `tools/corpus/common/tally_xfs.py` | The tally part: facts from `xfs_disk.py`. No fact comes from a dump tool or the driver |
 | `tools/corpus/common/tests/fixture/test_tally_xfs.py` | The reader, the editor and the rules' vocabulary, without an image; runs on Windows |
@@ -32,10 +35,11 @@ own. The catalog is `catalog/xfs/`. The build machine (WSL, `/opt/corpus/env-xfs
 
 ## Building a fixture
 
-A design is `catalog/xfs/designs/<slug>.json`; in WSL as root from the repository root: `bash tools/corpus/phase2/build-design.sh <slug>`.
+A design is `catalog/xfs/designs/<slug>.json` (a broken case's slug is its name in lower case); in WSL as root from the repository root: `bash tools/corpus/phase2/build-design.sh <slug>`.
 The plan is `catalog/xfs/fixture-plan.md`.
+A folder under `/cases` on a built disk may have an older name of its case; `fixturelib.case_folder` finds it.
 
-- **Start from the format of `designs/xfs-4k-default.json`** and change what the fixture is about. It names every feature mkfs.xfs
+- **Start from the format of `designs/xfs-val-4k-default.json`** and change what the fixture is about. It names every feature mkfs.xfs
   turns on by default (metadata directory, parent pointers, reverse map, reflink, large counters, exchange, `autofsck`); never leave
   one to the default. `-m crc=0` refuses the v5 features: name them off or leave them out as mkfs asks.
 - `mkfs.xfs` refuses less than 300 MiB; the image is sparse. `--unsupported` (first option) allows less, down to a 16 MiB volume.
@@ -53,8 +57,9 @@ The plan is `catalog/xfs/fixture-plan.md`.
   (`-l logdev=`, `-r rtdev=`).
 - **Older writers**: `"writers": {"linux": "3.10", "xfsprogs": "3.2.4"}`, with the rows `env-xfs.tsv` has. xfs_db 7.3 refuses a volume with
   version 1 inodes (Linux 2.6.12, xfsprogs 1.3.0), so its dump is empty; the tally reads one.
+  The records' routes also use Linux 2.6.20 and mkfs.xfs 3.1.11-g906b762f; the 32-bit (i386) Linux 3.10 of `XFS-VAL-LOG-045` has no host script.
 - **Zoned** volumes: mkfs.xfs takes `-r zoned=1` on an ordinary disk, external (`rtdev=`) or internal; the driver then finds each
-  write pointer from the reverse map (`xfs_query_write_pointer`). Zone gaps (`xfs-4k-zoned-gaps`) come only from a format on a device
+  write pointer from the reverse map (`xfs_query_write_pointer`). Zone gaps (`xfs-val-zoned-002`) come only from a format on a device
   with zones: `umount`, `$OPS format-zoned` (a null_blk in the VM, copied to the ordinary disk) and `mount` are its first steps. An internal section of five
   zones has room for about 20 MiB of files.
 - VM steps may use `xfs_io`, `xfs_quota`, `xfs_growfs`, `xfs_freeze`, `xfs_spaceman`, `xfs_rtcp`; host steps `xfs_db`, `xfs_admin`,
@@ -80,10 +85,10 @@ The plan is `catalog/xfs/fixture-plan.md`.
 The driver replays a dirty log at every mount, also a read-only one, and so does a right reader:
 
 - **The view of a dirty log is `ro`** (with `logdev=` and `rtdev=`): the volume after the replay. Its `xfs:log_recovery` holds the driver's
-  recovery lines, and observe fails when the mount did not replay. The checker word is compared with it. A replay that the driver refuses is the view: the state `refused`.
+  recovery lines, and observe fails when the mount did not replay. The checker's verdict is compared with it. A replay that the driver refuses is the view: the state `refused`.
 - **Every other view is `ro,norecovery`**: no log is replayed, for there is nothing in it. observe reads a dirty volume so too, for the tally's
   names and the second oracle, and does not keep that listing.
-- The reader word of a case comes from a mount with the design's own options, which replays the log.
+- The result of a case comes from a mount with the design's own options, which replays the log.
 
 ## The checker
 
@@ -119,7 +124,7 @@ A normal replay is `reads-as-valid`; any other line still gives `warn-continue`.
   metadata leaves it out.
 - The driver's unmount record has `oh_len` 0 and its 8 bytes after the operation header all the same; mkfs writes `oh_len` 8.
 - `xfs:log.*` is what the log holds, not what the volume would hold after a replay.
-- In `case-rules.tsv` a rule `-` has the reason in its note: that case is checked by hand.
+- In `tally-rules.tsv` a rule `-` has the reason in its note: that case is checked by hand.
 - **Alternatives of a rule are forms of the case**, and one image is seldom enough: the note then starts with `partial:` and says what else
   is wanted. Forms one image can hold are joined with `&`. A form that every volume has is not an alternative: the rule asks for the other.
 

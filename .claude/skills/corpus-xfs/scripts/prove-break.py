@@ -71,16 +71,11 @@ def readers():
     return w
 
 
-RECORDS = {   # mistakes that a record names for its break (element 0, or with the element's number)
-    "LOG-151": ("begins a transaction again at a second start", []),   # as xfs_disk.py does; see control()
-    "DIR-041": ("reads a folder in its inode up to its size, not to its count", [("        for _ in range(count):\n            n, off = raw[pos], be(raw, pos + 1, 2)\n", "        while pos < inode.f[\"size\"]:\n            n, off = raw[pos], be(raw, pos + 1, 2)\n")]),
-    "ATTR-010-1": ("goes through the attributes in the inode up to the list's size, not by their count", [("            for _ in range(raw[2]):\n", "            while pos + 3 <= min(a['totsize'], len(raw)):\n")]),
-    "INODE-032": ("keeps the link count in 32 bits with a sign", [('"nlink": i.nlink,', '"nlink": i.nlink - (i.nlink >> 31 << 32),')]),
-    "SB-015": ("takes the superblock's count of blocks for the end of the volume", [
-        ("        self.f.seek(off)\n        return self.f.read(n)\n", "        n = n if off == 0 else max(0, min(n, self.told() - off))\n        self.f.seek(off)\n        return self.f.read(n)\n\n    def told(self):\n        self.f.seek(4)\n        size, blocks = struct.unpack(\">IQ\", self.f.read(12))\n        return size * blocks\n")]),
-    "INODE-072": ("takes as many extents as the inode counts", [
+RECORDS = {   # mistakes that a record names for its case
+    "XFS-VAL-INODE-019": ("keeps the link count in 32 bits with a sign", [('"nlink": i.nlink,', '"nlink": i.nlink - (i.nlink >> 31 << 32),')]),
+    "XFS-GRD-INODE-023": ("takes as many extents as the inode counts", [
         ("        need(\"bmap.count\", len(fk.extents) == fk.count, f\"inode {i.ino}: {len(fk.extents)} extents, not {fk.count}\")\n", "        del fk.extents[fk.count:]\n")]),
-    "INV-DIR-019": ("goes from leaf to leaf of a folder's hash table by the forward pointers", [
+    "XFS-GRD-DIR-050": ("goes from leaf to leaf of a folder's hash table by the forward pointers", [
         ("        for db in sorted({(o + k) // per * per for o, _, c, _ in fk.extents for k in range(0, c) if o + k < leaf_at}):\n            got", """        if form == "node":
             blk, steps, at = leaf_at, 0, 56 if self.v5 else 12
             while True:
@@ -105,27 +100,6 @@ RECORDS = {   # mistakes that a record names for its break (element 0, or with t
         for db in sorted({(o + k) // per * per for o, _, c, _ in fk.extents for k in range(0, c) if o + k < leaf_at}):
             got""")]),
 }
-
-
-def control(key, disks, m, work):
-    """The volume that the record's reader is compared with, where it is not the one before all edits: LOG-151 adds sound changes to the log, and then breaks them."""
-    if key != "LOG-151":
-        return None
-    path = str(work / "control.dd")
-    subprocess.run(["cp", "--sparse=always", disks[0], path], check=True)
-    v = m.Volume(*disks)
-    log = m.Log(v)
-    bno = log.active[-1]["bno"]
-    at = v.fsb(v.sb["logstart"]) + 512 * (bno + 1) + 225
-    with open(path, "r+b") as f:
-        f.seek(at)
-        if f.read(1) != b"\x01":
-            raise SystemExit(f"prove-break: no second start at {at}")
-        f.seek(at)
-        f.write(b"\0")
-        f.seek(at - 225 - 512 + 32)
-        f.write(bytes(4))   # h_crc: 0 is no checksum, which a reader of both versions passes
-    return (path, *disks[1:])
 
 
 class Behind(bytes):
@@ -426,12 +400,13 @@ def judge(slug, undo, store=None):
         disks = stored(slug, store, work) if store else w.disks_of(slug, work, fl, tl)
         sound = (str(work / "sound.dd"), *disks[1:])
         subprocess.run(["cp", "--sparse=always", disks[0], sound[0]], check=True)
+        k = 1 if disks[1] and (not disks[2] or Path(disks[1]).name == "1.dd" and '"$IMG1"' in (ROOT / "catalog" / "xfs" / "designs" / f"{slug}.json").read_text(encoding="utf-8")) else 2
         with open(sound[0], "r+b") as f:
             for at, old, *other in json.loads(Path(undo).read_text(encoding="utf-8")):
-                if other:   # on the realtime device
-                    if sound[2] == disks[2]:
-                        sound = (*sound[:2], shutil.copy(disks[2], work / "sound-rt.dd").__str__())
-                    with open(sound[2], "r+b") as g:
+                if other:   # on the second disk that the break names: the log's or the realtime device
+                    if sound[k] == disks[k]:
+                        sound = (*sound[:k], str(shutil.copy(disks[k], work / "sound-other.dd")), *sound[k + 1:])
+                    with open(sound[k], "r+b") as g:
                         g.seek(at)
                         g.write(bytes.fromhex(old))
                     continue
@@ -482,12 +457,11 @@ def judge(slug, undo, store=None):
             a, b = plain(t, sound[0], **way), plain(t, disks[0], **way)
             got[label] = against(a, {p: {"error": o["error"]} if {"lstat", "read", "readdir"} & {x.split(": ")[0] for x in o.get("error", "").split("; ")} else
                                      {"type": o.get("type"), "size": o.get("size") if o.get("type") != "dir" else None, "content": (o.get("content") or "")[:16] or None} for p, o in (first or {}).items()}, b)
-        key = slug.split("-inv-", 1)[1].upper()   # RECORDS names a record (its element 0) or one of its other elements
-        key = key[:-2] if key.endswith("-0") else key
+        key = slug.upper()   # RECORDS names cases, whose own images are named like them
         if key in RECORDS:
             own = w.module("own-" + key)
             own.OPEN = None
-            a, _, why = look(w, own, control(key, disks, m, work) or sound, skip=unhashed)
+            a, _, why = look(w, own, sound, skip=unhashed)
             if a is None or any("error" in o for o in a.values()):
                 raise SystemExit(f"prove-break: the record's reader fails on the sound volume: {why or next(o['error'] for o in a.values() if 'error' in o)}")
             b, more, why = look(w, own, disks, skip=unhashed)
@@ -535,7 +509,7 @@ def main():
     a = ap.parse_args()
     r = judge(a.slug, a.undo or a.store / "undo.json", a.store)
     d = json.loads((ROOT / "catalog" / "xfs" / "designs" / f"{a.slug}.json").read_text(encoding="utf-8"))
-    r["key"] = hashlib.sha256(json.dumps([d["configuration"], d["steps"]], sort_keys=True).encode()).hexdigest()[:8]   # break-table.py: the edit and the base that were tried
+    r["key"] = hashlib.sha256(json.dumps([d.get("configuration") or d.get("base_fixture"), d["steps"]], sort_keys=True).encode()).hexdigest()[:8]   # break-table.py: the edit and the base that were tried
     if a.out:
         a.out.parent.mkdir(parents=True, exist_ok=True)
         a.out.write_text(json.dumps(r, indent=1), encoding="utf-8")

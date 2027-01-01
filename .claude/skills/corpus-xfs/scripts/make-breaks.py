@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""The designs of the images of broken forms: the edit is that of the break file catalog/xfs/breaks/<invariant ID>-<n>.json (breaks.md), the rest is in
-catalog/xfs/break-images/, a file of the same name for each break that has an image. Usage (repository root):
-  python .claude/skills/corpus-xfs/scripts/make-breaks.py [BREAK...]      all of break-images without a name
-A break without a file there gets the record's rule as purpose, its `shows` from the proof (bulk-breaks.py), and its base by the broken structure: `groups`
+"""The designs of the images of broken forms: the edit is that of the break file catalog/xfs/breaks/ (breaks.md), the rest is in
+catalog/xfs/break-images/, a file of the same name. Usage (repository root):
+  python .claude/skills/corpus-xfs/scripts/make-breaks.py [CASE...]      every case with a file in break-images without a name
+A case without a file there gets the record's mistake as purpose, its `shows` from the proof (bulk-breaks.py), and its base by the broken structure: `groups`
 for a superblock or group header of a plain volume, else the break file's own, with `company` (below) after its steps.
 A file of break-images: `company` false for a base that must stay as it is; `alone` true where Linux hangs or crashes; `base`, a name of BASES, where the break file's own base (make-designs.py translates it) shows less; `edits`, where the shared
 base needs others; `purpose`, one sentence on what is wrong; `shows`, what a reader that misses it returns, and what is right; `readme`, more
@@ -100,17 +100,18 @@ BASES = {   # name: (size, mkfs options, steps, more of the design)
 }
 
 
-def design(x, md, invariants):
-    m = re.fullmatch(r"XFS-INV-((?:INV-)?[A-Z0-9]+)-(\d+)-(\d+)", x["id"])
-    cid = x["id"].rsplit("-", 1)[0]
-    if cid not in invariants:
-        raise SystemExit(f"{x['id']}: no live invariant")
+def design(x, md, files, records):
+    if x["id"] not in files:
+        raise SystemExit(f"{x['id']}: no case has this break")
+    cid, _, image = files[x["id"]]
+    slug = cid.lower()
+    image = image or "xfs-4k-" + slug[4:]
     more = {}
-    if "purpose" not in x:   # a break without a text of its own: the record's rule, and bulk-breaks.py says after the try what a reader shows
-        x["purpose"] = "The volume breaks this rule: " + str(invariants[cid]["rule"]).strip().rstrip(".") + "."
+    if "purpose" not in x:   # a break without a text of its own: the record's mistake, and bulk-breaks.py says after the try what a reader shows
+        x["purpose"] = str(records[cid].get("mistake") or records[cid].get("scenario")).strip().rstrip(".") + "."
         x["shows"] = PENDING
     own, plain = x["base"], re.compile(r"(?:-m \S+ )?-l size=16m")
-    if isinstance(own, dict) and re.match(r"(SB|AG|ALLOC)-", x["id"][8:]) and own["size"] == "128m" and not own.get("rt") and plain.fullmatch(own["mkfs"]) \
+    if isinstance(own, dict) and re.match(r"XFS-INV-(SB|AG|ALLOC)-", x["id"]) and own["size"] == "128m" and not own.get("rt") and plain.fullmatch(own["mkfs"]) \
             and all(re.match(r"(?:\w=)?(?:sb|agi|agf|agfl)\(", e.get("ed", "")) and "I(" not in e["ed"] and "crc=0" not in own["mkfs"] for e in x["edits"]):
         x["base"], meta = "groups", re.match(r"-m (\S+)", own["mkfs"])
         x["format"] = [*x.get("format", []), *(["-m", meta[1]] if meta else [])]
@@ -118,8 +119,7 @@ def design(x, md, invariants):
         if x["base"] == "log":
             x["edits"] = [{**e, "nth": "mid"} if "item" in e and "nth" not in e and "match" not in e else e for e in x["edits"]]
         size, options, steps, more = BASES[x["base"]]
-        slug = f"xfs-4k-inv-{m[1].lower()}-{m[2]}-{m[3]}"
-        meta = [*(["crc=0"] if x.get("version") == 4 else []), "uuid=" + md.UUID + hashlib.sha256(slug.encode()).hexdigest()[:12]]
+        meta = [*(["crc=0"] if x.get("version") == 4 else []), "uuid=" + md.UUID + hashlib.sha256(image.encode()).hexdigest()[:12]]
         d = {"slug": slug, "configuration": {"size": size, "format": ["mkfs.xfs", "--unsupported", "-m", ",".join(meta), *options, *x.get("format", []), "-K"], "mount": []},
              "steps": [s if isinstance(s, dict) else {"argv": s} for s in steps()]}
         d["steps"].append({"where": "host", "case": [cid], "argv": ["$BREAK", json.dumps({"edits": x["edits"], "crc": x["crc"]}, ensure_ascii=False), "$IMG"]})
@@ -128,7 +128,7 @@ def design(x, md, invariants):
         tmp.parent.mkdir(exist_ok=True)
         tmp.write_text(json.dumps({k: x[k] for k in ("id", "base", "edits", "crc", "mount", "expected") if k in x}), encoding="utf-8")
         try:
-            d = md.break_design(tmp, invariants)
+            d = md.break_design(tmp, files, records)
             if "'rtsb'" in json.dumps(x["edits"]):   # it lies on the realtime device
                 d["steps"][-1]["argv"].append("$IMG1")
         finally:
@@ -151,7 +151,7 @@ def design(x, md, invariants):
                 d["steps"] = [*steps[:-1], *more_steps, steps[-1]]
     if x.get("quota_later"):
         d["configuration"]["mount"] = []
-    out = {"slug": d["slug"], "purpose": f"Break {m[3]} of {cid}. {x['purpose']}", "configuration": d["configuration"], "shows": {cid: x["shows"]}, **more}
+    out = {"slug": d["slug"], "purpose": f"{cid}. {x['purpose']}", "configuration": d["configuration"], "shows": {cid: x["shows"]}, **more}
     if x.get("damage"):
         out["damage_after_replay"] = x["damage"] if isinstance(x["damage"], dict) else {"refused": True, "lines": x["damage"], "reason": x["reason"]}
     out.update({k: x[k] for k in ("content", "accepted", "refusal", "refuses", "break_steps", "alone") if k in x})
@@ -164,15 +164,20 @@ def main():
     spec = importlib.util.spec_from_file_location("make_designs", Path(__file__).with_name("make-designs.py"))
     md = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(md)
-    invariants = {r["id"]: r for r in map(json.loads, (CAT / "invariants.jsonl").read_text(encoding="utf-8").splitlines()) if r.get("status") != "retired"}
+    files, records = md.break_files(CAT), md.cb.cases(CAT)
     readmes = json.loads(READMES.read_text(encoding="utf-8")) if READMES.is_file() else {}
-    names = sys.argv[1:] or sorted(p.stem for p in (CAT / "break-images").glob("*.json"))
+    names = sys.argv[1:] or sorted(c for c, r in records.items() if (p := md.break_file(c, CAT)) and (CAT / "break-images" / p.name).is_file())
     skipped = 0
     for n in names:
-        name = f"{n if n.startswith('XFS-INV-') else 'XFS-INV-' + n}.json"
-        x = {"crc": "recompute", **json.loads((CAT / "breaks" / name).read_text(encoding="utf-8")), **(json.loads(own.read_text(encoding="utf-8")) if (own := CAT / "break-images" / name).is_file() else {})}
+        file = md.break_file(n, CAT)
+        if not file:
+            skipped += 1
+            print(f"{n}: no break file")
+            continue
+        own = CAT / "break-images" / file.name
+        x = {"crc": "recompute", **json.loads(file.read_text(encoding="utf-8")), **(json.loads(own.read_text(encoding="utf-8")) if own.is_file() else {})}
         try:
-            d = design(x, md, invariants)
+            d = design(x, md, files, records)
         except md.Cannot as e:
             skipped += 1
             print(f"{n}: no design: {e}")
@@ -180,6 +185,7 @@ def main():
         (CAT / "designs" / f"{d['slug']}.json").write_text(json.dumps(d, indent=1, ensure_ascii=False), encoding="utf-8", newline="\n")
         dirty = any("crash" in s for s in d["steps"]) or any("append" in e for e in x["edits"])
         readmes[d["slug"]] = "\n\n".join(t for t in (x["purpose"] + " The rest of the volume is sound.", x.get("readme"), NO_REPLAY if dirty else None) if t)
+    READMES.parent.mkdir(parents=True, exist_ok=True)
     READMES.write_text(json.dumps(readmes, indent=1, ensure_ascii=False), encoding="utf-8")
     print(f"make-breaks: {len(names) - skipped} designs" + (f", {skipped} without" if skipped else ""))
 

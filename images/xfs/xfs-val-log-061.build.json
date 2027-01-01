@@ -1,0 +1,374 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "xfs-val-log-061",
+  "catalog": "xfs",
+  "built_as": "xfs-4k-log-append-uuid",
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0 (git e02d0a8efd81)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-22T11:29:51.061Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "300M",
+        "$WORK/xfs-4k-log-append-uuid-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:29:51.062Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:29:51.181Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "SOURCE_DATE_EPOCH=1767225600",
+        "DETERMINISTIC_SEED=1",
+        "mkfs.xfs",
+        "-q",
+        "-f",
+        "-m",
+        "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-a0219406b1a8",
+        "-b",
+        "size=4096",
+        "-s",
+        "size=512",
+        "-d",
+        "agcount=4,noalign",
+        "-i",
+        "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+        "-l",
+        "internal=1,version=2,size=64m,lazy-count=1",
+        "-n",
+        "size=4096,version=2,ftype=1,parent=1",
+        "-L",
+        "log-append-u",
+        "-K",
+        "$WORK/xfs-4k-log-append-uuid-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:29:51.199Z",
+      "cases_introduced": [
+        "XFS-LOG-264"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:29:51.346Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-22T11:29:51.444Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-log-append-uuid-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:29:55.137Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:29:54.200Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T11:29:54.480Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:29:54.555Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:29:54.777Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:29:54.785Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:29:55.035Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:29:55.051Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:29:55.268Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:29:55.302Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:29:55.371Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-22T11:29:55.497Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-log-append-uuid-img0.dd",
+        "--crash",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "xfs-4k-log-append-uuid",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:30:04.750Z",
+      "cases_introduced": [
+        "XFS-LOG-264"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:29:58.958Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-22T11:29:59.330Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:29:59.393Z"
+    },
+    {
+      "timestamp": "2026-12-22T11:29:59.610Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-LOG-264"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:29:59.616Z",
+      "cases_introduced": [
+        "XFS-LOG-264"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:29:59.829Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:29:59.876Z",
+      "cases_introduced": [
+        "XFS-LOG-264"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:30:00.106Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/ops.py",
+        "hold-writeback"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:30:00.369Z",
+      "cases_introduced": [
+        "XFS-LOG-264"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:30:00.608Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:30:00.638Z",
+      "cases_introduced": [
+        "XFS-LOG-264"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:30:00.859Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-LOG-264/subject",
+        "--seed",
+        "xfs-4k-log-append-uuid",
+        "--identity",
+        "/cases/XFS-LOG-264/subject",
+        "--ranges",
+        "0:1048576",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:30:01.043Z",
+      "cases_introduced": [
+        "XFS-LOG-264"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:30:01.275Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:30:01.300Z",
+      "cases_introduced": [
+        "XFS-LOG-264"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:30:01.547Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "crash",
+        "shutdown",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:30:01.795Z",
+      "cases_introduced": [
+        "XFS-LOG-264"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:30:05.002Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 xfs warning or error line(s) in its kernel log; the boot ended by the crash step (shutdown) with the volume mounted, no sync, no unmount: vm-run.sh exit 0 with --crash, no exit file from the VM, the image left as a power cut leaves it",
+      "cases_introduced": [
+        "XFS-LOG-264"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:30:05.260Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py",
+        "set",
+        "agf:0",
+        "--crc",
+        "recompute",
+        "+64:16=fill:0xa5:16",
+        "+208:8=4294967318",
+        "$WORK/xfs-4k-log-append-uuid-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-22T11:30:05.402Z",
+      "cases_introduced": [
+        "XFS-LOG-264"
+      ]
+    },
+    {
+      "timestamp": "2026-12-22T11:30:05.521Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py set agf:0 --crc recompute +64:16=fill:0xa5:16 +208:8=4294967318 $WORK/xfs-4k-log-append-uuid-img0.dd",
+      "cases_introduced": [
+        "XFS-LOG-264"
+      ]
+    }
+  ]
+}

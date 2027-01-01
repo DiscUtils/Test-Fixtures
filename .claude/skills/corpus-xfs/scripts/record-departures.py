@@ -354,11 +354,14 @@ def check(slug, cases, records, old):
         aimed = {c: [s for s in design["steps"] if c in (s.get("case") or [])] for c in cases}
         tally = ROOT / "images/xfs" / f"{slug}.tally.json"
         held = json.loads(tally.read_text(encoding="utf-8")).get("cases") or {} if tally.is_file() else {}   # a state of the whole volume has no steps
+        import fixturelib as fl
+        bp = ROOT / "images/xfs" / f"{slug}.build.json"
+        build = json.loads(bp.read_text(encoding="utf-8")) if bp.is_file() else {"catalog": "xfs"}
+        rows = sorted(fl.case_names(build), key=lambda r: (r["new_image"] != slug, r["reason"].startswith("merged")))   # the case's own folder on this disk first
         out = []
         for c in cases:
             r = records[c]
-            routes = r.get("build") or r.get("break") or []
-            routes = routes if isinstance(routes, list) else [routes]
+            routes = r.get("build", [])
             must = [x for x in r.get("requires") or [] if isinstance(x, dict)]
             lack = [f"requires {t}" for t in missing(options([x for x in must if "option" in x]), conf, disk)]
             for x in must:
@@ -371,7 +374,8 @@ def check(slug, cases, records, old):
             for x in routes:
                 if x.get("by") == "field-edit":
                     base = missing(options([]), conf, disk)
-                    got.append(base + (["no finished image"] if p is None else edits_of(p, "/cases/" + c, x.get("edits") or [])))
+                    folder = next((f for f in fl.case_paths(build, c, rows) if p is not None and p.of(f)), "/cases/" + c)
+                    got.append(base + (["no finished image"] if p is None else edits_of(p, folder, x.get("edits") or [])))
                 else:
                     miss = missing(options(x.get("options")), conf, disk)
                     if x.get("writer") in ("xfs_admin", "xfs_repair") and not any(x["writer"] in " ".join(map(str, s.get("argv", ()))) for s in design["steps"] + (design.get("source") or [])):
@@ -394,14 +398,10 @@ def main():
     a = ap.parse_args()
     path = CATALOG / "departures.tsv"
     settled = {tuple(x.split("\t")[:2]): x.split("\t")[2] for x in (path.read_text(encoding="utf-8").splitlines()[1:] if path.exists() else [])}
-    records = {}
-    for f in ("cases", "invariants"):
-        for line in (CATALOG / f"{f}.jsonl").read_text(encoding="utf-8").splitlines():
-            r = json.loads(line)
-            records[r["id"]] = r
+    records = {r["id"]: r for r in map(json.loads, (CATALOG / "cases.jsonl").read_text(encoding="utf-8").splitlines())}
     rows, none = {}, []
-    for x in (CATALOG / "fixture-plan.tsv").read_text(encoding="utf-8").splitlines()[1:]:
-        c, slug = x.split("\t")[:2]
+    plan = [x.split("\t")[:2] for x in (CATALOG / "fixture-plan.tsv").read_text(encoding="utf-8").splitlines()[1:]]
+    for c, slug in plan + [[c, c.lower()] for c, r in records.items() if r["class"] != "VAL"]:   # a broken case has its own image
         if c in records and (not a.want or any(fnmatch.fnmatch(slug, w) or fnmatch.fnmatch(c, w) for w in a.want)):
             if (CATALOG / "designs" / f"{slug}.json").is_file():
                 rows.setdefault(slug, []).append(c)

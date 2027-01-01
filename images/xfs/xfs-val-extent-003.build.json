@@ -1,0 +1,453 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "xfs-val-extent-003",
+  "catalog": "xfs",
+  "built_as": "xfs-4k-long-extent",
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0 (git e02d0a8efd81)",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-24T12:39:50.077Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "20G",
+        "$WORK/xfs-4k-long-extent-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:39:50.078Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:39:50.191Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "env",
+        "SOURCE_DATE_EPOCH=1767225600",
+        "DETERMINISTIC_SEED=1",
+        "mkfs.xfs",
+        "-q",
+        "-f",
+        "-m",
+        "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-acee254785cf",
+        "-b",
+        "size=4096",
+        "-s",
+        "size=512",
+        "-d",
+        "agcount=2,noalign",
+        "-i",
+        "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+        "-l",
+        "internal=1,version=2,size=64m,lazy-count=1",
+        "-n",
+        "size=4096,version=2,ftype=1,parent=1",
+        "-L",
+        "long-extent",
+        "-K",
+        "$WORK/xfs-4k-long-extent-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:39:50.214Z",
+      "cases_introduced": [
+        "XFS-BMAP-008"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:39:50.309Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2026-12-24T12:39:50.412Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-long-extent-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "prepare",
+        "--opts",
+        ""
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:39:54.947Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:39:53.302Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T12:39:53.660Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:39:53.742Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:39:54.161Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:39:54.181Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:39:54.565Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:39:54.582Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:39:54.925Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:39:54.959Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:39:55.208Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "prepare VM: linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-24T12:39:55.319Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-long-extent-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "xfs-4k-long-extent",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:40:00.667Z",
+      "cases_introduced": [
+        "XFS-BMAP-008"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:39:58.620Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T12:39:58.861Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:39:58.924Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:39:59.166Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "-p",
+        "$MOUNT/cases/XFS-BMAP-008"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:39:59.174Z",
+      "cases_introduced": [
+        "XFS-BMAP-008"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:39:59.499Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "xfs_io",
+        "-f",
+        "-c",
+        "falloc 0 8589930496",
+        "-c",
+        "fsync",
+        "$MOUNT/cases/XFS-BMAP-008/subject-a"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:39:59.522Z",
+      "cases_introduced": [
+        "XFS-BMAP-008"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:39:59.873Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "xfs_io",
+        "-f",
+        "-c",
+        "falloc 0 8589934592",
+        "-c",
+        "fsync",
+        "$MOUNT/cases/XFS-BMAP-008/subject-b"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:39:59.887Z",
+      "cases_introduced": [
+        "XFS-BMAP-008"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:40:00.260Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:40:00.278Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:40:00.648Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:40:00.684Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:40:00.936Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2026-12-24T12:40:01.176Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py",
+        "set",
+        "extent:/cases/XFS-BMAP-008/subject-a:0",
+        "--crc",
+        "recompute",
+        "unwritten=0",
+        "$WORK/xfs-4k-long-extent-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:40:01.349Z",
+      "cases_introduced": [
+        "XFS-BMAP-008"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:40:01.450Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py",
+        "set",
+        "rec:rmapbt:0:/cases/XFS-BMAP-008/subject-a",
+        "--crc",
+        "recompute",
+        "offset=0",
+        "$WORK/xfs-4k-long-extent-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:40:01.613Z",
+      "cases_introduced": [
+        "XFS-BMAP-008"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:40:01.700Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py set extent:/cases/XFS-BMAP-008/subject-a:0 --crc recompute unwritten=0 $WORK/xfs-4k-long-extent-img0.dd; python3 $REPO/.claude/skills/corpus-xfs/scripts/xfs_edit.py set rec:rmapbt:0:/cases/XFS-BMAP-008/subject-a --crc recompute offset=0 $WORK/xfs-4k-long-extent-img0.dd",
+      "cases_introduced": [
+        "XFS-BMAP-008"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:40:01.787Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$TOOLS/vm/vm-run.sh",
+        "--kernel",
+        "7.3-all",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/xfs-4k-long-extent-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "xfs",
+        "steps",
+        "--opts",
+        "",
+        "--seed",
+        "xfs-4k-long-extent",
+        "--file",
+        "$WORK/steps-2.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:40:06.090Z",
+      "cases_introduced": [
+        "XFS-BMAP-008"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:40:04.687Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2026-12-24T12:40:04.912Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "xfs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:40:04.982Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:40:05.219Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/XFS-BMAP-008/subject-a",
+        "--seed",
+        "xfs-4k-long-extent",
+        "--identity",
+        "/cases/XFS-BMAP-008/subject-a",
+        "--ranges",
+        "0:4096,4294963200:4096,4294967296:4096,8589926400:4096",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:40:05.448Z",
+      "cases_introduced": [
+        "XFS-BMAP-008"
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T12:40:05.702Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:40:05.720Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:40:06.018Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2026-12-24T12:40:06.048Z"
+    },
+    {
+      "timestamp": "2026-12-24T12:40:06.390Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 2): linux 7.3.0; 0 xfs warning or error line(s) in its kernel log"
+    }
+  ],
+  "design": "246fc1f0e6c4a6533c74fd09c85d6c5dae1234b97552ce9862cbc3865f131236"
+}

@@ -6,7 +6,7 @@ Usage (from the repository root, on Windows or in WSL as root):
   python .claude/skills/corpus-xfs/scripts/try-design.py SLUG           catalog/xfs/designs/<slug>.json, in a copy of the repository
   python .claude/skills/corpus-xfs/scripts/try-design.py --facts SLUG [PATH]   the last try's facts of the objects under PATH, or of the volume
   python .claude/skills/corpus-xfs/scripts/try-design.py --final SLUG   the real build, tools/corpus/phase2/build-design.sh
-Prints one line per problem, one per case, then `try <slug>: clean` or `try <slug>: NOT CLEAN`. `expected` is the record's word: a
+Prints one line per problem, one per case, then `try <slug>: clean` or `try <slug>: NOT CLEAN`. `expected` is the record's result: a
 difference is no fault of the design by itself. What to look at is left in .corpus-work/xfs/tries/<slug>/: build.log, facts.json (the
 tally's facts, which the rules are tested on), observation.json, view.jsonl. At most two builds ($XFS_SLOTS) run at a time; the next waits.
 Exit 0 clean, 1 not clean, 2 could not run."""
@@ -52,6 +52,11 @@ def final(slug):
     return w.returncode
 
 
+def breaks(design):
+    """Whether the design edits the image by a break file."""
+    return '"$BREAK"' in design.read_text(encoding="utf-8")
+
+
 def explained(slug, repo, design, run):
     """For a broken form: when the right reader, which makes Linux's checks, shows the image as Linux does, what the dump and the tally find beside
     Linux's view is the break, and so is each other line that nobody expects: files that Linux no longer shows, the kernel's report, a reader or checker word
@@ -63,7 +68,7 @@ def explained(slug, repo, design, run):
     look = lambda *argv: subprocess.run(["nice", "-n", "19", "python3", *argv], cwd=repo, env={**os.environ, "CORPUS_IMAGE_STORE": str(repo.parent / "store")}, stdout=subprocess.PIPE,  # noqa: E731
                                         stderr=subprocess.STDOUT, text=True, errors="replace").stdout
     new, had = [], [x["text"] for x in d.get("accepted", ())]
-    if "-inv-log-" in slug and not stale:
+    if re.match(r"xfs-\w+-log-", slug) and not stale:
         new += [(re.sub(r"^.*?(?=wrong checksum)", "", x), "the break: this record of the log is not as the driver wrote it") for x in look("tools/corpus/common/tally.py", "checksums", slug).splitlines()[1:] if "xfs:log." in x]
     if stale:
         new += [(x, "the break leaves this checksum wrong") for x in look("tools/corpus/common/tally.py", "checksums", slug).splitlines()[1:]]
@@ -89,6 +94,28 @@ def explained(slug, repo, design, run):
     return bool(new)
 
 
+def bring_base(design, repo, store):
+    """What a design with "base_fixture" starts from, for the scratch copy: the manifests and build records of the base and of the owners of its images
+    in the repository copy `repo`, and links to the stored images, those that a step names too, in `store`."""
+    d = json.loads(design.read_text(encoding="utf-8"))
+    if "base_fixture" not in d:
+        return
+    images, base = ROOT / "images" / "xfs", d["base_fixture"]
+    manifest = images / f"{base}.manifest.json"
+    if not manifest.is_file():
+        return   # the build says it
+    names = {e["file"] for e in json.loads(manifest.read_text(encoding="utf-8"))["images"]} | set(re.findall(r"xfs-[a-z0-9-]+-img\d+\.vhdx", json.dumps(d["steps"])))
+    for slug in {base, *map(fl.image_owner, names)}:
+        for f in (images / f"{slug}.manifest.json", images / f"{slug}.build.json"):
+            if f.is_file():
+                shutil.copy(f, repo / "images" / "xfs" / f.name)
+    (store / "xfs").mkdir(parents=True, exist_ok=True)
+    for name in names:
+        stored = fl.image_dir("xfs") / name
+        if fl.is_kept(stored):
+            (store / "xfs" / fl.kept(stored).name).symlink_to(fl.kept(stored).resolve())
+
+
 def trial(slug):
     work, out = Path(SCRATCH) / slug, ROOT / ".corpus-work" / "xfs" / "tries" / slug
     for d in (work, out):
@@ -100,6 +127,7 @@ def trial(slug):
     (repo / "images" / "xfs").mkdir(parents=True)
     env = {**os.environ, "CORPUS_IMAGE_STORE": str(work / "store"), "CORPUS_UNPACK_DIR": str(work)}
     design = repo / "catalog" / "xfs" / "designs" / f"{slug}.json"
+    bring_base(design, repo, work / "store")
     log, bad = open(out / "build.log", "w", encoding="utf-8"), []
 
     def run(what, *argv):
@@ -123,9 +151,9 @@ def trial(slug):
         run("the tally misses a case", common + "tally.py", "aimed", slug)
         run("a wrong checksum no case explains", common + "tally.py", "checksums", slug)
         ok = not run("observe", common + "regen-fixture.py", "xfs", slug, "--packing", str(design), "--work", str(work / "o")).returncode
-        size = sum(p.stat().st_size for p in (work / "store" / "xfs").iterdir()) >> 20
+        size = sum(p.stat().st_size for p in (work / "store" / "xfs").glob(f"{slug}-img*")) >> 20
         print(f"images: {size} MB stored")
-    if ok and "-inv-" in slug and explained(slug, repo, design, run):
+    if ok and breaks(design) and explained(slug, repo, design, run):
         bad[:] = [x for x in bad if not x.startswith("a wrong checksum")]
         run("a wrong checksum no case explains", common + "tally.py", "checksums", slug)
     if ok:
@@ -136,26 +164,25 @@ def trial(slug):
         for p in images.glob(f"{slug}*view.jsonl"):
             shutil.copy(p, out / p.name[len(slug) + 1:])
         want = {}
-        for name in ("cases", "invariants"):
-            for line in (repo / "catalog" / "xfs" / f"{name}.jsonl").read_text(encoding="utf-8").splitlines():
-                if line.strip():
-                    r = json.loads(line)
-                    want[r["id"]] = r.get("expected") or {}
+        for line in (repo / "catalog" / "xfs" / "cases.jsonl").read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                r = json.loads(line)
+                want[r["id"]] = r.get("expected") or {}
         cases = json.loads(obs.read_text(encoding="utf-8"))["cases"]
         same = [c for c, v in cases.items() if v.get("checker") == "fix-no-loss"]
         if same and len(cases) > 1:
             print(f"look: xfs_repair changes this volume, one verdict for all cases: does it have a line about each of {', '.join(same)}? If not, they may not share the image")
         for c, v in cases.items():
-            word = lambda k: want[c].get(k) if isinstance(want[c].get(k), str) else json.dumps(want[c].get(k))[:160]  # noqa: E731
-            print(f"{c}\tat {v.get('tally')}\treader {v.get('reader')} (expected {word('reader')})\tchecker {v.get('checker', 'unchecked')} (expected {word('checker')})")
+            word = want.get(c, {}).get("result")
+            print(f"{c}\tat {v.get('tally')}\treader {v.get('reader')} (expected {word})\tchecker {v.get('checker', 'unchecked')}")
     if ok:
         r = run('a "shows" line is not true', ".claude/skills/corpus-xfs/scripts/wrong-readers.py", slug)
         print(r.stdout.strip().splitlines()[-1])
-    undo = next((work / "b").rglob("*.undo.json"), None) if "-inv-" in slug and built else None
+    undo = next((work / "b").rglob("*.undo.json"), None) if built else None   # only a design with `$BREAK` leaves one
     if undo:   # also when Linux could not be asked: what the readers return is known all the same
         keep = out / "store"   # prove-break.py --store reads the image again without a build
         keep.mkdir()
-        for p in [undo, images / f"{slug}.build.json", *(work / "store" / "xfs").iterdir()]:
+        for p in [undo, images / f"{slug}.build.json", *(work / "store" / "xfs").glob(f"{slug}-img*")]:
             shutil.copy(p, keep / ("undo.json" if p == undo else p.name))
         p = run("no proof", ".claude/skills/corpus-xfs/scripts/prove-break.py", slug, "--undo", str(undo), "--out", str(out / "proof.json"))
         print(p.stdout.strip().splitlines()[-1] if p.stdout.strip() else "proof: nothing said")

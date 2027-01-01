@@ -72,7 +72,7 @@ Source: `xfsprogs-dev:repair/`. Pointer form `file:line symbol`. "-n" = `no_modi
 
 ## check: leaf entry INCOMPLETE
 - `XFS_ATTR_INCOMPLETE` on a leaf entry only logs (`do_log`) `attribute entry #%d in attr block %u, inode %llu is INCOMPLETE` and does not clear the fork (`attr_repair.c:720-730`), to keep security labels. For a remote INCOMPLETE entry the value is not read (`attr_repair.c:602-603`) and `valueblk == 0` is accepted (`attr_repair.c:581-582`).
-- This differs from shortform, where INCOMPLETE removes the entry (`attr_repair.c:317`). A catalog line saying that repair removes an INCOMPLETE leaf entry (XFS-ATTR-023) is true for shortform only; for a leaf entry repair keeps it.
+- This differs from shortform, where INCOMPLETE removes the entry (`attr_repair.c:317`). A catalog line saying that repair removes an INCOMPLETE leaf entry (XFS-VAL-XATTR-011) is true for shortform only; for a leaf entry repair keeps it.
 
 ## check: leaf entry overlaps the used-space map
 - A one-bit-per-byte map is seeded with `[0, header size)` (`attr_repair.c:688-689`). Each entry's slot `[start, start + sizeof(xfs_attr_leaf_entry))` is claimed first (`attr_repair.c:733-741`): a conflict prints `attribute entry %d in attr block %u, inode %llu claims already used space`, `clearit`. The body `[nameidx, nameidx + thissize)` is claimed after the name and hash checks (`attr_repair.c:757-764`): `attribute entry %d in attr block %u, inode %llu claims used space`, `clearit`.

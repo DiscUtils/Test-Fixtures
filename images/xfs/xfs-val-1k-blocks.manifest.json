@@ -1,0 +1,133 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "xfs-val-1k-blocks",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-val-1k-blocks-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 19922944,
+      "sha256": "8cf5d577c29579e9f5a54df6c79c684a2267d8bb9c3f46cf18745fd2e8772d2d",
+      "published": {
+        "path": "xfs-3/xfs-val-1k-blocks-img0.vhdx.zst",
+        "bytes": 281315,
+        "sha256": "f8956a0c6ccabfe4d1227b12ce116d974c32db12a1576fe80b2d2de5da3bb7cd"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-val-1k-blocks.view.jsonl",
+      "bytes": 16929,
+      "sha256": "daad6542f756425c27eeecc4bb7d63481150d8aa159a993453febed892404de5",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-val-1k-blocks.view.jsonl.zst",
+        "bytes": 2681,
+        "sha256": "8e6f1392c9247a7add5fea488fd8eee3a466e0c563a9af762a888b156bb53d39"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-val-1k-blocks.dump.txt",
+      "bytes": 39281,
+      "sha256": "a4ea4b16614cecf0215dbc3dd46e2590dad4c17179e7d175fa0666bcb9e962bb",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-val-1k-blocks.dump.txt.zst",
+        "bytes": 4470,
+        "sha256": "de883632cb7853b5ba02d7a62f7526e48d53197fff93b7b6b0d6d585d4bdc520"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-val-1k-blocks.tally.json",
+      "bytes": 51755,
+      "sha256": "c7b8bb3d13c5e856f6b3cfd3d5e7219ab8a7db18c7a181d661983409f8e74641",
+      "published": {
+        "path": "xfs-3/xfs-val-1k-blocks.tally.json.zst",
+        "bytes": 5141,
+        "sha256": "d4c953c4a1ac4606934772f87937404e6e473caef0991ed4e43c4595defecce0"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-VAL-SUPER-010",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-SB-037"
+        ],
+        "holds": "xfs:sb.blocksize=1024",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that assumes blocks of 4096 bytes: inode and extent places are wrong and reads fail or give other bytes; the right reader gives the written content with its holes.",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-SYMLINK-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-SYMLINK-006",
+          "/cases/XFS-SYMLINK-016"
+        ],
+        "holds": "xfs:sb.version=5 & xfs:sb.blocksize=1024 & xfs:symlink.form=remote & xfs:symlink.extents=2 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that reads one header for the whole target, or takes the two blocks as adjacent: header bytes or foreign bytes appear after character 968; the right reader gives the 1023 characters.",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-SYMLINK-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-SYMLINK-018"
+        ],
+        "holds": "xfs:sb.version=5 & xfs:sb.blocksize=1024 & xfs:symlink.form=remote & xfs:symlink.blocks=2 & xfs:symlink.extents=1 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that expects a header in every block: 56 bytes are dropped from the second block; the right reader gives the text running on into it, 1023 characters.",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -31,7 +31,11 @@ class Reader:
         self.f = open(path, "rb")
         self.f.seek(0, 2)
         self.end = self.f.tell()
+        self.beyond, self.past, self.within = "", False, 0   # what lies behind the end of the image, whether a name may go on in the next block, the groups that it knows (0: it asks nobody)
         s = self.sb = sb or self.at(0, 512)
+        if by == "copy":   # the sizes of the second superblock
+            s = self.sb = self.at(be(s, 84, 4) * be(s, 4, 4), 512)
+            by, self.within = "logs", be(s, 88, 4)
         self.agblocks, self.agcount, self.root, self.agblklog = be(s, 84, 4), be(s, 88, 4), be(s, 56, 8), s[124]
         self.v5, self.inopblog = (be(s, 100, 2) & 15) >= 5, s[123]
         self.bs, self.isize, self.ss = (1 << s[120], 1 << s[122], 1 << s[121]) if by == "logs" else (be(s, 4, 4), be(s, 104, 2), be(s, 102, 2))
@@ -82,10 +86,10 @@ class Reader:
             bno, lv = be(b, head + 4 * most + 4 * (lo - 1), 4), lv - 1
 
     def at(self, pos, n):
-        if pos + n > self.end or n > 1 << 28:
+        if n > 1 << 28 or pos + n > self.end and not self.beyond:
             raise ValueError("outside the disk")
         self.f.seek(pos)
-        return self.f.read(n)
+        return self.f.read(n).ljust(n, b"\0")
 
     def block(self, fsb, n):
         return self.at(((fsb >> self.agblklog) * self.agblocks + (fsb & (1 << self.agblklog) - 1)) * self.bs, n)
@@ -93,6 +97,8 @@ class Reader:
     def inode(self, ino):
         shift = self.agblklog + self.inopblog
         ag, a = ino >> shift, ino & (1 << shift) - 1
+        if self.within and ag >= self.within:
+            raise ValueError("a group that the volume does not have")
         pos = (ag * self.agblocks + a // self.inopb) * self.bs + a % self.inopb * self.isize
         return self.at(pos, max(self.isize, min(self.isize + 4096, self.end - pos)))   # with what follows: a reader that trusts a count reads on there
 
@@ -147,6 +153,8 @@ class Reader:
         return out
 
     def names(self, d):
+        if self.beyond and not any(d[:self.isize]):   # an inode of zeros: no names
+            return []
         core, t = 176 if d[4] >= 3 else 100, self.ftype
         if d[5] == 1:
             n, w, p, out = d[core], 8 if d[core + 1] else 4, core + 2, []
@@ -168,7 +176,7 @@ class Reader:
             extents = [x for at in range(0, -(-size // self.bs), unit) for x in [hit(at)] if x]
         for off, fsb, n in extents:
             for k in range(0, n * self.bs, self.dirblk):
-                b = self.block(fsb + k // self.bs, self.dirblk)
+                b = self.block(fsb + k // self.bs, self.dirblk * (1 + self.past))
                 p, end = head, self.dirblk
                 if be(b, 0, 4) in (0x58444233, 0x58443242):   # a single block: its hash table lies at the end
                     end -= 8 + 8 * be(b, end - 8, 4)
@@ -219,6 +227,8 @@ class Reader:
                 kind = TYPES.get(be(d, 2, 2) >> 12)
                 if self.types == "entries" and above:
                     kind = self.ftypes.get((path.rsplit(b"/", 1)[1], ino)) or kind
+                if self.types == "entries alone" and above:
+                    kind = self.ftypes.get((path.rsplit(b"/", 1)[1], ino)) or "unknown"
                 if kind == "file":
                     out[path] = (kind, be(d, 56, 8), self.content(d))
                 elif kind == "dir":

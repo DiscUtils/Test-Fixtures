@@ -1,0 +1,37 @@
+{
+ "slug": "xfs-dmg-log-158",
+ "purpose": "A set of disks in which the log disk is that of another volume, with changes that were not replayed.",
+ "base_fixture": "xfs-val-log-001",
+ "refuses": true,
+ "break_steps": 1,
+ "damage_after_replay": {
+  "refused": true,
+  "lines": [
+   "log has mismatched uuid - can't recover",
+   "empty log check failed",
+   "log mount/recovery failed: error -117",
+   "log mount failed",
+   "Internal error",
+   "Unmount and run xfs_repair",
+   "Call Trace:"
+  ],
+  "reason": "the damage: the log disk of another volume, which the driver refuses by its uuid"
+ },
+ "shows": {
+  "XFS-DMG-LOG-158": "does not compare the uuid of the log records with the volume's: replays the changes of the other volume; right: the volume is refused"
+ },
+ "steps": [
+  {
+   "where": "host",
+   "case": [
+    "XFS-DMG-LOG-158"
+   ],
+   "argv": [
+    "$BREAK",
+    "{\"edits\": [{\"ed\": \"import hashlib,pathlib,tempfile; sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[4]/'tools/corpus/common')); import fixturelib as fl; p=fl.image_dir('xfs')/'xfs-val-log-012-img1.vhdx'; assert fl.sha256_file(p)=='a20b326ca415a5b79cb6744c5c9252e9234ddab2e068351721b8d6af49e51eb4'; t=pathlib.Path(img).with_name('other-log.dd'); fl.unpack_image(p,t); b=t.read_bytes(); t.unlink(); F.seek(0,2); at=F.tell()-len(b); F.seek(at); old=F.read(len(b)); [(F.seek(at+k),F.write(b[k:k+512])) for k in range(0,len(b),512) if b[k:k+512]!=old[k:k+512]]; print('the log disk of xfs-val-log-012 in the place of this one')\"}], \"crc\": \"stale\"}",
+    "$IMG",
+    "$IMG1"
+   ]
+  }
+ ]
+}

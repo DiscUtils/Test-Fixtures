@@ -2,14 +2,14 @@
 """The images of many broken forms, each by script from its record: write the designs, try them, say from the proof what a wrong reader shows, build.
 
 Usage (repository root, WSL as root, nice 19):
-  python3 tools/corpus/phase2/batch.py -- python3 .claude/skills/corpus-xfs/scripts/bulk-breaks.py [-j N] [--try-only] BREAK...
-BREAK is a name of catalog/xfs/breaks without `XFS-INV-` (AG-002-0). All share the one VM of batch.py; -j is how many are on their way at a time. For each:
+  python3 tools/corpus/phase2/batch.py -- python3 .claude/skills/corpus-xfs/scripts/bulk-breaks.py [-j N] [--try-only] CASE...
+CASE is a broken case with a break file (breaks.md). All share the one VM of batch.py; -j is how many are on their way at a time. For each:
   1. make-breaks.py writes its design (before the first try, for all)
   2. try-design.py builds, observes and proves it in scratch (prove-break.py)
   3. an observed word that the record does not expect ends it here (`word differs`: the record or the image is wrong), as every other problem does
   4. `shows` is written from the proof, unless catalog/xfs/break-images has a text
   5. the real build, when the try was clean
-A break is tried once; nothing is tried again. The proof lies in .corpus-work/xfs/tries/<slug>/proof.json, from where break-table.py takes it; a row for
+A case is tried once; nothing is tried again. The proof lies in .corpus-work/xfs/tries/<slug>/proof.json, from where break-table.py takes it; a row for
 each in .corpus-work/xfs/bulk.tsv (slug, outcome, kind, seconds of the try and of the build, why). Prints the breaks that were not built, and the counts."""
 import argparse
 import collections
@@ -133,7 +133,7 @@ def named(slug):
 
 
 def one(name, try_only):
-    x = json.loads((CAT / "breaks" / f"XFS-INV-{name}.json").read_text(encoding="utf-8"))
+    x = json.loads(BREAKS[name].read_text(encoding="utf-8"))
     slug = SLUGS[name]
     start, outcome, proof, built = time.time(), "", {}, 0
     design = json.loads((CAT / "designs" / f"{slug}.json").read_text(encoding="utf-8"))
@@ -178,7 +178,7 @@ def one(name, try_only):
 
 LINUX = "Linux's way"
 KINDS = ("other data", "zeros", "loop", "crash", "overrun", "undetected", "ways differ", "gate", "no harm", "unseen")
-SLUGS = {}
+SLUGS, BREAKS = {}, {}   # by case: its image, its break file
 
 
 def main():
@@ -193,10 +193,11 @@ def main():
     spec.loader.exec_module(mb)
     sys.argv = ["make-breaks.py", *a.breaks]
     mb.main()
-    by_case = {}
-    for p in (CAT / "designs").glob("xfs-*-inv-*.json"):
-        by_case.setdefault(re.sub(r"^xfs-\w+-inv-", "", p.stem).upper(), p.stem)
-    SLUGS.update({b: by_case[b] for b in a.breaks if b in by_case})
+    spec = importlib.util.spec_from_file_location("make_designs", HERE / "make-designs.py")
+    md = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(md)
+    BREAKS.update({c: md.break_file(c, CAT) for c in a.breaks})
+    SLUGS.update({c: c.lower() for c in a.breaks if (CAT / "designs" / f"{c.lower()}.json").is_file()})
     start = time.time()
     (WORK / "tries").mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(a.j) as pool:

@@ -1,0 +1,119 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "xfs-val-4k-log-append-reuse",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-val-4k-log-append-reuse-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "ce7fe2b1d07ed66d8828bc99cc1801e0d21cfe41b51473aff3dd2e60daa7cc50",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-log-append-reuse-img0.vhdx.zst",
+        "bytes": 15467,
+        "sha256": "8345bfd604f44f2723ab73d79cd026abe6f9ab62bcc59f910e7576656e8d1d53"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-val-4k-log-append-reuse.view.jsonl",
+      "bytes": 7013,
+      "sha256": "a24fbd60dc7838908d7c9086b2beb6c58c8ed11372e995133ef686f7b6957634",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-val-4k-log-append-reuse.view.jsonl.zst",
+        "bytes": 1618,
+        "sha256": "a5329aa6007db568c0d88469c4d8341390b940bc4bc0da7cb4a9477e0637ce12"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-val-4k-log-append-reuse.dump.txt",
+      "bytes": 23325,
+      "sha256": "5f29194ae8b2426e9d9831df509b6c267fee17038528b2e286398f8097de1bd3",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-log-append-reuse.dump.txt.zst",
+        "bytes": 2841,
+        "sha256": "44c1ec3b7920cd805f1be4a1b9bf325cd91668e0840d8c6e72e96a1867e53fd7"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-val-4k-log-append-reuse.tally.json",
+      "bytes": 27317,
+      "sha256": "46bffdda29a79c6b171af0a4c0b6fe59f788740d9413d72b1e242e5d2fe9af53",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-log-append-reuse.tally.json.zst",
+        "bytes": 3414,
+        "sha256": "dd9fb51703aa81d629f0b38abdda6daa1cfbb8cd83810bf49cd515ebd6c641c2"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-VAL-LOG-067",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-LOG-271"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.buf.flag.cancel>0 & xfs:log.buf.type.symlink",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A replaying reader that ignores a later buffer cancel replays old metadata over a block that is now file data and corrupts the file.",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-LOG-068",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-LOG-272"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.open.bui>0 & xfs:log.bui.unwritten",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A replaying reader that does not finish the pending map intents with their unwritten flag shows the old bytes instead of zeros.",
+        "proven": true
+      }
+    ]
+  }
+}

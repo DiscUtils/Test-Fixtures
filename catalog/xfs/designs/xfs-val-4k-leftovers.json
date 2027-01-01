@@ -1,0 +1,274 @@
+{
+ "slug": "xfs-val-4k-leftovers",
+ "purpose": "What the driver leaves behind the live part of an inode: a removed attribute, an old extent record, the end of an older link target. Also a file with data at 16 TiB, and two names that differ only by case.",
+ "configuration": {
+  "size": "300M",
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=1,reflink=1,metadir=1,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-1e47c0ffee21",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "leftovers",
+   "-K"
+  ],
+  "mount": []
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-VAL-XATTR-002",
+    "XFS-VAL-EXTENT-002",
+    "XFS-VAL-EXTENT-014",
+    "XFS-VAL-DIR-032",
+    "XFS-VAL-SYMLINK-007"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-ATTR-097",
+    "$MOUNT/cases/XFS-BMAP-083",
+    "$MOUNT/cases/XFS-BMAP-084",
+    "$MOUNT/cases/XFS-DIR-124",
+    "$MOUNT/cases/XFS-SYMLINK-021"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-XATTR-002"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-ATTR-097/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-ATTR-097/subject",
+    "--ranges",
+    "0:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-XATTR-002"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.kept",
+    "-v",
+    "stays",
+    "$MOUNT/cases/XFS-ATTR-097/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-XATTR-002"
+   ],
+   "argv": [
+    "setfattr",
+    "-n",
+    "user.gone",
+    "-v",
+    "was removed",
+    "$MOUNT/cases/XFS-ATTR-097/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-EXTENT-002"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-BMAP-083/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-BMAP-083/subject",
+    "--ranges",
+    "0:4096,8192:4096,16384:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-EXTENT-014"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-BMAP-084/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-BMAP-084/subject",
+    "--ranges",
+    "0:4096,17592186044416:4096"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-DIR-032"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-DIR-124/Name",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-DIR-124/Name",
+    "--ranges",
+    "0:100"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-DIR-032"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-DIR-124/name",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-DIR-124/name",
+    "--ranges",
+    "0:200"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-SYMLINK-007"
+   ],
+   "argv": [
+    "ln",
+    "-s",
+    "/old/long-target/long-target/long-target/long-target/long-target/long-target/long-target/long-target/long-target/long-target/long-target/end",
+    "$MOUNT/cases/XFS-SYMLINK-021/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-XATTR-002",
+    "XFS-VAL-EXTENT-002",
+    "XFS-VAL-SYMLINK-007"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-XATTR-002",
+    "XFS-VAL-EXTENT-002",
+    "XFS-VAL-SYMLINK-007"
+   ],
+   "argv": [
+    "xfs_freeze",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-XATTR-002",
+    "XFS-VAL-EXTENT-002",
+    "XFS-VAL-SYMLINK-007"
+   ],
+   "argv": [
+    "xfs_freeze",
+    "-u",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-XATTR-002"
+   ],
+   "argv": [
+    "setfattr",
+    "-x",
+    "user.gone",
+    "$MOUNT/cases/XFS-ATTR-097/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-EXTENT-002"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "fpunch 16384 4096",
+    "-c",
+    "fsync",
+    "$MOUNT/cases/XFS-BMAP-083/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-SYMLINK-007"
+   ],
+   "argv": [
+    "rm",
+    "$MOUNT/cases/XFS-SYMLINK-021/subject"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-SYMLINK-007"
+   ],
+   "argv": [
+    "xfs_freeze",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-SYMLINK-007"
+   ],
+   "argv": [
+    "xfs_freeze",
+    "-u",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-SYMLINK-007"
+   ],
+   "argv": [
+    "ln",
+    "-s",
+    "new",
+    "$MOUNT/cases/XFS-SYMLINK-021/subject"
+   ]
+  }
+ ],
+ "shows": {
+  "XFS-VAL-DIR-032": "[any-case] compares names without case: both spellings open one file; right is a file for each",
+  "XFS-VAL-EXTENT-002": "[extents-to-zero@XFS-BMAP-083] reads the records up to one of zeros: the old block shows in the hole at 16384; right is zeros",
+  "XFS-VAL-EXTENT-014": "[offset-32] cuts the file offset in blocks to 32 bits: the block at 16 TiB lands at offset 0; right is each at its place",
+  "XFS-VAL-SYMLINK-007": "[link-to-end] reads the target to the end of the inode: the end of the old target follows; right is `new`",
+  "XFS-VAL-XATTR-002": "[attributes-to-zero@XFS-ATTR-097] reads on to a zero byte: lists user.gone, which was removed; right is user.kept alone",
+  "XFS-VAL-XATTR-045": "[attributes-to-zero@XFS-ATTR-097] reads on to a zero byte: lists user.gone, which was removed; right is user.kept alone",
+  "XFS-VAL-EXTENT-028": "[extents-to-zero@XFS-BMAP-083] reads the records up to one of zeros: the old block shows in the hole at 16384; right is zeros"
+ }
+}

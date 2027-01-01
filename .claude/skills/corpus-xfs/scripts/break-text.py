@@ -77,20 +77,42 @@ def count(n):
 
 
 COPIED = {   # what a long piece of new bytes is
-    "xfs-1k-inv-symlink-010-0": "`Z` in each",
-    "xfs-4k-inv-attr-002-0": "the block of attributes of `/cases/XFS-INV-ATTR-002/g`, with the place of its own in byte 16",
-    "xfs-4k-inv-attr-013-0": "the block with the value of `/cases/XFS-INV-ATTR-013/g`, with the place of its own in byte 40",
-    "xfs-4k-inv-bmap-006-0": "the extents in the first leaf block of `/cases/XFS-INV-BMAP-006/g`",
-    "xfs-4k-inv-inode-003-0": "the whole inode of `/cases/XFS-INV-INODE-003/g`, with that inode's number in byte 152",
-    "xfs-4k-inv-inv-dir-022-0": "the hash tree's root of `/cases/XFS-INV-INV-DIR-022/e`, with the place of its own in byte 16",
-    "xfs-4k-inv-symlink-001-0": "the block with the target of `/cases/XFS-INV-SYMLINK-001/other`, with the place of its own in byte 40",
+    "xfs-grd-symlink-011": "`Z` in each",
+    "xfs-dmg-xattr-030": "the block of attributes of `/cases/XFS-INV-ATTR-002/g`, with the place of its own in byte 16",
+    "xfs-dmg-xattr-036": "the block with the value of `/cases/XFS-INV-ATTR-013/g`, with the place of its own in byte 40",
+    "xfs-dmg-extent-018": "the extents in the first leaf block of `/cases/XFS-INV-BMAP-006/g`",
+    "xfs-dmg-dir-051": "the hash tree's root of `/cases/XFS-INV-INV-DIR-022/e`, with the place of its own in byte 16",
+    "xfs-dmg-symlink-008": "the block with the target of `/cases/XFS-INV-SYMLINK-001/other`, with the place of its own in byte 40",
 }
+
+
+def records(off, size, header, count):
+    """The records of an extent leaf in the `size` bytes from byte `off` of the block, counted from 0; None when no record is there."""
+    end = min(off + size, header + 16 * count)
+    if off < header or off >= end:
+        return None
+    first, cut, last = (off - header) // 16, (off - header) % 16, (end - header - 1) // 16
+    whole = first + bool(cut)
+    rest = "" if whole > last else f"record {whole}" if whole == last else f"records {whole} to {last}"
+    return " and ".join(x for x in (f"the end of record {first}" if cut else "", rest) if x)
+
+
+def zeroed(slug, leaf, fsblock, off, size, old):
+    """(name, words) of a piece that is all zeros now; `leaf`: inode's path and record count of the extent leaf that break-edit.py named before it."""
+    if leaf and fsblock:
+        v4 = "crc=0" in (ROOT / "catalog" / "xfs" / "designs" / f"{slug}.json").read_text(encoding="utf-8")
+        what = records(off, size, 24 if v4 else 72, leaf[1])
+        if what:
+            return f"The leaf of the extent tree of `{leaf[0]}` (filesystem block {fsblock})", f"zeros, was {what}"
+    return None, f"zeros, was `{hexes(old)}`"
 
 
 def places(lines, slug):
     """The sentences of break-edit.py's lines."""
-    out, edits, at = [], [], {}
+    out, edits, at, leaf = [], [], {}, None
     for x in lines:
+        if m := re.match(r"(?:ed\.py \(exit 0\): )?level 0 of inode \d+ (/.*): 1 blocks, numrecs \[(\d+)\]$", x):
+            leaf = m[1], int(m[2])
         m = re.match(r"(?:ed\.py \(exit 0\): )?(.*?) \(image byte (\d+)\) (\d+):(\d+) ([0-9a-f]*) -> ([0-9a-f]*)$", x)
         if m:
             name, pos, off, size, old, new = m[1], *map(int, m.groups()[1:4]), m[5], m[6]
@@ -99,6 +121,10 @@ def places(lines, slug):
                 name = re.sub(r"^inode (\d+) (/\S*)$", r"inode \1 (`\2`)", name)
                 name = next((b + name[len(a):] for a, b in STRUCTURES if name.startswith(a)), name[:1].upper() + name[1:])
                 was = f"`{hexes(new)}`, was `{hexes(old)}`" if size <= 64 else COPIED.get(slug, "")
+                if not was and not new.strip("0"):
+                    block = re.match(r"The block at filesystem block (\d+)$", name)
+                    whose, was = zeroed(slug, leaf, block and block[1], off, size, old)
+                    name = whose or name
                 if not was:
                     raise SystemExit(f"break-text: {slug}: {size} bytes at {pos + off} need words in COPIED")
                 out.append(f"{name}, byte {off} (byte {pos + off} of the image), {count(size)}: {was}.")
@@ -158,13 +184,13 @@ def main():
     if not slugs:
         print(__doc__)
         return 2
-    readmes = json.loads(READMES.read_text(encoding="utf-8"))
+    readmes = json.loads(READMES.read_text(encoding="utf-8")) if READMES.is_file() else {}
     for s in slugs:
         t = text(s)
         if "--print" in sys.argv:
             print(f"== {s}\n{t}")
             continue
-        first, *rest = [x for x in readmes[s].split("\n\n") if not x.startswith(("The break: ", "Linux 7.3 "))]   # its own of an earlier run
+        first, *rest = [x for x in readmes.get(s, "").split("\n\n") if not x.startswith(("The break: ", "Linux 7.3 "))]   # its own of an earlier run
         rest = "\n\n".join(rest)
         if "`ro,norecovery`" in rest:
             t = t.replace("; `ro,norecovery` opens the volume as it lies", "")

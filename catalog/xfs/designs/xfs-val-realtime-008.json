@@ -1,0 +1,120 @@
+{
+ "slug": "xfs-val-realtime-008",
+ "purpose": "A realtime file cut down inside its last realtime extent of 64 KiB: one written record and one unwritten record behind the end share the extent.",
+ "configuration": {
+  "size": "300M",
+  "devices": [
+   {
+    "role": "realtime",
+    "size": "64M"
+   }
+  ],
+  "format": [
+   "mkfs.xfs",
+   "-m",
+   "crc=1,finobt=1,inobtcount=1,bigtime=1,rmapbt=0,reflink=0,metadir=0,autofsck=repair,uuid=5f3b1c2a-0d4e-4a6b-9c11-08eca848f74f",
+   "-b",
+   "size=4096",
+   "-s",
+   "size=512",
+   "-d",
+   "agcount=4,noalign",
+   "-i",
+   "size=512,maxpct=25,align=1,sparse=1,projid32bit=1,nrext64=1,exchange=1,attr=2",
+   "-l",
+   "internal=1,version=2,size=64m,lazy-count=1",
+   "-n",
+   "size=4096,version=2,ftype=1,parent=1",
+   "-L",
+   "rt-split",
+   "-K",
+   "-r",
+   "rtdev=$IMG1,extsize=64k"
+  ],
+  "mount": [
+   "rtdev=/dev/vdb"
+  ]
+ },
+ "steps": [
+  {
+   "case": [
+    "XFS-VAL-REALTIME-008"
+   ],
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/XFS-RT-057"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-REALTIME-008"
+   ],
+   "argv": [
+    "touch",
+    "$MOUNT/cases/XFS-RT-057/f"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-REALTIME-008"
+   ],
+   "argv": [
+    "xfs_io",
+    "-c",
+    "chattr +r",
+    "$MOUNT/cases/XFS-RT-057/f"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-REALTIME-008"
+   ],
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/XFS-RT-057/f",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/XFS-RT-057/f",
+    "--size",
+    "131072"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-REALTIME-008"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-REALTIME-008"
+   ],
+   "argv": [
+    "truncate",
+    "-s",
+    "4096",
+    "$MOUNT/cases/XFS-RT-057/f"
+   ]
+  },
+  {
+   "case": [
+    "XFS-VAL-REALTIME-008"
+   ],
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  }
+ ],
+ "shows": {
+  "XFS-VAL-REALTIME-008": "wants every record of a realtime file to fill whole realtime extents and refuses the file; right are its first 4096 bytes"
+ }
+}

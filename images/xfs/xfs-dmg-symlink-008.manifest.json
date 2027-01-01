@@ -1,0 +1,114 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "xfs-dmg-symlink-008",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-dmg-symlink-008-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "6d54c83380a5b1b5bc78b840660c7a7ceafe86f52033ed4e552470c587efae46",
+      "published": {
+        "path": "xfs-3/xfs-dmg-symlink-008-img0.vhdx.zst",
+        "bytes": 52763,
+        "sha256": "e92bccedde0da7e25a6bc2fd3304b41bff938fe7481b40d28a19da81e518c149"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-dmg-symlink-008.view.jsonl",
+      "bytes": 306473,
+      "sha256": "a899acbb4b8ac57f8d3be9634b1bc895ba91fa55afcc56111f3e408cf7bdccae",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-dmg-symlink-008.view.jsonl.zst",
+        "bytes": 17479,
+        "sha256": "50ea9ae14dc4c9c771d19011ec1728cfe1ebe93c7bdbdc7e2d17ad49da81b71d"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-dmg-symlink-008.dump.txt",
+      "bytes": 372931,
+      "sha256": "4b26aff1d4209220f4df9af4a37ed81749e7f8063d64dc1d78acaf8e90582e2c",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-dmg-symlink-008.dump.txt.zst",
+        "bytes": 11646,
+        "sha256": "782b5c7312dd0bd2283e65c8871e7030803c2ed7ea29f8719e0593f9d4599a64"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-dmg-symlink-008.tally.json",
+      "bytes": 464149,
+      "sha256": "8f67b28c8c995b5cfbe7632590a8cfb78d3efa50508ba3341246280407b58efc",
+      "published": {
+        "path": "xfs-3/xfs-dmg-symlink-008.tally.json.zst",
+        "bytes": 11614,
+        "sha256": "9df1228530438b60f883007383a9b44e1abd5b7ba75b0a969b1311f606b2a3a0"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-DMG-SYMLINK-008",
+        "class": "DMG",
+        "paths": [
+          "/cases/XFS-INV-SYMLINK-001/link"
+        ],
+        "edit": "The remote symlink block of `/cases/XFS-INV-SYMLINK-001/link` at filesystem block 15, byte 0 (byte 61440 of the image), 4096 bytes: overwritten with a copy of the remote symlink block of `/cases/XFS-INV-SYMLINK-001/other`, header and target. sl_blkno at byte 40 (byte 61480 of the image), 8 bytes, is then set back to the block's own address: `0000000000000078`, was `0000000000000070` in the copy. The CRC is recomputed. So sl_owner is the inode of `other`, not of `link`, and the target bytes are those of `other`.",
+        "result": "error-on-access",
+        "basis": "defined",
+        "fails": "readlink of /cases/XFS-INV-SYMLINK-001/link gives EUCLEAN",
+        "still_reads": "every other file and folder of the volume (275 entries)",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "A reader that skips the sl_owner check returns another symlink's target.",
+        "proven": true
+      }
+    ]
+  }
+}

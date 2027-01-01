@@ -23,9 +23,8 @@ spec.loader.exec_module(wd)
 def main():
     records, now, bad = wd.cmp.load_records(ROOT / "catalog/xfs"), {}, []
     images = {p.name[:-len(".manifest.json")] for p in (ROOT / "images/xfs").glob("*.manifest.json")}
-    tried = {p.parent.name for p in (ROOT / ".corpus-work/xfs/tries").glob("*-inv-*/observation.json")} - images
-    broken = {r[0] for r in csv.reader((ROOT / "catalog/xfs/break-table.tsv").open(encoding="utf-8", newline=""), delimiter="\t")}
-    for slug in sorted(images | {t for t in tried if t.split("-inv-", 1)[1].upper() in broken}):
+    tried = {p.parent.name for p in (ROOT / ".corpus-work/xfs/tries").glob("*/observation.json") if p.parent.name.upper() in records and "-VAL-" not in p.parent.name.upper()} - images
+    for slug in sorted(images | tried):
         f = ROOT / (f".corpus-work/xfs/observe/{slug}.observation.json" if slug in images else f".corpus-work/xfs/tries/{slug}/observation.json")
         if not f.is_file():
             bad.append(f"{slug}: not observed")

@@ -1,0 +1,107 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "xfs-val-4k-dirty-256k",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-val-4k-dirty-256k-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "e4757ec6c2e7769fc42b955dbb5bb6147f880d57e0a5259c06c7a6d7c4589e86",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-dirty-256k-img0.vhdx.zst",
+        "bytes": 31842,
+        "sha256": "91c24c77914da8a23976b1b3dd3d046526f6ab8113a675ed69efcb9b053e7737"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-val-4k-dirty-256k.view.jsonl",
+      "bytes": 659126,
+      "sha256": "bf87ec9d242727ad2087bdd51fa0c64bddbbbdcb305965b071324c82693fa049",
+      "driver": "linux",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-val-4k-dirty-256k.view.jsonl.zst",
+        "bytes": 9146,
+        "sha256": "5d8caf8400698ede6a0a58e794754d25534fa8c6a04fba553ba29382b131f840"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-val-4k-dirty-256k.dump.txt",
+      "bytes": 15235,
+      "sha256": "507fb8f617be374280786d5f9677851af51b0ccf3247382b382dcc0f20418cc9",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-dirty-256k.dump.txt.zst",
+        "bytes": 2236,
+        "sha256": "4ed62b563613f400db2e0dc55f33f1684b47eab09fd2bb6630ea5591c438f6a6"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-val-4k-dirty-256k.tally.json",
+      "bytes": 19363,
+      "sha256": "18a7ccacfd9b24413a6773ca11e3f59dbadc920f2a2c5032c01df56916184464",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-dirty-256k.tally.json.zst",
+        "bytes": 3085,
+        "sha256": "c9211230c3e837069e0c58b729d686ef04fb2e20cd55e8533702dd1573394e07"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "cases": [
+      {
+        "id": "XFS-VAL-LOG-014",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-LOG-029"
+        ],
+        "holds": "xfs:log.state=dirty & xfs:log.rec.len_max=258048 & xfs:log.rec.size_max=262144 & xfs:log.rec.header_blocks_max=8",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that has room for fewer header blocks than eight, or counts them from the length of the data, stops at the record: the 300 files of /cases/XFS-LOG-029/folder are missing; the right reader gives all 300 after the replay.",
+        "proven": true
+      }
+    ]
+  }
+}

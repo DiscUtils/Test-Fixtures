@@ -32,6 +32,7 @@ ROOT = HERE.parents[4]
 KEPT = ROOT / ".corpus-work/xfs/siblings"
 TABLE, KINDS = ROOT / "catalog/xfs/siblings.tsv", ROOT / "catalog/xfs/proof-kinds.tsv"
 sys.path.insert(0, str(ROOT / "tools/corpus/common"))
+import casebook  # noqa: E402
 spec = importlib.util.spec_from_file_location("wrong_readers", HERE.with_name("wrong-readers.py"))
 wr = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(wr)
@@ -118,7 +119,7 @@ def survey(slugs):
     for slug in slugs:
         design = json.loads((ROOT / "catalog/xfs/designs" / f"{slug}.json").read_text(encoding="utf-8"))
         cases = sorted({c for s in design["steps"] for c in s.get("case") or []} | set(design.get("shows") or {})
-                       | set(re.findall(r"@(XFS-[A-Z0-9]+-[0-9]+)", " ".join((design.get("shows") or {}).values()))))
+                       | set(re.findall(r"@(XFS-[A-Z]+-[A-Z0-9]+-[0-9]+)", " ".join((design.get("shows") or {}).values()))))
         work = Path(wr.WORK) / ("s-" + slug)
         shutil.rmtree(work, ignore_errors=True)
         work.mkdir(parents=True)
@@ -134,7 +135,8 @@ def survey(slugs):
                 inodes, _ = {}, None
                 whole = watch.hit
                 wr.tree(right, v, v.sb["rootino"], inodes=inodes)
-                folders, seen, ran = {c: b"/cases/" + c.encode() for c in cases}, {}, {}
+                folder = wr.folders_of(slug, fl)
+                folders, seen, ran = {c: folder(c, inodes) for c in cases}, {}, {}
                 folders = {c: f for c, f in folders.items() if f in inodes}
                 for c, f in folders.items():
                     watch.fresh()
@@ -202,7 +204,7 @@ def survey(slugs):
                 if not log_ran & lines[name]:
                     continue
                 w = wr.replayed_tree(mods[name], disks, work)
-                got = {c: wr.outcome(sound, w, b"/cases/" + c.encode()) for c in cases}
+                got = {c: wr.outcome(sound, w, folder(c, sound[0])) for c in cases}
                 got["volume"] = wr.outcome(sound, w, "volume")
                 got["all"] = "" if (sound[0], sound[1]) == (w[0], w[1]) else "differs"
                 out[name] = got
@@ -225,6 +227,16 @@ def load():
 
 
 FACTS = {}
+FOLDERS = {}   # (image, case): its folder's path on that disk
+ROWS = []      # names.tsv
+
+
+def case_of(name, slug):
+    """The case that a folder under /cases is, today: names.tsv, this image's row first."""
+    if not ROWS:
+        ROWS.extend(casebook.names(ROOT / "catalog/xfs"))
+    mine = sorted((r for r in ROWS if r["old"] == name and r["new"] not in ("", "-")), key=lambda r: (r["new_image"] != slug, r["reason"].startswith("merged")))
+    return mine[0]["new"] if mine else name
 
 
 def facts(slug):
@@ -236,9 +248,11 @@ def facts(slug):
             vol |= {(k, v if isinstance(v, (str, bool)) or k.startswith("xfs:sb.") and k.endswith(("size", "count", "extsize", "start")) else None) for k, v in (image.get("volume") or {}).items()
                     if not k.startswith(("xfs:sb.uuid", "xfs:sb.fname", "xfs:sb.meta_uuid", "xfs:crc"))}
             for path, o in (image.get("objects") or {}).items():
-                m = re.match(r"/cases/(XFS-[A-Z0-9]+-[0-9]+)", path)
+                m = re.match(r"/cases/(XFS-[A-Z0-9-]+)", path)
                 if m:
-                    under[m.group(1)] |= {(k, v if isinstance(v, bool) or isinstance(v, str) and "time" not in k else None) for k, v in o.items()}
+                    case = case_of(m.group(1), slug)
+                    FOLDERS.setdefault((slug, case), m.group(0))
+                    under[case] |= {(k, v if isinstance(v, bool) or isinstance(v, str) and "time" not in k else None) for k, v in o.items()}
         FACTS[slug] = vol, under
     return FACTS[slug]
 
@@ -262,7 +276,7 @@ def sibling(data, slug, name, at=None):
             v = alike(vol, facts(s)[0])
             for c, k in got.items():
                 if not k and c.startswith("XFS-") and c != at:
-                    best.append((-v - alike(under.get(at, set()), facts(s)[1].get(c, set())) - (1 if whole else 0), s, "/cases/" + c))
+                    best.append((-v - alike(under.get(at, set()), facts(s)[1].get(c, set())) - (1 if whole else 0), s, FOLDERS.get((s, c), "/cases/" + c)))
     return min(best)[1:] if best else None
 
 
@@ -299,7 +313,7 @@ def table():
     TABLE.write_text("\n".join(out) + "\n", encoding="utf-8", newline="\n")
     lines = []
     for p in sorted((ROOT / "catalog/xfs/designs").glob("*.json")):
-        d = json.loads(p.read_text(encoding="utf-8")) if "-inv-" not in p.stem else {}
+        d = json.loads(p.read_text(encoding="utf-8")) if "-val-" in p.stem else {}
         for c, text in sorted((d.get("shows") or {}).items()):
             none = "nothing differs" if text.startswith("nothing differs") else "Linux refuses" if d.get("refuses") else "judged"
             lines.append((p.stem, c, *proof.get((p.stem, c), ("-", none))))
@@ -331,7 +345,7 @@ def main():
     if os.name == "nt":
         return subprocess.run(["wsl.exe", "-d", "Ubuntu", "-u", "root", "--cd", str(ROOT), "-e", "nice", "-n", "19", "python3", HERE.relative_to(ROOT).as_posix(), *sys.argv[1:]],
                               stdout=sys.stdout, stderr=sys.stderr, creationflags=subprocess.CREATE_NO_WINDOW).returncode
-    slugs = a.names or [p.stem for p in sorted((ROOT / "catalog/xfs/designs").glob("*.json")) if "-inv-" not in p.stem and (ROOT / "images/xfs" / f"{p.stem}.manifest.json").is_file()]
+    slugs = a.names or [p.stem for p in sorted((ROOT / "catalog/xfs/designs").glob("*.json")) if "-val-" in p.stem and (ROOT / "images/xfs" / f"{p.stem}.manifest.json").is_file()]
     todo = [s for s in slugs if due(s)]
     if a.j > 1 and len(todo) > 1:
         kids = [subprocess.Popen([sys.executable, str(HERE), "survey", *todo[k::a.j]]) for k in range(min(a.j, len(todo)))]

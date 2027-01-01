@@ -1,0 +1,211 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "xfs-val-4k-v4",
+  "catalog": "xfs",
+  "images": [
+    {
+      "file": "xfs-val-4k-v4-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "5a0b0b270d95b84bd1db23bc94bebc1c4d742d930b8ed169e4ee13c7cc8dfa2a",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-v4-img0.vhdx.zst",
+        "bytes": 54843,
+        "sha256": "2927176eaaffd4541062f0e22391e94aaa809b2016e67c15f0a368c190aeea13"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "xfs-val-4k-v4.view.jsonl",
+      "bytes": 775732,
+      "sha256": "2eb8c418c699ee19101a2d1d32cece31bc6b0e60b6339ff4194f966e95edee14",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "norecovery"
+      ],
+      "published": {
+        "path": "xfs-3/xfs-val-4k-v4.view.jsonl.zst",
+        "bytes": 12153,
+        "sha256": "d2aeb09d6980bba55e8e37e7167e5e8cc455065fa35db655c02fdb09c9e51c26"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "xfs-val-4k-v4.dump.txt",
+      "bytes": 756014,
+      "sha256": "109e128e614f8ce7eb7b170d781370d15b978bcdab9ddcb239fe154844016ec8",
+      "tool": "xfsprogs",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-v4.dump.txt.zst",
+        "bytes": 5503,
+        "sha256": "455565c51ad2942f05d73cc387877970a7e138ef6d4c1c82cc4dff9f0535ae9d"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "xfs-val-4k-v4.tally.json",
+      "bytes": 920621,
+      "sha256": "7bd1072dce044821708e85cc8c5f061e9c4eb30b7d065dceb2cbc69060e3f6bc",
+      "published": {
+        "path": "xfs-3/xfs-val-4k-v4.tally.json.zst",
+        "bytes": 9092,
+        "sha256": "a8fa544f21e19754a2931fba39c87104e452ce87ea1bb1fe3e5d766811adae9d"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "xfsprogs",
+      "version": "7.3.0",
+      "pin": "v7.3.0",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "7.3.0",
+      "pin": "v7.3 (kernel.org tarball sha256 87363c24f10e0632..., configuration 7.3-all)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "xfs:statfs_bfree",
+      "xfs:statfs_bavail",
+      "xfs:statfs_ffree",
+      "xfs:statfs_namemax",
+      "xfs:statfs_flags",
+      "xfs:mount_options",
+      "xfs:statfs_files",
+      "xfs:counts",
+      "xfs:ag_geometry",
+      "xfs:log_recovery",
+      "xfs:fsx_nextents",
+      "xfs:fiemap",
+      "xfs:bulkstat",
+      "xfs:blksize"
+    ],
+    "no_case": [
+      {
+        "path": "/cases/XFS-AG-017",
+        "was": "XFS-AG-017"
+      },
+      {
+        "path": "/cases/XFS-ALLOC-001",
+        "was": "XFS-ALLOC-001"
+      },
+      {
+        "path": "/cases/XFS-ALLOC-002",
+        "was": "XFS-ALLOC-002"
+      },
+      {
+        "path": "/cases/XFS-QUOTA-012",
+        "was": "XFS-QUOTA-012"
+      }
+    ],
+    "cases": [
+      {
+        "id": "XFS-VAL-ACL-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-ACL-005"
+        ],
+        "holds": "xfs:sb.version=4 & xfs:acl.entries=25 & !xfs:inode.internal | xfs:sb.version=5 & xfs:acl.entries=5461 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that reads the first block of the value only: the access list comes out short; the right reader gives 5461 entries in 65536 bytes.",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-DIR-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-DIR-002"
+        ],
+        "holds": "xfs:dir.form=short & xfs:dir.no_ftype & xfs:dir.entries>0 & xfs:dir.i8count=0 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that expects a type byte in each entry: inode numbers and names come out wrong",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-DIR-007",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-DIR-014"
+        ],
+        "holds": "xfs:sb.version=4 & xfs:dir.form=block & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that knows folders in the inode only: the folder comes out empty or wrong; the right reader gives 30 names",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-DIR-013",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-DIR-024"
+        ],
+        "holds": "xfs:sb.version=4 & xfs:dir.form=leaf & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that reads the first block of a folder only: some of the 20 names are missing",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-EXTENT-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-BMAP-014"
+        ],
+        "holds": "xfs:sb.version=4 & xfs:inode.format=btree & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that expects the version 5 magic or its longer header in the leaf blocks and finds no records, or follows the first leaf only: the last blocks read as holes; the right reader gives all 270 written blocks.",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-SUPER-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-SB-001",
+          "/cases/XFS-SB-006"
+        ],
+        "holds": "xfs:sb.version=4 & xfs:sb.versionnum_bit.nlink & xfs:sb.versionnum_bit.logv2 & xfs:sb.versionnum_bit.dirv2 & xfs:sb.versionnum_bit.morebits",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that assumes the v5 layout misreads every structure of a v4 volume.",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-XATTR-008",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-ATTR-016"
+        ],
+        "holds": "xfs:sb.version=4 & xfs:xattr.form=leaf & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that reads a version 4 attribute leaf with the 80-byte version 5 header (entries at 80) finds no attributes or wrong ones; right are three attributes of 200 bytes from a leaf block.",
+        "proven": true
+      },
+      {
+        "id": "XFS-VAL-XATTR-020",
+        "class": "VAL",
+        "paths": [
+          "/cases/XFS-ATTR-035"
+        ],
+        "holds": "xfs:sb.version=4 & xfs:xattr.remote>0 & !xfs:inode.internal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that skips a 56-byte header in each remote value block, which only version 5 has, gives a value shifted by 56 bytes per block or refuses it; right are the 10000 bytes.",
+        "proven": true
+      }
+    ]
+  }
+}

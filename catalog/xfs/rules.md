@@ -1,6 +1,6 @@
 # Rules for `xfs` records
 
-**Version:** 2, frozen (version 1: end of the pilot, 2026-12-19). **Record format:** version 5. **Changes:** one line per later version:
+**Version:** 2, frozen (version 1: end of the pilot, 2026-12-19). **Record format:** version 6. **Changes:** one line per later version:
 number, date, the user decision, the migration.
 
 - v1, 2026-12-19: frozen after the dir and log pilot (unattended run). No scope exception found by the pilot; its open
@@ -150,7 +150,7 @@ Record-format section 11.
 
 - The superblock version (v4 or v5) is a setting: `requires` names `mkfs.xfs:-m crc=0` or `crc=1`; a case that exists in both
   is written once with `variants` (pre-flight, 2026-12-19, from the user's scope ruling).
-- A fixture with an external log or a realtime device is a set of files named by role (data, log, rt).
+- A fixture with an external log or a realtime device is a set of files named by role: `data` (the data device), `log` (the external log) and `rt` (the realtime device).
 
 ## 8. Scoped view keys
 

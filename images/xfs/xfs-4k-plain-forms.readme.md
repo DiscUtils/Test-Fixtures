@@ -1,5 +1,0 @@
-# xfs-4k-plain-forms
-
-**Facts** (generated from the build log and the tally): a 300 MiB image; XFS version 5 with 4096-byte blocks, 512-byte sectors, 512-byte inodes, 4 allocation groups; features attr2, bigtime, crc, exchrange, finobt, ftype, inobtcnt, lazysbcount, metadir, nrext64, projid32, reflink, rmapbt, spinodes; an internal log of 16384 blocks, clean.
-
-Six cases that `xfs-4k-default` and `xfs-4k-dir-large` can't show in their right form, because parent pointers take room in every inode and change what stands beside the attributes. This volume has none. Under `/cases` are: a list of attributes that fills its inode to the last byte, and the same with one byte more; attribute trees in one block and in many extents; small folders whose stored offsets have gaps, because names were removed; a folder whose blocks are in extents and one whose extents need a tree; files with several names in different folders; and what an overlay leaves when it moves a file, a character device with the number 0.
