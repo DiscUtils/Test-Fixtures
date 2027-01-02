@@ -1,0 +1,23 @@
+# NTFS 1.2 mounted by Windows 2000, which upgrades it. The target is a copy of the finished nt4-forms.
+base nt4-forms
+job w2k-upgraded
+signature 32300002
+settings
+#: the volume was upgraded, its old files were not | version 3.0 | record 9 $Secure | record 11 $Extend | attribute flags/hidden.txt 50 | info-size flags/hidden.txt 48
+query
+list MOUNTED.TXT
+#: new files beside old ones | no-attribute new/one.txt 50 | info-size new/one.txt 72
+mkdir new
+file new/one.txt str "written by Windows 2000"
+file new/two.bin rand 11 20000
+file "new/A long name again.txt" str "with a short name"
+#: an old file, changed | runs woven-a.bin 3
+append woven-a.bin rand 12 3000
+#: an old file with a new descriptor, wherever Windows puts it (test W4) | descriptor mixed/streams.txt 2
+acl mixed/streams.txt +S-1-5-32-544:0x1F01FF:0 +S-1-5-32-545:0x120089:0
+list LIST.TXT
+query
+# Right after an upgrade the first dismount can answer "not ready" (21), so close once more.
+may close
+#: closed in order: the log has nothing to replay | log clean
+close

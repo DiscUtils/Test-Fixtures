@@ -1,0 +1,6 @@
+set -e
+C=${CORPUS_SRC:-$(ls -d "$HOME/.cache/corpus-src" /mnt/c/Users/*/.cache/corpus-src 2>/dev/null | head -1)}; L=${LAB:-$HOME/ntfs-lab}; mkdir -p $L/src $L/readers $L/run; cd $L/src
+[ -x $L/readers/bin/fsntfsinfo ] || { tar xf $C/libfsntfs/tarball-20260827/*.tar.gz; (cd libfsntfs-20260827 && ./configure --prefix=$L/readers --disable-shared --quiet && make -s -j12 && make -s install) >fsntfs.log 2>&1 && echo fsntfs ok || tail -5 fsntfs.log; }
+[ -x $L/readers/bin/fls ] || { tar xf $C/sleuthkit/tarball-4.15.0/*.tar.gz; (cd sleuthkit-4.15.0 && ./configure --prefix=$L/readers --disable-java --disable-shared --without-libewf --without-afflib && make -s -j12 && make -s install) >tsk.log 2>&1 && echo tsk ok || tail -5 tsk.log; }
+[ -x $L/readers/bin/ntfsinfo ] || { rm -rf ./ntfs-3g; git clone -q --depth 1 -b 2026.12.17 https://github.com/tuxera/ntfs-3g ntfs-3g; (cd ntfs-3g && printf 'AC_DEFUN([AM_PATH_LIBGCRYPT],[$3])\n' > m4/no-gcrypt.m4 && ./autogen.sh && ./configure --prefix=$L/readers --exec-prefix=$L/readers --disable-shared --enable-static --disable-ldconfig --disable-ntfs-3g --enable-extras --disable-crypto && make -j12 && make install rootbindir=$L/readers/bin rootsbindir=$L/readers/sbin rootlibdir=$L/readers/lib) >n3g.log 2>&1 && echo n3g ok || tail -8 n3g.log; }
+ls $L/readers/bin $L/readers/sbin | tr '\n' ' '

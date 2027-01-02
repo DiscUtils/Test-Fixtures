@@ -1,0 +1,9 @@
+job ntfs-val-srv-security-large
+mkdir cases
+file root.txt text 1000
+mkdir dir
+many dir 100 f ""
+weave two-a two-b 4 8192
+mkdir cases/NTFS-SEC-003
+mkdir cases/NTFS-SEC-004
+tool "-" [IO.File]::WriteAllText('{T}:\cases\NTFS-VAL-SECURITY-004\first.txt','x'); for($i=1;$i -le 300;$i++){ $dir=if($i -le 100){'NTFS-VAL-SECURITY-003'}else{'NTFS-VAL-SECURITY-004'}; $f=('{T}:\cases\'+$dir+'\f{0:d3}' -f $i); [IO.File]::WriteAllText($f,"file $i"); $n=if($i -le 100){168}else{1}; $b=New-Object Text.StringBuilder 'D:P(A;;FA;;;SY)(A;;FA;;;BA)'; for($k=1;$k -le $n;$k++){ $null=$b.Append("(A;;FR;;;S-1-5-21-1000-$i-$k-1001)") }; $a=New-Object Security.AccessControl.FileSecurity; $a.SetSecurityDescriptorSddlForm($b.ToString(),'Access'); [IO.File]::SetAccessControl($f,$a) }

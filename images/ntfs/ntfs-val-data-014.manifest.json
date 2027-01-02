@@ -1,0 +1,126 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ntfs-val-data-014",
+  "catalog": "ntfs",
+  "images": [
+    {
+      "file": "ntfs-val-data-014-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 65011712,
+      "sha256": "bedabcf5bc65c7f922d3e7539cdfeb4404e33a5d1d9636ebb64348ea77553a74",
+      "published": {
+        "path": "ntfs-1/ntfs-val-data-014-img0.vhdx.zst",
+        "bytes": 1067954,
+        "sha256": "8ee324a5a2c250f53d4398231e4b1747455a332581bd4d84cfd9d0e4437bfa12"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ntfs-val-data-014.view.jsonl",
+      "bytes": 160272,
+      "sha256": "861e2c7024d4cfd2a217c79f705ad2572cce04929a5089a5dd0c0c75b841e415",
+      "driver": "windows-server-2025",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "ntfs-1/ntfs-val-data-014.view.jsonl.zst",
+        "bytes": 7188,
+        "sha256": "3d72169b60e8b8698ac7588175bb0e0650a5f2b47c5f69239c96b5156366b66b"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ntfs-val-data-014.dump.txt",
+      "bytes": 7249,
+      "sha256": "3fa321c6efc36fe898960124c580268a75e3b01fb697d5a3409cfc7e297c4e3c",
+      "tool": "ntfs-3g",
+      "published": {
+        "path": "ntfs-1/ntfs-val-data-014.dump.txt.zst",
+        "bytes": 1694,
+        "sha256": "08b6a147e3557077f5b6261a79db1ba1d66cd84ae453d244a2cd999bd4bd30a0"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ntfs-val-data-014.tally.json",
+      "bytes": 230888,
+      "sha256": "2e6479ad76c0898ba7a29344d3e0eab99b32f2d250cddbda1527c46f9d5baa95",
+      "published": {
+        "path": "ntfs-1/ntfs-val-data-014.tally.json.zst",
+        "bytes": 5565,
+        "sha256": "a324510e155e32d556641557bf3a6f5fe38384e943426b8874f0a91a204196fe"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "ntfs-3g",
+      "version": "2026.12.17",
+      "pin": "2026.12.17",
+      "role": "dump-tool"
+    },
+    {
+      "name": "windows-server-2025",
+      "version": "26100.32230",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "NTFS-VAL-DATA-014",
+        "path": "/$Extend/$UsnJrnl",
+        "line": {
+          "type": "file",
+          "errors": null,
+          "ntfs:streams": {
+            "$J": {
+              "size": 119467024,
+              "content": {
+                "sha256": "72488045e52394cc7d1973fbacbeb59552f13c82e1ca539eb282f88485cb35c5"
+              }
+            },
+            "$Max": {
+              "size": 32,
+              "content": {
+                "sha256": "ac9ff57283253170f89ae5cdf8d8d291c2f1eb5cda96fad41982798ce5c64083"
+              }
+            }
+          }
+        }
+      },
+      {
+        "case": "NTFS-VAL-DATA-014",
+        "path": "/$Extend/$UsnJrnl",
+        "optional": true
+      }
+    ],
+    "not_compared": [
+      "ntfs:file_system_name",
+      "ntfs:longest_name",
+      "ntfs:physical_sector_size",
+      "ntfs:reserved_clusters",
+      "ntfs:volume_features"
+    ],
+    "cases": [
+      {
+        "id": "NTFS-VAL-DATA-014",
+        "class": "VAL",
+        "paths": [
+          "/$Extend/$UsnJrnl"
+        ],
+        "holds": "ntfs:data.streams~$J & ntfs:data.streams~$Max & ntfs:usn.j_starts_hole & !ntfs:data.unnamed",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that refuses a data size above the volume size or a file without unnamed stream drops UsnJrnl or errors; one that takes the leading hole for allocated data lists J wrongly",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+job ntfs-val-data-014
+mkdir cases
+file root.txt text 1000
+mkdir dir
+many dir 100 f ""
+weave two-a two-b 4 8192
+mkdir cases/NTFS-USN-001
+tool "-" fsutil usn createjournal m=1048576 a=262144 {T}:
+file cases/NTFS-USN-001/kept.txt str "kept beside the journal"
+tool "-" [IO.File]::WriteAllText('{T}:\cases\NTFS-VAL-DATA-014\first.txt','x'); $d='{T}:\cases\NTFS-VAL-DATA-014\'; $p='u'*190; for($i=0;$i -lt 40000;$i++){ if($i % 500 -eq 499){ Write-VolumeCache -DriveLetter {T} }; $a=$d+$p+$i; [IO.File]::Create($a).Dispose(); [IO.File]::Move($a,$a+'r'); [IO.File]::Delete($a+'r') }
+tool "-" fsutil usn queryjournal {T}:

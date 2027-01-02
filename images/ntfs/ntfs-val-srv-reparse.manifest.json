@@ -1,0 +1,135 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ntfs-val-srv-reparse",
+  "catalog": "ntfs",
+  "images": [
+    {
+      "file": "ntfs-val-srv-reparse-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "f4e3df3f479fe12754e2e2c60dbfca254234146b93cb60c20f341bfd9b5ce6ea",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-reparse-img0.vhdx.zst",
+        "bytes": 153077,
+        "sha256": "90444e84c76292186b2d13196ca54756113d7e91179083a31fe39b37796ebd19"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ntfs-val-srv-reparse.view.jsonl",
+      "bytes": 67569,
+      "sha256": "5033eb2f12b8bf0afc34a76f565d6c2ae6f689cc5b6558bb4150c26a5a575544",
+      "driver": "windows-server-2025",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-reparse.view.jsonl.zst",
+        "bytes": 2774,
+        "sha256": "91b5a1be44e37c7ce3b74bd85bce1668d2d18c6eac2a5fb561cf90fa9e91062b"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ntfs-val-srv-reparse.dump.txt",
+      "bytes": 4021,
+      "sha256": "1fd9fb7f2ae0f42a1e88fc160fc7bc2eab33f58756c96678ecb043cd4337ac7f",
+      "tool": "ntfs-3g",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-reparse.dump.txt.zst",
+        "bytes": 1392,
+        "sha256": "ed7c43fbc8a8c52d16f205a80e24fdf3ae37beb6c9d6a483e08d31fc987b7a40"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ntfs-val-srv-reparse.tally.json",
+      "bytes": 85344,
+      "sha256": "9825d4fdac0f9ee0f3898cc26c8ed704c747497c83eb5b99c891a2b81da73e4e",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-reparse.tally.json.zst",
+        "bytes": 5040,
+        "sha256": "e477fa007469b49abd8a0a7813c7bcf0c9eca7e292ccc8a3fa2500bdf26c58e2"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "ntfs-3g",
+      "version": "2026.12.17",
+      "pin": "2026.12.17",
+      "role": "dump-tool"
+    },
+    {
+      "name": "windows-server-2025",
+      "version": "26100.32230",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "NTFS-VAL-EA-002",
+        "path": "/cases/NTFS-EA-002/ea.txt",
+        "field": "ntfs:reparse",
+        "value": null
+      },
+      {
+        "case": "NTFS-VAL-EA-002",
+        "path": "/cases/NTFS-EA-002/eadir",
+        "field": "ntfs:reparse",
+        "value": null
+      }
+    ],
+    "not_compared": [
+      "ntfs:file_system_name",
+      "ntfs:longest_name",
+      "ntfs:physical_sector_size",
+      "ntfs:reserved_clusters",
+      "ntfs:volume_features"
+    ],
+    "cases": [
+      {
+        "id": "NTFS-VAL-EA-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-EA-002"
+        ],
+        "holds": "!ntfs:inode.system & ntfs:entry.ea_size>0 & !ntfs:reparse.tag",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that takes the 4 bytes at byte 60 of the name key as a reparse tag without testing the reparse attribute shows ea.txt and eadir as reparse points of an unknown tag",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-REPARSE-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-REP-003"
+        ],
+        "holds": "ntfs:reparse.nonresident | ntfs:ea.nonresident",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that assumes a resident value gives no target for subject (7998 bytes) and no BIG1 (4000) and BIG2 (40000 bytes) for eas, or an error",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-REPARSE-007",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-REP-007"
+        ],
+        "holds": "ntfs:reparse.third_party & ntfs:data.size>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that takes the 8-byte header alone reads the GUID as data, sees data length 16 bytes off, hides the file or follows it as a link; the file has 5000 bytes of content",
+        "proven": true
+      }
+    ]
+  }
+}

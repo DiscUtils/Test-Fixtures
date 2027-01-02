@@ -1,0 +1,110 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ntfs-val-srv-index",
+  "catalog": "ntfs",
+  "images": [
+    {
+      "file": "ntfs-val-srv-index-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 16777216,
+      "sha256": "5d4432966c55e877056d1b605a5d2986b1290978e6cd1c8f3c1feeb826d5bde4",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-index-img0.vhdx.zst",
+        "bytes": 272290,
+        "sha256": "b20f28a8832ee1f0ea3eb78673fedbd186cf3b3921a9f954d71557e0e7c6915b"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ntfs-val-srv-index.view.jsonl",
+      "bytes": 1144732,
+      "sha256": "f4e2e238c3504c95c173c65b27027463b7a33034e2717ff0938e8a30ea5a7385",
+      "driver": "windows-server-2025",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-index.view.jsonl.zst",
+        "bytes": 27287,
+        "sha256": "6e91e7f49656f8ec11584f8bd41b05e9bd23b862d79ff19dc874f8d1df2c85c9"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ntfs-val-srv-index.dump.txt",
+      "bytes": 71312,
+      "sha256": "d1dbfd70806f14e416dcb4640550800ecec83d10d1f3d20390cebd90ebe23405",
+      "tool": "ntfs-3g",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-index.dump.txt.zst",
+        "bytes": 2481,
+        "sha256": "b16824717d69ec466859e8f60ed8f8597ffcafdb1de8d2dfb51e27123969b4f9"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ntfs-val-srv-index.tally.json",
+      "bytes": 1257271,
+      "sha256": "d6c8e8e95b893ecda483007c14a13afd8693781a2fe9d1658c05158377e382c2",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-index.tally.json.zst",
+        "bytes": 7930,
+        "sha256": "5374cf791fc110708c9165117fecd3699f284f2bf09b3061d6504c6fa66e1a78"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "ntfs-3g",
+      "version": "2026.12.17",
+      "pin": "2026.12.17",
+      "role": "dump-tool"
+    },
+    {
+      "name": "windows-server-2025",
+      "version": "26100.32230",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ntfs:file_system_name",
+      "ntfs:longest_name",
+      "ntfs:physical_sector_size",
+      "ntfs:reserved_clusters",
+      "ntfs:volume_features"
+    ],
+    "cases": [
+      {
+        "id": "NTFS-VAL-INDEX-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-IDX-001"
+        ],
+        "holds": "ntfs:index.depth>=3",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that reads only the root and leaf blocks, or skips the end entry's child, lists fewer than 500 names",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "NTFS-VAL-INDEX-006",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-IDX-006"
+        ],
+        "holds": "ntfs:index.name_across_stride",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that does not undo the fixups of index blocks fails the folder's listing and loses 100 of its names",
+        "proven": true
+      }
+    ]
+  }
+}

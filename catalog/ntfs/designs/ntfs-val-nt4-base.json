@@ -1,0 +1,35 @@
+{
+  "slug": "ntfs-val-nt4-base",
+  "purpose": "NTFS 1.2 as NT 4.0 formats and writes it: 4096-byte clusters, a label, a root file, a folder of 200 long names, two files in several runs, a file with a named stream",
+  "cases": [
+    "NTFS-VAL-INFO-001",
+    "NTFS-VAL-MFT-005",
+    "NTFS-VAL-MFT-007",
+    "NTFS-VAL-RECORD-003",
+    "NTFS-VAL-VOLUME-005"
+  ],
+  "configuration": {
+    "sector_size": 512
+  },
+  "read": "child",
+  "closed": {
+    "writer": "nt4",
+    "build": "Windows NT 4.0 build 1381, Service Pack 1",
+    "job": "catalog/ntfs/jobs/ntfs-nt4-base.job",
+    "log": ".corpus-work/ntfs/p2/images/ntfs-nt4-base.log",
+    "image": ".corpus-work/ntfs/p2/images/ntfs-nt4-base.img"
+  },
+  "shows": {
+    "NTFS-VAL-INFO-001": "A reader that requires 72 bytes of STANDARD_INFORMATION refuses /cases/NTFS-INFO-001/subject or reads a security id from the next attribute; a right one lists it and reads its 100 bytes.",
+    "NTFS-VAL-MFT-005": "A reader that always loads Secure (record 9) and Extend (record 11) fails at open and lists nothing; here record 9 is Quota and there is no Extend.",
+    "NTFS-VAL-MFT-007": "A reader that takes today's limits for AttrDef (at most 16000 bytes) refuses the volume and lists nothing; here it is 36000 bytes.",
+    "NTFS-VAL-RECORD-003": "A reader with fixed 3.1 offsets (update array at 0x30, record number at 0x2C) fails on every record or reads array words as the number; the two-run file /cases/NTFS-REC-003/subject then does not read.",
+    "NTFS-VAL-VOLUME-005": "A reader that accepts only 3.1 refuses the volume and lists nothing; the version bytes are 1.2."
+  },
+  "accepted": [
+    {
+      "text": "ntfs:vol.version",
+      "reason": "the view is the server's listing after it upgraded the 1.2 volume to 3.1 on the writable mount (S4); the dump reads the stored 1.2 image"
+    }
+  ]
+}

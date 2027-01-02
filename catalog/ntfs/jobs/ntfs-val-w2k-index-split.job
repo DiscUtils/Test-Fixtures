@@ -1,0 +1,18 @@
+# NTFS 3.0 with 512-byte clusters as Windows 2000 writes it: a folder whose index blocks (8 clusters each) grow in pieces, so that one block lies in two runs.
+job ntfs-val-w2k-index-split
+signature 32300016
+settings
+#: what format lays out | version 3.0 | cluster 512 | label W2KSPLIT | fixups-at 2A | record 9 $Secure | record 11 $Extend | boot-copy last
+limit=300 tool "Y,N," format.com {T}: /FS:NTFS /V:W2KSPLIT
+file hello.txt str "Hello from the root folder."
+mkdir cases
+mkdir cases/NTFS-VAL-INDEX-016
+#: a folder that needs index blocks | index-blocks cases/NTFS-VAL-INDEX-016/subject 2
+mkdir cases/NTFS-VAL-INDEX-016/subject
+many cases/NTFS-VAL-INDEX-016/subject 300 "a file with a long name " .dat
+#: files with several runs | runs woven-a.bin 3 | runs woven-b.bin 3
+weave woven-a.bin woven-b.bin 24 2048
+list LIST.TXT
+query
+#: closed in order: the log has nothing to replay | log clean
+close

@@ -1,0 +1,109 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ntfs-val-lnx-ea",
+  "catalog": "ntfs",
+  "images": [
+    {
+      "file": "ntfs-val-lnx-ea-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 14680064,
+      "sha256": "2ac2854ca43e6db28a3dd996b20257bfe77456a8e698ac0e2aca9ae7f7654480",
+      "published": {
+        "path": "ntfs-1/ntfs-val-lnx-ea-img0.vhdx.zst",
+        "bytes": 133960,
+        "sha256": "874fcd422c82cc899368dd786e74f4f1785a0e25cb089ce945f4e3ac3c907ab7"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ntfs-val-lnx-ea.view.jsonl",
+      "bytes": 10879,
+      "sha256": "2d22f4c3a0a01d6a170e208c40c94be05915fd0a1d402b8745a3cd35d1e3382e",
+      "driver": "windows-server-2025",
+      "mount": [
+        "rw"
+      ],
+      "published": {
+        "path": "ntfs-1/ntfs-val-lnx-ea.view.jsonl.zst",
+        "bytes": 1790,
+        "sha256": "33c76e93db7677c3991f0e98363b631f8f06644d0a9e578af79dd73a6d88515b"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ntfs-val-lnx-ea.dump.txt",
+      "bytes": 2540,
+      "sha256": "2c7caeb464fb922e517a7bb3dbd5e1a9ba0b678ec6ec52959d97cd0d65f2aa9c",
+      "tool": "ntfs-3g",
+      "published": {
+        "path": "ntfs-1/ntfs-val-lnx-ea.dump.txt.zst",
+        "bytes": 1018,
+        "sha256": "81d87582d0a9d71bf99c29ad9aa6e12b6c69da14596c103dd2095faa9c271ee6"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ntfs-val-lnx-ea.tally.json",
+      "bytes": 51444,
+      "sha256": "e8908ceb30cedd71396b987f0b6ef21aeb2bac2056db2b03ad513d4a4f459fd1",
+      "published": {
+        "path": "ntfs-1/ntfs-val-lnx-ea.tally.json.zst",
+        "bytes": 3433,
+        "sha256": "4165002120b1d61cf32ed9b5caf7533621a047fe390df7783d2938325c957966"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "ntfs-3g",
+      "version": "2026.12.17",
+      "pin": "2026.12.17",
+      "role": "dump-tool"
+    },
+    {
+      "name": "windows-server-2025",
+      "version": "26100.32230",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ntfs:file_system_name",
+      "ntfs:longest_name",
+      "ntfs:physical_sector_size",
+      "ntfs:reserved_clusters",
+      "ntfs:volume_features"
+    ],
+    "cases": [
+      {
+        "id": "NTFS-VAL-EA-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-EA-001"
+        ],
+        "holds": "ntfs:ea.need & ntfs:ea.names",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that steps by the computed size without the 4-byte padding, or reads the value right after the name without its NUL, loses entries or returns wrong names and values (BB to NEED, BIN is 00 ff 00 01)",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-EA-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-EA-003"
+        ],
+        "holds": "ntfs:ea.empty_between",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that takes a value length of 0 as the end of the list or as damage shows no BIN and NEED after EMPTY, or an error, instead of seven entries",
+        "proven": true
+      }
+    ]
+  }
+}

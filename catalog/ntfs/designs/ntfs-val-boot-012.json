@@ -1,0 +1,97 @@
+{
+ "slug": "ntfs-val-boot-012",
+ "purpose": "a volume of more than 2^32 sectors",
+ "cases": [
+  "NTFS-VAL-BOOT-012"
+ ],
+ "read": "child",
+ "shows": {
+  "NTFS-VAL-BOOT-012": "A reader that keeps the total sectors in 32 bits takes the volume for one of 52 GiB, and refuses it or the runs of subject as outside. A right one: The volume opens and its files read; subject has 200000 bytes in clusters far behind the first 52 GiB."
+ },
+ "configuration": {
+  "size": "2100G",
+  "exact_size": true,
+  "read_only": true,
+  "format": [
+   "mkntfs",
+   "-F",
+   "-f",
+   "-c",
+   "65536",
+   "-s",
+   "512",
+   "-p",
+   "0",
+   "-H",
+   "255",
+   "-S",
+   "63",
+   "-L",
+   "CORPUS",
+   "-T",
+   "$IMG"
+  ]
+ },
+ "steps": [
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "mkdir",
+    "@MNT/cases",
+    "@MNT/cases/NTFS-VAL-BOOT-012"
+   ],
+   "case": [
+    "NTFS-VAL-BOOT-012"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-VAL-BOOT-012/subject",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-VAL-BOOT-012/subject",
+    "--size",
+    "200000"
+   ],
+   "case": [
+    "NTFS-VAL-BOOT-012"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-VAL-BOOT-012/small",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-VAL-BOOT-012/small",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "NTFS-VAL-BOOT-012"
+   ]
+  }
+ ]
+}

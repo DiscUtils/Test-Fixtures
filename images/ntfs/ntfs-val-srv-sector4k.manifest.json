@@ -1,0 +1,110 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ntfs-val-srv-sector4k",
+  "catalog": "ntfs",
+  "sector_size": 4096,
+  "images": [
+    {
+      "file": "ntfs-val-srv-sector4k-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 16777216,
+      "sha256": "385575d553ad291fd4c732ed33f82fd356c165d515ae16446bd290fc88fd54bc",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-sector4k-img0.vhdx.zst",
+        "bytes": 195342,
+        "sha256": "3997a9966cd676b3193bb60be78a279122a49760c91d4941b258aefb00053846"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ntfs-val-srv-sector4k.view.jsonl",
+      "bytes": 102942,
+      "sha256": "d1caeb6afb43de1666e40f6b6051a549936a18f45c60ec110e453ef12d5427c2",
+      "driver": "windows-server-2025",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-sector4k.view.jsonl.zst",
+        "bytes": 4928,
+        "sha256": "3354b68ef401adde9bc5be69a8d9bdffec13d293ef439e5b55db90c430f321b3"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ntfs-val-srv-sector4k.dump.txt",
+      "bytes": 6116,
+      "sha256": "ccccd6e9c68d669ea6ee886683169643e69de2a5d9fed11224eb49bf09b9773c",
+      "tool": "ntfs-3g",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-sector4k.dump.txt.zst",
+        "bytes": 1544,
+        "sha256": "2c27d7e728f475a97c6bf1d73eb9d43d4cb893d7f51400e60421e58e7cf17080"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ntfs-val-srv-sector4k.tally.json",
+      "bytes": 167554,
+      "sha256": "d4d19eb7ea47b0f6749c0447375f996a3f89f15e72eaac0e312a0bf1e5871c5d",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-sector4k.tally.json.zst",
+        "bytes": 5076,
+        "sha256": "1e79c0b9906f5cd59dcdbecdfdad02a3b9a80c99e9b013e92b92cefce6818545"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "ntfs-3g",
+      "version": "2026.12.17",
+      "pin": "2026.12.17",
+      "role": "dump-tool"
+    },
+    {
+      "name": "windows-server-2025",
+      "version": "26100.32230",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ntfs:file_system_name",
+      "ntfs:longest_name",
+      "ntfs:physical_sector_size",
+      "ntfs:reserved_clusters",
+      "ntfs:volume_features"
+    ],
+    "cases": [
+      {
+        "id": "NTFS-VAL-BOOT-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-BOOT-002"
+        ],
+        "holds": "ntfs:boot.sector_size=4096",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that assumes 512-byte sectors takes cluster and volume sizes 8 times too small and reads at wrong offsets",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-RECORD-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-REC-002"
+        ],
+        "holds": "ntfs:boot.sector_size=4096 & ntfs:rec.usa_count>=3",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that takes the fixup stride from the sector size restores one word per 4096 bytes and returns corrupt records",
+        "proven": true
+      }
+    ]
+  }
+}

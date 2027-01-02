@@ -1,0 +1,23 @@
+# Spare. NTFS 3.0, stopped with work in the log.
+job w2k-unclean
+signature 32300003
+settings
+#: what format lays out | version 3.0 | label W2KCUT
+limit=300 tool "Y,N," format.com {T}: /FS:NTFS /V:W2KCUT
+file before.txt str "finished before the cut"
+mkdir large
+many large 200 "a file with a long name " .dat
+weave woven-a.bin woven-b.bin 12 2048
+# Until the first checkpoint the restart pages are those of format, and they say "clean". The wait also brings the contents to the disk: the log
+# holds the volume's structures only, and after a replay a file whose content was not written yet has its size and zeros.
+idle 15
+#: work that is only in the log | absent renamed.txt | absent after | absent large/empty.txt
+rename before.txt renamed.txt
+delete "large/a file with a long name 0007.dat"
+mkdir after
+file large/empty.txt str ""
+rename "large/a file with a long name 0008.dat" after/moved.dat
+list LIST.TXT
+#: cut off: the log has work to replay | log unclean
+flush renamed.txt
+cut

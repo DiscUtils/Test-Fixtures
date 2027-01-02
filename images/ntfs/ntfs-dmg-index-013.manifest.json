@@ -1,0 +1,113 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ntfs-dmg-index-013",
+  "catalog": "ntfs",
+  "images": [
+    {
+      "file": "ntfs-dmg-index-013-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "4cb7a5b89ee43b0de60e18274ad31f30762c72d4c853e412e195f712e22ea490",
+      "published": {
+        "path": "ntfs-1/ntfs-dmg-index-013-img0.vhdx.zst",
+        "bytes": 242269,
+        "sha256": "a11fa8ccc5470bd6eee520f7e4123eb8b12ea28f0d1d1398bf186b6b1aa19ffb"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ntfs-dmg-index-013.view.jsonl",
+      "bytes": 132,
+      "sha256": "c23ad364e242ac8936ee983b00682fee05d9150372b30814cb83d9ad9f346f4c",
+      "driver": "windows-server-2025",
+      "mount": [
+        "rw"
+      ],
+      "published": {
+        "path": "ntfs-1/ntfs-dmg-index-013.view.jsonl.zst",
+        "bytes": 144,
+        "sha256": "db350344caee9173e162d9552f0a5ff2a93ab3ca2b70c46253fe8b84b3907784"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ntfs-dmg-index-013.dump.txt",
+      "bytes": 18897,
+      "sha256": "4a5b1e8965c20a8efe3d6ef505a837ce8d933b718ebec477200686fab57504de",
+      "tool": "ntfs-3g",
+      "published": {
+        "path": "ntfs-1/ntfs-dmg-index-013.dump.txt.zst",
+        "bytes": 1650,
+        "sha256": "66fab682dfe3ccef98b06ca57aad73fb19980b90be5e5edcf5a0f5285a24b8fa"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ntfs-dmg-index-013.tally.json",
+      "bytes": 565474,
+      "sha256": "ad25abfdb120e67b66c87f1fdeff9e915bdef0b9ebd742856da026e611f0fe26",
+      "published": {
+        "path": "ntfs-1/ntfs-dmg-index-013.tally.json.zst",
+        "bytes": 6467,
+        "sha256": "5e3a0e9421affc7bc2f1058a072649b0277ea62405b8b8ce8f5608f48e72a868"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "ntfs-3g",
+      "version": "2026.12.17",
+      "pin": "2026.12.17",
+      "role": "dump-tool"
+    },
+    {
+      "name": "windows-server-2025",
+      "version": "26100.32230",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "refuses",
+    "not_compared": [
+      "ntfs:file_system_name",
+      "ntfs:longest_name",
+      "ntfs:physical_sector_size",
+      "ntfs:reserved_clusters",
+      "ntfs:volume_features"
+    ],
+    "cases": [
+      {
+        "id": "NTFS-DMG-INDEX-013",
+        "class": "DMG",
+        "volume": true,
+        "edit": "512 zero bytes at cluster 517 byte 512",
+        "result": "refuses",
+        "lenient": [
+          {
+            "path": "/",
+            "line": {
+              "type": "dir",
+              "errors": {
+                "readdir": "the second sector of index block 0 is torn"
+              }
+            }
+          }
+        ],
+        "basis": "agreed",
+        "fails": "the volume, or the listing of its root folder",
+        "still_reads": "nothing for a reader that needs the root to open the volume; else what does not go through the root's listing",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "Applies the fixups without checking: parses a zeroed sector as entries (loop or cut listing) instead of an error.",
+        "proven": false,
+        "unproven": "judged"
+      }
+    ]
+  }
+}

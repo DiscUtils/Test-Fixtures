@@ -1,0 +1,111 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ntfs-val-security-011",
+  "catalog": "ntfs",
+  "images": [
+    {
+      "file": "ntfs-val-security-011-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "0a1851d5bb336f935bf0b9b5d5ba962eb3409fd4b2e328e2f9f568b220fe2535",
+      "published": {
+        "path": "ntfs-1/ntfs-val-security-011-img0.vhdx.zst",
+        "bytes": 259537,
+        "sha256": "908fc0e6920771d9c96a3b7ca77508c6fe64bf8eb377e9ab55522ae90ba387a6"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ntfs-val-security-011.view.jsonl",
+      "bytes": 354733,
+      "sha256": "a9aa69b67cbe243379ae9a1fcacfdc441a28bf46383575e412a26b2ebae8df29",
+      "driver": "windows-server-2025",
+      "mount": [
+        "rw"
+      ],
+      "published": {
+        "path": "ntfs-1/ntfs-val-security-011.view.jsonl.zst",
+        "bytes": 13651,
+        "sha256": "125a8f0c8e71c87c1b018f6e3b5c71b64e430e88e309345ddf2e4bde4dece786"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ntfs-val-security-011.dump.txt",
+      "bytes": 13309,
+      "sha256": "0f9d1355b551275e9624864ce5a206abf15abe36d77aa73cb5e5a6ad4e44cb1f",
+      "tool": "ntfs-3g",
+      "published": {
+        "path": "ntfs-1/ntfs-val-security-011.dump.txt.zst",
+        "bytes": 2488,
+        "sha256": "6ba46d9c72ab32dddc3b67360edc0977363c94ba635492fc4b6444416e503f31"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ntfs-val-security-011.tally.json",
+      "bytes": 411775,
+      "sha256": "a6595ea2a65ba695682a7b7f043591000f66e1ea400efe6942575a2e504b28b9",
+      "published": {
+        "path": "ntfs-1/ntfs-val-security-011.tally.json.zst",
+        "bytes": 8836,
+        "sha256": "18da67f3c47e3b74793d24d0171f0dc7f1a04dce35f571eb934759deea5fb00a"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "ntfs-3g",
+      "version": "2026.12.17",
+      "pin": "2026.12.17",
+      "role": "dump-tool"
+    },
+    {
+      "name": "windows-server-2025",
+      "version": "26100.32230",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ntfs:file_system_name",
+      "ntfs:longest_name",
+      "ntfs:physical_sector_size",
+      "ntfs:reserved_clusters",
+      "ntfs:volume_features"
+    ],
+    "cases": [
+      {
+        "id": "NTFS-VAL-SECURITY-011",
+        "class": "VAL",
+        "paths": [
+          "/lost/nosecurity.txt"
+        ],
+        "holds": "!ntfs:inode.system & ntfs:sec.none",
+        "result": "reads-as-valid",
+        "also": [
+          [
+            {
+              "path": "/lost/nosecurity.txt",
+              "field": "owner",
+              "value": null
+            },
+            {
+              "path": "/lost/nosecurity.txt",
+              "field": "ntfs:security_descriptor",
+              "value": null
+            }
+          ]
+        ],
+        "basis": "written",
+        "mistake": "a reader that wants a descriptor for every file refuses nosecurity.txt or its folder",
+        "proven": true
+      }
+    ]
+  }
+}

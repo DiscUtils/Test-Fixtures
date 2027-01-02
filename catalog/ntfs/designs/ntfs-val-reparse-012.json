@@ -1,0 +1,88 @@
+{
+ "slug": "ntfs-val-reparse-012",
+ "purpose": "a symbolic link that the Linux driver ntfs3 made",
+ "cases": [
+  "NTFS-VAL-REPARSE-012"
+ ],
+ "shows": {
+  "NTFS-VAL-REPARSE-012": "A reader that takes the kind of a reparse point from the folder entry finds the tag 0 and lists the link as a file of an unknown kind. A right one: link is a symbolic link; its relative target has nine folders that do not exist and ends in target.txt."
+ },
+ "configuration": {
+  "size": "16M",
+  "exact_size": true,
+  "format": [
+   "mkntfs",
+   "-F",
+   "-f",
+   "-c",
+   "4096",
+   "-s",
+   "512",
+   "-p",
+   "0",
+   "-H",
+   "255",
+   "-S",
+   "63",
+   "-L",
+   "CORPUS",
+   "-T",
+   "$IMG"
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "-p",
+    "$MOUNT/cases/NTFS-VAL-REPARSE-012"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-012"
+   ],
+   "kernel": "7.3-ntfs"
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/NTFS-VAL-REPARSE-012/target.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-VAL-REPARSE-012/target.txt",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-012"
+   ],
+   "kernel": "7.3-ntfs"
+  },
+  {
+   "argv": [
+    "ln",
+    "-s",
+    "a folder with a long name that is not there/a folder with a long name that is not there/a folder with a long name that is not there/a folder with a long name that is not there/a folder with a long name that is not there/a folder with a long name that is not there/a folder with a long name that is not there/a folder with a long name that is not there/a folder with a long name that is not there/target.txt",
+    "$MOUNT/cases/NTFS-VAL-REPARSE-012/link"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-012"
+   ],
+   "kernel": "7.3-ntfs"
+  },
+  {
+   "argv": [
+    "touch",
+    "-h",
+    "-d",
+    "2020-02-02T02:02:02Z",
+    "$MOUNT/cases/NTFS-VAL-REPARSE-012/link"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-012"
+   ],
+   "kernel": "7.3-ntfs"
+  }
+ ]
+}

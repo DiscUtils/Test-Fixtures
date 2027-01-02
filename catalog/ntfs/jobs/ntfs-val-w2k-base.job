@@ -1,0 +1,21 @@
+# NTFS 3.0 as Windows 2000 writes it: 16 MB, the default cluster size.
+job ntfs-val-w2k-base
+signature 32300002
+settings
+#: what format lays out | version 3.0 | cluster 512 | label W2KBASE | fixups-at 2A | record 9 $Secure | record 11 $Extend | boot-copy last
+limit=300 tool "Y,N," format.com {T}: /FS:NTFS /V:W2KBASE
+#: a file in the root, small enough to stay in its record | resident hello.txt
+file hello.txt str "Hello from the root folder."
+mkdir cases
+# A state of the volume: a folder without a subject.
+mkdir cases/NTFS-VOL-005
+#: a folder of 200 long names, which needs index blocks | index-blocks large 2
+mkdir large
+many large 200 "a file with a long name " .dat
+#: two files written in turn, so each has several runs | runs cases/NTFS-REC-003/subject 3 | runs woven.bin 3
+mkdir cases/NTFS-REC-003
+weave cases/NTFS-REC-003/subject woven.bin 24 2048
+list LIST.TXT
+query
+#: closed in order: the log has nothing to replay | log clean
+close

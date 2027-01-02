@@ -1,0 +1,177 @@
+id	rule	note
+NTFS-VAL-ATTR-001	ntfs:attr.named_resident & ntfs:attr.named_nonresident & ntfs:data.streams & !ntfs:inode.system & ntfs:data.unnamed	
+NTFS-VAL-ATTR-002	ntfs:attr.types~0x100	
+NTFS-CHK-ATTR-004	ntfs:check.broken~NTFS-CHK-ATTR-004	
+NTFS-VAL-BOOT-001	ntfs:boot.spc_byte>128	partial: the power-of-two encoding only; the plain counts 1 to 128 are every other volume
+NTFS-VAL-BOOT-002	ntfs:boot.sector_size=4096	
+NTFS-VAL-BOOT-003	ntfs:boot.record_byte>128 | ntfs:boot.index_byte>128	partial: either size byte negative counts; the positive forms are not told
+NTFS-VAL-BOOT-004	ntfs:boot.disk_tail>=1 & ntfs:boot.sectors_odd	partial: a volume that ends before the image and inside a cluster
+NTFS-VAL-DATA-001	!ntfs:inode.system & ntfs:data.resident & ntfs:data.size>0 & ntfs:inode.type=file	partial: a resident :WofCompressedData is not told
+NTFS-VAL-DATA-002	ntfs:run.widths~3 | ntfs:run.widths~5 | ntfs:run.widths~6 | ntfs:run.widths~7 | ntfs:run.widths~8	partial: the widths beyond the usual ones; a later run before an earlier one is not asked
+NTFS-VAL-DATA-003	!ntfs:inode.system & ntfs:data.sparse & ntfs:run.hole_between	
+NTFS-VAL-DATA-004	!ntfs:inode.system & ntfs:data.valid_short	
+NTFS-VAL-DATA-005	ntfs:data.size>=4294967296	
+NTFS-VAL-DATA-006	!ntfs:inode.system & ntfs:data.nonresident_empty	
+NTFS-VAL-DATA-007	!ntfs:inode.system & ntfs:data.unnamed & ntfs:data.streams	
+NTFS-VAL-DATA-008	ntfs:data.sparse_flag & !ntfs:data.compressed & ntfs:data.compression_unit>0	
+NTFS-VAL-DATA-009	ntfs:inode.number=8 & ntfs:data.streams~$Bad	
+NTFS-VAL-DATA-010	ntfs:data.streams_case_pair | !ntfs:inode.system & ntfs:data.streams_mixed_case	partial: a mixed-case stream name or a pair; the caseless open is the reader test's
+NTFS-VAL-DATA-011	ntfs:run.max_byte>4294967296	
+NTFS-VAL-EA-001	ntfs:ea.need & ntfs:ea.names	partial: a NEED_EA entry; the several lengths are not asked
+NTFS-VAL-EA-002	!ntfs:inode.system & ntfs:entry.ea_size>0 & !ntfs:reparse.tag	partial: the file or folder form; the reparse point's copy is not told
+NTFS-VAL-EA-003	ntfs:ea.empty_between	
+NTFS-VAL-DATA-012	ntfs:data.encrypted & ntfs:inode.attrs~LOGGED_UTILITY_STREAM:$EFS	
+NTFS-VAL-DATA-013	ntfs:si.encrypted & ntfs:inode.type=dir	
+NTFS-VAL-INDEX-001	ntfs:index.depth>=3	partial: two levels below the root; a folder with one level of blocks does not count
+NTFS-VAL-INDEX-002	ntfs:boot.index_small & ntfs:index.blocks>0	
+NTFS-VAL-INDEX-003	ntfs:boot.index_over_cluster & ntfs:index.blocks>0	partial: a block in two runs is not asked
+NTFS-VAL-INDEX-004	ntfs:index.stale_free	
+NTFS-VAL-INDEX-005	ntfs:index.stale_tail & !ntfs:inode.system & ntfs:inode.type=dir	partial: non-zero bytes after the used size of a block; that they are entries is not told
+NTFS-VAL-INDEX-006	ntfs:index.name_across_stride	
+NTFS-VAL-INDEX-007	ntfs:index.view_entries>0	
+NTFS-VAL-INDEX-008	ntfs:vol.version=1.2 & ntfs:index.size_differs & ntfs:index.blocks>0	
+NTFS-VAL-INDEX-009	ntfs:index.bitmap_nonresident	
+NTFS-VAL-INFO-001	!ntfs:inode.system & ntfs:si.size=48	
+NTFS-VAL-INFO-002	!ntfs:inode.system & ntfs:si.times_distinct & ntfs:si.created_after_modified & ntfs:si.subsecond	
+NTFS-VAL-INFO-003	!ntfs:inode.system & ntfs:si.time_odd	
+NTFS-VAL-INFO-004	!ntfs:inode.system & ntfs:entry.stale	
+NTFS-VAL-INFO-005	ntfs:si.flags~temporary | ntfs:si.flags~offline | ntfs:si.flags~not_indexed | ntfs:si.flags~pinned | ntfs:si.flags~unpinned	partial: any of the flags that no system file has; hidden, system and read-only alone do not count
+NTFS-VAL-ATTRLIST-001	ntfs:list.resident & ntfs:inode.extensions>0	
+NTFS-VAL-ATTRLIST-002	ntfs:list.nonresident	
+NTFS-VAL-ATTRLIST-003	ntfs:list.split>=2	partial: the order of the records against the VCNs is not told
+NTFS-VAL-ATTRLIST-004	ntfs:list.split>=2 & ntfs:data.compressed	partial: a split compressed stream; the later extents' stale fields are not read
+NTFS-VAL-ATTRLIST-005	ntfs:list.same_type_many	
+NTFS-VAL-ATTRLIST-006	ntfs:list.entry_lengths>=2	
+NTFS-VAL-LOG-001	!ntfs:log.clean & ntfs:log.records>0 & ntfs:log.multi_page	partial: unclean with a record over a page boundary; the wrap, the checkpoint's dirty page table and page 1 are not read
+NTFS-VAL-LOG-002	!ntfs:log.clean & ntfs:log.open_transaction	partial: a transaction without ForgetTransaction; that its pages reached home is not told
+NTFS-VAL-LOG-003	ntfs:log.clean | ntfs:log.empty | ntfs:log.chkd	partial: any of the three clean forms counts; a build makes the one of its variant
+NTFS-VAL-LOG-004	!ntfs:log.clean & ntfs:log.version=2.0	
+NTFS-VAL-LOG-006	!ntfs:log.clean & ntfs:log.ops~0a	partial: a DeleteDirtyClusters record; the reuse of the clusters is not told
+NTFS-VAL-COMPRESS-001	ntfs:lznt.compressed_units>0 & ntfs:lznt.long_backrefs	
+NTFS-VAL-COMPRESS-002	ntfs:lznt.compressed_units>0 & ntfs:lznt.raw_units>0	
+NTFS-VAL-COMPRESS-003	ntfs:lznt.unit_split | ntfs:lznt.run_over_units & ntfs:lznt.compressed_units>0	partial: a unit in several runs, or a data run over a boundary
+NTFS-VAL-COMPRESS-004	ntfs:lznt.raw_chunk	
+NTFS-VAL-COMPRESS-005	ntfs:lznt.short_chunk	partial: a chunk of under 4096 bytes; a unit ending by a zero header alone is not told
+NTFS-VAL-COMPRESS-006	ntfs:boot.cluster_size<4096 & ntfs:lznt.compressed_units>0	
+NTFS-VAL-COMPRESS-007	ntfs:data.resident & ntfs:data.compressed | ntfs:data.resident & ntfs:data.sparse_flag	partial: either flag counts
+NTFS-VAL-COMPRESS-008	ntfs:index.root_compressed	
+NTFS-VAL-COMPRESS-009	ntfs:data.compressed & ntfs:data.sparse_flag	
+NTFS-VAL-COMPRESS-010	!ntfs:inode.system & ntfs:data.streams_differ	
+NTFS-VAL-MFT-001	ntfs:mft.fragments>=2	
+NTFS-VAL-MFT-002	ntfs:mft.list	
+NTFS-VAL-MFT-003	ntfs:boot.cluster_size<1024 & ntfs:mft.split_records	
+NTFS-VAL-MFT-004	ntfs:mft.stale_past_valid	
+NTFS-VAL-MFT-005	ntfs:vol.version=1.2 & !ntfs:mft.extend	
+NTFS-DMG-MFT-006	ntfs:vol.broken~NTFS-DMG-MFT-006	
+NTFS-VAL-MFT-007	ntfs:vol.version=1.2 & ntfs:mft.attrdef_size=36000	
+NTFS-VAL-NAME-001	ntfs:name.spaces~1 & ntfs:name.spaces~2	
+NTFS-VAL-NAME-002	!ntfs:inode.system & ntfs:name.spaces~3 | !ntfs:inode.system & ntfs:name.spaces~0 & !ntfs:name.spaces~1	partial: either namespace counts; a build makes the one of its variant
+NTFS-VAL-NAME-003	ntfs:name.alias_unrelated	
+NTFS-VAL-NAME-004	ntfs:index.case_pair	
+NTFS-VAL-NAME-005	ntfs:name.forbidden	
+NTFS-VAL-NAME-006	ntfs:name.surrogate_unpaired	
+NTFS-VAL-NAME-007	ntfs:name.longest>=255	
+NTFS-VAL-NAME-008	!ntfs:inode.system & ntfs:name.hardlinks>=2 & ntfs:inode.type=file	
+NTFS-VAL-NAME-009	ntfs:index.dot_entry	
+NTFS-VAL-NAME-010	!ntfs:inode.system & ntfs:inode.type=dir & !ntfs:si.directory_bit	partial: a folder without the 0x10 bit, as most are
+NTFS-VAL-NAME-011	!ntfs:inode.system & ntfs:name.dollar	
+NTFS-VAL-ATTR-005	!ntfs:inode.system & ntfs:objectid.length=16	
+NTFS-VAL-RECORD-001	!ntfs:inode.system & ntfs:rec.value_across_stride	
+NTFS-VAL-RECORD-002	ntfs:boot.sector_size=4096 & ntfs:rec.usa_count>=3	partial: the stride of 512 is read by the tally itself; a record of 1024 bytes or more on 4096-byte sectors
+NTFS-VAL-RECORD-003	ntfs:rec.old_header	
+NTFS-VAL-RECORD-004	ntfs:mft.freed_with_data>0	
+NTFS-VAL-RECORD-005	ntfs:mft.zero_16_23>0	
+NTFS-VAL-RECORD-006	ntfs:inode.extensions>=1	
+NTFS-VAL-RECORD-007	!ntfs:inode.system & ntfs:inode.sequence>1	
+NTFS-VAL-RECORD-008	!ntfs:inode.system & ntfs:inode.type=dir & ntfs:data.streams	
+NTFS-VAL-RECORD-009	ntfs:rec.flag_bits~0x4 | ntfs:rec.flag_bits~0x8	partial: either bit counts
+NTFS-VAL-REPARSE-001	ntfs:reparse.tag=0xa0000003 & ntfs:inode.type=dir	
+NTFS-VAL-REPARSE-002	ntfs:reparse.tag=0xa000000c	partial: the relative flag and the target's form are not read
+NTFS-VAL-REPARSE-003	ntfs:reparse.nonresident | ntfs:ea.nonresident	partial: either attribute counts; a build makes both
+NTFS-VAL-REPARSE-004	ntfs:reparse.tag=0xa000001d	
+NTFS-VAL-REPARSE-005	ntfs:reparse.cloud	
+NTFS-VAL-REPARSE-006	ntfs:inode.type=dir & ntfs:reparse.tag & !ntfs:reparse.surrogate & ntfs:index.entries>0	
+NTFS-VAL-REPARSE-007	ntfs:reparse.third_party & ntfs:data.size>0	
+NTFS-VAL-REPARSE-008	ntfs:reparse.tag=0x80000014 & ntfs:inode.type=file | ntfs:reparse.tag=0x8000001b & ntfs:inode.type=file | ntfs:reparse.tag=0x80000023 & ntfs:inode.type=file | ntfs:reparse.tag=0x80000024 & ntfs:inode.type=file | ntfs:reparse.tag=0x80000025 & ntfs:inode.type=file | ntfs:reparse.tag=0x80000026 & ntfs:inode.type=file	partial: any of the tags counts; a build makes each of its variants
+NTFS-VAL-REPARSE-010	ntfs:reparse.tag=0xa0000003 & ntfs:inode.type=dir	partial: the target is not read, so any junction on a folder counts
+NTFS-VAL-SECURITY-001	!ntfs:inode.system & ntfs:si.security_id>0 & !ntfs:sd.own	
+NTFS-VAL-SECURITY-002	!ntfs:inode.system & !ntfs:si.security_id>0	partial: a descriptor of its own or none
+NTFS-VAL-SECURITY-003	ntfs:sec.sds_size>524288	
+NTFS-VAL-SECURITY-004	ntfs:sec.sii_blocks>0	
+NTFS-VAL-SECURITY-005	ntfs:sd.acl_slack | ntfs:sd.max_subauth>=15	partial: free space in an ACL or a SID of 15 sub-authorities; the order of the parts is not read
+NTFS-VAL-NAME-012	!ntfs:inode.system & ntfs:name.nonascii	partial: a non-ASCII name; that its case folding depends on the table is not told
+NTFS-VAL-DATA-014	ntfs:data.streams~$J & ntfs:data.streams~$Max & ntfs:usn.j_starts_hole & !ntfs:data.unnamed	
+NTFS-VAL-VOLUME-001	ntfs:vol.label_nonascii	
+NTFS-VAL-VOLUME-002	ntfs:vol.label_units>32	
+NTFS-VAL-VOLUME-003	ntfs:vol.label_units=0	
+NTFS-VAL-VOLUME-004	ntfs:vol.flags>0 & ntfs:log.clean | ntfs:vol.flags>0 & ntfs:log.empty	partial: either form of a clean log counts
+NTFS-VAL-VOLUME-005	ntfs:vol.version=1.2 | ntfs:vol.version=3.0	partial: either version counts; a build makes both
+NTFS-VAL-WOF-001	ntfs:wof.algorithm=0 & ntfs:data.sparse	
+NTFS-VAL-WOF-002	ntfs:wof.algorithm=1 & ntfs:data.sparse	
+NTFS-VAL-WOF-003	ntfs:wof.algorithm=2 | ntfs:wof.algorithm=3	partial: an 8K or 16K chunk size; the one-chunk file without a table is not told
+NTFS-VAL-WOF-004	ntfs:wof.raw_chunk	
+NTFS-VAL-WOF-005	ntfs:wof.algorithm>=0 & ntfs:data.size>=4294967296	
+NTFS-GRD-BOOT-005	ntfs:vol.broken~NTFS-GRD-BOOT-005	
+NTFS-GRD-BOOT-006	ntfs:vol.broken~NTFS-GRD-BOOT-006	
+NTFS-DMG-BOOT-007	ntfs:vol.broken~NTFS-DMG-BOOT-007	
+NTFS-VAL-EA-004	ntfs:check.broken~NTFS-VAL-EA-004	
+NTFS-DMG-INDEX-013	ntfs:check.broken~NTFS-DMG-INDEX-013	
+NTFS-CHK-COMPRESS-011	ntfs:check.broken~NTFS-CHK-COMPRESS-011	
+NTFS-DMG-MFT-008	ntfs:vol.broken~NTFS-DMG-MFT-008	
+NTFS-DMG-MFT-010	ntfs:vol.broken~NTFS-DMG-MFT-010	
+NTFS-GRD-NAME-018	ntfs:check.broken~NTFS-GRD-NAME-018	
+NTFS-DMG-RECORD-010	ntfs:check.broken~NTFS-DMG-RECORD-010	
+NTFS-CHK-WOF-006	ntfs:check.broken~NTFS-CHK-WOF-006	
+NTFS-GRD-WOF-007	ntfs:check.broken~NTFS-GRD-WOF-007	partial: the huffman table of the XPRESS chunks only (LZX chunks are not decoded)
+NTFS-DMG-RECORD-014	ntfs:vol.broken~NTFS-DMG-RECORD-014	
+NTFS-CHK-BOOT-009	ntfs:vol.broken~NTFS-CHK-BOOT-009	
+NTFS-DMG-BOOT-008	ntfs:vol.broken~NTFS-DMG-BOOT-008	
+NTFS-DMG-ATTRLIST-013	ntfs:list.stale_entry	
+NTFS-DMG-RECORD-021	ntfs:mft.free_torn	
+NTFS-DMG-RECORD-023	ntfs:index.stale_reference	
+NTFS-DMG-REPARSE-015	ntfs:reparse.value_zero	
+NTFS-VAL-ATTR-009	!ntfs:inode.system & ntfs:data.empty_resident	
+NTFS-VAL-ATTRLIST-009	ntfs:list.first_of_one	
+NTFS-VAL-ATTRLIST-010	ntfs:list.index_split & ntfs:inode.type=dir	
+NTFS-VAL-ATTRLIST-011	!ntfs:inode.system & ntfs:lznt.hole_opens_piece	
+NTFS-VAL-ATTRLIST-012	ntfs:list.flagged	
+NTFS-VAL-BOOT-010	ntfs:boot.record_clusters	
+NTFS-VAL-BOOT-011	ntfs:boot.hidden_sectors>0	
+NTFS-VAL-BOOT-012	ntfs:boot.past_32_bits	
+NTFS-VAL-COMPRESS-012	!ntfs:inode.system & ntfs:lznt.tail_not_zero	
+NTFS-VAL-COMPRESS-013	!ntfs:inode.system & ntfs:lznt.fills_clusters	
+NTFS-VAL-DATA-020	!ntfs:inode.system & ntfs:data.spare_clusters	
+NTFS-VAL-DATA-021	ntfs:data.resident_odd & ntfs:data.size=13 & ntfs:name.hardlinks=1 & !ntfs:name.nonascii	
+NTFS-VAL-DATA-022	ntfs:data.at_cluster_0 & ntfs:inode.number=7	
+NTFS-VAL-DATA-023	ntfs:data.runs_past_16_bits	
+NTFS-VAL-DATA-024	ntfs:data.vcn_near_32_bits	
+NTFS-VAL-DATA-025	!ntfs:inode.system & ntfs:data.property_streams	
+NTFS-VAL-DATA-026	ntfs:data.minus_one_whole & ntfs:inode.number=8	
+NTFS-VAL-DATA-027	ntfs:data.ends_volume	
+NTFS-VAL-DATA-028	!ntfs:inode.system & ntfs:data.stream_letter	
+NTFS-VAL-EA-005	ntfs:ea.wsl_partial	
+NTFS-VAL-EA-006	ntfs:ea.with_reparse	
+NTFS-VAL-INDEX-016	ntfs:index.block_split	
+NTFS-VAL-LOG-009	!ntfs:log.clean & ntfs:log.tail_only	
+NTFS-VAL-MFT-011	ntfs:vol.version=3.1 & ntfs:mft.no_journal	
+NTFS-VAL-MFT-012	ntfs:mft.nameless_12_15	
+NTFS-VAL-MFT-014	ntfs:mft.user_from_16	
+NTFS-VAL-NAME-019	ntfs:name.pairs_255	
+NTFS-VAL-NAME-020	ntfs:name.path_deep	
+NTFS-VAL-NAME-021	ntfs:name.dos_of_one_link & ntfs:name.hardlinks=4	
+NTFS-VAL-NAME-022	ntfs:name.normal_pair	
+NTFS-VAL-RECORD-015	ntfs:mft.root_sequence_5	
+NTFS-VAL-RECORD-016	ntfs:rec.deleted_held	
+NTFS-VAL-RECORD-017	ntfs:boot.large_records & ntfs:boot.sector_size=512	
+NTFS-VAL-RECORD-018	ntfs:rec.links_with_dos & ntfs:name.hardlinks=2 & !ntfs:name.nonascii	
+NTFS-VAL-RECORD-019	ntfs:rec.full	
+NTFS-VAL-RECORD-020	ntfs:mft.old_records_in_31	
+NTFS-VAL-REPARSE-011	ntfs:reparse.dots	
+NTFS-VAL-REPARSE-012	ntfs:reparse.entry_no_tag	
+NTFS-VAL-REPARSE-013	ntfs:reparse.entry_plain	
+NTFS-VAL-REPARSE-014	ntfs:reparse.unc	
+NTFS-VAL-SECURITY-009	ntfs:sec.dacl_near_64k	
+NTFS-VAL-SECURITY-010	ntfs:sec.dacl_null_and_empty	
+NTFS-VAL-SECURITY-011	!ntfs:inode.system & ntfs:sec.none	
+NTFS-VAL-SECURITY-012	ntfs:sec.id_past_16_bits	
+NTFS-VAL-VOLUME-007	ntfs:vol.name_missing	

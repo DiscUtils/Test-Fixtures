@@ -1,0 +1,372 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ntfs-val-srv-base",
+  "catalog": "ntfs",
+  "images": [
+    {
+      "file": "ntfs-val-srv-base-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 17825792,
+      "sha256": "57579658abb980a7e14f7438957603ea3b5efa3a819493fba8eff61c702f715b",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-base-img0.vhdx.zst",
+        "bytes": 1440398,
+        "sha256": "1b3ee269805db84e488e39b898e4525211cf74d8e45275f84adb71967cfa3de9"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ntfs-val-srv-base.view.jsonl",
+      "bytes": 188849,
+      "sha256": "0d5fe61a5e7ed6c0a19027d282afabb3254c8b08ffcde83c00171ec9859f7088",
+      "driver": "windows-server-2025",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-base.view.jsonl.zst",
+        "bytes": 9624,
+        "sha256": "5e1a0a21be72f77ee66bf0612c9be7d4cd7830b3f0a08a97fe4171959ede7f3e"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ntfs-val-srv-base.dump.txt",
+      "bytes": 9212,
+      "sha256": "c7edf5d228450f8018e59dbda6e704b9c2102a621b7475c0cb5c5be7530efadd",
+      "tool": "ntfs-3g",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-base.dump.txt.zst",
+        "bytes": 2048,
+        "sha256": "2dc1ea929350665fc30238fc2d85c4309bb47c3594a9fe9b030a3178ced7f246"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ntfs-val-srv-base.tally.json",
+      "bytes": 261516,
+      "sha256": "0403df402bc9252e9c0c0661e6f0e269733d72afe2cfd3ae5350e929b8a8fc95",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-base.tally.json.zst",
+        "bytes": 7706,
+        "sha256": "9d6fd84128cce49b9b0c5ebbd940008733a3c81f077b52f3e3004ed419b4c612"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "ntfs-3g",
+      "version": "2026.12.17",
+      "pin": "2026.12.17",
+      "role": "dump-tool"
+    },
+    {
+      "name": "windows-server-2025",
+      "version": "26100.32230",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "right": [
+      {
+        "case": "NTFS-VAL-DATA-009",
+        "path": "/$BadClus",
+        "line": {
+          "type": "file",
+          "size": 0,
+          "content": {
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "holes": []
+          },
+          "errors": null,
+          "ntfs:streams": {
+            "$Bad": {
+              "size": 32501760
+            }
+          }
+        }
+      },
+      {
+        "case": "NTFS-VAL-DATA-009",
+        "path": "/$BadClus",
+        "optional": true
+      }
+    ],
+    "not_compared": [
+      "ntfs:file_system_name",
+      "ntfs:longest_name",
+      "ntfs:physical_sector_size",
+      "ntfs:reserved_clusters",
+      "ntfs:volume_features"
+    ],
+    "cases": [
+      {
+        "id": "NTFS-VAL-ATTR-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-ATTR-001"
+        ],
+        "holds": "ntfs:attr.named_resident & ntfs:attr.named_nonresident & ntfs:data.streams & !ntfs:inode.system & ntfs:data.unnamed",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that assumes fixed value and run-list offsets (0x18, 0x40) ignores the name: stream s1 (10 bytes 'stream-one') or s2 (3000 bytes) returns name bytes or wrong clusters",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-ATTR-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-OID-001"
+        ],
+        "holds": "!ntfs:inode.system & ntfs:objectid.length=16",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that assumes a 64-byte object id reads past the 16 bytes into the next attribute",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "NTFS-VAL-BOOT-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-BOOT-004"
+        ],
+        "holds": "ntfs:boot.disk_tail>=1 & ntfs:boot.sectors_odd",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that takes the size from the partition reports one sector more than the boot sector says",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-DATA-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-DATA-001"
+        ],
+        "holds": "!ntfs:inode.system & ntfs:data.resident & ntfs:data.size>0 & ntfs:inode.type=file",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that reads content only through runs returns nothing for the 100 resident bytes",
+        "proven": false,
+        "unproven": "empty-answer"
+      },
+      {
+        "id": "NTFS-VAL-DATA-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-DATA-005/subject"
+        ],
+        "holds": "ntfs:run.widths~3 | ntfs:run.widths~5 | ntfs:run.widths~6 | ntfs:run.widths~7 | ntfs:run.widths~8",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes at most two bytes of a run's length field reads the 67584 clusters of /cases/NTFS-DATA-002/subject (ntfs-val-lnx-runs, a 3-byte field) as 2048 and gives a short file or an error. One that takes the LCN delta as unsigned puts the last run of /cases/NTFS-DATA-005/subject (ntfs-val-srv-base, delta 0xF0 = -16) 256 clusters too high and gives other data at the file's end, with no error.",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-DATA-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-DATA-003"
+        ],
+        "holds": "!ntfs:inode.system & ntfs:data.sparse & ntfs:run.hole_between",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that takes a hole for cluster 0 or bases the next delta on 0 returns wrong bytes in s's middle or tail",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-DATA-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-DATA-005"
+        ],
+        "holds": "ntfs:data.size>=4294967296",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a 32-bit reader reports size 3840 and reads nothing beyond the first 3840 bytes",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-DATA-006",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-DATA-006"
+        ],
+        "holds": "!ntfs:inode.system & ntfs:data.nonresident_empty",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that rejects an empty run list gives an error for an empty file",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-DATA-007",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-DATA-007"
+        ],
+        "holds": "!ntfs:inode.system & ntfs:data.unnamed & ntfs:data.streams",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that lists only the unnamed stream misses Zone.Identifier and big",
+        "proven": false,
+        "unproven": "empty-answer"
+      },
+      {
+        "id": "NTFS-VAL-DATA-009",
+        "class": "VAL",
+        "paths": [
+          "/$BadClus"
+        ],
+        "holds": "ntfs:inode.number=8 & ntfs:data.streams~$Bad",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that requires the sparse flag for a hole writes volume-sized output or fails on the bad-cluster file's stream",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "NTFS-VAL-DATA-010",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-DATA-012"
+        ],
+        "holds": "ntfs:data.streams_case_pair | !ntfs:inode.system & ntfs:data.streams_mixed_case",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that compares stream names case sensitively does not find subject:zone.identifier",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-INDEX-007",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-IDX-007"
+        ],
+        "holds": "ntfs:index.view_entries>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that applies the folder entry layout to the security, object id or reparse index returns bogus entries or errors",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "NTFS-VAL-INFO-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-INFO-002"
+        ],
+        "holds": "!ntfs:inode.system & ntfs:si.times_distinct & ntfs:si.created_after_modified & ntfs:si.subsecond",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that swaps the four times or cuts to seconds reports wrong values, since all differ with 100 ns digits",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-INFO-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-INFO-005"
+        ],
+        "holds": "ntfs:si.flags~temporary | ntfs:si.flags~offline | ntfs:si.flags~not_indexed | ntfs:si.flags~pinned | ntfs:si.flags~unpinned",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that omits hidden or system entries shows too few files",
+        "proven": false,
+        "unproven": "empty-answer"
+      },
+      {
+        "id": "NTFS-VAL-LOG-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-LOG-003"
+        ],
+        "holds": "ntfs:log.clean | ntfs:log.empty | ntfs:log.chkd",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that takes the remaining records or a client for an unclean log refuses the volume or replays stale records over the renamed file",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "NTFS-VAL-NAME-009",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-NAME-009"
+        ],
+        "holds": "ntfs:index.dot_entry",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that lists '.' as a child of the root recurses without end",
+        "proven": false,
+        "unproven": "empty-answer"
+      },
+      {
+        "id": "NTFS-VAL-RECORD-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-REC-001"
+        ],
+        "holds": "!ntfs:inode.system & ntfs:rec.value_across_stride",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that does not undo fixups returns the update sequence number inside the 400 bytes",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-RECORD-006",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-REC-006"
+        ],
+        "holds": "ntfs:inode.extensions>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that lists extension records as files shows extra entries or misses streams",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-RECORD-007",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-REC-007"
+        ],
+        "holds": "!ntfs:inode.system & ntfs:inode.sequence>1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that uses all 64 bits of the reference as record number finds nothing",
+        "proven": false,
+        "unproven": "empty-answer"
+      },
+      {
+        "id": "NTFS-VAL-RECORD-008",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-REC-008"
+        ],
+        "holds": "!ntfs:inode.system & ntfs:inode.type=dir & ntfs:data.streams",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that decides file or folder by the attributes shows the folder as a file or drops its stream",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-RECORD-009",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-REC-009"
+        ],
+        "holds": "ntfs:rec.flag_bits~0x4 | ntfs:rec.flag_bits~0x8",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that compares the flags word with 1 or 3 drops the security file and the files of the Extend folder",
+        "proven": false,
+        "unproven": "empty-answer"
+      }
+    ]
+  }
+}

@@ -1,0 +1,684 @@
+{
+ "slug": "ntfs-val-lnx-reparse",
+ "purpose": "reparse points written by ntfs-3g: junction and mount point, symbolic links, a WSL link and special files, an imitation of a cloud placeholder, a cloud-tagged folder with children, NFS, AppExecLink and another name-surrogate tag. no socket (AF_UNIX) is made: no allowed program makes one and ntfs-3g refuses an empty reparse buffer; the cloud forms are imitations",
+ "configuration": {
+  "size": "16M",
+  "exact_size": true,
+  "read_only": true,
+  "format": [
+   "mkntfs",
+   "-F",
+   "-f",
+   "-c",
+   "4096",
+   "-s",
+   "512",
+   "-p",
+   "0",
+   "-H",
+   "255",
+   "-S",
+   "63",
+   "-L",
+   "CORPUS",
+   "-T",
+   "$IMG"
+  ]
+ },
+ "steps": [
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "mkdir",
+    "@MNT/cases",
+    "@MNT/cases/NTFS-REP-001",
+    "@MNT/cases/NTFS-REP-002",
+    "@MNT/cases/NTFS-REP-004",
+    "@MNT/cases/NTFS-REP-005",
+    "@MNT/cases/NTFS-REP-006",
+    "@MNT/cases/NTFS-REP-008"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-001",
+    "NTFS-VAL-REPARSE-002",
+    "NTFS-VAL-REPARSE-004",
+    "NTFS-VAL-REPARSE-005",
+    "NTFS-VAL-REPARSE-006",
+    "NTFS-VAL-REPARSE-008"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "mkdir",
+    "@MNT/cases/NTFS-REP-001/target",
+    "@MNT/cases/NTFS-REP-001/subject",
+    "@MNT/cases/NTFS-REP-001/j2"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-001"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-REP-001/target/inside.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-REP-001/target/inside.txt",
+    "--size",
+    "111"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-001"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "setfattr",
+    "-n",
+    "system.ntfs_reparse_data",
+    "-v",
+    "0x030000a03600000012001a000000100043003a005c00730068006f0077006e0000005c003f003f005c0043003a005c007400610072006700650074000000",
+    "@MNT/cases/NTFS-REP-001/subject"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-001"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "setfattr",
+    "-n",
+    "system.ntfs_reparse_data",
+    "-v",
+    "0x030000a06e00000000006200640000005c003f003f005c0056006f006c0075006d0065007b00310032003300340035003600370038002d0039006100620063002d0064006500660030002d0031003200330034002d003500360037003800390061006200630064006500660030007d005c0000000000",
+    "@MNT/cases/NTFS-REP-001/j2"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-001"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "mkdir",
+    "@MNT/cases/NTFS-REP-002/sub",
+    "@MNT/cases/NTFS-REP-002/folderlink",
+    "@MNT/cases/NTFS-REP-002/other"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-002"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-REP-002/sub/file.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-REP-002/sub/file.txt",
+    "--size",
+    "112"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-002"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "touch",
+    "@MNT/cases/NTFS-REP-002/subject",
+    "@MNT/cases/NTFS-REP-002/relative",
+    "@MNT/cases/NTFS-REP-002/other/rooted"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-002"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "setfattr",
+    "-n",
+    "system.ntfs_reparse_data",
+    "-v",
+    "0x0c0000a0420000000000260026001000000000005c003f003f005c0043003a005c007300750062005c00660069006c0065002e0074007800740043003a005c00730068006f0077006e00",
+    "@MNT/cases/NTFS-REP-002/subject"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-002"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "setfattr",
+    "-n",
+    "system.ntfs_reparse_data",
+    "-v",
+    "0x0c0000a03c0000000000180018001800010000007300750062005c00660069006c0065002e007400780074007300750062005c00660069006c0065002e00740078007400",
+    "@MNT/cases/NTFS-REP-002/relative"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-002"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "setfattr",
+    "-n",
+    "system.ntfs_reparse_data",
+    "-v",
+    "0x0c0000a018000000000006000600060001000000730075006200730075006200",
+    "@MNT/cases/NTFS-REP-002/folderlink"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-002"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "setfattr",
+    "-n",
+    "system.ntfs_reparse_data",
+    "-v",
+    "0x0c0000a04000000000001a001a001a00010000005c007300750062005c00660069006c0065002e007400780074005c007300750062005c00660069006c0065002e00740078007400",
+    "@MNT/cases/NTFS-REP-002/other/rooted"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-002"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "mkdir",
+    "@MNT/cases/NTFS-REP-004/dir"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-004"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-REP-004/dir/tärget.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-REP-004/dir/tärget.txt",
+    "--size",
+    "114"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-004"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw,special_files=wsl",
+    "$IMG",
+    "--",
+    "ln",
+    "-s",
+    "dir/tärget.txt",
+    "@MNT/cases/NTFS-REP-004/subject"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-004"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "touch",
+    "@MNT/cases/NTFS-REP-005/subject"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-005"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "truncate",
+    "-s",
+    "1048576",
+    "@MNT/cases/NTFS-REP-005/subject"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-005"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "setfattr",
+    "-n",
+    "system.ntfs_reparse_data",
+    "-v",
+    "0x1a0000901000000042424242424242424242424242424242",
+    "@MNT/cases/NTFS-REP-005/subject"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-005"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "mkdir",
+    "@MNT/cases/NTFS-REP-006/subject",
+    "@MNT/cases/NTFS-REP-006/subject/sub"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-006"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-REP-006/subject/file.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-REP-006/subject/file.txt",
+    "--size",
+    "116"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-006"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-REP-006/subject/sub/deep.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-REP-006/subject/sub/deep.txt",
+    "--size",
+    "117"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-006"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "setfattr",
+    "-n",
+    "system.ntfs_reparse_data",
+    "-v",
+    "0x1a0000901000000043434343434343434343434343434343",
+    "@MNT/cases/NTFS-REP-006/subject"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-006"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-REP-008/plain.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-REP-008/plain.bin",
+    "--size",
+    "118"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-008"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "touch",
+    "@MNT/cases/NTFS-REP-008/subject",
+    "@MNT/cases/NTFS-REP-008/app.bin",
+    "@MNT/cases/NTFS-REP-008/lnk.bin",
+    "@MNT/cases/NTFS-REP-008/chr.bin",
+    "@MNT/cases/NTFS-REP-008/blk.bin",
+    "@MNT/cases/NTFS-REP-008/sock.bin",
+    "@MNT/cases/NTFS-REP-008/surr.bin"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-008"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "setfattr",
+    "-n",
+    "system.ntfs_reparse_data",
+    "-v",
+    "0x14000080080000004649464f00000000",
+    "@MNT/cases/NTFS-REP-008/subject"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-008"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "setfattr",
+    "-n",
+    "system.ntfs_reparse_data",
+    "-v",
+    "0x1b000080200000004141414141414141414141414141414141414141414141414141414141414141",
+    "@MNT/cases/NTFS-REP-008/app.bin"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-008"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "setfattr",
+    "-n",
+    "system.ntfs_reparse_data",
+    "-v",
+    "0x140000801c0000004c4e4b01000000007400610072006700650074002e00740078007400",
+    "@MNT/cases/NTFS-REP-008/lnk.bin"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-008"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "setfattr",
+    "-n",
+    "system.ntfs_reparse_data",
+    "-v",
+    "0x140000801000000043485200000000000100000003000000",
+    "@MNT/cases/NTFS-REP-008/chr.bin"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-008"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "setfattr",
+    "-n",
+    "system.ntfs_reparse_data",
+    "-v",
+    "0x1400008010000000424c4b00000000000800000001000000",
+    "@MNT/cases/NTFS-REP-008/blk.bin"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-008"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "setfattr",
+    "-n",
+    "system.ntfs_reparse_data",
+    "-v",
+    "0x1400008008000000534f434b00000000",
+    "@MNT/cases/NTFS-REP-008/sock.bin"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-008"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "setfattr",
+    "-n",
+    "system.ntfs_reparse_data",
+    "-v",
+    "0x190000a01000000041414141414141414141414141414141",
+    "@MNT/cases/NTFS-REP-008/surr.bin"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-008"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw,special_files=wsl",
+    "$IMG",
+    "--",
+    "mkfifo",
+    "@MNT/cases/NTFS-REP-008/wsl.fifo"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-008"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw,special_files=wsl",
+    "$IMG",
+    "--",
+    "mknod",
+    "@MNT/cases/NTFS-REP-008/wsl.chr",
+    "c",
+    "1",
+    "3"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-008"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw,special_files=wsl",
+    "$IMG",
+    "--",
+    "mknod",
+    "@MNT/cases/NTFS-REP-008/wsl.blk",
+    "b",
+    "8",
+    "1"
+   ],
+   "case": [
+    "NTFS-VAL-REPARSE-008"
+   ]
+  }
+ ],
+ "shows": {
+  "NTFS-VAL-REPARSE-001": "a reader that takes the print name, or assumes the substitute name comes first, gives C:\\shown or bytes of the other name for subject's target instead of \\??\\C:\\target; one that lists reparse folders as plain folders shows an empty folder",
+  "NTFS-VAL-REPARSE-002": "a reader that reads the path buffer at offset 16 as in a junction returns a target shifted by 4 bytes; one that ignores the relative flag or takes the print name gives C:\\shown or a wrong target for relative and rooted",
+  "NTFS-VAL-REPARSE-004": "a reader that decodes the target as UTF-16, or with the 4 version bytes before it, gives a wrong target instead of dir/tärget.txt",
+  "NTFS-VAL-REPARSE-005": "a reader that ignores the tag returns 1 MiB of zeros as the content, or takes the file for a link",
+  "NTFS-VAL-REPARSE-006": "a reader that treats every reparse folder as a link lists subject without file.txt (116 bytes), sub and sub/deep.txt (117 bytes)",
+  "NTFS-VAL-REPARSE-008": "a reader that shows NFS links and devices as plain empty files, or applies the 24-byte third-party header to an unknown tag, drops files from the listing or fails the folder; plain.bin (118 bytes) must still be listed"
+ }
+}

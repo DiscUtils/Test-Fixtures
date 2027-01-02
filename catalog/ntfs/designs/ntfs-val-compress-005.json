@@ -1,0 +1,45 @@
+{
+  "slug": "ntfs-val-compress-005",
+  "purpose": "unit 1 of the subject ends early: one chunk of 100 bytes and a zero header, the old compressed bytes left behind it",
+  "read": "child",
+  "base_fixture": "ntfs-val-lnx-compressed",
+  "steps": [
+    {
+      "where": "host",
+      "argv": [
+        "$POKE",
+        "$IMG",
+        "10498048",
+        "03b0024160000000"
+      ],
+      "case": [
+        "NTFS-VAL-COMPRESS-005"
+      ]
+    }
+  ],
+  "content": {
+    "/cases/NTFS-LZNT-001/subject": [
+      {
+        "offset": 0,
+        "length": 65536,
+        "kind": "content",
+        "identity": "/cases/NTFS-LZNT-001/subject"
+      },
+      {
+        "offset": 65536,
+        "length": 100,
+        "kind": "other",
+        "what": "100 bytes 'A' of the edited chunk",
+        "sha256": "d82c6aa133a0fc25b087f46ad7ed2a3042772e612e015571e61753ff55ba6da8"
+      },
+      {
+        "offset": 65636,
+        "length": 65436,
+        "kind": "zero"
+      }
+    ]
+  },
+  "shows": {
+    "NTFS-VAL-COMPRESS-005": "a reader that ignores the zero header or does not zero the rest returns bytes of the old stream or of the unit before (pattern of unit 0) after the 100 bytes 'A' at 65536; a right one returns zeros to the end"
+  }
+}

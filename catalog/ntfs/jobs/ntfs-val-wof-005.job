@@ -1,0 +1,11 @@
+job ntfs-val-wof-005
+mkdir cases
+file root.txt text 1000
+mkdir dir
+many dir 100 f ""
+weave two-a two-b 4 8192
+mkdir cases/NTFS-WOF-005
+tool "-" fltmc attach wof {T}:
+limit=900 file cases/NTFS-WOF-005/subject text 4296015872
+limit=900 tool "-" compact /c /exe:xpress16k {T}:\cases\NTFS-VAL-WOF-005\subject
+tool "-" [IO.File]::WriteAllText('{T}:\zero','x'); $f=[IO.File]::Open('{T}:\zero','Create'); foreach($n in 8MB,64KB,4KB){ $b=New-Object byte[] $n; try{ while($true){ $f.Write($b,0,$b.Length); $f.Flush($true) } } catch {} }; $f.Length; try{$f.Close()}catch{}; [IO.File]::Delete('{T}:\zero')

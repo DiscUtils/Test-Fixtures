@@ -1,0 +1,30 @@
+job ntfs-val-srv-wof
+mkdir cases
+file root.txt text 1000
+mkdir dir
+many dir 100 f ""
+weave two-a two-b 4 8192
+mkdir cases/NTFS-WOF-001
+mkdir cases/NTFS-WOF-002
+mkdir cases/NTFS-WOF-003
+mkdir cases/NTFS-WOF-004
+tool "-" fltmc attach wof {T}:
+file cases/NTFS-WOF-001/subject text 20480
+file cases/NTFS-WOF-001/run.bin fill 41 20480
+tool "-" compact /c /exe:xpress4k {T}:\cases\NTFS-VAL-WOF-001\subject
+tool "-" compact /c /exe:xpress4k {T}:\cases\NTFS-VAL-WOF-001\run.bin
+tool "-" [IO.File]::WriteAllBytes('{T}:\cases\NTFS-VAL-WOF-002\subject', [byte[]]$($h=[Security.Cryptography.SHA256]::Create(); $enc=[Text.Encoding]::ASCII; $t={ param($a,$n) $enc.GetBytes((-join $(for($o=$a; $o -lt $a+$n; $o+=16){ 'line {0:x8}..' -f [int]($o/16); "`n" }))) }; $m=New-Object IO.MemoryStream; $p={ param($b) $m.Write($b,0,$b.Length) }; & $p (& $t 0 32768); for($i=0;$i -lt 2048;$i++){ $m.WriteByte(0xE8); & $p ([BitConverter]::GetBytes([int](($i*37)%4001-2000))); & $p $enc.GetBytes('CORPUS-CODE') }; for($k=0;$k -lt 512;$k++){ & $p $h.ComputeHash($enc.GetBytes("$k")) }; & $p (& $t 81920 16384); & $p (& $t 98304 1696); $m.ToArray()))
+tool "-" compact /c /exe:lzx {T}:\cases\NTFS-VAL-WOF-002\subject
+file cases/NTFS-WOF-003/subject text 81920
+file cases/NTFS-WOF-003/one.bin text 16000
+file cases/NTFS-WOF-003/m8.bin text 49252
+file cases/NTFS-WOF-003/m16.bin text 49252
+tool "-" compact /c /exe:xpress16k {T}:\cases\NTFS-VAL-WOF-003\subject
+tool "-" compact /c /exe:xpress16k {T}:\cases\NTFS-VAL-WOF-003\one.bin
+tool "-" compact /c /exe:xpress8k {T}:\cases\NTFS-VAL-WOF-003\m8.bin
+tool "-" compact /c /exe:xpress16k {T}:\cases\NTFS-VAL-WOF-003\m16.bin
+file cases/NTFS-WOF-004/subject text 4096
+append cases/NTFS-WOF-004/subject rand 11 4096
+append cases/NTFS-WOF-004/subject text 8192
+append cases/NTFS-WOF-004/subject rand 12 4096
+tool "-" compact /c /exe:xpress4k {T}:\cases\NTFS-VAL-WOF-004\subject

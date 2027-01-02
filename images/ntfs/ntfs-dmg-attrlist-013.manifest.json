@@ -1,0 +1,102 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ntfs-dmg-attrlist-013",
+  "catalog": "ntfs",
+  "images": [
+    {
+      "file": "ntfs-dmg-attrlist-013-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "9dfb9774e4ee6ce25e9375139e3e92f369954afd3012fbe2191ed98b21d6fb8b",
+      "published": {
+        "path": "ntfs-1/ntfs-dmg-attrlist-013-img0.vhdx.zst",
+        "bytes": 175558,
+        "sha256": "8c9f6e1f0697bc8f536caae7737209ab0c737f895877c54212df73d9639ad5e4"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ntfs-dmg-attrlist-013.view.jsonl",
+      "bytes": 53793,
+      "sha256": "7902d40fc9abd8d5f1fac3c43b748587c4332118368496db960c358a89e917db",
+      "driver": "windows-server-2025",
+      "mount": [
+        "rw"
+      ],
+      "published": {
+        "path": "ntfs-1/ntfs-dmg-attrlist-013.view.jsonl.zst",
+        "bytes": 4211,
+        "sha256": "a0b28150569cdd65d6df8d2688c716e4f751ad568d02cda963d87cde8043f808"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ntfs-dmg-attrlist-013.dump.txt",
+      "bytes": 5142,
+      "sha256": "14203aa90e6e2afd2f7f9f141e9968b3872a682fa78115fd9d356066e3e60550",
+      "tool": "ntfs-3g",
+      "published": {
+        "path": "ntfs-1/ntfs-dmg-attrlist-013.dump.txt.zst",
+        "bytes": 1596,
+        "sha256": "968f15a1b4aede92a9ea6608bf7db671a939934ee3450d88c5c04f17c9a60230"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ntfs-dmg-attrlist-013.tally.json",
+      "bytes": 120820,
+      "sha256": "7d3b0572d59da65dbb3d5dcbb608f4395da864af4b6fdfc3f02f58adc071f424",
+      "published": {
+        "path": "ntfs-1/ntfs-dmg-attrlist-013.tally.json.zst",
+        "bytes": 6257,
+        "sha256": "7af26baa6a1acd4ab2d931729f3fe70f208c05efcd833f6dd8d447eea08629a0"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "ntfs-3g",
+      "version": "2026.12.17",
+      "pin": "2026.12.17",
+      "role": "dump-tool"
+    },
+    {
+      "name": "windows-server-2025",
+      "version": "26100.32230",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ntfs:file_system_name",
+      "ntfs:longest_name",
+      "ntfs:physical_sector_size",
+      "ntfs:reserved_clusters",
+      "ntfs:volume_features"
+    ],
+    "cases": [
+      {
+        "id": "NTFS-DMG-ATTRLIST-013",
+        "class": "DMG",
+        "paths": [
+          "/lost/list.bin"
+        ],
+        "result": "error-on-access",
+        "basis": "written",
+        "fails": "/lost/list.bin: opening it gives an error (Windows: ERROR_FILE_CORRUPT)",
+        "still_reads": "the volume opens, /lost lists list.bin and list2, and /lost/list2/new000.txt reads with its own streams",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "a reader that follows a list entry without comparing the sequence number gives the streams s15 to s22 of list.bin the text of new000.txt (\"NEW file, stream N\")",
+        "proven": true
+      }
+    ]
+  }
+}

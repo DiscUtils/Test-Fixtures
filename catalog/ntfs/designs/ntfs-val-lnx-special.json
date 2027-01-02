@@ -1,0 +1,701 @@
+{
+ "slug": "ntfs-val-lnx-special",
+ "purpose": "WSL special files with some of the WSL attributes, and a record filled to its last byte, as ntfs-3g writes them",
+ "cases": [
+  "NTFS-VAL-EA-005",
+  "NTFS-VAL-EA-006",
+  "NTFS-VAL-RECORD-019"
+ ],
+ "shows": {
+  "NTFS-VAL-EA-005": "A reader that uses the WSL attributes only when the owner, the group and the mode are all there shows no mode and no device number. A right one: fifo is a named pipe and null the character device 1:3, each with the mode of its $LXMOD.",
+  "NTFS-VAL-EA-006": "A reader that takes extended attributes and a reparse point for exclusive, or reads the tag at byte 60 of the folder entry as the size of the EAs, loses the EAs or the tag. A right one: disk has the tag 0x80000026 and the EAs $LXMOD and $LXDEV (8:1); zero has the tag 0x80000025 and the same EAs (1:5).",
+  "NTFS-VAL-RECORD-019": "A reader that wants the bytes in use below the record's size refuses the record, and the file is missing. A right one: All 25 files list and read; f656 has 656 bytes, and its record is the full one."
+ },
+ "configuration": {
+  "size": "16M",
+  "exact_size": true,
+  "read_only": true,
+  "format": [
+   "mkntfs",
+   "-F",
+   "-f",
+   "-c",
+   "4096",
+   "-s",
+   "512",
+   "-p",
+   "0",
+   "-H",
+   "255",
+   "-S",
+   "63",
+   "-L",
+   "CORPUS",
+   "-T",
+   "$IMG"
+  ]
+ },
+ "steps": [
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "mkdir",
+    "@MNT/cases",
+    "@MNT/cases/NTFS-VAL-EA-005",
+    "@MNT/cases/NTFS-VAL-EA-006",
+    "@MNT/cases/NTFS-VAL-RECORD-019"
+   ],
+   "case": [
+    "NTFS-VAL-EA-005",
+    "NTFS-VAL-EA-006",
+    "NTFS-VAL-RECORD-019"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw,special_files=wsl",
+    "$IMG",
+    "--",
+    "mkfifo",
+    "@MNT/cases/NTFS-VAL-EA-005/fifo"
+   ],
+   "case": [
+    "NTFS-VAL-EA-005"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw,special_files=wsl",
+    "$IMG",
+    "--",
+    "mknod",
+    "@MNT/cases/NTFS-VAL-EA-005/null",
+    "c",
+    "1",
+    "3"
+   ],
+   "case": [
+    "NTFS-VAL-EA-005"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw,special_files=wsl",
+    "$IMG",
+    "--",
+    "mknod",
+    "@MNT/cases/NTFS-VAL-EA-006/disk",
+    "b",
+    "8",
+    "1"
+   ],
+   "case": [
+    "NTFS-VAL-EA-006"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw,special_files=wsl",
+    "$IMG",
+    "--",
+    "mknod",
+    "@MNT/cases/NTFS-VAL-EA-006/zero",
+    "c",
+    "1",
+    "5"
+   ],
+   "case": [
+    "NTFS-VAL-EA-006"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-VAL-EA-006/beside.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-VAL-EA-006/beside.txt",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "NTFS-VAL-EA-006"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-VAL-RECORD-019/f600",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-VAL-RECORD-019/f600",
+    "--size",
+    "600"
+   ],
+   "case": [
+    "NTFS-VAL-RECORD-019"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-VAL-RECORD-019/f608",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-VAL-RECORD-019/f608",
+    "--size",
+    "608"
+   ],
+   "case": [
+    "NTFS-VAL-RECORD-019"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-VAL-RECORD-019/f616",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-VAL-RECORD-019/f616",
+    "--size",
+    "616"
+   ],
+   "case": [
+    "NTFS-VAL-RECORD-019"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-VAL-RECORD-019/f624",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-VAL-RECORD-019/f624",
+    "--size",
+    "624"
+   ],
+   "case": [
+    "NTFS-VAL-RECORD-019"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-VAL-RECORD-019/f632",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-VAL-RECORD-019/f632",
+    "--size",
+    "632"
+   ],
+   "case": [
+    "NTFS-VAL-RECORD-019"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-VAL-RECORD-019/f640",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-VAL-RECORD-019/f640",
+    "--size",
+    "640"
+   ],
+   "case": [
+    "NTFS-VAL-RECORD-019"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-VAL-RECORD-019/f648",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-VAL-RECORD-019/f648",
+    "--size",
+    "648"
+   ],
+   "case": [
+    "NTFS-VAL-RECORD-019"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-VAL-RECORD-019/f656",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-VAL-RECORD-019/f656",
+    "--size",
+    "656"
+   ],
+   "case": [
+    "NTFS-VAL-RECORD-019"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-VAL-RECORD-019/f664",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-VAL-RECORD-019/f664",
+    "--size",
+    "664"
+   ],
+   "case": [
+    "NTFS-VAL-RECORD-019"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-VAL-RECORD-019/f672",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-VAL-RECORD-019/f672",
+    "--size",
+    "672"
+   ],
+   "case": [
+    "NTFS-VAL-RECORD-019"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-VAL-RECORD-019/f680",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-VAL-RECORD-019/f680",
+    "--size",
+    "680"
+   ],
+   "case": [
+    "NTFS-VAL-RECORD-019"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-VAL-RECORD-019/f688",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-VAL-RECORD-019/f688",
+    "--size",
+    "688"
+   ],
+   "case": [
+    "NTFS-VAL-RECORD-019"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-VAL-RECORD-019/f696",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-VAL-RECORD-019/f696",
+    "--size",
+    "696"
+   ],
+   "case": [
+    "NTFS-VAL-RECORD-019"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-VAL-RECORD-019/f704",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-VAL-RECORD-019/f704",
+    "--size",
+    "704"
+   ],
+   "case": [
+    "NTFS-VAL-RECORD-019"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-VAL-RECORD-019/f712",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-VAL-RECORD-019/f712",
+    "--size",
+    "712"
+   ],
+   "case": [
+    "NTFS-VAL-RECORD-019"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-VAL-RECORD-019/f720",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-VAL-RECORD-019/f720",
+    "--size",
+    "720"
+   ],
+   "case": [
+    "NTFS-VAL-RECORD-019"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-VAL-RECORD-019/f728",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-VAL-RECORD-019/f728",
+    "--size",
+    "728"
+   ],
+   "case": [
+    "NTFS-VAL-RECORD-019"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-VAL-RECORD-019/f736",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-VAL-RECORD-019/f736",
+    "--size",
+    "736"
+   ],
+   "case": [
+    "NTFS-VAL-RECORD-019"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-VAL-RECORD-019/f744",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-VAL-RECORD-019/f744",
+    "--size",
+    "744"
+   ],
+   "case": [
+    "NTFS-VAL-RECORD-019"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-VAL-RECORD-019/f752",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-VAL-RECORD-019/f752",
+    "--size",
+    "752"
+   ],
+   "case": [
+    "NTFS-VAL-RECORD-019"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-VAL-RECORD-019/f760",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-VAL-RECORD-019/f760",
+    "--size",
+    "760"
+   ],
+   "case": [
+    "NTFS-VAL-RECORD-019"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-VAL-RECORD-019/f768",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-VAL-RECORD-019/f768",
+    "--size",
+    "768"
+   ],
+   "case": [
+    "NTFS-VAL-RECORD-019"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-VAL-RECORD-019/f776",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-VAL-RECORD-019/f776",
+    "--size",
+    "776"
+   ],
+   "case": [
+    "NTFS-VAL-RECORD-019"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-VAL-RECORD-019/f784",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-VAL-RECORD-019/f784",
+    "--size",
+    "784"
+   ],
+   "case": [
+    "NTFS-VAL-RECORD-019"
+   ]
+  },
+  {
+   "where": "host",
+   "argv": [
+    "$FUSE",
+    "-o",
+    "rw",
+    "$IMG",
+    "--",
+    "$CONTENT",
+    "write",
+    "@MNT/cases/NTFS-VAL-RECORD-019/f792",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/NTFS-VAL-RECORD-019/f792",
+    "--size",
+    "792"
+   ],
+   "case": [
+    "NTFS-VAL-RECORD-019"
+   ]
+  }
+ ]
+}
