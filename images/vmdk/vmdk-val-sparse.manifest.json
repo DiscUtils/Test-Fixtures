@@ -1,0 +1,109 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "vmdk-val-sparse",
+  "catalog": "vmdk",
+  "images": [
+    {
+      "file": "vmdk-val-sparse-img0.vmdk",
+      "role": "image",
+      "container": "none",
+      "place": "disk.vmdk",
+      "bytes": 327680,
+      "sha256": "9e2cb93b1d49381c80d32a184b3ade377bca69751acdd2b7fbc1b259ce66e7e6",
+      "published": {
+        "path": "vmdk-1/vmdk-val-sparse-img0.vmdk.zst",
+        "bytes": 6907,
+        "sha256": "f9f505a562fea0570e272a40c4899f8adae3005009b6dec60e6e5215386564c8"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "vmdk-val-sparse.view.jsonl",
+      "bytes": 459,
+      "sha256": "7cc798a4f09c7f0b17fdedd7a910832acbfd4fc4b42cd346e1c97fdf8264eab7",
+      "driver": "qemu",
+      "mount": [],
+      "published": {
+        "path": "vmdk-1/vmdk-val-sparse.view.jsonl.zst",
+        "bytes": 331,
+        "sha256": "e002b060ffc383cdf420ef949b9887d2e58259a335f9e7d8df906a9a04d3b075"
+      }
+    }
+  ],
+  "dumps": [],
+  "tally": [
+    {
+      "file": "vmdk-val-sparse.tally.json",
+      "bytes": 601,
+      "sha256": "8b8a706efa7f179dceda024d4c527095a52c27697745c467ef520ef8f090e10f",
+      "published": {
+        "path": "vmdk-1/vmdk-val-sparse.tally.json.zst",
+        "bytes": 285,
+        "sha256": "cafd8c86c952307d6cde65bd51a56d1dec54f37400841082d6df84db65b554c3"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "qemu",
+      "version": "11.2.0",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "cases": [
+      {
+        "id": "VMDK-VAL-CHAIN-001",
+        "class": "VAL",
+        "volume": true,
+        "form": "A base disk has parentCID=ffffffff and no parentFileNameHint",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that takes any parentCID for a link, or cannot parse a value above 7fffffff, looks for a parent and refuses a base disk",
+        "proven": true
+      },
+      {
+        "id": "VMDK-VAL-DESCRIPTOR-003",
+        "class": "VAL",
+        "volume": true,
+        "form": "one sparse extent file with its descriptor embedded",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "looks for a descriptor only in a text file of its own and refuses the most common disk",
+        "proven": true
+      },
+      {
+        "id": "VMDK-VAL-DESCRIPTOR-006",
+        "class": "VAL",
+        "volume": true,
+        "form": "cylinders x heads x sectors is less than the sum of the extent sizes (cylinders rounded down)",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "takes the disk size from the geometry and cuts the end of the disk",
+        "proven": true
+      },
+      {
+        "id": "VMDK-VAL-GRAIN-001",
+        "class": "VAL",
+        "volume": true,
+        "form": "A base disk with entries of 0 beside written grains",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that takes 0 as a sector number returns the header bytes instead of zeros",
+        "proven": true
+      },
+      {
+        "id": "VMDK-VAL-GRAIN-006",
+        "class": "VAL",
+        "volume": true,
+        "form": "Grains stored in the order written, not in guest order",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that assumes grains follow one another in guest order returns data of the wrong grain",
+        "proven": true
+      }
+    ]
+  }
+}

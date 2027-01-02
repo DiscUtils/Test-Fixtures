@@ -1,0 +1,147 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "vmdk-val-chain",
+  "catalog": "vmdk",
+  "dependencies": [
+    {
+      "name": "qemu-img",
+      "version": "11.2.0",
+      "pin": "v11.2.0",
+      "role": "format-tool"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2027-01-02T02:34:40.152Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "qemu-img",
+        "create",
+        "-q",
+        "-f",
+        "vmdk",
+        "-o",
+        "subformat=monolithicSparse",
+        "p.vmdk",
+        "67108864"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T02:34:40.152Z"
+    },
+    {
+      "timestamp": "2027-01-02T02:34:40.183Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "qemu-io",
+        "-f",
+        "vmdk",
+        "-c",
+        "write -s <262144 bytes of content 2 of /parent at 0> 0 262144",
+        "-c",
+        "write -s <65536 bytes of content 2 of /parent at 50331648> 50331648 65536",
+        "p.vmdk"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T02:34:40.183Z"
+    },
+    {
+      "timestamp": "2027-01-02T02:34:40.190Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "qemu-img",
+        "create",
+        "-q",
+        "-f",
+        "vmdk",
+        "-o",
+        "subformat=monolithicSparse",
+        "-b",
+        "p.vmdk",
+        "-F",
+        "vmdk",
+        "m.vmdk",
+        "67108864"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T02:34:40.190Z"
+    },
+    {
+      "timestamp": "2027-01-02T02:34:40.207Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "qemu-io",
+        "-f",
+        "vmdk",
+        "-c",
+        "write -s <131072 bytes of content 2 of /middle at 65536> 65536 131072",
+        "m.vmdk"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T02:34:40.207Z"
+    },
+    {
+      "timestamp": "2027-01-02T02:34:40.216Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "qemu-img",
+        "create",
+        "-q",
+        "-f",
+        "vmdk",
+        "-o",
+        "subformat=monolithicSparse",
+        "-b",
+        "m.vmdk",
+        "-F",
+        "vmdk",
+        "x.vmdk",
+        "67108864"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T02:34:40.216Z"
+    },
+    {
+      "timestamp": "2027-01-02T02:34:40.228Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "qemu-io",
+        "-f",
+        "vmdk",
+        "-c",
+        "write -s <65536 bytes of content 2 of /image at 131072> 131072 65536",
+        "x.vmdk"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T02:34:40.228Z"
+    },
+    {
+      "timestamp": "2027-01-02T02:43:12.126Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build.py edits: descriptor of x.vmdk (text), file offset 543: 331 bytes -> 331 bytes with the SHA-256 01c5225d1e9e4ceb3322ba510dea60b542da09b3577e96c558b727ccbc85aa84; descriptor of x.vmdk (text), file offset 552: 318 bytes -> 318 bytes with the SHA-256 41249e2bc420f9c2c44308c3e6acb24b0bb5dc4a69b27e9e6c2fd86dc91a52df; descriptor of m.vmdk (text), file offset 543: 333 bytes -> 333 bytes with the SHA-256 689ed41acec203fab56be47eba9b6c991f6fc609fc45c175a443fae37f23ab6c; descriptor of m.vmdk (text), file offset 553: 323 bytes -> 323 bytes with the SHA-256 2fee13b47bafc8d9131fd8648b0a7c44d2de7514eb2da7dcb76f4d339f5673d2; descriptor of p.vmdk (text), file offset 543: 307 bytes -> 307 bytes with the SHA-256 c7603385abad7da9924ef10c57b993a9376269cf57158ed5a5c5e8f2234188b3"
+    },
+    {
+      "timestamp": "2027-01-02T02:43:12.126Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-vmdk/scripts/build.py",
+        "$WORK",
+        "vmdk-val-chain"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T02:43:12.126Z",
+      "cases_introduced": [
+        "VMDK-VAL-CHAIN-002",
+        "VMDK-VAL-CHAIN-011"
+      ]
+    }
+  ]
+}

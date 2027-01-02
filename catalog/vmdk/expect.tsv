@@ -1,0 +1,119 @@
+fixture	case	key	value	why
+vmdk-chk-descriptor-005	VMDK-CHK-DESCRIPTOR-005	edit	descriptor of disk.vmdk (createType), file offset 75: 226d6f6e6f6c6974686963466c617422 -> 226d6f6e6f6c69746869635761727022	the build's exact edits
+vmdk-chk-descriptor-005	VMDK-CHK-DESCRIPTOR-005	lenient	[]	A reader may go by the extent line and return exactly the bytes of the flat extent (what was written at 0, what was written at 1 MiB, zeros elsewhere)
+vmdk-chk-descriptor-005	VMDK-CHK-DESCRIPTOR-005	result	refuses	the disk is refused, or read as the listing says
+vmdk-chk-extent-010	VMDK-CHK-EXTENT-010	edit	extent line 1 of disk.vmdk (text), file offset 131: 535041525345 -> 535041525358	the build's exact edits
+vmdk-chk-extent-010	VMDK-CHK-EXTENT-010	lenient	[]	A reader may open the disk if reads in the range of that line give an error and later data stays at its place.
+vmdk-chk-extent-010	VMDK-CHK-EXTENT-010	result	refuses	the disk is refused, or read as the listing says
+vmdk-chk-header-001	VMDK-CHK-HEADER-001	edit	sparse header of disk.vmdk (magic), file offset 0: 4b444d56 -> 58585858	the build's exact edits
+vmdk-chk-header-001	VMDK-CHK-HEADER-001	result	refuses	the disk is refused
+vmdk-chk-header-003	VMDK-CHK-HEADER-003	edit	sparse header of disk.vmdk (version), file offset 4: 01000000 -> 04000000	the build's exact edits
+vmdk-chk-header-003	VMDK-CHK-HEADER-003	result	refuses	the disk is refused
+vmdk-chk-header-021	VMDK-CHK-HEADER-021	edit	sparse header of disk.vmdk (compressAlgorithm), file offset 77: 0100 -> 0200	the build's exact edits
+vmdk-chk-header-021	VMDK-CHK-HEADER-021	lenient	[]	A reader may open the disk and fail each read of a compressed grain.
+vmdk-chk-header-021	VMDK-CHK-HEADER-021	result	refuses	the disk is refused, or read as the listing says
+vmdk-chk-stream-007	VMDK-CHK-STREAM-007	edit	marker of grain 1 of disk.vmdk (the sector), file offset 69120: 512 bytes -> 01000000000000000000000005000000, then fill 00; entry 1 of grain table 0 of disk.vmdk (sector), file offset 11268: 87000000 -> 00000000	the build's exact edits
+vmdk-chk-stream-007	VMDK-CHK-STREAM-007	may_refuse	a reader that walks the markers and does not know type 5 may stop with an error at the marker	the record's second answer
+vmdk-chk-stream-010	VMDK-CHK-STREAM-010	edit	compressed data of grain 1 of disk.vmdk (last byte of the Adler-32), file offset 72446: fa -> fb	the build's exact edits
+vmdk-chk-stream-010	VMDK-CHK-STREAM-010	lenient	[{"path": "volume", "field": "ranges", "value": [{"range": [65536, 65536], "sha256": "b702610f521f021837a4a1f9109d5d822f9e6f10d9aaba63fb6ba238632a07f9"}]}]	A reader that does not verify the zlib trailer may return grain 1 as 64 KiB of what was written
+vmdk-chk-stream-010	VMDK-CHK-STREAM-010	still_reads	grains 0 and 2	the record's sentence, without the byte values of its example run
+vmdk-dmg-chain-003	VMDK-DMG-CHAIN-003	edit	The parent was written after the child was made, so its CID is no longer the child's parentCID	made by the writer's own steps
+vmdk-dmg-chain-003	VMDK-DMG-CHAIN-003	lenient	[]	A reader may open the disk and give an error for the range that fails (reads of x for grains that x does not hold (offset 0)), reading the rest as the listing says.
+vmdk-dmg-chain-003	VMDK-DMG-CHAIN-003	result	refuses	the disk is refused, or read as the listing says
+vmdk-dmg-chain-003	VMDK-DMG-CHAIN-003	still_reads	the grain that x holds at 64 KiB, and p opened by itself, with its new content at 0	the record's sentence, without the byte values of its example run
+vmdk-dmg-chain-004	VMDK-DMG-CHAIN-004	edit	After qemu's first write a separate descriptor file ends in NUL bytes behind its last line end	made by the writer's own steps
+vmdk-dmg-chain-009	VMDK-DMG-CHAIN-009	edit	file p.vmdk (presence), file offset 0: left out, 131072 bytes	the build's exact edits
+vmdk-dmg-chain-009	VMDK-DMG-CHAIN-009	lenient	[]	A reader may open the disk and give an error for the range that fails (reads of grains that x does not hold (offset 0)), reading the rest as the listing says.
+vmdk-dmg-chain-009	VMDK-DMG-CHAIN-009	result	refuses	the disk is refused, or read as the listing says
+vmdk-dmg-chain-009	VMDK-DMG-CHAIN-009	still_reads	the grain x holds at 64 KiB	the record's sentence, without the byte values of its example run
+vmdk-dmg-descriptor-012	VMDK-DMG-DESCRIPTOR-012	edit	descriptor of disk.vmdk (the whole text), file offset 512: 10240 bytes -> fill 00	the build's exact edits
+vmdk-dmg-descriptor-012	VMDK-DMG-DESCRIPTOR-012	lenient	[]	A reader may open the child by its header and return its own grain (what was written at 64 KiB) if every read of an unallocated grain gives an error, never zeros
+vmdk-dmg-descriptor-012	VMDK-DMG-DESCRIPTOR-012	result	refuses	the disk is refused, or read as the listing says
+vmdk-dmg-extent-011	VMDK-DMG-EXTENT-011	edit	file disk-s002.vmdk (presence), file offset 0: left out, 393216 bytes	the build's exact edits
+vmdk-dmg-extent-011	VMDK-DMG-EXTENT-011	lenient	[]	A reader may open the disk and give an error for the range that fails (guest 2 GiB to 4 GiB, the range of the absent file), reading the rest as the listing says.
+vmdk-dmg-extent-011	VMDK-DMG-EXTENT-011	result	refuses	the disk is refused, or read as the listing says
+vmdk-dmg-extent-011	VMDK-DMG-EXTENT-011	still_reads	0 to 2 GiB (what was written at 0) and 4 GiB to 5 GiB (what was written at 4 GiB)	the record's sentence, without the byte values of its example run
+vmdk-dmg-extent-012	VMDK-DMG-EXTENT-012	edit	file end of disk-flat.vmdk (length), file offset 33554432: truncate, 33554432 bytes	the build's exact edits
+vmdk-dmg-extent-012	VMDK-DMG-EXTENT-012	lenient	[]	A reader may open the disk and give an error for the range that fails (guest 32 MiB to 64 MiB), reading the rest as the listing says.
+vmdk-dmg-extent-012	VMDK-DMG-EXTENT-012	result	refuses	the disk is refused, or read as the listing says
+vmdk-dmg-extent-012	VMDK-DMG-EXTENT-012	still_reads	guest 0 to 32 MiB (what was written at 0)	the record's sentence, without the byte values of its example run
+vmdk-dmg-extent-014	VMDK-DMG-EXTENT-014	edit	file end of disk.vmdk (length), file offset 169: truncate, 343 bytes	the build's exact edits
+vmdk-dmg-extent-014	VMDK-DMG-EXTENT-014	result	refuses	the disk is refused
+vmdk-dmg-grain-008	VMDK-DMG-GRAIN-008	edit	redundant grain table 0 of disk.vmdk (entry 1), file offset 11268: 00010000 -> 00000000	the build's exact edits
+vmdk-dmg-grain-008	VMDK-DMG-GRAIN-008	still_reads	everything: guest 0-64 KiB is what was written, 64-128 KiB is what was written, the rest zeros	the record's sentence, without the byte values of its example run
+vmdk-dmg-grain-009	VMDK-DMG-GRAIN-009	edit	file end of disk.vmdk (length), file offset 163840: truncate, 163840 bytes	the build's exact edits
+vmdk-dmg-grain-009	VMDK-DMG-GRAIN-009	lenient	[{"path": "volume", "field": "ranges", "value": [{"range": [65536, 32768], "errors": {"read": "EIO"}}]}]	a reader that reads in whole grains may also fail the range from 64 KiB to 96 KiB; if it returns those bytes they are the content that was written
+vmdk-dmg-grain-009	VMDK-DMG-GRAIN-009	still_reads	grain 0 with its content, and zeros for every grain that is not allocated	the record's sentence, without the byte values of its example run
+vmdk-dmg-grain-011	VMDK-DMG-GRAIN-011	edit	file end of disk.vmdk (length), file offset 12288: truncate, 118784 bytes	the build's exact edits
+vmdk-dmg-grain-011	VMDK-DMG-GRAIN-011	lenient	[]	A reader may open the disk if every read that needs a missing table or grain gives an error, never zeros.
+vmdk-dmg-grain-011	VMDK-DMG-GRAIN-011	result	refuses	the disk is refused, or read as the listing says
+vmdk-dmg-stream-008	VMDK-DMG-STREAM-008	edit	marker of grain 1 of disk.vmdk (the sector: the marker of table 0); data of grain 1 of disk.vmdk (grain table 0); grain directory of disk.vmdk (entries); front table 0 of disk.vmdk (entries); front table 1 of disk.vmdk (entries); sparse header of disk.vmdk (gdOffset); file end of disk.vmdk (length)	the build's exact edits
+vmdk-dmg-stream-008	VMDK-DMG-STREAM-008	lenient	[]	A recovery reader that walks the markers may return grain 0 and the grain at 32 MiB
+vmdk-dmg-stream-008	VMDK-DMG-STREAM-008	result	refuses	the disk is refused, or read as the listing says
+vmdk-dmg-stream-009	VMDK-DMG-STREAM-009	edit	first sector of grain 1 of disk.vmdk (marker and data), file offset 69120: 512 bytes -> fill 00	the build's exact edits
+vmdk-dmg-stream-009	VMDK-DMG-STREAM-009	still_reads	grains 0 and 2	the record's sentence, without the byte values of its example run
+vmdk-grd-chain-010	VMDK-GRD-CHAIN-010	edit	the embedded descriptor of each file is written anew: p.vmdk has CID=11111111, parentCID=22222222 and parentFileNameHint="x.vmdk"; x.vmdk has CID=22222222, parentCID=11111111 and parentFileNameHint="p.vmdk"	the build's exact edits
+vmdk-grd-chain-010	VMDK-GRD-CHAIN-010	lenient	[]	A reader may open x and fail only reads of grains that neither link holds.
+vmdk-grd-chain-010	VMDK-GRD-CHAIN-010	result	refuses	the disk is refused, or read as the listing says
+vmdk-grd-grain-010	VMDK-GRD-GRAIN-010	edit	GD entry 1 of disk.vmdk (grain table sector), file offset 15364: 23000000 -> 00001000	the build's exact edits
+vmdk-grd-grain-010	VMDK-GRD-GRAIN-010	lenient	[{"path": "volume", "field": "ranges", "value": [{"range": [33554432, 65536], "sha256": "f9b33cb45d150f6c1dd3c4ecd435deca9b4f1ecfcce087fab92659880bbe6983"}, {"range": [33619968, 33488896], "zeros": true}]}]	a reader may instead use the intact redundant table, which gives the content that was written at 32 MiB
+vmdk-grd-grain-010	VMDK-GRD-GRAIN-010	still_reads	the first 32 MiB, with the content of grain 0	the record's sentence, without the byte values of its example run
+vmdk-grd-header-008	VMDK-GRD-HEADER-008	edit	sparse header of disk.vmdk (gdOffset), file offset 56: 1500000000000000 -> 0000100000000000	the build's exact edits
+vmdk-grd-header-008	VMDK-GRD-HEADER-008	result	refuses	the disk is refused
+vmdk-grd-header-014	VMDK-GRD-HEADER-014	edit	sparse header of disk.vmdk (grainSize), file offset 20: 8000000000000000 -> 0000000000000000	the build's exact edits
+vmdk-grd-header-014	VMDK-GRD-HEADER-014	result	refuses	the disk is refused
+vmdk-grd-header-018	VMDK-GRD-HEADER-018	edit	sparse header of disk.vmdk (descriptorSize), file offset 36: 1400000000000000 -> 0000000000010000	the build's exact edits
+vmdk-grd-header-018	VMDK-GRD-HEADER-018	lenient	[]	A reader may bound the descriptor by the file and read the disk as written.
+vmdk-grd-header-018	VMDK-GRD-HEADER-018	result	refuses	the disk is refused, or read as the listing says
+vmdk-grd-stream-004	VMDK-GRD-STREAM-004	edit	marker of grain 1 of disk.vmdk (size), file offset 69128: 0c0d0000 -> f0ffffff	the build's exact edits
+vmdk-grd-stream-004	VMDK-GRD-STREAM-004	still_reads	grains 0 and 2	the record's sentence, without the byte values of its example run
+vmdk-val-absent-table	VMDK-VAL-GRAIN-005	form	A directory entry of 0: a whole grain table absent, in a stream with a region never written	the record's sentence
+vmdk-val-chain	VMDK-VAL-CHAIN-002	form	CID and the child's parentCID are written without leading zeros, as qemu does (CID=1a2b3c)	the record's sentence
+vmdk-val-chain	VMDK-VAL-CHAIN-011	form	Base and two deltas, with grains held at each level and some sectors written at all three	the record's sentence
+vmdk-val-chain-005	VMDK-VAL-CHAIN-005	form	The hint is a relative path with .. or a subfolder; a different disk of the same file name lies beside the child	the record's sentence
+vmdk-val-chain-005	VMDK-VAL-GRAIN-002	form	A delta disk with entries of 0 over data of the parent	the record's sentence
+vmdk-val-chain-007	VMDK-VAL-CHAIN-007	form	The hint is an absolute path with /	the record's sentence
+vmdk-val-chain-008	VMDK-VAL-CHAIN-008	form	The parent's file name holds a space, = and #	the record's sentence
+vmdk-val-chain-012	VMDK-VAL-CHAIN-012	form	The extents of the parent end at other sectors than those of the child (single-file child over a split parent)	the record's sentence
+vmdk-val-descriptor-004	VMDK-VAL-DESCRIPTOR-004	form	separate text descriptor and one FLAT extent file without a header	the record's sentence
+vmdk-val-descriptor-007	VMDK-VAL-DESCRIPTOR-007	form	descriptor with a disk database but without the three geometry keys	the record's sentence
+vmdk-val-descriptor-009	VMDK-VAL-DESCRIPTOR-009	form	the database is introduced by # The disk Data Base with a small d and a trailing space	the record's sentence
+vmdk-val-descriptor-010	VMDK-VAL-DESCRIPTOR-010	form	separate descriptor longer than 10240 bytes, by many split extents	the record's sentence
+vmdk-val-descriptor-one-sector	VMDK-VAL-HEADER-016	form	descriptorSize 1 or 200 sectors	the record's sentence
+vmdk-val-extent-blanks	VMDK-VAL-EXTENT-006	form	extent file name with blanks inside the quotes	the record's sentence
+vmdk-val-extent-folder	VMDK-VAL-EXTENT-007	form	extent file name with a folder part, relative to the descriptor	the record's sentence
+vmdk-val-extent-rdonly	VMDK-VAL-EXTENT-005	form	an extent line with access RDONLY beside RW lines	the record's sentence
+vmdk-val-extent-vmfs	VMDK-VAL-EXTENT-009	form	createType vmfs with a VMFS line that has no offset	the record's sentence
+vmdk-val-flat-large	VMDK-VAL-EXTENT-015	form	monolithicFlat disk with one FLAT extent of more than 2^21 sectors (1 GiB) and a sector count that is no multiple of 128	the record's sentence
+vmdk-val-header-004	VMDK-VAL-HEADER-004	form	Flag bit 0 clear, the four newline bytes zero	the record's sentence
+vmdk-val-header-009	VMDK-VAL-HEADER-009	form	Stream with gdOffset all ones in the first header and the real offset in the footer	the record's sentence
+vmdk-val-header-011	VMDK-VAL-HEADER-011	form	Capacity ends inside a grain, which is allocated	the record's sentence
+vmdk-val-header-013	VMDK-VAL-HEADER-013	form	grainSize a power of two other than 128 sectors, above 8: use 32, tables and grains laid out so	the record's sentence
+vmdk-val-header-015	VMDK-VAL-HEADER-015	form	descriptorOffset a sector other than 1, the descriptor there	the record's sentence
+vmdk-val-header-016	VMDK-VAL-HEADER-016	form	descriptorSize 1 or 200 sectors	the record's sentence
+vmdk-val-header-017	VMDK-VAL-HEADER-017	form	A -s001 extent whose header names descriptorOffset 1, size 20, those sectors zero	the record's sentence
+vmdk-val-header-019	VMDK-VAL-HEADER-019	form	uncleanShutdown 1 on an extent with consistent tables	the record's sentence
+vmdk-val-high-grain	VMDK-VAL-GRAIN-007	form	A grain at sector 8388608 or above of the extent file	the record's sentence
+vmdk-val-large-directory	VMDK-VAL-GRAIN-013	form	A disk above 4 GiB, more than 128 directory entries, with data behind 4 GiB	the record's sentence
+vmdk-val-sector-4096	VMDK-VAL-DESCRIPTOR-014	form	ddb.logicalSectorSize and ddb.physicalSectorSize = "4096" beside an extent line and a header capacity counted in 512-byte sectors	the record's sentence
+vmdk-val-short-last-grain	VMDK-VAL-GRAIN-012	form	The last grain of a stream inflates to less than a grain because the capacity ends inside it	the record's sentence
+vmdk-val-sparse	VMDK-VAL-CHAIN-001	form	A base disk has parentCID=ffffffff and no parentFileNameHint	the record's sentence
+vmdk-val-sparse	VMDK-VAL-DESCRIPTOR-003	form	one sparse extent file with its descriptor embedded	the record's sentence
+vmdk-val-sparse	VMDK-VAL-DESCRIPTOR-006	form	cylinders x heads x sectors is less than the sum of the extent sizes (cylinders rounded down)	the record's sentence
+vmdk-val-sparse	VMDK-VAL-GRAIN-001	form	A base disk with entries of 0 beside written grains	the record's sentence
+vmdk-val-sparse	VMDK-VAL-GRAIN-006	form	Grains stored in the order written, not in guest order	the record's sentence
+vmdk-val-split-flat	VMDK-VAL-EXTENT-001	form	two or more FLAT extent files, each with offset 0, data across the boundary	the record's sentence
+vmdk-val-split-sparse	VMDK-VAL-EXTENT-002	form	split sparse disk with data in the second extent	the record's sentence
+vmdk-val-stream	VMDK-VAL-HEADER-002	form	Version 3 on a streamOptimized extent	the record's sentence
+vmdk-val-stream	VMDK-VAL-HEADER-007	form	Flag bit 1 clear and rgdOffset 0, one directory only	the record's sentence
+vmdk-val-stream	VMDK-VAL-HEADER-010	form	Compressed and marker flags, real gdOffset in the first header, tables in front without markers, no footer	the record's sentence
+vmdk-val-stream	VMDK-VAL-STREAM-001	form	The GTE points at a marker of 8 bytes LBA and 4 bytes size; the compressed data starts at byte 12 of the same sector	the record's sentence
+vmdk-val-stream	VMDK-VAL-STREAM-002	form	The data of a compressed grain is a zlib stream (RFC 1950) with header and Adler-32, although the text names RFC 1951	the record's sentence
+vmdk-val-stream	VMDK-VAL-STREAM-003	form	Incompressible data: the marker size is above the grain size in bytes and the block takes one sector more than a grain	the record's sentence
+vmdk-val-stream	VMDK-VAL-STREAM-011	form	The size field counts the compressed bytes only; with its 12 header bytes the block spills a few bytes into one more sector	the record's sentence
+vmdk-val-stream-005	VMDK-VAL-DESCRIPTOR-002	form	keys that 5.0 does not list: encoding in the header, ddb.toolsInstallType and ddb.longContentID in the database, as vmdk-convert writes them	the record's sentence
+vmdk-val-stream-005	VMDK-VAL-DESCRIPTOR-011	form	the extent line of an embedded descriptor names a file that is not the opened one (vmdk-convert always writes disk; a renamed file)	the record's sentence
+vmdk-val-stream-005	VMDK-VAL-STREAM-005	form	The grains of a stream lie in the file in the order in which compression threads finished, not in LBA order	the record's sentence
+vmdk-val-stream-006	VMDK-VAL-STREAM-006	form	One marker sector stands before each grain table and before the directory; GD entries and gdOffset name the sector behind it	the record's sentence
+vmdk-val-stream-large	VMDK-VAL-HEADER-022	form	streamOptimized extent with a header capacity above 2^32 sectors, data before and behind that bound	the record's sentence
+vmdk-val-zeroed-grain	VMDK-VAL-GRAIN-003	form	Version 2, flag bit 2, an entry of 1 in a base disk	the record's sentence

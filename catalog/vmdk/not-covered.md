@@ -1,0 +1,1489 @@
+# What the `vmdk` collection does not cover
+
+Every form on disk that we know of and that has no image of its own, with the reason. Written by `candidates.py report` from `candidates.tsv`: change the table,
+not this text. What makes a form a case, and what valid, damage, guard and check mean, is in `.claude/skills/_shared/case-rules.md`.
+
+| Part | Forms |
+|---|---|
+| To become a case | 0 |
+| Cannot be built | 1 |
+| Not decided | 153 |
+| Left out | 157 |
+
+## Cannot be built
+
+These would be cases, but we have no way to make the disk. The reason says what is missing.
+
+### HEADER: hosted sparse extent header (KDMV): version, flags, newline test, capacity, grain size, offsets, unclean shutdown
+
+- **newline bytes altered by text transfer** (damage): The whole file passed through a text-mode transfer: line-end bytes rewritten everywhere, so the test bytes differ and what follows is shifted
+  - Reason: needs a route that rewrites a whole file (size-changing transfer); field edits are in place only
+  - Mistake of a careless reader: A reader that ignores the test bytes reads shifted fields and shows garbage instead of refusing
+  - Old name: VMDK-DMG-HEADER-005
+  - Where it comes from: vmdk-spec Hosted Sparse Extent Header; virtualbox:src/VBox/Storage/VMDK.cpp:2746; vmdk-spec Hosted Sparse Extent Header
+
+## Not decided
+
+Nobody has judged these yet, or no class of the rule book fits them. The reason says which, where there is one.
+
+### CHAIN: snapshots and parent chains: CID, parentCID, parentFileNameHint, the parent found and read through
+
+- **hints relative to each own link** (valid): Three links in different folders, each hint relative to the folder of its own link
+  - Reason: waits for VMware: only QEMU, which wrote the disk, reads it; vmdkmount takes each hint from the folder of the disk that was opened. The disk is built
+  - Mistake of a careless reader: A reader that resolves every hint from the top child's folder fails at the second step
+  - Old name: VMDK-VAL-CHAIN-006
+  - Where it comes from: vmdk-spec The Header; qemu:block/vmdk.c:2600 vmdk_co_do_create; libvmdk:vmdktools/mount_handle.c:424 mount_handle_open; libvmdk:vmdktools/mount_handle.c:757 mount_handle_open_parent
+- **parentCID line before CID line (CHAIN)**: The parentCID line stands before the CID line
+  - Reason: waits for VMware; the text names no order and no writer makes this one. Batch A (DESCRIPTOR) has the same key open; CHAIN owns the field, so this row stays and that one goes
+  - Mistake of a careless reader: A reader that searches the raw text for CID takes the parent's value as the disk's own
+  - Where it comes from: qemu:block/vmdk.c:334
+- **sparse delta over a flat base** (valid): A sparse delta over a monolithicFlat base with its own descriptor
+  - Reason: waits for VMware: only QEMU, which wrote the disk, reads it; 7-Zip reads no child disk and vmdkmount no flat parent. The disk is built
+  - Mistake of a careless reader: A reader that accepts only sparse parents refuses the chain, or drops the base and shows zeros
+  - Old name: VMDK-VAL-CHAIN-013
+  - Where it comes from: vmdk-spec Layout Basics; libvmdk:vmdktools/mount_handle.c:844 mount_handle_open_parent
+
+### COWD: ESX/Workstation sparse extent (COWD, vmfsSparse): header, grain directory and tables
+
+- **COWD child read through**: GD entry 0 or GTE 0 in a vmfsSparse delta
+  - Reason: waits for ESXi; only VMware makes COWD
+  - Mistake of a careless reader: A reader that returns zeros loses the base's data
+  - Where it comes from: vmdk-spec ESXi Host Sparse Extents; qemu:block/vmdk.c:2042
+- **COWD parentGeneration differs from parent generation**: The COWD header's parentGeneration is not the parent's generation
+  - Reason: waits for ESXi; only VMware makes COWD and the field's use is unobserved
+  - Mistake of a careless reader: A reader that takes it for the link refuses a sound chain
+  - Where it comes from: vmdk-spec ESXi Host Sparse Extents
+- **line type disagrees with file magic**: SPARSE line over a COWD file, or VMFSSPARSE over a KDMV file
+  - Reason: waits for ESXi and VMware. No writer makes it, qemu goes by the magic; VMware is unobserved
+  - Mistake of a careless reader: goes by the word of the line and cannot read what others read by the magic
+  - Where it comes from: qemu:block/vmdk.c:1277; 7zip:CPP/7zip/Archive/VmdkHandler.cpp:1222
+- **vmfs flat parent under vmfsSparse child**: A COWD delta over an ESXi vmfs base; the parent keys stand in the text descriptor
+  - Reason: waits for ESXi; only VMware makes COWD
+  - Mistake of a careless reader: A reader that takes the parent from the COWD header follows a stale or empty name
+  - Where it comes from: vmdk-spec ESXi Host Sparse Extents
+- **vmfssparse extent line**: VMFSSPARSE line that names a COWD file
+  - Reason: waits for ESXi. Only ESXi writes it
+  - Mistake of a careless reader: knows only SPARSE and KDMV and refuses the snapshot
+  - Where it comes from: vmdk-spec ESXi Host Sparse Extents; qemu:block/vmdk.c:1142
+
+### DESCRIPTOR: descriptor text: header keys, disk database (ddb.\*) keys incl. geometry, text rules, embedded in a sparse extent or a separate file
+
+- **keys inside a comment** (valid): a comment that contains createType= and CID= with other values stands before the real lines
+  - Reason: waits for VMware: no writer makes the form, and libvmdk alone reads it as the specification says; QEMU takes the value from the comment, and 7-Zip reads no child disk. The disk is built
+  - Mistake of a careless reader: searches the whole text for the key and takes the value from the comment: wrong type, or a wrong parent check
+  - Old name: VMDK-VAL-DESCRIPTOR-008
+  - Where it comes from: vmdk-spec The Descriptor File; qemu:block/vmdk.c:1113; qemu:block/vmdk.c:334; qemu:block/vmdk.c:334 vmdk_read_cid; qemu:block/vmdk.c:1117 vmdk_parse_description
+- **logical sector size key** (valid): ddb.logicalSectorSize and ddb.physicalSectorSize = "4096" in the disk database, on the image of a disk with 4096-byte sectors
+  - Reason: waits for VMware: the specification does not name the keys, and no program at hand shows a sector size. The disk is built
+  - Mistake of a careless reader: ignores the key and reports 512-byte sectors, so its user looks for the partition table at byte 512 and finds no partitions
+  - Old name: VMDK-VAL-DESCRIPTOR-013
+  - Where it comes from: open-vmdk:vmdk/sparse.c:263; open-vmdk:vmdk/mkdisk.c:342; open-vmdk:ova-compose/ova-compose.py:644; open-vmdk:ova-compose/ova-compose.py:480
+- **unknown descriptor version** (check): descriptor text with a version far above the known ones (for example 99), everything else sound
+  - Reason: waits for VMware: every program at hand opens the disk, and the specification only says that the default version is 1, so the refusal is a guess. The disk is built
+  - Mistake of a careless reader: never looks at the version and shows data of a layout it does not know as if it were certain
+  - Old name: VMDK-CHK-DESCRIPTOR-001
+  - Where it comes from: vmdk-spec The Header; virtualbox:src/VBox/Storage/VMDK.cpp:2294; qemu:block/vmdk.c:250; virtualbox:src/VBox/Storage/VMDK.cpp:2291 vmdkParseDescriptor; libvmdk:libvmdk/libvmdk_descriptor_file.c:892 libvmdk_descriptor_file_read_header
+
+### EXTENT: extent description lines: access, size, type (FLAT, SPARSE, ZERO, VMFS, VMFSSPARSE, SESPARSE, VMFSRDM, VMFSRAW), file, offset; split files and device/raw mappings
+
+- **extent file outside the folder** (guard): extent line whose file name climbs out of the disk's folder with ..
+  - Reason: waits for VMware: 7-Zip refuses the disk and QEMU opens the named file; the specification gives a path relative to the descriptor and sets no bound. The disk is built
+  - Mistake of a careless reader: opens the named file, so a disk from a stranger shows a file of the host as disk data
+  - Old name: VMDK-GRD-EXTENT-008
+  - Where it comes from: qemu:block/vmdk.c:1223; virtualbox:src/VBox/Storage/VMDK.cpp:3477; libvmdk:libvmdk/libvmdk_extent_table.c:960
+- **flat extents with an offset** (valid): FLAT lines with an offset above 0, two of them in the same file (as in the partition table file of VirtualBox)
+  - Reason: waits for VMware: QEMU and 7-Zip count the offset in sectors and libvmdk in bytes; the specification names no unit. The disk is built
+  - Mistake of a careless reader: ignores the offset, or keeps one offset per file, and shows data from the wrong place
+  - Old name: VMDK-VAL-EXTENT-003
+  - Where it comes from: vmdk-spec The Extents; virtualbox:src/VBox/Storage/VMDK.cpp:5392; qemu:block/vmdk.c:1276; virtualbox:src/VBox/Storage/VMDK.cpp:2421; 7zip:CPP/7zip/Archive/VmdkHandler.cpp:1099
+- **foreign extent of another capacity** (damage): under the name of one extent stands a sparse extent of another disk, its capacity differs from the line
+  - Reason: waits for VMware: no program at hand gives the recorded answer, and the specification does not say what holds when an extent's header and its line differ. The disk is built
+  - Mistake of a careless reader: does not compare the capacity with the line and shows the other disk's data, or moves later extents, without a word
+  - Old name: VMDK-DMG-EXTENT-013
+  - Where it comes from: vmdk-spec The Extents; qemu:block/vmdk.c:1277; 7zip:CPP/7zip/Archive/VmdkHandler.cpp:475; virtualbox:src/VBox/Storage/VMDK.cpp:3661
+- **header capacity above the extent line** (valid): the capacity in the sparse header is above the sector count of the line (rounded up to a grain of 64 KiB)
+  - Reason: waits for VMware: 7-Zip sizes the extent by its line, QEMU by its header, libvmdk by both; the specification calls each of the two the size of the extent. The disk is built
+  - Mistake of a careless reader: takes the capacity for the size and shows a longer disk, with later extents moved
+  - Old name: VMDK-VAL-EXTENT-004
+  - Where it comes from: virtualbox:src/VBox/Storage/VMDK.cpp:5605; virtualbox:src/VBox/Storage/VMDK.cpp:5631; virtualbox:src/VBox/Storage/VMDK.cpp:3661; vmdk-spec The Extents; qemu:block/vmdk.c:1280; 7zip:CPP/7zip/Archive/VmdkHandler.cpp:1103
+
+### GRAIN: grain directory, redundant grain directory, grain tables and entries, zero and unallocated grains, grain placement
+
+- **zeroed grain in a delta disk** (valid): Version 2 delta disk with an entry of 1 where the parent holds data
+  - Reason: waits for VMware: only QEMU, which wrote the disk, reads it; libvmdk does not know the zeroed grain and 7-Zip reads no child disk. The disk is built
+  - Mistake of a careless reader: A reader that treats 1 like 0 shows the parent's data instead of zeros
+  - Old name: VMDK-VAL-GRAIN-004
+  - Where it comes from: vmdk-spec Version 2 Hosted Sparse Extents; vmdk-spec Accessing a Sector in a Hosted Sparse Extent; qemu:block/vmdk.c:2042 vmdk_co_preadv; qemu:block/vmdk.c:1739 get_cluster_offset
+
+### HEADER: hosted sparse extent header (KDMV): version, flags, newline test, capacity, grain size, offsets, unclean shutdown
+
+- **capacity huge** (guard): capacity so large that the directory it asks for needs gigabytes, far more than the file
+  - Reason: waits for VMware: the header gives a far larger size than the extent line; 7-Zip refuses, libvmdk goes by the line and QEMU by the header, and the specification calls both the size. The disk is built
+  - Mistake of a careless reader: A reader that sizes the directory from the capacity allocates without limit, or wraps the entry count and reads outside the table
+  - Old name: VMDK-GRD-HEADER-012
+  - Where it comes from: qemu:block/vmdk.c:565; virtualbox:src/VBox/Storage/VMDK.cpp:2876; qemu:block/vmdk.c:565; 7zip:CPP/7zip/Archive/VmdkHandler.cpp:1279
+- **compression field without the flag** (valid): compressAlgorithm 1 with flag bit 16 clear, grains plain
+  - Reason: waits for VMware: no writer makes the form, and libvmdk alone reads it as the specification says; QEMU goes by the field and 7-Zip refuses. The disk is built
+  - Mistake of a careless reader: A reader that goes by the field instead of the flag (qemu) inflates plain grains and fails or returns wrong data
+  - Old name: VMDK-VAL-HEADER-020
+  - Where it comes from: vmdk-spec Hosted Sparse Extent Header; qemu:block/vmdk.c:1035; libvmdk:libvmdk/libvmdk_grain_group.c:239; open-vmdk:vmdk/sparse.c:1436; 7zip:CPP/7zip/Archive/VmdkHandler.cpp:1289
+- **undefined header flag bit** (check): An undefined flag bit of the upper half (18) set
+  - Reason: waits for VMware: every program at hand opens the disk, and the specification does not say what an undefined flag bit means for a reader. The disk is built
+  - Mistake of a careless reader: A reader that ignores unknown upper bits reads a feature it does not know and returns data without a word
+  - Old name: VMDK-CHK-HEADER-006
+  - Where it comes from: open-vmdk:vmdk/vmware_vmdk.h:60; open-vmdk:vmdk/sparse.c:162; open-vmdk:vmdk/vmware_vmdk.h:60; open-vmdk:vmdk/sparse.c:162
+
+### SESPARSE: space-efficient sparse extent (seSparse): header, tables, grains
+
+- **createType seSparse spellings**: createType vmfsSeSparse or seSparse over a SESPARSE extent
+  - Reason: waits for ESXi. Only ESXi writes it
+  - Mistake of a careless reader: knows one spelling and refuses the snapshot
+  - Where it comes from: vmdk-spec The Header; qemu:block/vmdk.c:1359
+- **sesparse extent line**: SESPARSE line that names a seSparse file
+  - Reason: waits for ESXi. Only ESXi writes it
+  - Mistake of a careless reader: skips the unknown type and shows the parent or a shorter disk without a word
+  - Where it comes from: qemu:block/vmdk.c:1296; vmdk-spec Not in 5.0 / silent or ambiguous
+
+### STREAM: stream-optimized layout: compressed grains, markers (EOS, GT, GD, footer), footer header copy
+
+- **compressed flag with algorithm none (STREAM)**: Flag 16 set and compressAlgorithm 0
+  - Reason: waits for VMware; no writer makes it, and qemu and open-vmdk disagree. The same key, form and ruling stand in batch B (HEADER), which owns the field: one row of the two goes
+  - Mistake of a careless reader: A reader that goes by one of the two fields alone returns the marker and compressed bytes as data
+  - Where it comes from: vmdk-spec Hosted Sparse Extent Header (compressAlgorithm); qemu:block/vmdk.c:1089; open-vmdk:vmdk/sparse.c:1436
+
+### Other
+
+- **absolute extent path**: extent line with an absolute path that no longer fits after the disk was moved
+  - Reason: waits for VMware. 5.0 has absolute names only for devices; whether VMware looks beside the descriptor is unobserved
+  - Mistake of a careless reader: opens the path as it stands and shows another file, or fails although the file lies beside the descriptor
+  - Where it comes from: qemu:block/vmdk.c:1223; libvmdk:libvmdk/libvmdk_extent_table.c:975; vmdk-spec The Extents
+- **adapterType scsi or legacyESX**: ddb.adapterType lsilogic with 255 heads and 63 sectors stored
+  - Reason: E, prune: a hint; the text says that the library does not need the database to function, and size and data of the disk come out right. Ruled as the bios geometry keys; the two geometry cases that cost data or the whole disk stay
+  - Mistake of a careless reader: assumes the IDE geometry of 16 heads instead of the stored values and reports a wrong geometry and adapter
+  - Where it comes from: vmdk-spec The Disk Database; vmdk-spec Glossary; qemu:block/vmdk.c:2548
+- **all zero grain allocated in child**: A delta disk with an allocated grain full of zeros over data of the parent
+  - Reason: A2: valid, but the sentence is a guess: every reader read goes by the entry and none by the content; in doubt no case
+  - Mistake of a careless reader: A reader that treats an all-zero grain as absent would show the parent's old data
+  - Where it comes from: vmdk-spec Accessing a Sector in a Hosted Sparse Extent (GTE > 1)
+- **backslash separator in name**: relative extent name with a backslash between folder and file
+  - Reason: waits for VMware. 5.0 is silent on separators, no writer is known
+  - Mistake of a careless reader: knows only the separator of its host and does not find the extent
+  - Where it comes from: libvmdk:libvmdk/libvmdk_extent_table.c:975; vmdk-spec The Extents
+- **bios geometry keys**: ddb.geometry.biosCylinders, biosHeads and biosSectors beside the physical keys
+  - Reason: E: a hint under key names of its own; no reader was seen to confuse them
+  - Mistake of a careless reader: takes the bios keys for the physical geometry and reports another one
+  - Where it comes from: virtualbox:src/VBox/Storage/VMDK.cpp:5911; virtualbox:src/VBox/Storage/VMDK.cpp:2468
+- **both directories naming the same table**: GD and RGD entries that point to the same grain table
+  - Reason: waits for VMware: the text keeps two copies, no writer; VirtualBox refuses, qemu reads
+  - Mistake of a careless reader: A reader that requires distinct copies refuses a disk whose data is readable
+  - Where it comes from: virtualbox:src/VBox/Storage/VMDK.cpp:1263
+- **bytes after end of stream marker**: Padding or other bytes follow the end-of-stream marker of a stream with a footer
+  - Reason: waits for VMware; the text puts footer and marker in the last two sectors, and no named program or key leaves the padding
+  - Mistake of a careless reader: A reader that finds the footer from the file end misses it and refuses a disk whose data is whole
+  - Where it comes from: vmdk-spec Stream-Optimized Compressed; qemu:block/vmdk.c:1013
+- **bytes after nul inside descriptor area**: old text behind the first NUL of the embedded descriptor
+  - Reason: waits for VMware. No writer is known for an embedded descriptor, 5.0 is silent
+  - Mistake of a careless reader: reads past the NUL and takes old keys or extent lines
+  - Where it comes from: virtualbox:src/VBox/Storage/VMDK.cpp:2043; 7zip:CPP/7zip/Archive/VmdkHandler.cpp:331
+- **capacity raised beyond preallocated grain directory**: header capacity raised by hand so that it needs more directory entries than were laid down, the grain tables following directly
+  - Reason: No class: B, last paragraph: no cause can be named. causes.md has no key for a hand edit of the header and none for an interrupted grow (closed writer, order unknown), and a damaged sector does not change this field alone. Question: does a known tool or guide leave this state
+  - Mistake of a careless reader: takes the number of entries from the capacity, reads the sectors behind the directory as entries and shows wrong data in the added part
+  - Where it comes from: vmdk-spec Hosted Sparse Extent Header; vmdk-spec Hosted Sparse Extent Metadata; qemu:block/vmdk.c:1065
+- **capacity zero no descriptor**: sparse header with capacity 0, descriptorOffset 0 and no grain directory entries
+  - Reason: waits for VMware. 5.0 does not say whether an extent may be empty, and no writer is known to make one without a descriptor
+  - Mistake of a careless reader: refuses the empty extent, or fails on an allocation of zero bytes, instead of showing an empty disk
+  - Where it comes from: vmdk-spec Hosted Sparse Extent Header; qemu:block/vmdk.c:975; qemu:block/vmdk.c:1420; 7zip:CPP/7zip/Archive/VmdkHandler.cpp:1310
+- **capacity zero with embedded descriptor**: KDMV header with capacity 0 and descriptorOffset set: the file is only a descriptor
+  - Reason: waits for VMware: only qemu reads it so, the text does not name it, no writer known
+  - Mistake of a careless reader: A reader that takes it as an empty disk misses the extents listed in the text
+  - Where it comes from: qemu:block/vmdk.c:975
+- **change tracking file section**: a Change Tracking File section with changeTrackPath between extents and database
+  - Reason: waits for VMware. 5.0 does not name it and only VMware writes it
+  - Mistake of a careless reader: takes the line for an extent, or expects the database there, and refuses the disk
+  - Where it comes from: libvmdk:libvmdk/libvmdk_descriptor_file.c:1855; vmdk-spec Not in 5.0 / silent or ambiguous
+- **child grain size differs from parent**: Child and parent have different grain sizes
+  - Reason: waits for VMware; the open writers use one size, so only VMware can show that it makes or reads the pair
+  - Mistake of a careless reader: A reader that uses the child's grain index in the parent reads a wrong place
+  - Where it comes from: vmdk-spec Hosted Sparse Extent Header
+- **child lacks parentCID line**: A delta has parentFileNameHint but no parentCID
+  - Reason: B: the text demands the key and no key in causes.md leaves one line out; no class
+  - Mistake of a careless reader: A reader that finds the parent by parentCID shows zeros
+  - Where it comes from: vmdk-spec The Header; qemu:block/vmdk.c:334
+- **child larger than parent**: The child's capacity is above the parent's and grains behind the parent's end are unallocated
+  - Reason: waits for VMware; the text does not name it; qemu reads it, libvmdk refuses the read
+  - Mistake of a careless reader: A reader that reads past the parent's end fails or returns garbage in place of zeros
+  - Where it comes from: libvmdk:libvmdk/libvmdk_handle.c:3156; qemu:block/vmdk.c:2053
+- **child smaller than parent**: The child's capacity is below the parent's
+  - Reason: waits for VMware; the text does not name it and VMware's answer is unobserved
+  - Mistake of a careless reader: A reader that takes the size from the parent shows more sectors than the disk has
+  - Where it comes from: vmdk-spec The Header
+- **child written but its CID still fffffffe or initial**: A child has a CID of its own that differs from the parent's, parentCID unchanged
+  - Reason: A2: every child that qemu makes has its own CID, so any sound chain of this area shows it; no image or case of its own
+  - Mistake of a careless reader: A reader that compares the child's own CID with the parent's refuses a sound chain
+  - Where it comes from: vmdk-spec The Header; qemu:block/vmdk.c:2665
+- **CID fffffffe with ddb.longContentID**: CID=fffffffe beside ddb.longContentID
+  - Reason: waits for VMware; only VMware makes it, and the one source marks the meaning as uncertain
+  - Mistake of a careless reader: A reader that uses or requires longContentID judges the link differently
+  - Where it comes from: libvmdk:documentation/VMWare Virtual Disk Format (VMDK).asciidoc:177
+- **comment value with escapes**: ddb.comment with a backslash, LF or CR written as \\\\, \\n, \\r, and with quotes left as they are
+  - Reason: waits for VirtualBox as a writer. Only VirtualBox writes and decodes this private convention, and by its source an escaped character is not copied back; 5.0 names neither the key nor an escape
+  - Mistake of a careless reader: shows the raw escapes, or ends the comment at an inner quote
+  - Where it comes from: virtualbox:src/VBox/Storage/VMDK.cpp:1015; virtualbox:src/VBox/Storage/VMDK.cpp:1056; virtualbox:src/VBox/Storage/VMDK.cpp:5989; vmdk-spec The Disk Database
+- **compressed flag with algorithm none**: Flag bit 16 set with compressAlgorithm 0
+  - Reason: waits for VMware: the text does not say which wins; open-vmdk inflates, qemu and 7-Zip read raw; no writer
+  - Mistake of a careless reader: A reader that goes by one of the two fields alone inflates plain grains or returns compressed bytes as data
+  - Where it comes from: open-vmdk:vmdk/sparse.c:1436; 7zip:CPP/7zip/Archive/VmdkHandler.cpp:1287
+- **compressed stream createtype monolithicsparse**: A compressed extent whose descriptor does not say streamOptimized
+  - Reason: waits for VMware; no writer makes it; qemu goes by the header, libvmdk refuses
+  - Mistake of a careless reader: A reader that chooses decompression by createType returns compressed bytes
+  - Where it comes from: qemu:block/vmdk.c:1089; libvmdk:libvmdk/libvmdk_handle.c:2574
+- **compressed without marker flag**: Flag bit 16 set and bit 17 clear
+  - Reason: waits for VMware: the text does not give the grain's form without markers; open-vmdk expects a 4-byte size, qemu none, 7-Zip refuses
+  - Mistake of a careless reader: A reader that always expects the 12-byte grain header takes data bytes as the size and fails
+  - Where it comes from: open-vmdk:vmdk/sparse.c:1443
+- **createType 2GbMaxExtent spelling**: createType 2GbMaxExtentSparse as in the prose of 5.0
+  - Reason: waits for VMware. 5.0 spells it both ways, every open writer writes twoGb, qemu refuses the other
+  - Mistake of a careless reader: knows only the twoGb spelling and refuses the disk
+  - Where it comes from: vmdk-spec The Header; libvmdk:libvmdk/libvmdk_descriptor_file.c:1072; qemu:block/vmdk.c:1356
+- **createType bare or in other case**: createType value without quotes
+  - Reason: waits for VMware for the bare value (5.0 is silent on quoting). The other case of the value belongs to keys in other case
+  - Mistake of a careless reader: assumes quotes, takes a wrong part of the text and refuses the disk
+  - Where it comes from: qemu:block/vmdk.c:1117; virtualbox:src/VBox/Storage/VMDK.cpp:1590
+- **createType contradicting extents**: createType monolithicSparse over FLAT lines, or the reverse
+  - Reason: waits for VMware. No writer makes it; which field VMware passes over is unobserved
+  - Mistake of a careless reader: steers by createType and reads the files in the wrong format
+  - Where it comes from: vmdk-spec Not in 5.0 / silent or ambiguous; 7zip:CPP/7zip/Archive/VmdkHandler.cpp:998
+- **createType missing**: separate descriptor without a createType line
+  - Reason: waits for VMware. 5.0 gives no default; qemu and VirtualBox refuse, 7-Zip goes on without the key
+  - Mistake of a careless reader: guesses a type and reads a wrong layout, or crashes
+  - Where it comes from: qemu:block/vmdk.c:1351; virtualbox:src/VBox/Storage/VMDK.cpp:2301; vmdk-spec The Header
+- **createType vmfs preallocated variants**: createType vmfsPreallocated, vmfsEagerZeroedThick, vmfsThick or vmfsThin over a VMFS extent
+  - Reason: waits for ESXi. Named by the text, but only ESXi writes them
+  - Mistake of a careless reader: has a closed list of types and refuses a disk whose extents it can read
+  - Where it comes from: vmdk-spec The Header; qemu:block/vmdk.c:1356
+- **crlf line ends**: every line of the descriptor ends in CR LF
+  - Reason: waits for VMware. 5.0 is silent on line ends; VirtualBox and 7-Zip read it, and a comment in qemu speaks for it
+  - Mistake of a careless reader: splits at LF, keeps the CR in values and names, and does not find the extent files
+  - Where it comes from: qemu:block/vmdk.c:239; virtualbox:src/VBox/Storage/VMDK.cpp:2055; vmdk-spec The Descriptor File
+- **data changed with old CID**: The parent's data changed but its CID is still the old one
+  - Reason: A2: cause cid-not-updated is real, but nothing on the disk shows it, so no right reader does better
+  - Mistake of a careless reader: A reader that trusts the matching CID accepts a changed parent
+  - Where it comes from: qemu:block/vmdk.c:2161; qemu:block/vmdk.c:2182
+- **descriptor size zero with offset**: descriptorOffset set and descriptorSize 0
+  - Reason: B: no cause leaves it, no writer makes it and nothing hangs or reads outside by it; fits none of the four classes
+  - Mistake of a careless reader: A reader reads an empty descriptor and shows an empty disk instead of refusing
+  - Where it comes from: virtualbox:src/VBox/Storage/VMDK.cpp:2855
+- **descriptor with stale tail**: separate descriptor: the new shorter text, then the last bytes of the older longer one (a piece of a database line)
+  - Reason: waits for VMware, prune. The cause is real (a, descriptor-stale-tail), but the sentence is about damage that must not stop a reader, and B keeps that only where the original program still reads; whether VMware passes over a piece of a line or refuses it is unobserved. Ruled as the lost grain table sector
+  - Mistake of a careless reader: takes the piece of a line behind the text for an entry and refuses the whole disk, although every extent reads
+  - Where it comes from: virtualbox:src/VBox/Storage/VMDK.cpp:2705; virtualbox:src/VBox/Storage/VMDK.cpp:2716; virtualbox:src/VBox/Storage/VMDK.cpp:5989
+- **disk database absent**: descriptor that ends after the extent lines
+  - Reason: waits for VMware. No writer leaves the whole section out, and after a cut it looks the same
+  - Mistake of a careless reader: requires the database section and refuses the disk
+  - Where it comes from: libvmdk:libvmdk/libvmdk_descriptor_file.c:1498; vmdk-spec Glossary
+- **disk database key found only in an ancestor**: A child omits a ddb key that its parent states
+  - Reason: waits for VMware; the text says the lookup goes up the chain, but no open writer omits keys in a child
+  - Mistake of a careless reader: A reader that looks only in the child reports a default
+  - Where it comes from: vmdk-spec The Disk Database
+- **disk lacks CID line**: A descriptor without a CID line
+  - Reason: B: the text demands the key and no key in causes.md leaves one line out; no class
+  - Mistake of a careless reader: A reader refuses the base, or cannot check the parent
+  - Where it comes from: vmdk-spec The Header; qemu:block/vmdk.c:334
+- **duplicate header key**: createType given twice with different values
+  - Reason: waits for VMware. 5.0 is silent and the readers differ (first: qemu, VirtualBox; last: libvmdk, 7-Zip)
+  - Mistake of a careless reader: takes the last one where the first counts (or the reverse) and opens the disk as another type
+  - Where it comes from: qemu:block/vmdk.c:1113; libvmdk:libvmdk/libvmdk_descriptor_file.c:843; 7zip:CPP/7zip/Archive/VmdkHandler.cpp:318
+- **embedded descriptor without nul terminator**: text that fills descriptorSize to the last byte
+  - Reason: waits for VMware. 5.0 says nothing of a NUL; the one writer that can make it is VirtualBox, by chance, for a stream whose text length is a multiple of 512
+  - Mistake of a careless reader: expects a NUL and reads on into the structures behind the area
+  - Where it comes from: virtualbox:src/VBox/Storage/VMDK.cpp:5944; vmdk-spec Hosted Sparse Extent Header
+- **empty file name**: extent line with an empty file name
+  - Reason: No class: B Guard asks how the disk comes about, and no writer or damage leaves the line
+  - Mistake of a careless reader: joins it to the folder and opens the folder or the descriptor as data
+  - Where it comes from: libvmdk:libvmdk/libvmdk_extent_values.c:276; 7zip:CPP/7zip/Archive/VmdkHandler.cpp:240
+- **empty grain tables present**: Tables of ranges without grains are written and all zero
+  - Reason: A2: the normal state of every fresh disk; no reader is known or likely to stop there, so the sentence is a guess
+  - Mistake of a careless reader: A reader that stops at the first empty table misses later data
+  - Where it comes from: open-vmdk:vmdk/sparse.c:304; qemu:block/vmdk.c:2365
+- **empty parent hint**: "parentFileNameHint="""""
+  - Reason: B Guard: no writer and no cause; no class
+  - Mistake of a careless reader: A reader opens the folder or the child itself as parent
+  - Where it comes from: qemu:block/vmdk.c:514
+- **end of stream marker missing**: A stream with its tables in front ends without the end-of-stream sector, as qemu-img create leaves it
+  - Reason: waits for VMware; the text ends a stream with the marker, qemu leaves it out on create and no reader of front tables asks for it
+  - Mistake of a careless reader: A reader that requires the marker refuses a disk whose data is whole
+  - Where it comes from: vmdk-spec Stream-Optimized Compressed; qemu:block/vmdk.c:2208
+- **entries out of order**: database or header lines after the extent lines
+  - Reason: waits for VMware. 5.0 shows the order only by example; VirtualBox enforces it
+  - Mistake of a careless reader: assumes the order and drops keys or refuses the disk
+  - Where it comes from: virtualbox:src/VBox/Storage/VMDK.cpp:2154; vmdk-spec The Descriptor File
+- **entries past capacity set**: Nonzero entries in the last table behind the capacity
+  - Reason: B: no writer, no line of the text and no cause; fits none of the four classes
+  - Mistake of a careless reader: A reader that checks every loaded entry refuses the disk
+  - Where it comes from: 7zip:CPP/7zip/Archive/VmdkHandler.cpp:1399
+- **extent name differs in case from file**: extent line names disk-s001.vmdk, the file beside it is Disk-s001.vmdk
+  - Reason: waits for VMware. 5.0 calls the descriptor's content not case-sensitive but does not say that this covers file names on a case-sensitive host; VMware's behaviour there is unknown
+  - Mistake of a careless reader: looks the name up by exact case and refuses the set as incomplete
+  - Where it comes from: vmdk-spec The Descriptor File; vmdk-spec The Extents; qemu:block/vmdk.c:1251
+- **extent name points back to the descriptor**: SPARSE extent line that names the file in which the descriptor itself stands
+  - Reason: waits for VMware. A2: for a text descriptor that names itself no reader is known to loop (qemu asks for the sparse magic and stops), so the sentence is a guess there. qemu does recurse without a limit when the named file has a KDMV header with capacity 0 and an embedded text that names it, and that form is open itself (line capacity zero with embedded descriptor). Question: is it a loop guard on the extent line once that form is settled
+  - Mistake of a careless reader: follows the descriptor of each extent it opens, opens the same one again without end and hangs or overflows the stack
+  - Where it comes from: vmdk-spec The Extents; qemu:block/vmdk.c:1277; qemu:block/vmdk.c:1140; qemu:block/vmdk.c:975
+- **extent size huge or negative**: sector count near 2^63 or with a minus sign
+  - Reason: No class: B Guard asks how the disk comes about; no program, lost sector or cut leaves such a number in the text
+  - Mistake of a careless reader: multiplies by 512 or adds without a check, wraps and reads wrong sectors or allocates without limit
+  - Where it comes from: qemu:block/vmdk.c:1197; 7zip:CPP/7zip/Archive/VmdkHandler.cpp:225
+- **extent size zero**: extent line with 0 sectors
+  - Reason: No class: B Guard asks how the disk comes about, and no writer or damage leaves the line between other extents
+  - Mistake of a careless reader: divides by it or keeps an empty extent in its search, and hangs or picks the wrong extent
+  - Where it comes from: qemu:block/vmdk.c:1215; libvmdk:libvmdk/libvmdk_extent_values.c:446
+- **file name over 511 bytes**: extent line whose file name (path) is longer than 511 bytes
+  - Reason: waits for VMware. 5.0 states no length limit, and the open writer puts only the base name there, so no writer is known to make a name this long
+  - Mistake of a careless reader: reads the name into a fixed buffer and skips the line or cuts the name, so the extent is missing
+  - Where it comes from: qemu:block/vmdk.c:1172; qemu:block/vmdk.c:1197; qemu:block/vmdk.c:2472; vmdk-spec The Extents
+- **file name with quote or special characters**: extent file name that contains a quote character
+  - Reason: waits for VMware. 5.0 has no rule for a quote inside a name; qemu writes it and cannot read it back. Non-ASCII names are the line of DESCRIPTOR
+  - Mistake of a careless reader: ends the name at the inner quote and does not find the file
+  - Where it comes from: qemu:block/vmdk.c:1197; libvmdk:libvmdk/libvmdk_extent_values.c:276
+- **flat content looks like a sparse header**: FLAT extent whose first guest sector begins with KDMV
+  - Reason: A2, prune: valid, but the sentence is a guess; qemu and 7-Zip go by the type in the line, no reader was seen to test the file of a flat extent, and the disk needs made-up guest data
+  - Mistake of a careless reader: goes by the magic in the file instead of the type in the line and reads guest data as a sparse header
+  - Where it comes from: vmdk-spec The Extents; qemu:block/vmdk.c:1263; 7zip:CPP/7zip/Archive/VmdkHandler.cpp:1098
+- **flat file copied without descriptor**: a -flat.vmdk file alone, raw disk data without any VMDK structure
+  - Reason: No class: A1, A4. The file holds guest data and nothing of VMDK, so only its name speaks, and to read it as raw is a guess. causes.md has no key for an absent descriptor file (extent-missing keeps the descriptor, lost-descriptor is zeroed sectors)
+  - Mistake of a careless reader: wants a descriptor because of the name and refuses data that is a plain disk image
+  - Where it comes from: vmdk-spec Layout Basics; vmdk-spec Simple Extents; qemu:block/vmdk.c:212
+- **flat line without offset**: FLAT line that ends after the file name
+  - Reason: waits for VMware. 5.0 shows the offset in the flat form; qemu refuses, VirtualBox and 7-Zip read
+  - Mistake of a careless reader: requires the offset and refuses a disk that others read from offset 0
+  - Where it comes from: virtualbox:src/VBox/Storage/VMDK.cpp:2414; qemu:block/vmdk.c:1202; vmdk-spec The Extents
+- **footer beside real gdoffset in header**: A footer is present although the first header has a real gdOffset to another directory
+  - Reason: waits for VMware; the text and open-vmdk let the footer win, qemu does not, and no writer makes the form
+  - Mistake of a careless reader: A reader that looks for a footer only at GD_AT_END uses another directory than the footer names
+  - Where it comes from: vmdk-spec Stream-Optimized Compressed; open-vmdk:vmdk/sparse.c:1639; qemu:block/vmdk.c:992
+- **footer gdoffset again at end**: The footer header also has gdOffset all ones
+  - Reason: B Guard: nothing realistic leaves a whole second header with exactly this value; no class
+  - Mistake of a careless reader: A reader that follows the footer again recurses or seeks to all ones
+  - Where it comes from: virtualbox:src/VBox/Storage/VMDK.cpp:2859; libvmdk:libvmdk/libvmdk_extent_file.c:1148
+- **footer header differs from first header**: The footer header differs from the first in capacity, flags or grain size besides gdOffset
+  - Reason: waits for VMware; the text says the footer wins, but no writer and no cause lets another field differ, and 7-Zip refuses
+  - Mistake of a careless reader: A reader that keeps the first header, or mixes the two, shows a wrong size or wrong data
+  - Where it comes from: vmdk-spec Stream-Optimized Compressed; qemu:block/vmdk.c:1032; 7zip:CPP/7zip/Archive/VmdkHandler.cpp:1261
+- **footer like sector read as start**: A carved file that begins at the footer copy of the header
+  - Reason: A1: a piece of a disk and no disk; no cause, no class
+  - Mistake of a careless reader: A reader that opens it as a first header takes the end marker for a descriptor
+  - Where it comes from: 7zip:CPP/7zip/Archive/VmdkHandler.cpp:1229
+- **footer marker numsectors unusual**: The footer marker's numSectors is not 1
+  - Reason: B, a field it passes over: no writer makes it and no reading depends on the count; no class
+  - Mistake of a careless reader: A reader that checks the count refuses a disk that qemu and open-vmdk read
+  - Where it comes from: qemu:block/vmdk.c:1021; 7zip:CPP/7zip/Archive/VmdkHandler.cpp:1268
+- **full device extent**: fullDevice with a FLAT line that names a block device of the host
+  - Reason: waits for device mappings (left out for now)
+  - Mistake of a careless reader: takes the device path for an image file and shows other data, or reads the host's disk, without saying so
+  - Where it comes from: vmdk-spec The Extents; virtualbox:src/VBox/Storage/VMDK.cpp:5422
+- **gd entry one with zero flag**: A directory entry of 1 in a disk with flag bit 2
+  - Reason: waits for VMware: the text gives 1 a meaning in the table only; 7-Zip alone reads it as absent; no writer
+  - Mistake of a careless reader: A reader that follows sector 1 as a grain table returns garbage where another takes the table as absent
+  - Where it comes from: 7zip:CPP/7zip/Archive/VmdkHandler.cpp:1370
+- **gdOffset zero**: gdOffset 0 with a nonzero capacity
+  - Reason: B: no cause leaves it alone and nothing hangs or reads outside by itself; fits none of the four classes
+  - Mistake of a careless reader: A reader that reads the header sector as the directory returns bytes of unrelated sectors
+  - Where it comes from: 7zip:CPP/7zip/Archive/VmdkHandler.cpp:1312
+- **grain data raw deflate**: The data of a compressed grain is bare RFC 1951 deflate
+  - Reason: waits for VMware; no writer makes it and the open readers refuse it, so only VMware's verdict can make it valid
+  - Mistake of a careless reader: A reader that accepts only the zlib wrapper refuses a disk that follows the text
+  - Where it comes from: vmdk-spec Stream-Optimized Compressed; open-vmdk:vmdk/sparse.c:1406; qemu:block/vmdk.c:1992
+- **grain inflates longer than grain**: The stream of one grain inflates to more than one grain
+  - Reason: B Guard: a longer stream with all else right, Adler-32 included, has no cause; a damaged sector leaves a broken stream, not a longer sound one
+  - Mistake of a careless reader: A reader that writes output until the stream ends overruns its grain buffer or allocates without limit
+  - Where it comes from: libvmdk:libvmdk/libvmdk_compression.c:154; qemu:block/vmdk.c:1981
+- **grain marker lba disagrees with table**: The LBA in a grain marker names another position than the GTE that leads to it
+  - Reason: B, a field it passes over: a copy changed to disagree stays out; VMware's own open-vmdk refuses it and no cause leaves it
+  - Mistake of a careless reader: A reader that places data by the marker puts the grain at the wrong place
+  - Where it comes from: open-vmdk:vmdk/sparse.c:1446; qemu:block/vmdk.c:1983
+- **grain not aligned to grain size**: An uncompressed grain at a sector that is no multiple of the grain size
+  - Reason: waits for VMware: the text forbids it, the open readers accept it, no writer
+  - Mistake of a careless reader: A reader that rounds the entry down to the grain size returns shifted data
+  - Where it comes from: vmdk-spec Hosted Sparse Extent Metadata; qemu:block/vmdk.c:1737
+- **grain size not power of two**: grainSize such as 96 sectors
+  - Reason: waits for VMware: the text forbids it, only qemu accepts it
+  - Mistake of a careless reader: A reader that uses shifts and masks for the grain returns wrong data without a word
+  - Where it comes from: vmdk-spec Hosted Sparse Extent Header (grainSize); qemu:block/vmdk.c:1055
+- **grain size of 8 sectors**: grainSize 8
+  - Reason: waits for VMware: the text says greater than 8; VirtualBox, qemu, open-vmdk and 7-Zip accept it
+  - Mistake of a careless reader: A reader written to the letter refuses the disk
+  - Where it comes from: vmdk-spec Hosted Sparse Extent Header (grainSize); virtualbox:src/VBox/Storage/VMDK.cpp:2932
+- **grain table cache collision**: an ordinary sparse disk with data under more grain tables than a reader caches
+  - Reason: No class: A1. No form of its own on disk; the mistake depends on the size of the reader's cache and the order of the reads, and any disk with several grain tables holds it
+  - Mistake of a careless reader: keys its table cache wrongly and returns data through another grain table
+  - Where it comes from: qemu:block/vmdk.c:1669; virtualbox:src/VBox/Storage/VMDK.cpp:6401; vmdk-spec Accessing a Sector in a Hosted Sparse Extent
+- **gte into metadata**: An entry above 1 that points below overHead
+  - Reason: B, last paragraph: wrong data shown quietly, but nobody can name the cause
+  - Mistake of a careless reader: A reader returns header or table bytes as disk data
+  - Where it comes from: 7zip:CPP/7zip/Archive/VmdkHandler.cpp:1404
+- **gte one without zero grain flag**: An entry of 1 while flag bit 2 is clear
+  - Reason: waits for VMware: outside the text's form; open-vmdk reads zeros, qemu sector 1, 7-Zip refuses; no writer
+  - Mistake of a careless reader: A reader that goes by the value alone returns zeros where another returns the bytes at sector 1
+  - Where it comes from: vmdk-spec Version 2 Hosted Sparse Extents; qemu:block/vmdk.c:1739; open-vmdk:vmdk/sparse.c:1433
+- **header version 3 uncompressed**: Version 3 on an uncompressed sparse extent (change tracking)
+  - Reason: waits for VMware: only VMware makes it and the text does not name it; the qemu comment cites VMware KB 2064959, and open-vmdk takes any version up to 3 (sparse.c:158)
+  - Mistake of a careless reader: A reader that takes version 3 to mean compressed, or refuses it, cannot read the disk
+  - Where it comes from: qemu:block/vmdk.c:1041
+- **indented or blank-only lines**: blanks before a key, or lines of blanks only
+  - Reason: waits for VMware. 5.0 is silent and the readers differ
+  - Mistake of a careless reader: matches keys at column 0 or takes the line for an extent, and refuses the disk or misses the key
+  - Where it comes from: qemu:block/vmdk.c:235; 7zip:CPP/7zip/Archive/VmdkHandler.cpp:292
+- **key without equals or value**: a line with key and value but no equals sign
+  - Reason: waits for VMware. Only libvmdk accepts it, no writer is known
+  - Mistake of a careless reader: skips the line or refuses the disk where another reader takes the value
+  - Where it comes from: libvmdk:libvmdk/libvmdk_descriptor_file.c:743
+- **keys in other case**: keys, createType value, access and type words written in another case than usual
+  - Reason: waits for VMware (judge not sure: VMware run needed). B Valid: the text says that the content is not case-sensitive. Question: no writer is known, so VMware's run is the proof still missing
+  - Mistake of a careless reader: compares the words of the descriptor case-sensitively, misses them and refuses the disk or drops an extent
+  - Where it comes from: vmdk-spec The Descriptor File; libvmdk:libvmdk/libvmdk_descriptor_file.c:843
+- **lone cr line ends**: lines that end in CR alone
+  - Reason: waits for VMware. 5.0 is silent; 7-Zip accepts it, VirtualBox refuses, no writer is known
+  - Mistake of a careless reader: splits at LF only, sees one line and finds no extents
+  - Where it comes from: 7zip:CPP/7zip/Archive/VmdkHandler.cpp:308; virtualbox:src/VBox/Storage/VMDK.cpp:2057
+- **lost grain directory sector**: A zeroed sector of the primary GD, the RGD and all tables sound
+  - Reason: waits for VMware: B Damage keeps a lost original (cause b, lost-gd) only where the original program still reads; open-vmdk never looks at the copy, libvmdk reads through it, VMware's disk library is unobserved
+  - Mistake of a careless reader: A reader that trusts the primary directory alone returns zeros without a word for every table of that sector
+  - Where it comes from: vmdk-spec Hosted Sparse Extent Metadata; open-vmdk:vmdk/sparse.c:1715; libvmdk:libvmdk/libvmdk_extent_file.c:1434
+- **lost grain table sector**: One zeroed sector of a primary grain table, the redundant table and the grains sound
+  - Reason: waits for VMware: B Damage keeps a lost original (cause b, lost-gt) only where the original program still reads; open-vmdk never looks at the copy, whether VMware's disk library does is unobserved
+  - Mistake of a careless reader: A reader that trusts the primary table alone returns zeros without a word for up to 128 grains that the copy still maps
+  - Where it comes from: vmdk-spec Hosted Sparse Extent Metadata; open-vmdk:vmdk/sparse.c:1715
+- **marker flag without compression**: Flag bit 17 set on an uncompressed extent
+  - Reason: waits for VMware: the text does not name it; open-vmdk refuses, qemu reads plain grains
+  - Mistake of a careless reader: A reader that expects a grain header whenever bit 17 is set shifts every grain by 12 bytes
+  - Where it comes from: open-vmdk:vmdk/sparse.c:174; qemu:block/vmdk.c:1095
+- **metadata marker padding nonzero**: Bytes 16 to 511 of a marker are not zero
+  - Reason: E: padding, which the text says to ignore on read; no writer leaves it and no reader was seen to refuse
+  - Mistake of a careless reader: A reader that requires zeros refuses the marker
+  - Where it comes from: vmdk-spec Stream-Optimized Compressed
+- **metadata marker sector count huge**: A metadata marker whose numSectors is larger than the file
+  - Reason: A1, A2: no reader read sizes or skips by the field (VirtualBox uses the size of the table, 7-Zip only compares), so the harm is a guess; in doubt no case
+  - Mistake of a careless reader: A reader that skips or allocates by numSectors lands past the end of the file
+  - Where it comes from: virtualbox:src/VBox/Storage/VMDK.cpp:6957; 7zip:CPP/7zip/Archive/VmdkHandler.cpp:1329
+- **more than one extent over 2 GiB sum**: split disk whose extents add up to more than 2^32 sectors, each extent small
+  - Reason: waits for VMware. 5.0 gives 2 TB as the largest disk, and VMware's source allows 2^32 sectors or more only for streamOptimized; qemu writes such a split disk, VMware's verdict is unknown. One flat extent line with a count above 2^32 is the same question and goes with this row
+  - Mistake of a careless reader: adds up the sectors of the extent list in 32 bits and maps high offsets to the wrong extent
+  - Where it comes from: vmdk-spec Virtual Disks for Virtual Machines; open-vmdk:vmdk/sparse.c:300; qemu:block/vmdk.c:607; qemu:block/vmdk.c:2638
+- **no final newline**: the last line ends without a newline
+  - Reason: A2: open-vmdk writes it, but the line lost there is ddb.toolsVersion, a hint that no user sees. With an extent line as the last line it waits for VMware, no writer
+  - Mistake of a careless reader: takes only ended lines and drops the last one
+  - Where it comes from: open-vmdk:vmdk/sparse.c:251
+- **noaccess extent**: an extent line with access NOACCESS
+  - Reason: waits for VMware. 5.0 names the word without its meaning, no writer makes such a disk; error or data is unobserved. The dropped line is the sentence of the rdonly extent and no case of its own
+  - Mistake of a careless reader: shows data that the disk marks as not accessible, or fails a read that others serve
+  - Where it comes from: vmdk-spec The Extents; virtualbox:src/VBox/Storage/VMDK.cpp:2351; libvmdk:libvmdk/libvmdk_extent_values.c:373
+- **non final grain inflates short**: A grain before the last inflates to less than a full grain
+  - Reason: B: no writer makes it and no key in causes.md leaves it; no class
+  - Mistake of a careless reader: A reader that goes on by the inflated length shifts the data after it
+  - Where it comes from: qemu:block/vmdk.c:1998; open-vmdk:vmdk/sparse.c:1472
+- **non-hex CID value**: CID or parentCID holds text that is no hex number
+  - Reason: E: wrong grammar in text metadata; no cause; no class
+  - Mistake of a careless reader: A reader that takes a failed parse for 0 judges the parent wrongly
+  - Where it comes from: qemu:block/vmdk.c:344
+- **numGTEs not 512**: numGTEsPerGT 1024 or 128 with tables laid out so
+  - Reason: waits for VMware: the text says always 512, open readers accept others within different limits; open-vmdk notes that VMware's disk library takes 512 only
+  - Mistake of a careless reader: A reader that hard-codes 512 entries picks the wrong entry and returns wrong data
+  - Where it comes from: vmdk-spec Hosted Sparse Extent Header (numGTEsPerGT); virtualbox:src/VBox/Storage/VMDK.cpp:2942; open-vmdk:vmdk/sparse.c:291
+- **parent hint case differs**: parentFileNameHint differs from the parent's file name only in case
+  - Reason: waits for VMware. 5.0 calls the descriptor's content not case-sensitive but does not say that this covers a path on a case-sensitive host; VMware's behaviour there is unknown
+  - Mistake of a careless reader: looks the parent up by exact case and reports it missing
+  - Where it comes from: vmdk-spec The Header; vmdk-spec The Descriptor File; qemu:block/vmdk.c:497
+- **parent hint longer than 1023 bytes**: The hint is longer than a fixed name buffer
+  - Reason: B Guard: no writer and no cause for such a name; qemu refuses it; no class
+  - Mistake of a careless reader: A reader that cuts it opens another path
+  - Where it comes from: qemu:block/vmdk.c:524
+- **parent hint relative with backslashes**: The hint is a relative path with backslashes
+  - Reason: waits for VMware; VMware on Windows is its writer and its spelling is unobserved
+  - Mistake of a careless reader: A reader that splits only at / takes the whole string for a file name
+  - Where it comes from: vmdk-spec The Header
+- **parent hint UNC path**: The hint starts with \\\\server\\share
+  - Reason: waits for VMware; VMware on Windows is its writer and its spelling is unobserved
+  - Mistake of a careless reader: A reader that folds the doubled separator opens a wrong place
+  - Where it comes from: vmdk-spec The Header
+- **parent hint Windows path with backslashes**: The hint is an absolute Windows path with a drive letter
+  - Reason: waits for VMware; VMware on Windows is its writer and its spelling is unobserved
+  - Mistake of a careless reader: A reader that takes the backslash for an escape, or for part of a name, finds no parent
+  - Where it comes from: vmdk-spec The Header
+- **parent hint with parentCID ffffffff**: A hint is present while parentCID is ffffffff
+  - Reason: waits for VMware; the two fields contradict each other, no writer makes it and the readers differ
+  - Mistake of a careless reader: One reader follows the hint, another takes the disk for a base, and they show different data
+  - Where it comes from: qemu:block/vmdk.c:510; libvmdk:libvmdk/libvmdk_handle.c:2982
+- **parentCID line before CID line**: parentCID stands before CID in the header
+  - Reason: waits for VMware. 5.0 shows the order only by example, no writer makes another. CID and parentCID belong to area CHAIN, which has the same line
+  - Mistake of a careless reader: searches the text for CID, finds it inside parentCID and takes the parent's identifier for its own
+  - Where it comes from: qemu:block/vmdk.c:334; vmdk-spec The Descriptor File
+- **parentCID set without parent hint**: parentCID names a parent and no hint is present
+  - Reason: B: the text gives every delta a hint and no key in causes.md removes that one line; no class
+  - Mistake of a careless reader: A reader that looks only at the hint takes the child for a base and shows zeros
+  - Where it comes from: vmdk-spec The Header; libvmdk:libvmdk/libvmdk_handle.c:2981
+- **partitioned device mix**: partitionedDevice with ZERO lines, FLAT copies of partition tables and device extents
+  - Reason: waits for device mappings (left out for now). Its parts (ZERO, offset, mixed types) have lines of their own
+  - Mistake of a careless reader: cannot put zero, file and device extents together and places partitions at wrong sectors
+  - Where it comes from: vmdk-spec The Extents; virtualbox:src/VBox/Storage/VMDK.cpp:5351
+- **qemu CID rewrite drops lines between CID and parentCID**: A line between CID and parentCID is gone after a write by qemu
+  - Reason: A2: what is left is a normal descriptor and no reader needs the lost line
+  - Mistake of a careless reader: A reader that expects that line calls the descriptor damaged
+  - Where it comes from: qemu:block/vmdk.c:390
+- **raw device mapping extents**: VMFSRDM or VMFSRAW line that names a device or mapping file
+  - Reason: waits for device mappings (left out for now)
+  - Mistake of a careless reader: skips the unknown type and shows an empty or shifted disk instead of saying that the data is out of reach
+  - Where it comes from: vmdk-spec The Extents; qemu:block/vmdk.c:1215
+- **redundant flag set offset zero**: Flag bit 1 set and rgdOffset 0
+  - Reason: waits for VMware: the text does not name it, no writer; qemu and VirtualBox read it, libvmdk refuses
+  - Mistake of a careless reader: A reader that insists on the redundant copy refuses a disk whose primary tables are sound
+  - Where it comes from: libvmdk:libvmdk/libvmdk_extent_file.c:1413; qemu:block/vmdk.c:651
+- **seSparse child of a vmfs base**: A seSparse snapshot over a vmfs base
+  - Reason: waits for ESXi; only VMware makes seSparse
+  - Mistake of a careless reader: A reader that applies the hosted entry rules reads the parent where the entry says zero, or the reverse
+  - Where it comes from: qemu:block/vmdk.c:1711
+- **signature line absent**: text descriptor without the usual signature line (absent, spelled otherwise, or not line 1)
+  - Reason: waits for VMware. The line is a comment by the text, but 5.0 does not say whether it may be missing; qemu reads it, VirtualBox refuses
+  - Mistake of a careless reader: demands the exact signature as line 1 and refuses the disk
+  - Where it comes from: vmdk-spec The Descriptor File; qemu:block/vmdk.c:224; virtualbox:src/VBox/Storage/VMDK.cpp:2099
+- **single quoted values**: values in single quotes
+  - Reason: waits for VMware. Only libvmdk accepts it, no writer is known
+  - Mistake of a careless reader: strips only double quotes and keeps the quotes in the value
+  - Where it comes from: libvmdk:libvmdk/libvmdk_descriptor_file.c:819
+- **spaces and tabs around equals in header**: blanks or tabs around the equals sign of a header key
+  - Reason: waits for VMware. 5.0 shows such blanks only for database keys
+  - Mistake of a careless reader: assumes that the value follows the key at once, takes a wrong part of the text and refuses or misreads the type
+  - Where it comes from: qemu:block/vmdk.c:1117; virtualbox:src/VBox/Storage/VMDK.cpp:1590
+- **sparse extent without embedded descriptor**: one extent of a split disk, descriptorOffset 0, opened by itself
+  - Reason: No class: the extent is sound and the set lacks its descriptor file; causes.md has no key for that (extent-missing keeps the descriptor)
+  - Mistake of a careless reader: shows one part as if it were the whole disk
+  - Where it comes from: vmdk-spec Hosted Sparse Extent Header; qemu:block/vmdk.c:1415
+- **sparse extents with different grain sizes**: two SPARSE extents of one disk with different grainSize in their headers
+  - Reason: waits for VMware. Each header has the field, but the text does not say that the extents of one link may differ; no writer makes it, and no reader was run on it
+  - Mistake of a careless reader: takes the grain size of the first extent for all and shows wrong data
+  - Where it comes from: vmdk-spec Hosted Sparse Extent Header; qemu:block/vmdk.c:3114
+- **sparse line with offset field**: SPARSE line that ends in an offset
+  - Reason: waits for VMware. The text gives the offset to flat extents only; the readers differ, no writer makes it
+  - Mistake of a careless reader: adds the offset to the sector, or refuses the line, and shows wrong data or no disk
+  - Where it comes from: vmdk-spec The Extents; virtualbox:src/VBox/Storage/VMDK.cpp:6336; qemu:block/vmdk.c:1211
+- **streamOptimized child of a parent**: A stream-optimized delta with parentCID and hint
+  - Reason: waits for VMware; qemu writes it, but the text does not speak of a stream with a parent; a combination, in doubt no case
+  - Mistake of a careless reader: A reader that takes every stream for a base shows zeros for absent grains
+  - Where it comes from: qemu:block/vmdk.c:2564; vmdk-spec Layout Basics; virtualbox:src/VBox/Frontends/VBoxManage/VBoxManageDisk.cpp:495
+- **streamoptimized without compressed flag**: createType streamOptimized, flag 16 clear, plain grains
+  - Reason: waits for VMware; the text requires flag 16 and no writer leaves it clear
+  - Mistake of a careless reader: A reader that chooses inflate by createType fails on plain grains
+  - Where it comes from: vmdk-spec Stream-Optimized Compressed; libvmdk:libvmdk/libvmdk_grain_group.c:237
+- **tabs or repeated blanks in extent line**: tabs or several blanks between the fields of an extent line
+  - Reason: waits for VMware. 5.0 is silent; qemu accepts, VirtualBox refuses
+  - Mistake of a careless reader: splits at single blanks and refuses the disk
+  - Where it comes from: qemu:block/vmdk.c:1197; virtualbox:src/VBox/Storage/VMDK.cpp:2358
+- **toolsVersion large or text**: ddb.toolsVersion with a large number or free text
+  - Reason: E: a hint that no reader needs. The large value 2147483647 is the default of qemu-img and so in every qemu base; the free text comes only from a made-up option value
+  - Mistake of a careless reader: parses an informational value as a small number and refuses a readable disk
+  - Where it comes from: qemu:block/vmdk.c:2527; qemu:block/vmdk.c:2544; vmdk-spec Glossary
+- **trailing fields after offset**: partition UUID or device identifier behind the offset
+  - Reason: waits for device mappings (left out for now) and VMware. 5.0 does not name them, only VMware device disks have them
+  - Mistake of a careless reader: refuses the extra fields, or takes one for the file name
+  - Where it comes from: libvmdk:libvmdk/libvmdk_extent_values.c:776; virtualbox:src/VBox/Storage/VMDK.cpp:2427; vmdk-spec The Extents
+- **two directory entries sharing a table**: Two directory entries that name the same grain table
+  - Reason: A2 and B: a reader that follows the entries is not wrong; no writer and no cause
+  - Mistake of a careless reader: A reader returns the same data for two regions without any report
+  - Where it comes from: qemu:block/vmdk.c:1670
+- **two entries sharing a grain**: Two table entries that name the same grain
+  - Reason: A2 and B: no reader seen to refuse or misread it; no writer, no line of the text, no cause
+  - Mistake of a careless reader: A reader that assumes a one-to-one mapping would drop or refuse the second region
+  - Where it comes from: 7zip:CPP/7zip/Archive/VmdkHandler.cpp:1406
+- **unknown compatible flag bit**: An undefined flag bit below 16 set
+  - Reason: E: a flag that makes no reader show anything else; no writer, and no reader seen to refuse
+  - Mistake of a careless reader: A reader that demands an exact flag value would refuse a sound disk
+  - Where it comes from: open-vmdk:vmdk/vmware_vmdk.h:56
+- **unquoted extent file name**: extent line with a bare file name
+  - Reason: waits for VMware. 5.0 shows quotes; only VirtualBox accepts it
+  - Mistake of a careless reader: requires quotes and refuses a disk that others read
+  - Where it comes from: virtualbox:src/VBox/Storage/VMDK.cpp:2410; vmdk-spec The Extents
+- **unreferenced grain at file end**: Grain data at the end of the file with no entry that names it
+  - Reason: A1, A2: the cause grain-no-gte is real, but a reader that follows the tables never meets the orphan and no reader goes by the file length
+  - Mistake of a careless reader: A reader that derives allocation from the file length would show the orphan data
+  - Where it comes from: qemu:block/vmdk.c:2161; qemu:block/vmdk.c:2168
+- **unspecified marker type 4 in stream**: A metadata marker of type 4 between blocks, as in files made by vSphere
+  - Reason: waits for VMware and ESXi; VirtualBox's comment says such disks were met, but only VMware makes them and the payload is unknown
+  - Mistake of a careless reader: A reader that walks the stream refuses the disk at the unknown type
+  - Where it comes from: virtualbox:src/VBox/Storage/VMDK.cpp:6966
+- **unterminated quoted value**: a header or database value without its closing quote
+  - Reason: E: wrong grammar; no writer and no cause for it in the middle of the text, and at the end of a cut file it is the cut descriptor
+  - Mistake of a careless reader: cuts the last character or reads on into the next line and gets a wrong value
+  - Where it comes from: virtualbox:src/VBox/Storage/VMDK.cpp:1536; libvmdk:libvmdk/libvmdk_descriptor_file.c:823
+- **unused grain block in stream**: A grain block that no GTE names
+  - Reason: A1, B: no writer leaves a stale block in a finished stream, and a reader that goes by the tables never meets it
+  - Mistake of a careless reader: A reader that rebuilds the map by scanning markers returns the orphan data
+  - Where it comes from: open-vmdk:vmdk/sparse.c:930
+- **utf-8 BOM before signature**: descriptor text that begins with EF BB BF
+  - Reason: No class: no program is known to leave it (causes.md, no key) and no open reader accepts it
+  - Mistake of a careless reader: compares from byte 0 and shows the text as a raw disk
+  - Where it comes from: qemu:block/vmdk.c:226; virtualbox:src/VBox/Storage/VMDK.cpp:2099
+- **utf-8 non-ascii extent name**: non-ASCII extent file name in UTF-8
+  - Reason: waits for VMware. 5.0 is silent on encoding; qemu writes the bytes of the name without the encoding key
+  - Mistake of a careless reader: decodes the text as ASCII or the system codepage and does not find the extent file
+  - Where it comes from: vmdk-spec Not in 5.0 / silent or ambiguous; qemu:block/vmdk.c:2468
+- **uuid malformed**: ddb.uuid value that is no UUID
+  - Reason: E: wrong grammar in text metadata; no writer and no cause leaves it
+  - Mistake of a careless reader: takes the key as fatal and refuses a readable disk
+  - Where it comes from: virtualbox:src/VBox/Storage/VMDK.cpp:2499; virtualbox:src/VBox/Storage/VMDK.cpp:1968
+- **version 2 or 3 descriptor**: descriptor text with version=2 or 3
+  - Reason: waits for VMware. 5.0 names only the default 1, the open writers write 1, and VirtualBox refuses others
+  - Mistake of a careless reader: accepts only version 1 and refuses a readable disk
+  - Where it comes from: vmdk-spec The Header; virtualbox:src/VBox/Storage/VMDK.cpp:2294
+- **version line not the first entry**: first key line is CID or encoding, version comes later
+  - Reason: waits for VMware. 5.0 shows an order only by example, no writer makes another
+  - Mistake of a careless reader: sniffs for version as the first key and shows the text as raw data
+  - Where it comes from: vmdk-spec The Descriptor File; qemu:block/vmdk.c:250
+- **VirtualBox diff linked only by UUID**: A VirtualBox child has parentCID ffffffff, no hint, and ddb.uuid.parent equal to the parent's ddb.uuid.image
+  - Reason: waits for VirtualBox as a writer and VMware; VirtualBox writes it, but by the text ffffffff means no parent, so it is not settled whose reading is the answer
+  - Mistake of a careless reader: A reader that goes by parentCID and hint takes the delta for a base and shows zeros
+  - Where it comes from: virtualbox:src/VBox/Storage/VMDK.cpp:2269; virtualbox:src/VBox/Storage/VD.cpp:6476
+- **VirtualBox parent modified after diff**: The parent's ddb.uuid.modification differs from the child's ddb.uuid.parentmodification
+  - Reason: waits for VirtualBox as a writer and VMware; depends on whether the link by UUID counts as part of the format; cause parent-changed would fit
+  - Mistake of a careless reader: A reader that compares only CIDs, both ffffffff, accepts a changed parent
+  - Where it comes from: virtualbox:src/VBox/Storage/VD.cpp:6476
+- **virtualHWVersion values**: ddb.virtualHWVersion of any value
+  - Reason: E: a hint that no reader needs; no reader was seen to refuse
+  - Mistake of a careless reader: limits the hardware version and refuses a disk whose layout is unchanged
+  - Where it comes from: qemu:block/vmdk.c:2539; vmdk-spec Glossary
+- **vmfs line with offset**: VMFS line that ends in an offset
+  - Reason: waits for VMware. 5.0 gives the offset to flat extents without saying whether VMFS is one; no writer makes it
+  - Mistake of a careless reader: refuses the field and with it a disk that others read
+  - Where it comes from: qemu:block/vmdk.c:1209; virtualbox:src/VBox/Storage/VMDK.cpp:2414; vmdk-spec The Extents
+- **VMware child opened by VirtualBox gains nil parent UUIDs**: ddb.uuid.parent is all zeros while parentCID and hint name a parent
+  - Reason: waits for VirtualBox as a writer and VMware; only VirtualBox leaves it, on a child that another program made, and that was not run
+  - Mistake of a careless reader: A reader that takes the nil UUID for no parent ignores the hint and shows zeros
+  - Where it comes from: virtualbox:src/VBox/Storage/VMDK.cpp:2560
+- **windows codepage encoding with non-ascii extent name**: encoding names a Windows codepage and an extent name is stored in it
+  - Reason: waits for VMware. 5.0 does not know the key, only VMware on Windows writes it
+  - Mistake of a careless reader: decodes the name as UTF-8 and does not find the extent file
+  - Where it comes from: libvmdk:libvmdk/libvmdk_descriptor_file.c:941; vmdk-spec Not in 5.0 / silent or ambiguous
+- **zero capacity sparse file with descriptor**: KDMV header with capacity 0 and an embedded descriptor that names other extents
+  - Reason: waits for VMware. Only qemu gives it a meaning, 5.0 does not name it and the writer is unknown
+  - Mistake of a careless reader: takes it for an empty disk instead of following the extent lines
+  - Where it comes from: qemu:block/vmdk.c:975; vmdk-spec Hosted Sparse Extent Header
+- **zero extent between data extents**: a ZERO line without a file name stands between two data extents
+  - Reason: waits for VMware (judge not sure: VMware run needed). B Valid: the type is named by the text, VirtualBox writes it. Question: 5.0 is silent on the line without a name, and of the open readers only VirtualBox returns the zeros, so VMware's run is the confirmation to get
+  - Mistake of a careless reader: does not give the extent its sectors of zeros: skips the line and moves all later data down, or refuses the disk or the read for want of a file
+  - Where it comes from: vmdk-spec The Extents; virtualbox:src/VBox/Storage/VMDK.cpp:5360; qemu:block/vmdk.c:1199; 7zip:CPP/7zip/Archive/VmdkHandler.cpp:556
+- **zero grain flag in version 1 header**: Flag bit 2 set and an entry of 1, header version 1
+  - Reason: waits for VMware: the text wants version 2 and the flag together; qemu and 7-Zip go by the flag
+  - Mistake of a careless reader: A reader that goes by the version and not by the flag returns the bytes at sector 1 instead of zeros
+  - Where it comes from: vmdk-spec Version 2 Hosted Sparse Extents; qemu:block/vmdk.c:1097
+- **zero sectors between grains**: stream with zero sectors between two compressed grains, tables that name all grains
+  - Reason: waits for VMware. By 5.0 a zero sector is the end-of-stream marker and no gap is named, so the walk that stops is right by the text and the tables say otherwise. qemu leaves the gap when a stream is opened again for writing (it starts at the next full grain); VMware's reading decides
+  - Mistake of a careless reader: walks the stream, takes the zero sector for the end-of-stream marker and loses the later grains
+  - Where it comes from: qemu:block/vmdk.c:604; qemu:block/vmdk.c:1754; virtualbox:src/VBox/Storage/VMDK.cpp:6945; vmdk-spec Stream-Optimized Compressed
+
+## Left out
+
+These were cases once, or say the same as another one. They stay here so that nobody adds them again.
+
+### CHAIN: snapshots and parent chains: CID, parentCID, parentFileNameHint, the parent found and read through
+
+- **chain of three with CID mismatch in the middle**: The middle link's parentCID does not match the base
+  - Reason: A3: another position of the same mistake
+  - Mistake of a careless reader: A reader that checks only the top link accepts the chain
+  - Same as: VMDK-DMG-CHAIN-003
+  - Where it comes from: vmdk-spec The Header
+- **CID mismatch with all grains allocated in the read range**: CIDs differ and the sectors read are all in the child
+  - Reason: A3: the same disk; what still reads belongs in that case's answer
+  - Mistake of a careless reader: A reader that checks late returns child data of an invalid chain
+  - Same as: VMDK-DMG-CHAIN-003
+  - Where it comes from: qemu:block/vmdk.c:2043
+- **CID value with high bit set**: CID and parentCID are above 7fffffff
+  - Reason: A3: such a reader already fails on the ffffffff of every base disk
+  - Mistake of a careless reader: A reader that parses a signed 32-bit number fails or clamps it
+  - Same as: VMDK-VAL-CHAIN-001
+  - Where it comes from: vmdk-spec The Header
+- **deep chain of many links**: A chain of 33 or more links
+  - Reason: A3: another length of the same form; the text names no limit, so there is no threshold to test
+  - Mistake of a careless reader: A reader with a fixed depth stops short
+  - Same as: VMDK-VAL-CHAIN-011
+  - Where it comes from: vmdk-spec Layout Basics
+- **foreign disk at the parent path**: Another disk with another CID stands under the hinted name
+  - Reason: A3: the CIDs are not compared, the same mistake
+  - Mistake of a careless reader: A reader that goes by the name alone returns another disk's data
+  - Same as: VMDK-DMG-CHAIN-003
+  - Where it comes from: qemu:block/vmdk.c:424
+- **parent hint names the child itself**: The hint names the child's own descriptor
+  - Reason: B Guard: one loop per structure; the loop of two also catches a reader that compares a parent only with its own child
+  - Mistake of a careless reader: A reader without a cycle guard recurses without end
+  - Same as: VMDK-GRD-CHAIN-010
+  - Where it comes from: libvmdk:vmdktools/mount_handle.c:879
+- **parent hint relative file name**: parentFileNameHint is a bare file name and the parent lies beside the child
+  - Reason: A3, prune: the hint is not resolved from the folder of the child; a relative path into another folder fails the same reader, and the bare name is its shortest value
+  - Mistake of a careless reader: A reader that resolves it against the working directory finds no parent or opens another file
+  - Same as: VMDK-VAL-CHAIN-005
+  - Where it comes from: vmdk-spec The Header; qemu:block/vmdk.c:2634
+- **parent hint stale absolute path with parent beside child**: The set was moved: the absolute hint names nothing, a parent of that name lies beside the child
+  - Reason: A3: the parent is not where the hint says, same cause and sentence; the neighbour belongs in the lenient answer
+  - Mistake of a careless reader: A reader shows zeros, or takes the neighbour without a check
+  - Same as: VMDK-DMG-CHAIN-009
+  - Where it comes from: vmdk-spec The Header
+- **parent is not a VMDK**: The hinted file is a raw image or another format
+  - Reason: A3: reading through without a matching CID is the same mistake; no cause of its own
+  - Mistake of a careless reader: A reader that accepts it reads through data that no CID confirms
+  - Same as: VMDK-DMG-CHAIN-003
+  - Where it comes from: qemu:block/vmdk.c:414
+- **same sector at three levels**: One sector is written in the base and in both deltas
+  - Reason: A3: the same disk shows it
+  - Mistake of a careless reader: A reader that merges in the wrong order returns stale data
+  - Same as: VMDK-VAL-CHAIN-011
+  - Where it comes from: vmdk-spec Layout Basics
+- **twoGbMaxExtentFlat parent**: A sparse delta over a split flat base
+  - Reason: A3: same mistake, the parent's extents are not followed by disk offset
+  - Mistake of a careless reader: A reader that reads through only the first extent of the parent returns wrong data behind it
+  - Same as: VMDK-VAL-CHAIN-012
+  - Where it comes from: vmdk-spec Layout Basics
+
+### DESCRIPTOR: descriptor text: header keys, disk database (ddb.\*) keys incl. geometry, text rules, embedded in a sparse extent or a separate file
+
+- **descriptor above reader size limits**: separate descriptor above 128 KiB or 1 MiB
+  - Reason: A3: another length of the same mistake
+  - Mistake of a careless reader: reads a fixed part of the text and shows a short disk
+  - Same as: VMDK-VAL-DESCRIPTOR-010
+  - Where it comes from: qemu:block/vmdk.c:940; virtualbox:src/VBox/Storage/VMDK.cpp:3447
+- **descriptor with many lines**: separate descriptor of 1100 lines or more
+  - Reason: A3: another limit of the same mistake
+  - Mistake of a careless reader: has a line table of fixed size and drops extents or refuses the disk
+  - Same as: VMDK-VAL-DESCRIPTOR-010
+  - Where it comes from: virtualbox:src/VBox/Storage/VMDK.cpp:2046; virtualbox:src/VBox/Storage/VMDK.cpp:393
+- **embedded descriptor with nul padding**: embedded descriptor text that ends before descriptorSize, NUL bytes up to its end
+  - Reason: A3, prune: no open writer makes an embedded descriptor without the padding, so the reader refuses the same ordinary single-file disk and its user sees the same; an image of its own would add nothing
+  - Mistake of a careless reader: does not stop at the first NUL, takes the padding for a line and refuses the disk or spoils the last value
+  - Same as: VMDK-VAL-DESCRIPTOR-003
+  - Where it comes from: qemu:block/vmdk.c:2682; open-vmdk:vmdk/sparse.c:251; 7zip:CPP/7zip/Archive/VmdkHandler.cpp:292
+- **encoding key utf-8**: encoding=UTF-8 among the header keys
+  - Reason: A3: same sentence, the disk of open-vmdk holds both keys
+  - Mistake of a careless reader: refuses a header key it does not know
+  - Same as: VMDK-VAL-DESCRIPTOR-002
+  - Where it comes from: open-vmdk:vmdk/sparse.c:232
+- **header version 1**: Plain hosted sparse extent, version 1, flags 3
+  - Reason: A3, judged again after the version 2 row went: version 1 stands in every plain base image, so the most common disk shows it
+  - Mistake of a careless reader: A reader whose list of versions leaves out 1 refuses an ordinary disk
+  - Same as: VMDK-VAL-DESCRIPTOR-003
+  - Where it comes from: vmdk-spec Hosted Sparse Extent Header; qemu:block/vmdk.c:2277
+- **isNativeSnapshot key**: isNativeSnapshot=no among the header keys
+  - Reason: A3: another unknown key, same sentence
+  - Mistake of a careless reader: refuses a header key it does not know
+  - Same as: VMDK-VAL-DESCRIPTOR-002
+  - Where it comes from: vmdk-spec Not in 5.0 / silent or ambiguous
+- **isNativeSnapshot key present**: "isNativeSnapshot=""no"" stands between the CID keys"
+  - Reason: A3, across areas: another unknown key, decided so in DESCRIPTOR, which owns the other header keys
+  - Mistake of a careless reader: A reader that refuses unknown header keys refuses the disk
+  - Same as: VMDK-VAL-DESCRIPTOR-002
+  - Where it comes from: libvmdk:documentation/VMWare Virtual Disk Format (VMDK).asciidoc:180
+- **renamed monolithic sparse with stale embedded name**: monolithicSparse file that was renamed, its embedded line names the old file
+  - Reason: A3: same form and sentence
+  - Mistake of a careless reader: follows the embedded name and fails or shows another disk
+  - Same as: VMDK-VAL-DESCRIPTOR-011
+  - Where it comes from: libvmdk:libvmdk/libvmdk_handle.c:495; virtualbox:src/VBox/Storage/VMDK.cpp:3320
+- **thinProvisioned key**: ddb.thinProvisioned=1 over a flat extent
+  - Reason: A3: a key that a reader has to ignore, like any unknown key
+  - Mistake of a careless reader: refuses the key, or takes it for a sparse layout
+  - Same as: VMDK-VAL-DESCRIPTOR-002
+  - Where it comes from: vmdk-spec Not in 5.0 / silent or ambiguous
+- **uuid and longContentID forms**: ddb.uuid and ddb.longContentID in the forms of several writers
+  - Reason: A3: same sentence as the unknown key; the disk of open-vmdk holds ddb.longContentID
+  - Mistake of a careless reader: refuses a database key or value form it does not know
+  - Same as: VMDK-VAL-DESCRIPTOR-002
+  - Where it comes from: open-vmdk:vmdk/sparse.c:243; virtualbox:src/VBox/Storage/VMDK.cpp:5923
+- **version 1 in separate descriptor**: separate text descriptor, comment then version=1
+  - Reason: A3: every monolithicFlat disk shows the same mistake
+  - Mistake of a careless reader: takes only the KDMV magic for VMDK and shows the descriptor text as disk data
+  - Same as: VMDK-VAL-DESCRIPTOR-004
+  - Where it comes from: vmdk-spec Layout Basics; qemu:block/vmdk.c:224
+
+### EXTENT: extent description lines: access, size, type (FLAT, SPARSE, ZERO, VMFS, VMFSSPARSE, SESPARSE, VMFSRDM, VMFSRAW), file, offset; split files and device/raw mappings
+
+- **createType twoGbMaxExtentFlat**: split disk of several flat extents
+  - Reason: A3: same disk as the split flat line
+  - Mistake of a careless reader: stops at the first extent and shows a short disk
+  - Same as: VMDK-VAL-EXTENT-001
+  - Where it comes from: vmdk-spec Simple Extents; qemu:block/vmdk.c:2638
+- **createType twoGbMaxExtentSparse**: split disk of several sparse extents
+  - Reason: A3: the split sparse disk with data in a later extent shows it too
+  - Mistake of a careless reader: stops at the first extent and shows a short disk
+  - Same as: VMDK-VAL-EXTENT-002
+  - Where it comes from: vmdk-spec The Extents; qemu:block/vmdk.c:2638
+- **createType vmfs**: createType vmfs with one VMFS extent
+  - Reason: A3: same disk and sentence as the VMFS extent line
+  - Mistake of a careless reader: knows only FLAT and refuses the disk
+  - Same as: VMDK-VAL-EXTENT-009
+  - Where it comes from: qemu:block/vmdk.c:1205; virtualbox:src/VBox/Storage/VMDK.cpp:5623
+- **extent order differs from file name order**: the extent lines name files whose names do not sort in the order of the lines
+  - Reason: A3, prune: the reader does not use the name that stands in the line and opens a wrong file or none; the name with a folder part shows it, and no writer makes this order
+  - Mistake of a careless reader: builds or sorts the file names by pattern and returns data from the wrong file
+  - Same as: VMDK-VAL-EXTENT-007
+  - Where it comes from: vmdk-spec The Extents
+- **flat offset beyond file**: FLAT offset past the end of the file
+  - Reason: A3: a file cut before the offset leaves it, same mistake as the cut flat extent; an offset that wraps has no cause
+  - Mistake of a careless reader: reads past the end of the file and returns zeros or wrong data without an error
+  - Same as: VMDK-DMG-EXTENT-012
+  - Where it comes from: libvmdk:libvmdk/libvmdk_extent_table.c:2110; qemu:block/vmdk.c:1276
+- **last split extent shorter**: split disk whose last extent line has fewer sectors
+  - Reason: A3, judged again after the 2 GiB row went: a fixed split size instead of the size in each line
+  - Mistake of a careless reader: takes the disk size as count times split size and shows a wrong disk size
+  - Same as: VMDK-VAL-EXTENT-001
+  - Where it comes from: vmdk-spec The Descriptor File; qemu:block/vmdk.c:2639
+- **no extent lines**: descriptor with header keys and no extent line
+  - Reason: A3: the same cut earlier in the text, a cut descriptor taken as complete
+  - Mistake of a careless reader: shows an empty disk instead of an error, or crashes
+  - Same as: VMDK-DMG-EXTENT-014
+  - Where it comes from: qemu:block/vmdk.c:1320
+- **split sparse extents of 2 GiB**: split disk with extents of 4194304 sectors and a shorter last one
+  - Reason: A3, prune: the start of each extent does not come from the sizes of the lines before it, which the split flat disk shows when its extents have unequal sizes; the value of the split size is no case of its own
+  - Mistake of a careless reader: takes one fixed split size for all extents (2047 MiB, or 2 GiB times the count) instead of the sectors in each line, and shows wrong data after the first extent or a wrong disk size
+  - Same as: VMDK-VAL-EXTENT-001
+  - Where it comes from: vmdk-spec The Extents; qemu:block/vmdk.c:2500; qemu:block/vmdk.c:2639
+- **split sparse extents of 2047 MiB**: split sparse disk, 4192256 sectors per extent
+  - Reason: A3, judged again after the 2 GiB row went: another length of the same mistake, the start of an extent is not summed from the lines before it
+  - Mistake of a careless reader: reads only the first extent, or assumes another split size
+  - Same as: VMDK-VAL-EXTENT-001
+  - Where it comes from: vmdk-spec The Descriptor File; virtualbox:src/VBox/Storage/VMDK.cpp:217
+- **truncated descriptor file**: separate descriptor cut inside the extent section
+  - Reason: A3: same disk, same sentence
+  - Mistake of a careless reader: accepts the remaining lines and shows a short disk without an error
+  - Same as: VMDK-DMG-EXTENT-014
+  - Where it comes from: vmdk-spec The Extents; qemu:block/vmdk.c:1199
+- **unknown access word**: an extent line with an access word that nobody defines
+  - Reason: A3: same sentence; the rule book has one unknown type per structure
+  - Mistake of a careless reader: skips the line and shows a shorter shifted disk
+  - Same as: VMDK-CHK-EXTENT-010
+  - Where it comes from: qemu:block/vmdk.c:1199; virtualbox:src/VBox/Storage/VMDK.cpp:2356
+- **unterminated file name quote**: extent line without its closing quote
+  - Reason: A3: a descriptor cut inside a file name is this form, and its only cause
+  - Mistake of a careless reader: reads past the line or the buffer for the closing quote
+  - Same as: VMDK-DMG-EXTENT-014
+  - Where it comes from: qemu:block/vmdk.c:1197; libvmdk:libvmdk/libvmdk_extent_values.c:276
+
+### GRAIN: grain directory, redundant grain directory, grain tables and entries, zero and unallocated grains, grain placement
+
+- **absent grain table**: A directory entry of 0
+  - Reason: A3: same form and sentence
+  - Mistake of a careless reader: A reader that reads a table at sector 0 takes header bytes as entries
+  - Same as: VMDK-VAL-GRAIN-005
+  - Where it comes from: virtualbox:src/VBox/Storage/VMDK.cpp:6028
+- **absent grain table in child reads the parent**: A child has GD entry 0 where the parent has data
+  - Reason: A3, across areas: zeros instead of the parent is the same sentence, decided so for the same form in GRAIN; the absent table is a case of its own
+  - Mistake of a careless reader: A reader that returns zeros for the missing table loses the parent's data
+  - Same as: VMDK-VAL-GRAIN-002
+  - Where it comes from: vmdk-spec Hosted Sparse Extent Metadata; qemu:block/vmdk.c:1666
+- **absent grain table over parent data**: A child with a directory entry of 0 over data of the parent
+  - Reason: A3: zeros instead of the parent is the same sentence; the absent table is a case of its own, the pair adds nothing
+  - Mistake of a careless reader: A reader that returns zeros for the region loses the parent's data
+  - Same as: VMDK-VAL-GRAIN-002
+  - Where it comes from: qemu:block/vmdk.c:2042
+- **all zero disk stream**: A stream of an all-zero disk: every GD entry 0
+  - Reason: A3: another amount of the same mistake, GD entry 0
+  - Mistake of a careless reader: A reader that expects at least one table refuses it
+  - Same as: VMDK-VAL-GRAIN-005
+  - Where it comes from: virtualbox:src/VBox/Storage/VMDK.cpp:6028
+- **directory larger than one sector**: The capacity needs more than 128 directory entries, so the directory fills more than one sector
+  - Reason: A3, across areas: same sentence as the line decided in GRAIN; nothing of it is special to a stream
+  - Mistake of a careless reader: A reader that reads one directory sector loses everything behind entry 128
+  - Same as: VMDK-VAL-GRAIN-013
+  - Where it comes from: virtualbox:src/VBox/Storage/VMDK.cpp:6163; vmdk-spec Hosted Sparse Extent Metadata
+- **empty grain tables omitted**: A grain table without grains is not written and its GD entry is 0
+  - Reason: A3, across areas: same form, writer and sentence as the line decided in GRAIN
+  - Mistake of a careless reader: A reader that takes entry 0 for corrupt refuses the disk, one that follows it reads the header in sector 0 as entries
+  - Same as: VMDK-VAL-GRAIN-005
+  - Where it comes from: virtualbox:src/VBox/Storage/VMDK.cpp:6028
+- **file shorter than overHead**: A sparse extent cut off before overHead
+  - Reason: A3: same disk, cause and sentence as the cut tables
+  - Mistake of a careless reader: A reader that takes the missing tables as zero shows an empty disk
+  - Same as: VMDK-DMG-GRAIN-011
+  - Where it comes from: qemu:block/vmdk.c:1070
+- **grain beyond file end**: An entry past the end of the file
+  - Reason: A3: same form and sentence
+  - Mistake of a careless reader: A reader that zero-fills the short read returns zeros
+  - Same as: VMDK-DMG-GRAIN-009
+  - Where it comes from: open-vmdk:vmdk/sparse.c:1477
+- **grain cut across file end**: The last grain only partly in the file
+  - Reason: A3: one cut copy holds both, and the short read taken as zeros is the one mistake
+  - Mistake of a careless reader: A reader that pads the short read with zeros returns a partly wrong grain
+  - Same as: VMDK-DMG-GRAIN-009
+  - Where it comes from: open-vmdk:vmdk/sparse.c:1477
+- **grain stored past 4 GiB in the file**: An entry at sector 8388608 or above
+  - Reason: A3: same form and sentence
+  - Mistake of a careless reader: A reader that multiplies in 32 bits reads the wrong place
+  - Same as: VMDK-VAL-GRAIN-007
+  - Where it comes from: vmdk-spec Hosted Sparse Extent Metadata
+- **grain table beyond file end**: A directory entry past the end of the file
+  - Reason: A3: same form and sentence
+  - Mistake of a careless reader: A reader that zero-fills the short read returns zeros for the region
+  - Same as: VMDK-GRD-GRAIN-010
+  - Where it comes from: qemu:block/vmdk.c:1692
+- **grain table stale in the redundant copy**: GT holds a new entry that RGT still shows as 0
+  - Reason: A3: same form and sentence
+  - Mistake of a careless reader: A reader that takes the redundant table returns zeros for written data
+  - Same as: VMDK-DMG-GRAIN-008
+  - Where it comes from: qemu:block/vmdk.c:1562
+- **grains out of virtual order**: Grains in write order, not in guest order
+  - Reason: A3: same form and sentence
+  - Mistake of a careless reader: A reader that reads neighbouring grains as one run returns data of other grains
+  - Same as: VMDK-VAL-GRAIN-006
+  - Where it comes from: vmdk-spec Hosted Sparse Extent Metadata
+- **header version 2 zeroed grain**: Header version 2 with flag bit 2, no entry of 1 needed
+  - Reason: A3, prune: version 2 is nothing but the entry of 1, so the disk with that entry is refused by the same reader; a value of the version field is no case of its own
+  - Mistake of a careless reader: A reader whose list of versions leaves out 2 (VirtualBox takes 1 and 3) refuses a valid disk
+  - Same as: VMDK-VAL-GRAIN-003
+  - Where it comes from: vmdk-spec Version 2 Hosted Sparse Extents; qemu:block/vmdk.c:2275; virtualbox:src/VBox/Storage/VMDK.cpp:2741
+- **last grain shorter than grain size**: The capacity is no multiple of the grain; the last grain inflates only to the remaining sectors
+  - Reason: A3, across areas: same form and sentence as the line decided in GRAIN
+  - Mistake of a careless reader: A reader that demands a full grain after inflating refuses the end of the disk
+  - Same as: VMDK-VAL-GRAIN-012
+  - Where it comes from: open-vmdk:vmdk/sparse.c:1417; qemu:block/vmdk.c:1883
+- **lost redundant tables sector**: A zeroed sector of the RGD, GD and all tables sound
+  - Reason: A3: word for word the sentence of the stale redundant table, another position of it; libvmdk and VirtualBox fail on both by source
+  - Mistake of a careless reader: A reader that reads through the redundant copy returns zeros, one that demands agreement refuses a disk whose data is intact
+  - Same as: VMDK-DMG-GRAIN-008
+  - Where it comes from: libvmdk:libvmdk/libvmdk_extent_file.c:1434; virtualbox:src/VBox/Storage/VMDK.cpp:1263
+- **monolithic sparse child with embedded descriptor**: A single-file delta with its parent keys in the embedded text
+  - Reason: A3: zeros for GTE 0 is the same result on the same disk
+  - Mistake of a careless reader: A reader that reads only header and tables ignores the parent
+  - Same as: VMDK-VAL-GRAIN-002
+  - Where it comes from: qemu:block/vmdk.c:505
+- **overHead not where data starts**: overHead differs from the sector of the first grain
+  - Reason: A3: same mistake, positions computed and not read
+  - Mistake of a careless reader: A reader that computes grain positions instead of using the entries returns wrong data
+  - Same as: VMDK-VAL-GRAIN-006
+  - Where it comes from: vmdk-spec Hosted Sparse Extent Header (overHead)
+- **partial front stream**: A stopped conversion: front tables, later GTEs 0, last grain cut, no end marker
+  - Reason: A3, judged again after the cut stream row went: same mistake at the cut grain; the GTEs still 0 cannot be told from empty grains
+  - Mistake of a careless reader: A reader returns garbage for the cut grain
+  - Same as: VMDK-DMG-GRAIN-009
+  - Where it comes from: qemu:block/vmdk.c:1921
+- **primary table stale against redundant**: RGT holds a new entry that GT still shows as 0
+  - Reason: A3: the other direction (key rgt-ahead-of-gt) of two copies that disagree; the refusal is the same and either reading is sound here
+  - Mistake of a careless reader: A reader that demands equal copies refuses the disk
+  - Same as: VMDK-DMG-GRAIN-008
+  - Where it comes from: virtualbox:src/VBox/Storage/VMDK.cpp:6543
+- **split sparse child**: A split sparse delta whose parent keys stand only in the separate descriptor
+  - Reason: A3: what the user sees is zeros for the parent's grains, the same result; split layout and read-through are parts tested alone
+  - Mistake of a careless reader: A reader that looks for the parent keys in an extent finds none and shows zeros
+  - Same as: VMDK-VAL-GRAIN-002
+  - Where it comes from: qemu:block/vmdk.c:505
+- **stream cut inside a grain**: Directory and tables stand at the front; the file ends inside a compressed grain and later GTEs point past the end
+  - Reason: A3, prune across areas: a short read at an entry past the end of a cut copy is ignored, the mistake and the answer of the cut plain extent; the cut stream with its directory at the end is the missing footer
+  - Mistake of a careless reader: A reader that ignores the short read inflates stale buffer bytes, or fails the whole disk instead of the lost grains
+  - Same as: VMDK-DMG-GRAIN-009
+  - Where it comes from: open-vmdk:vmdk/sparse.c:1461; qemu:block/vmdk.c:1975; vmdk-spec Stream-Optimized Compressed
+- **unallocated grain in child reads the parent**: A hosted sparse child has GTE 0 where the parent has data
+  - Reason: A3, across areas: same form and sentence as the line decided in GRAIN, which owns the entry values
+  - Mistake of a careless reader: A reader that returns zeros for GTE 0 loses the parent's data
+  - Same as: VMDK-VAL-GRAIN-002
+  - Where it comes from: vmdk-spec Accessing a Sector in a Hosted Sparse Extent; qemu:block/vmdk.c:2042
+- **unallocated grain with parent**: A child with entries of 0 over data of the parent
+  - Reason: A3: same form and sentence
+  - Mistake of a careless reader: A reader that returns zeros loses the parent's data
+  - Same as: VMDK-VAL-GRAIN-002
+  - Where it comes from: vmdk-spec Accessing a Sector in a Hosted Sparse Extent
+- **unallocated grain without parent**: A base disk with entries of 0 between written grains
+  - Reason: A3: same form and sentence
+  - Mistake of a careless reader: A reader that takes 0 as a sector number returns the header
+  - Same as: VMDK-VAL-GRAIN-001
+  - Where it comes from: vmdk-spec Accessing a Sector in a Hosted Sparse Extent
+- **zero grain entry without parent**: Version 2 extent with flag bit 2 and entries of 1
+  - Reason: A3: same form and sentence
+  - Mistake of a careless reader: A reader that takes 1 as a sector number returns the descriptor
+  - Same as: VMDK-VAL-GRAIN-003
+  - Where it comes from: vmdk-spec Version 2 Hosted Sparse Extents
+
+### HEADER: hosted sparse extent header (KDMV): version, flags, newline test, capacity, grain size, offsets, unclean shutdown
+
+- **capacity not a multiple of the grain size**: Capacity ends inside an allocated grain
+  - Reason: A3: same form and sentence
+  - Mistake of a careless reader: A reader that rounds the size to grains drops the partial grain
+  - Same as: VMDK-VAL-HEADER-011
+  - Where it comes from: vmdk-spec Hosted Sparse Extent Header (capacity)
+- **capacity not grain multiple**: Capacity ends inside a grain
+  - Reason: A3: same sentence; the field belongs to HEADER
+  - Mistake of a careless reader: A reader that rounds down to grains loses the tail
+  - Same as: VMDK-VAL-HEADER-011
+  - Where it comes from: vmdk-spec Hosted Sparse Extent Header (capacity)
+- **descriptor offset outside file**: descriptorOffset past the end of the file, descriptorSize 20
+  - Reason: A3, prune: the area of the descriptor is not held against the end of the file; one guard for this structure and bound, and the huge size runs past the same end
+  - Mistake of a careless reader: A reader that limits the size but not the offset reads the descriptor outside the file and crashes instead of refusing
+  - Same as: VMDK-GRD-HEADER-018
+  - Where it comes from: vmdk-spec Hosted Sparse Extent Header (descriptorOffset); 7zip:CPP/7zip/Archive/VmdkHandler.cpp:1228; virtualbox:src/VBox/Storage/VMDK.cpp:2838
+- **embedded descriptor not at sector 1**: descriptorOffset in the header is not 1 and the text stands there
+  - Reason: A3, prune across areas: same form and sentence as the row of the same key in area HEADER, which owns the field (rules.md 0) and names open-vmdk's run as the proof
+  - Mistake of a careless reader: reads the descriptor at byte 512 in any case and gets a wrong type, CID and parent, or refuses the disk
+  - Same as: VMDK-VAL-HEADER-015
+  - Where it comes from: vmdk-spec Hosted Sparse Extent Header; qemu:block/vmdk.c:1399
+- **empty or tiny descriptor file**: the descriptor file of a flat disk reads as zeros, the extent file is whole
+  - Reason: A3, prune: the same test fails, the first bytes are neither KDMV nor a descriptor and the reader goes on; zero is another value of the wrong magic, as decided for the lost header sector. This settles the question of the row
+  - Mistake of a careless reader: takes the file for a raw disk and shows a few sectors of zeros instead of an error
+  - Same as: VMDK-CHK-HEADER-001
+  - Where it comes from: vmdk-spec The Descriptor File; qemu:block/vmdk.c:932; virtualbox:src/VBox/Storage/VMDK.cpp:3437
+- **eos after grains tables in front**: Tables in front, the end marker as last sector after the grains
+  - Reason: A3: a footer is expected where none is, on the same disk
+  - Mistake of a careless reader: A reader that looks for a footer before the end marker fails
+  - Same as: VMDK-VAL-HEADER-010
+  - Where it comes from: open-vmdk:vmdk/sparse.c:1205
+- **extent without embedded descriptor**: descriptorOffset 0 and descriptorSize 0 in an extent of a split disk
+  - Reason: A3, prune: an embedded text is demanded of an extent whose descriptor stands in a file of its own; that reader also refuses the zero area, which qemu writes in every split disk
+  - Mistake of a careless reader: A reader that requires an embedded descriptor in every KDMV file refuses it, or reads sector 0 as text
+  - Same as: VMDK-VAL-HEADER-017
+  - Where it comes from: vmdk-spec Hosted Sparse Extent Header (descriptorOffset); virtualbox:src/VBox/Storage/VMDK.cpp:5593
+- **footer marker damaged**: The marker sector before the footer is zero, the footer itself is sound
+  - Reason: A3 and B, judged again after the table marker row went: a demanded marker is the sentence of the stream without markers; open-vmdk does not find the footer here, so the disk is no damage that must not stop the reader
+  - Mistake of a careless reader: A reader that requires the marker refuses a disk that can be read
+  - Same as: VMDK-VAL-HEADER-010
+  - Where it comes from: qemu:block/vmdk.c:1021; open-vmdk:vmdk/sparse.c:1656; virtualbox:src/VBox/Storage/VMDK.cpp:2812
+- **front grain directory no metadata markers**: Directory and tables in front of the grains without markers, flag 17 set
+  - Reason: A3: same form and sentence
+  - Mistake of a careless reader: A reader that requires the markers refuses the disk
+  - Same as: VMDK-VAL-HEADER-010
+  - Where it comes from: 7zip:CPP/7zip/Archive/VmdkHandler.cpp:1321
+- **gd at end without compression**: gdOffset all ones in an extent without the stream flags
+  - Reason: A3, across areas: same form as the HEADER line, decided there as another value of the unchecked gdOffset
+  - Mistake of a careless reader: A reader takes all ones for a sector number, or a footer from an ordinary extent
+  - Same as: VMDK-GRD-HEADER-008
+  - Where it comes from: virtualbox:src/VBox/Storage/VMDK.cpp:2794; qemu:block/vmdk.c:992
+- **gdOffset at end without compression**: gdOffset all ones in an extent that is not compressed
+  - Reason: A3: another value of the unchecked gdOffset; all ones times 512 still lands outside the file, and no cause of its own is known
+  - Mistake of a careless reader: A reader that takes all ones as a sector number reads outside the file
+  - Same as: VMDK-GRD-HEADER-008
+  - Where it comes from: libvmdk:libvmdk/libvmdk_extent_file.c:1140
+- **grain table coverage beyond capacity**: Capacity much smaller than one grain table covers
+  - Reason: A3, judged again after the last-table row went: the capacity is rounded down, and the end of the disk is lost
+  - Mistake of a careless reader: A reader that counts tables by dividing down finds none
+  - Same as: VMDK-VAL-HEADER-011
+  - Where it comes from: vmdk-spec Hosted Sparse Extent Metadata; qemu:block/vmdk.c:1065
+- **header magic lowercase kdmv**: Sector 0 has the magic kdmv because open-vmdk stopped before the final header
+  - Reason: A3, across areas: another wrong magic, as decided for the same state in HEADER; grains, tables and descriptor are written before it, so no other harm can be named
+  - Mistake of a careless reader: A reader that does not test the magic exactly opens a file that its writer never finished
+  - Same as: VMDK-CHK-HEADER-001
+  - Where it comes from: open-vmdk:vmdk/sparse.c:796; open-vmdk:vmdk/sparse.c:154
+- **last grain table partly used**: Capacity ends inside the coverage of the last grain table, with data there
+  - Reason: A3, prune: the capacity is rounded down and the tail of the disk is lost; a capacity that ends inside a grain also ends inside the coverage of a table, so one disk fails both readers
+  - Mistake of a careless reader: A reader that computes the number of tables by rounding down returns zeros or an error for the tail
+  - Same as: VMDK-VAL-HEADER-011
+  - Where it comes from: vmdk-spec Hosted Sparse Extent Metadata; qemu:block/vmdk.c:1065
+- **lost header sector**: Sector 0 of a sparse extent zeroed, all else sound
+  - Reason: A3: the same test (magic) fails on both disks; zero is another value of it
+  - Mistake of a careless reader: A reader that does not test the magic opens the zeroed header as a disk instead of refusing
+  - Same as: VMDK-CHK-HEADER-001
+  - Where it comes from: vmdk-spec Hosted Sparse Extent Header
+- **no redundant directory (GRAIN)**: Flag bit 1 clear and rgdOffset 0
+  - Reason: A3: this is line GRAIN-P1-18; same key, form and sentence as HEADER-P1-14, which stays
+  - Mistake of a careless reader: A reader that requires the redundant directory refuses the disk
+  - Same as: VMDK-VAL-HEADER-007
+  - Where it comes from: qemu:block/vmdk.c:2298
+- **numGTEs zero**: numGTEsPerGT 0, grainSize sound
+  - Reason: A3, prune: a zero of the sparse header becomes the divisor, entries times grain size (qemu tests the product in one line); one guard for this structure and bound
+  - Mistake of a careless reader: A reader that checks the grain size but not the entry count divides by a table coverage of zero and crashes
+  - Same as: VMDK-GRD-HEADER-014
+  - Where it comes from: libvmdk:libvmdk/libvmdk_extent_file.c:1023; open-vmdk:vmdk/sparse.c:292; qemu:block/vmdk.c:1061
+- **one table marker zeroed**: The marker sector before one grain table is zero; the table, the directory, the footer and the grains are sound
+  - Reason: A3, prune: a marker is demanded before a table that its directory entry names anyway; the valid stream with tables in front, which has no such markers, fails the same reader for the same reason
+  - Mistake of a careless reader: A reader that demands the marker refuses a disk whose data is whole; one that walks the stream takes it for the end-of-stream marker and shows later grains as zeros
+  - Same as: VMDK-VAL-HEADER-010
+  - Where it comes from: 7zip:CPP/7zip/Archive/VmdkHandler.cpp:1388; virtualbox:src/VBox/Storage/VMDK.cpp:6945; open-vmdk:vmdk/sparse.c:1720
+- **partly used last grain table**: Capacity no multiple of a table's coverage
+  - Reason: A3, judged again after the last-table row went: the capacity is rounded down and the tail of the disk is lost
+  - Mistake of a careless reader: A reader that rounds the directory count down loses the tail
+  - Same as: VMDK-VAL-HEADER-011
+  - Where it comes from: qemu:block/vmdk.c:1065
+- **redundant flag clear with rgdOffset set**: Flag bit 1 clear while rgdOffset holds a stale sector number past the end of the file; GD and tables sound
+  - Reason: A3 and B, prune: a redundant directory is demanded where the format has none, the sentence of the ordinary stream; a pointer that was changed to disagree stays out by B, and no writer makes it
+  - Mistake of a careless reader: A reader that goes by the offset and not by the flag demands a directory that is not there and refuses the disk
+  - Same as: VMDK-VAL-HEADER-007
+  - Where it comes from: vmdk-spec Stream-Optimized Compressed; vmdk-spec Hosted Sparse Extent Header (flags bit 1); libvmdk:libvmdk/libvmdk_extent_file.c:1530
+- **rgdOffset outside file**: Flag bit 1 set, rgdOffset past the end of the file, GD sound
+  - Reason: A3: the same unchecked directory offset in the other field; B Guard allows one pointer outside per structure
+  - Mistake of a careless reader: A reader that loads a directory without checking its offset reads outside the file
+  - Same as: VMDK-GRD-HEADER-008
+  - Where it comes from: qemu:block/vmdk.c:658; libvmdk:libvmdk/libvmdk_extent_file.c:1434
+- **rgdoffset set but unused**: Flag 1 clear and a nonzero rgdOffset in a stream
+  - Reason: A3, judged again after the rgdOffset row of HEADER went: a redundant directory is taken where the format has none; a pointer changed to disagree stays out by B
+  - Mistake of a careless reader: A reader that follows rgdOffset reads nonsense as a directory
+  - Same as: VMDK-VAL-HEADER-007
+  - Where it comes from: vmdk-spec Stream-Optimized Compressed
+- **rgdOffset set with the flag clear**: rgdOffset set while flag bit 1 is clear
+  - Reason: A3, judged again after the rgdOffset row of HEADER went: a redundant directory is taken where the format has none; a pointer changed to disagree stays out by B
+  - Mistake of a careless reader: A reader that uses rgdOffset because it is not 0 reads foreign sectors as a directory
+  - Same as: VMDK-VAL-HEADER-007
+  - Where it comes from: vmdk-spec Stream-Optimized Compressed
+- **stale rgd offset with flag clear**: Flag bit 1 clear while rgdOffset is nonzero
+  - Reason: A3, judged again after the rgdOffset row of HEADER went: a redundant directory is demanded where the format has none; a pointer changed to disagree stays out by B
+  - Mistake of a careless reader: A reader that goes by the offset and not by the flag refuses the disk
+  - Same as: VMDK-VAL-HEADER-007
+  - Where it comes from: libvmdk:libvmdk/libvmdk_extent_file.c:1530
+- **stream with directory at end**: The first header has gdOffset all ones; the real offset stands in the footer header before the end-of-stream marker
+  - Reason: A3, across areas: same form and sentence as the line decided in HEADER
+  - Mistake of a careless reader: A reader that uses only the first header seeks to all ones and refuses a sound disk
+  - Same as: VMDK-VAL-HEADER-009
+  - Where it comes from: vmdk-spec Stream-Optimized Compressed; qemu:block/vmdk.c:992
+- **stream with directory at front**: A compressed stream with a real gdOffset: directory and tables before the grains, no GT or GD markers, no footer
+  - Reason: A3, across areas: same form and sentence as the line decided in HEADER
+  - Mistake of a careless reader: A reader that requires a footer, or a marker before each table, refuses a sound disk
+  - Same as: VMDK-VAL-HEADER-010
+  - Where it comes from: open-vmdk:vmdk/sparse.c:1243; qemu:block/vmdk.c:2270; 7zip:CPP/7zip/Archive/VmdkHandler.cpp:1321
+- **temporary kdmv magic**: Magic kdmv left by open-vmdk stopped between the temporary and the final header
+  - Reason: A3: another wrong value of the magic; the state itself (key stream-no-header) belongs to STREAM
+  - Mistake of a careless reader: A reader that does not test the magic exactly opens a file that its writer never declared finished
+  - Same as: VMDK-CHK-HEADER-001
+  - Where it comes from: open-vmdk:vmdk/sparse.c:796; open-vmdk:vmdk/sparse.c:154
+- **temporary lowercase magic**: Sector 0 holds the magic kdmv
+  - Reason: A3: same form as the other kdmv lines, another wrong magic
+  - Mistake of a careless reader: A reader that matches without case opens the file
+  - Same as: VMDK-CHK-HEADER-001
+  - Where it comes from: open-vmdk:vmdk/sparse.c:796
+
+### STREAM: stream-optimized layout: compressed grains, markers (EOS, GT, GD, footer), footer header copy
+
+- **compressed grain spans several sectors**: Marker plus data longer than one sector, padded to the next sector
+  - Reason: A3: too few sectors read is the same mistake; the block that spills by a few bytes shows it best
+  - Mistake of a careless reader: A reader reads too few sectors of the grain and cuts the data
+  - Same as: VMDK-VAL-STREAM-011
+  - Where it comes from: open-vmdk:vmdk/sparse.c:1458
+- **createType streamOptimized**: sparse extent with compressed grains behind markers, createType streamOptimized
+  - Reason: A3, prune across areas: the same disk, and a reader that does not inflate at all fails on the grain behind its marker too; the STREAM row stays
+  - Mistake of a careless reader: reads it as a plain sparse extent and shows marker and compressed bytes as disk data
+  - Same as: VMDK-VAL-STREAM-001
+  - Where it comes from: vmdk-spec Stream-Optimized Compressed; qemu:block/vmdk.c:2557
+- **empty grains left out**: All-zero grains have no block and GTE 0
+  - Reason: A3, judged again after the row of the same form went: the place of a grain is counted and not taken from its LBA or entry
+  - Mistake of a careless reader: A reader that counts blocks in sequence shifts later data
+  - Same as: VMDK-VAL-STREAM-005
+  - Where it comes from: open-vmdk:vmdk/sparse.c:730
+- **empty grains left out of stream**: All-zero grains have no block and GTE 0; the LBA jumps at the next stored grain
+  - Reason: A3, prune: the place of a grain is counted and not taken from its LBA or entry, so the data lands in the wrong place; the stream out of order fails this reader too
+  - Mistake of a careless reader: A reader that lays the stored grains one after another shifts all data behind a hole
+  - Same as: VMDK-VAL-STREAM-005
+  - Where it comes from: open-vmdk:vmdk/sparse.c:730; qemu:qemu-img.c:1903; vmdk-spec Stream-Optimized Compressed
+- **end of file layout markers**: GT marker, table, GD marker, directory, footer marker, footer, end marker
+  - Reason: A3: same form and sentence
+  - Mistake of a careless reader: A reader that takes the marker for the table reads its fields as entries
+  - Same as: VMDK-VAL-STREAM-006
+  - Where it comes from: vmdk-spec Stream-Optimized Compressed
+- **eos missing after footer**: The file ends with the footer, the last sector is gone
+  - Reason: A3: what stands at the footer's place is used unchecked, the same mistake
+  - Mistake of a careless reader: A reader that takes the footer at a fixed distance from the end uses the footer marker as header
+  - Same as: VMDK-DMG-STREAM-008
+  - Where it comes from: qemu:block/vmdk.c:1013
+- **footer magic wrong**: Directory at end and no KDMV at the footer's place
+  - Reason: A3: the footer is used unchecked, the same mistake
+  - Mistake of a careless reader: A reader that takes the fields anyway reads garbage offsets
+  - Same as: VMDK-DMG-STREAM-008
+  - Where it comes from: qemu:block/vmdk.c:1021
+- **footer marker type or magic bad**: gdOffset all ones, and the marker type or the footer magic is not there
+  - Reason: A3: the footer is used unchecked, the same mistake
+  - Mistake of a careless reader: A reader that does not check takes the directory offset from unrelated bytes
+  - Same as: VMDK-DMG-STREAM-008
+  - Where it comes from: qemu:block/vmdk.c:1021
+- **footer missing gd at end**: The stream ends after grains and earlier tables; no directory, footer or end marker
+  - Reason: A3: same form and sentence
+  - Mistake of a careless reader: A reader shows an empty disk instead of an error
+  - Same as: VMDK-DMG-STREAM-008
+  - Where it comes from: qemu:block/vmdk.c:1021
+- **footer sector zeroed**: The footer header sector is zero; its marker, the directory, the tables and the grains are sound
+  - Reason: A3: the same check is missing, whether the footer is gone or zero
+  - Mistake of a careless reader: A reader that does not check the footer takes 0 as directory offset and shows zeros
+  - Same as: VMDK-DMG-STREAM-008
+  - Where it comes from: vmdk-spec Stream-Optimized Compressed; qemu:block/vmdk.c:1021
+- **grain adler32 wrong**: The zlib trailer of one grain does not match its data
+  - Reason: A3: same form and sentence
+  - Mistake of a careless reader: A reader that inflates the body only returns it as good
+  - Same as: VMDK-CHK-STREAM-010
+  - Where it comes from: qemu:block/vmdk.c:1992
+- **grain data larger than grain**: Incompressible data: the marker size is above one grain
+  - Reason: A3: same form and sentence
+  - Mistake of a careless reader: A reader that limits its input to one grain refuses or cuts it
+  - Same as: VMDK-VAL-STREAM-003
+  - Where it comes from: qemu:block/vmdk.c:1970
+- **grain marker header before data**: A 12-byte marker with the data right behind it
+  - Reason: A3: same form and sentence
+  - Mistake of a careless reader: A reader that inflates from the sector start or byte 16 fails
+  - Same as: VMDK-VAL-STREAM-001
+  - Where it comes from: qemu:block/vmdk.c:1983
+- **grain marker size zero**: The GTE points at a sector whose marker size is zero
+  - Reason: A3: a zeroed marker sector is this form, and its cause gives it a class
+  - Mistake of a careless reader: A reader takes it for an empty grain and returns zeros in silence
+  - Same as: VMDK-DMG-STREAM-009
+  - Where it comes from: qemu:block/vmdk.c:1987
+- **grain size field too large**: The marker size runs past the file end
+  - Reason: A3: same form and sentence
+  - Mistake of a careless reader: A reader that trusts it allocates or reads outside the file
+  - Same as: VMDK-GRD-STREAM-004
+  - Where it comes from: qemu:block/vmdk.c:1987
+- **grain tables anywhere**: Grain tables scattered, each behind the grains it maps, the directory last
+  - Reason: A3, prune across areas: the same disk of the same writer, tables behind their grains with a marker each; a table taken from another place than its directory entry names is the one mistake
+  - Mistake of a careless reader: A reader that computes table positions from the directory's position and does not follow the entries returns wrong data
+  - Same as: VMDK-VAL-STREAM-006
+  - Where it comes from: vmdk-spec Hosted Sparse Extent Metadata (GDE); vmdk-spec Stream-Optimized Compressed; virtualbox:src/VBox/Storage/VMDK.cpp:6070
+- **grain tables not contiguous with the directory**: Directory entries that point to scattered tables
+  - Reason: A3, judged again after the scattered tables row went: a table taken from another place than its directory entry names
+  - Mistake of a careless reader: A reader that computes table positions reads the wrong table
+  - Same as: VMDK-VAL-STREAM-006
+  - Where it comes from: vmdk-spec Hosted Sparse Extent Metadata
+- **gt interleaved between grains**: Each grain table with its marker follows its own group of grains
+  - Reason: A3, judged again after the scattered tables row of GRAIN went: the same stream disk, and a table is taken from another place than its entry names
+  - Mistake of a careless reader: A reader that takes the tables as one block behind the first reads grain data as entries
+  - Same as: VMDK-VAL-STREAM-006
+  - Where it comes from: vmdk-spec Stream-Optimized Compressed; virtualbox:src/VBox/Storage/VMDK.cpp:6022
+- **qemu stream grain overlaps previous**: qemu 2.2.0 to before 2.4.0 wrote the next grain over the tail of a compressed grain longer than 64 KiB
+  - Reason: B Checksums: incompressible data is stored, so the overwritten tail still decodes and only the Adler-32 tells; not checking it is the only mistake
+  - Mistake of a careless reader: A reader that does not check the end of the zlib stream returns a few wrong bytes
+  - Same as: VMDK-CHK-STREAM-010
+  - Where it comes from: qemu:block/vmdk.c:1865 (commit 5e82a31eb9)
+- **qemu stream subgrain write**: qemu before 4.2.0 put the compressed data inside the grain's range, so no marker stands at the GTE's sector
+  - Reason: A3: no marker at the GTE's sector is the same disk and sentence
+  - Mistake of a careless reader: A reader parses the hole as a marker of size 0
+  - Same as: VMDK-DMG-STREAM-009
+  - Where it comes from: qemu:block/vmdk.c:1865 (commit bedb8bb419)
+- **streamOptimized parent**: A delta over a compressed base
+  - Reason: A3, judged again after the streamOptimized row went: a combination; compressed bytes shown as data is a mistake of the stream grain itself
+  - Mistake of a careless reader: A reader that reads the parent's grains as plain data returns compressed bytes
+  - Same as: VMDK-VAL-STREAM-001
+  - Where it comes from: vmdk-spec Layout Basics
+- **unknown marker type other**: A marker with size 0 and a type above 4
+  - Reason: A3: same form and sentence
+  - Mistake of a careless reader: A reader that walks the stream loses its place
+  - Same as: VMDK-CHK-STREAM-007
+  - Where it comes from: virtualbox:src/VBox/Storage/VMDK.cpp:6972
+
+### Other
+
+- **adapterType ide**: ddb.adapterType ide with 16 heads
+  - Reason: A3: same sentence, a fixed geometry instead of the stored one (open there, E)
+  - Mistake of a careless reader: assumes 255 heads and reports a wrong geometry
+  - Same as: adapterType scsi or legacyESX
+  - Where it comes from: vmdk-spec The Disk Database; qemu:block/vmdk.c:2506
+- **allocated all-zero grain in child hides parent**: A child grain is allocated and holds zeros over parent data that is not zero
+  - Reason: A3, across areas: same form and sentence as the GRAIN line, open there because every reader read goes by the entry and none by the content (A2)
+  - Mistake of a careless reader: A reader that takes zero data for a hole returns the parent's old data
+  - Same as: all zero grain allocated in child
+  - Where it comes from: vmdk-spec Accessing a Sector in a Hosted Sparse Extent
+- **blank line or comment before signature**: empty or comment lines before the signature
+  - Reason: A3: same sentence, the exact signature demanded as line 1
+  - Mistake of a careless reader: looks only at line 1 and refuses the disk
+  - Same as: signature line absent
+  - Where it comes from: libvmdk:libvmdk/libvmdk_descriptor_file.c:506
+- **blank lines with spaces before version**: lines of blanks between the comment and version
+  - Reason: A3: one leniency, a line of blanks only
+  - Mistake of a careless reader: does not skip a line of blanks and shows the text as raw data
+  - Same as: indented or blank-only lines
+  - Where it comes from: qemu:block/vmdk.c:235
+- **bytes after eos**: Padding or other bytes follow the end marker of a stream with a footer
+  - Reason: A3: same form and sentence (open there)
+  - Mistake of a careless reader: A reader that looks for the footer from the file end fails
+  - Same as: bytes after end of stream marker
+  - Where it comes from: qemu:block/vmdk.c:1013
+- **chain keys in other letter case**: parentCID and parentFileNameHint are written in another letter case
+  - Reason: A3, across areas: one leniency, one line of the text; decided in DESCRIPTOR, where the proof by VMware is still missing
+  - Mistake of a careless reader: A reader that minds the case misses the parent and shows zeros
+  - Same as: keys in other case
+  - Where it comes from: vmdk-spec The Descriptor File; qemu:block/vmdk.c:510
+- **child grain after zeroed grain is rewritten**: A zeroed grain was written in part and its rest holds zeros
+  - Reason: A1, A3: on disk a plain allocated grain with zeros, the same sentence (open there)
+  - Mistake of a careless reader: A reader that refills from the parent returns old data
+  - Same as: all zero grain allocated in child
+  - Where it comes from: qemu:block/vmdk.c:1492
+- **CID text inside a comment before the key**: A comment line with CID= stands before the real key
+  - Reason: A3, across areas: the line decided in DESCRIPTOR has CID= in its comment and the same sentence
+  - Mistake of a careless reader: A reader that searches the raw text takes the commented value
+  - Same as: keys inside a comment
+  - Where it comes from: vmdk-spec The Descriptor File; qemu:block/vmdk.c:334
+- **comments inside extent section**: a comment line stands between two extent lines
+  - Reason: B Valid, prune: one case per line of the source that skips something, and both rows stand on the one line 'lines starting with # are ignored'; the surviving image has a comment between its extent lines too
+  - Mistake of a careless reader: takes every line of the section for an extent and refuses the disk
+  - Same as: keys inside a comment
+  - Where it comes from: vmdk-spec The Descriptor File; libvmdk:libvmdk/libvmdk_descriptor_file.c:1634
+- **compressed flag without markers flag**: Flag 16 set, flag 17 clear: a 4-byte size or nothing stands before the data
+  - Reason: A3, across areas: same form and sentence as the line of HEADER (open there, waits for VMware), which owns the flags
+  - Mistake of a careless reader: A reader that assumes a 12-byte header reads a wrong length and start
+  - Same as: compressed without marker flag
+  - Where it comes from: open-vmdk:vmdk/sparse.c:1451; qemu:block/vmdk.c:1983
+- **createType custom**: createType custom with extents of mixed types
+  - Reason: A3, judged again after the mixed types row went: the type of each line is passed over, which the ZERO line between data extents shows
+  - Mistake of a careless reader: steers by createType instead of each line's type and reads extents in the wrong format
+  - Same as: zero extent between data extents
+  - Where it comes from: vmdk-spec The Header
+- **createType device and raw mapping**: createType fullDevice, partitionedDevice, vmfsRaw or an RDM type over a device path
+  - Reason: A3: same disk and sentence as the full device extent (itself open: waits for device mappings (left out for now)); the sentence is about the path in the extent line
+  - Mistake of a careless reader: takes the device path for an image file and shows other data, without saying that the device is out of reach
+  - Same as: full device extent
+  - Where it comes from: vmdk-spec The Extents; virtualbox:src/VBox/Storage/VMDK.cpp:2306
+- **createType vmfsSparse**: createType vmfsSparse with a VMFSSPARSE extent
+  - Reason: A3: same disk and sentence as the VMFSSPARSE extent line (itself open: waits for ESXi)
+  - Mistake of a careless reader: expects KDMV and refuses the COWD extent
+  - Same as: vmfssparse extent line
+  - Where it comes from: vmdk-spec The Header; qemu:block/vmdk.c:1142
+- **directory entry of 1**: A directory entry of 1 with flag bit 2
+  - Reason: A3: same form and sentence (open there, waits for VMware)
+  - Mistake of a careless reader: A reader that loads a table from sector 1 returns garbage
+  - Same as: gd entry one with zero flag
+  - Where it comes from: 7zip:CPP/7zip/Archive/VmdkHandler.cpp:1370
+- **entries beyond capacity non-zero**: Entries past the last grain of the capacity not 0
+  - Reason: A3: same form and sentence (open there, no writer or cause)
+  - Mistake of a careless reader: A reader that walks all 512 entries rejects the extent
+  - Same as: entries past capacity set
+  - Where it comes from: 7zip:CPP/7zip/Archive/VmdkHandler.cpp:1399
+- **eos missing front tables**: A stream with front tables without the end-of-stream marker, grains and tables sound
+  - Reason: A3: same form and sentence (open there)
+  - Mistake of a careless reader: A reader that requires the marker refuses a disk whose data is complete
+  - Same as: end of stream marker missing
+  - Where it comes from: qemu:block/vmdk.c:2208
+- **extent keywords in other case**: access or type word in lower case
+  - Reason: A3: one sentence of the text, one leniency
+  - Mistake of a careless reader: compares case-sensitively and loses the extent
+  - Same as: keys in other case
+  - Where it comes from: vmdk-spec The Descriptor File; qemu:block/vmdk.c:1199
+- **flat file longer than its line**: the FLAT file holds more sectors than its line, another extent follows
+  - Reason: A3, prune: the region that the line names is not respected; two lines into one file make the file longer than each line, so the disk of the nonzero offset fails this reader too
+  - Mistake of a careless reader: sizes the extent by the length of the file, shows extra data and moves all later extents
+  - Same as: flat extents with an offset
+  - Where it comes from: vmdk-spec The Extents; virtualbox:src/VBox/Storage/VMDK.cpp:5391; virtualbox:src/VBox/Storage/VMDK.cpp:5408
+- **footer beside real first gdoffset**: A footer stands beside a real gdOffset in the first header
+  - Reason: A3: same form and sentence (open there)
+  - Mistake of a careless reader: A reader that honours the footer only for all ones uses the front copy
+  - Same as: footer beside real gdoffset in header
+  - Where it comes from: vmdk-spec Stream-Optimized Compressed
+- **footer takes precedence**: The footer differs from the first header in a field besides gdOffset
+  - Reason: A3: same form and sentence (open there)
+  - Mistake of a careless reader: A reader that keeps the first header shows a wrong size
+  - Same as: footer header differs from first header
+  - Where it comes from: vmdk-spec Stream-Optimized Compressed
+- **grain directory sector lost**: A zeroed sector of the primary GD, the RGD sound
+  - Reason: A3: same form and sentence (open there, waits for VMware)
+  - Mistake of a careless reader: A reader that reads only the primary returns zeros without a word
+  - Same as: lost grain directory sector
+  - Where it comes from: vmdk-spec Hosted Sparse Extent Metadata
+- **grain lba differs from table position**: The marker LBA names another position than the GTE
+  - Reason: A3: same form and sentence (open there)
+  - Mistake of a careless reader: A reader that places data by the marker misplaces the grain
+  - Same as: grain marker lba disagrees with table
+  - Where it comes from: open-vmdk:vmdk/sparse.c:1446
+- **grain offset inside the metadata**: An entry above 1 below overHead
+  - Reason: A3: same form and sentence (open there, no cause known)
+  - Mistake of a careless reader: A reader returns metadata bytes as disk data
+  - Same as: gte into metadata
+  - Where it comes from: 7zip:CPP/7zip/Archive/VmdkHandler.cpp:1404
+- **grain size huge**: grainSize a power of two far larger than the file
+  - Reason: A3, prune: memory is allocated by a number of the sparse header that nothing limits; one guard for this structure and bound, and the capacity is the field that sizes a table in every reader
+  - Mistake of a careless reader: A reader that sizes its grain buffer from the field allocates without limit
+  - Same as: capacity huge
+  - Where it comes from: qemu:block/vmdk.c:560; vmdk-spec Hosted Sparse Extent Header (grainSize)
+- **grain written but never mapped**: A grain at the end of the file that no entry names
+  - Reason: A3: same form (open there)
+  - Mistake of a careless reader: A reader that scans for data would show the orphan
+  - Same as: unreferenced grain at file end
+  - Where it comes from: qemu:block/vmdk.c:2161
+- **gtes per table not 512**: numGTEsPerGT other than 512 with tables of that size
+  - Reason: A3: same form and sentence, the field belongs to HEADER (open there, waits for VMware)
+  - Mistake of a careless reader: A reader that assumes 512 entries indexes the wrong table
+  - Same as: numGTEs not 512
+  - Where it comes from: vmdk-spec Hosted Sparse Extent Metadata
+- **metadata marker sector count wrong**: numSectors of a marker does not match the block behind it
+  - Reason: A3: another value of the same mistake (open there)
+  - Mistake of a careless reader: A reader that skips by it lands at a wrong place
+  - Same as: metadata marker sector count huge
+  - Where it comes from: virtualbox:src/VBox/Storage/VMDK.cpp:6957
+- **mixed extent types in one disk**: createType custom with a FLAT and a SPARSE extent line
+  - Reason: A3, prune: one type taken for all lines already fails on the ZERO line between data extents, which VirtualBox writes; FLAT beside SPARSE is a combination that no open writer makes
+  - Mistake of a careless reader: takes the type of the first line (or createType) for all extents, and refuses the disk or reads wrong data
+  - Same as: zero extent between data extents
+  - Where it comes from: vmdk-spec Layout Basics; vmdk-spec The Header; libvmdk:libvmdk/libvmdk_extent_table.c:2096
+- **numGTEs huge**: numGTEsPerGT near 2^32, a table far longer than the file
+  - Reason: A3, prune: memory is allocated by a number of the sparse header that nothing limits; one guard for this structure and bound
+  - Mistake of a careless reader: A reader that sizes its grain table buffer from the field allocates gigabytes or reads past the table
+  - Same as: capacity huge
+  - Where it comes from: qemu:block/vmdk.c:1051; libvmdk:libvmdk/libvmdk_extent_file.c:1034
+- **one directory copy missing an entry**: An entry 0 in one of GD and RGD, set in the other
+  - Reason: A3: one entry of what a lost directory sector leaves, the same mistake; a single lost entry is not the shape of a lost sector
+  - Mistake of a careless reader: A reader that looks at one directory only returns zeros and does not report it
+  - Same as: lost grain directory sector
+  - Where it comes from: virtualbox:src/VBox/Storage/VMDK.cpp:1263
+- **parent ends inside a child grain**: The parent ends in the middle of a child grain
+  - Reason: A3: a read past the parent's end is the same sentence (open there)
+  - Mistake of a careless reader: A reader takes the short read from the parent for an error or keeps stale bytes
+  - Same as: child larger than parent
+  - Where it comes from: libvmdk:libvmdk/libvmdk_handle.c:3156
+- **parent hint non-ASCII in declared encoding**: The parent's name has letters beyond ASCII in the code page that the encoding key names
+  - Reason: A3, across areas: the encoding key is passed over, the sentence of the DESCRIPTOR line (open there, waits for VMware)
+  - Mistake of a careless reader: A reader that assumes one encoding asks for a file that does not exist
+  - Same as: windows codepage encoding with non-ascii extent name
+  - Where it comes from: libvmdk:documentation/VMWare Virtual Disk Format (VMDK).asciidoc:189
+- **parent hint with spaces around equals**: "parentFileNameHint = ""base.vmdk"" with blanks around the equals sign"
+  - Reason: A3, across areas: one leniency for all header keys, the DESCRIPTOR line (open there, waits for VMware)
+  - Mistake of a careless reader: A reader that takes the name at a fixed offset cuts its start
+  - Same as: spaces and tabs around equals in header
+  - Where it comes from: qemu:block/vmdk.c:514
+- **parent hint without closing quote**: The hint line has only an opening quote
+  - Reason: A3, across areas: same form and sentence as the DESCRIPTOR line (open there, E: wrong grammar, no cause)
+  - Mistake of a careless reader: A reader runs on into the lines that follow
+  - Same as: unterminated quoted value
+  - Where it comes from: qemu:block/vmdk.c:519
+- **parentCID ffffffff in upper case**: A base disk has parentCID=FFFFFFFF
+  - Reason: A3, across areas: one leniency, one line of the text (content is not case-sensitive); decided in DESCRIPTOR, where the proof by VMware is still missing
+  - Mistake of a careless reader: A reader that compares the text by case takes the base for a child
+  - Same as: keys in other case
+  - Where it comes from: vmdk-spec The Descriptor File
+- **partial overwrite grain holds parent copy**: A child grain written in part, the rest copied from the parent
+  - Reason: A3: zero data taken for a hole is the same sentence (open there)
+  - Mistake of a careless reader: A reader that takes zero sectors in it for holes returns parent data
+  - Same as: all zero grain allocated in child
+  - Where it comes from: qemu:block/vmdk.c:1502
+- **several flat lines share one file**: two FLAT lines name one file with different offsets
+  - Reason: A3: one disk holds both
+  - Mistake of a careless reader: keeps one offset per file and returns the wrong region
+  - Same as: flat extents with an offset
+  - Where it comes from: virtualbox:src/VBox/Storage/VMDK.cpp:5392
+- **signature line spelling variants**: first line # Disk Descriptor File or #Disk DescriptorFile
+  - Reason: A3: same sentence, the exact signature demanded as line 1
+  - Mistake of a careless reader: compares one exact signature and refuses the disk
+  - Same as: signature line absent
+  - Where it comes from: virtualbox:src/VBox/Storage/VMDK.cpp:2099; vmdk-spec The Descriptor File
+- **sparse capacity below line size**: the capacity in the sparse header is below the sector count of the line
+  - Reason: A3: no writer makes it; only a foreign extent leaves it
+  - Mistake of a careless reader: sizes by the header and moves or drops sectors
+  - Same as: foreign extent of another capacity
+  - Where it comes from: qemu:block/vmdk.c:1277; vmdk-spec The Extents
+- **split sparse parent**: The parent is split and lies in another folder than the child, its extent files beside it
+  - Reason: A3, prune: a name inside a parent is resolved from the folder of the top child and not from the file that holds it; extent name instead of hint is another position of that mistake. The surviving image has a split base in a folder of its own
+  - Mistake of a careless reader: A reader that resolves the parent's extent names from the child's folder finds none, or opens the child's own extents of the same name
+  - Same as: hints relative to each own link
+  - Where it comes from: vmdk-spec The Extents; qemu:block/vmdk.c:1223; qemu:block/vmdk.c:2634
+- **unknown marker type 4**: An extra marker of type 4 between grains
+  - Reason: A3: same form and sentence (open there)
+  - Mistake of a careless reader: A reader that walks the stream refuses it
+  - Same as: unspecified marker type 4 in stream
+  - Where it comes from: virtualbox:src/VBox/Storage/VMDK.cpp:6966
+- **version line with blanks or quotes**: version = 1 with blanks, or quoted
+  - Reason: A3: one leniency, blanks around the equals sign of a header key
+  - Mistake of a careless reader: matches the exact bytes version=1 and refuses or shows raw data
+  - Same as: spaces and tabs around equals in header
+  - Where it comes from: qemu:block/vmdk.c:251; virtualbox:src/VBox/Storage/VMDK.cpp:2291
+- **zero extent line without file name**: ZERO line without a file name
+  - Reason: A3: one disk with a ZERO line between data extents shows it
+  - Mistake of a careless reader: requires a file name and refuses the disk
+  - Same as: zero extent between data extents
+  - Where it comes from: virtualbox:src/VBox/Storage/VMDK.cpp:2393
+- **zero extent reads as zeros**: read inside a ZERO extent
+  - Reason: A3: same disk, the extent does not read as zeros
+  - Mistake of a careless reader: returns an error instead of zeros
+  - Same as: zero extent between data extents
+  - Where it comes from: 7zip:CPP/7zip/Archive/VmdkHandler.cpp:556; virtualbox:src/VBox/Storage/VMDK.cpp:7722
+- **zero grain entry over parent data**: A child with flag bit 2 and entries of 1 over data of the parent
+  - Reason: A3: same form and sentence
+  - Mistake of a careless reader: A reader that treats 1 like 0 returns the parent's old data
+  - Same as: zeroed grain in a delta disk
+  - Where it comes from: vmdk-spec Version 2 Hosted Sparse Extents
+- **zero grain flag versus version**: Flag bit 2 set in a version 1 header
+  - Reason: A3: same disk and sentence; entry values belong to GRAIN (rules.md 0)
+  - Mistake of a careless reader: A reader that decides by the version and not by the flag reads entry 1 as sector 1
+  - Same as: zero grain flag in version 1 header
+  - Where it comes from: vmdk-spec Version 2 Hosted Sparse Extents
+- **zeroed grain in child hides parent**: A version 2 child with flag bit 2 has GTE 1 over parent data
+  - Reason: A3, across areas: same form and sentence as the line decided in GRAIN, which owns the entry values
+  - Mistake of a careless reader: A reader that treats entry 1 like entry 0 returns the parent's data instead of zeros
+  - Same as: zeroed grain in a delta disk
+  - Where it comes from: vmdk-spec Version 2 Hosted Sparse Extents; qemu:block/vmdk.c:2042

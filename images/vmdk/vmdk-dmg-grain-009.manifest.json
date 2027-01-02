@@ -1,0 +1,92 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "vmdk-dmg-grain-009",
+  "catalog": "vmdk",
+  "images": [
+    {
+      "file": "vmdk-dmg-grain-009-img0.vmdk",
+      "role": "image",
+      "container": "none",
+      "place": "disk.vmdk",
+      "bytes": 163840,
+      "sha256": "a287e0c89f6cc20f6bdc0beb8286a504a1c7b03072c7b74f56421634224afb27",
+      "published": {
+        "path": "vmdk-1/vmdk-dmg-grain-009-img0.vmdk.zst",
+        "bytes": 3556,
+        "sha256": "d0e972a5fab5d192939abff4cebe8db81f71ae40e16e9b62304aea5d21d4c32c"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "vmdk-dmg-grain-009.view.jsonl",
+      "bytes": 404,
+      "sha256": "262e83d51720ab9c93f0fdec4db3940829938b90000a5141bf2abc6fd1c1e07c",
+      "driver": "qemu",
+      "mount": [],
+      "published": {
+        "path": "vmdk-1/vmdk-dmg-grain-009.view.jsonl.zst",
+        "bytes": 311,
+        "sha256": "7fa5362a530ba644babee9be67c76c435e09812ef39b858c976f9f7239a38a27"
+      }
+    }
+  ],
+  "dumps": [],
+  "tally": [
+    {
+      "file": "vmdk-dmg-grain-009.tally.json",
+      "bytes": 373,
+      "sha256": "ff71a76cb702bb1172a52288f6e03784f764c5d8eb6360c07fd13c23d7a1d52f",
+      "published": {
+        "path": "vmdk-1/vmdk-dmg-grain-009.tally.json.zst",
+        "bytes": 248,
+        "sha256": "02e61b9981d0758c06781b9812cd3e0dd8d72c997af79cc3977321233bda2b42"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "qemu",
+      "version": "11.2.0",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "cases": [
+      {
+        "id": "VMDK-DMG-GRAIN-009",
+        "class": "DMG",
+        "volume": true,
+        "edit": "file end of disk.vmdk (length), file offset 163840: truncate, 163840 bytes",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "volume",
+            "field": "ranges",
+            "value": [
+              {
+                "range": [
+                  65536,
+                  32768
+                ],
+                "errors": {
+                  "read": "EIO"
+                }
+              }
+            ]
+          }
+        ],
+        "basis": "written",
+        "fails": "guest 96 KiB to 256 KiB: the second half of grain 1 and grains 2 and 3",
+        "still_reads": "grain 0 with its content, and zeros for every grain that is not allocated",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "A reader that fills the short read with zeros returns false data without a word instead of an error for those grains",
+        "proven": true
+      }
+    ]
+  }
+}
