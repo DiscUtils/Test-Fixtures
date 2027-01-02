@@ -1,0 +1,105 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "vmdk-val-chain-012",
+  "catalog": "vmdk",
+  "dependencies": [
+    {
+      "name": "qemu-img",
+      "version": "11.2.0",
+      "pin": "v11.2.0",
+      "role": "format-tool"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2027-01-02T02:35:16.598Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "qemu-img",
+        "create",
+        "-q",
+        "-f",
+        "vmdk",
+        "-o",
+        "subformat=twoGbMaxExtentSparse",
+        "p.vmdk",
+        "3221225472"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T02:35:16.598Z",
+      "cases_introduced": [
+        "VMDK-VAL-CHAIN-012"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T02:35:16.630Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "qemu-io",
+        "-f",
+        "vmdk",
+        "-c",
+        "write -s <65536 bytes of content 2 of /parent at 0> 0 65536",
+        "-c",
+        "write -s <65536 bytes of content 2 of /parent at 2147418112> 2147418112 65536",
+        "-c",
+        "write -s <65536 bytes of content 2 of /parent at 2147483648> 2147483648 65536",
+        "-c",
+        "write -s <65536 bytes of content 2 of /parent at 2148532224> 2148532224 65536",
+        "p.vmdk"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T02:35:16.630Z",
+      "cases_introduced": [
+        "VMDK-VAL-CHAIN-012"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T02:35:16.640Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "qemu-img",
+        "create",
+        "-q",
+        "-f",
+        "vmdk",
+        "-o",
+        "subformat=monolithicSparse",
+        "-b",
+        "p.vmdk",
+        "-F",
+        "vmdk",
+        "x.vmdk",
+        "3221225472"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T02:35:16.640Z",
+      "cases_introduced": [
+        "VMDK-VAL-CHAIN-012"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T02:35:16.661Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "qemu-io",
+        "-f",
+        "vmdk",
+        "-c",
+        "write -s <65536 bytes of content 2 of /image at 65536> 65536 65536",
+        "-c",
+        "write -s <65536 bytes of content 2 of /image at 2147549184> 2147549184 65536",
+        "x.vmdk"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T02:35:16.661Z",
+      "cases_introduced": [
+        "VMDK-VAL-CHAIN-012"
+      ]
+    }
+  ]
+}

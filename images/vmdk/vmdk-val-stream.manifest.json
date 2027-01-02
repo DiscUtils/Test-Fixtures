@@ -1,0 +1,129 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "vmdk-val-stream",
+  "catalog": "vmdk",
+  "images": [
+    {
+      "file": "vmdk-val-stream-img0.vmdk",
+      "role": "image",
+      "container": "none",
+      "place": "disk.vmdk",
+      "bytes": 140288,
+      "sha256": "0e129d7b17a11afc0521a28ccc0163faeba3b3d5a06e5eee19ffb421d68554c7",
+      "published": {
+        "path": "vmdk-1/vmdk-val-stream-img0.vmdk.zst",
+        "bytes": 70475,
+        "sha256": "16fdf5ba2edd7df9678fda718309e48021807ba8164e4d5826939573a302b2e1"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "vmdk-val-stream.view.jsonl",
+      "bytes": 393,
+      "sha256": "17011322d379c41ee35f1919deaf260f7ae64e27c9a640ccdee0e4feaf502bfe",
+      "driver": "qemu",
+      "mount": [],
+      "published": {
+        "path": "vmdk-1/vmdk-val-stream.view.jsonl.zst",
+        "bytes": 289,
+        "sha256": "d76bd15de51807c70386fe1c791ddcc0962f32aaada18e264eaa5d69438862d3"
+      }
+    }
+  ],
+  "dumps": [],
+  "tally": [
+    {
+      "file": "vmdk-val-stream.tally.json",
+      "bytes": 710,
+      "sha256": "0f139d5aec4e893d9a03098f0ec10ec39e9dcf5603c09bbfd56bd9b3d27038d4",
+      "published": {
+        "path": "vmdk-1/vmdk-val-stream.tally.json.zst",
+        "bytes": 279,
+        "sha256": "11d7eba9b46058efa0bebf674351c710fd6244d3a2daf883f9a4e88d7356a6a8"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "qemu",
+      "version": "11.2.0",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "cases": [
+      {
+        "id": "VMDK-VAL-HEADER-002",
+        "class": "VAL",
+        "volume": true,
+        "form": "Version 3 on a streamOptimized extent",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader written to the text, which names only versions 1 and 2, refuses every current streamOptimized disk",
+        "proven": true
+      },
+      {
+        "id": "VMDK-VAL-HEADER-007",
+        "class": "VAL",
+        "volume": true,
+        "form": "Flag bit 1 clear and rgdOffset 0, one directory only",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that requires a redundant directory refuses the disk, or takes sector 0 for one",
+        "proven": true
+      },
+      {
+        "id": "VMDK-VAL-HEADER-010",
+        "class": "VAL",
+        "volume": true,
+        "form": "Compressed and marker flags, real gdOffset in the first header, tables in front without markers, no footer",
+        "result": "reads-as-valid",
+        "basis": "agreed",
+        "mistake": "A reader that expects every stream to end in a footer, or its tables to have markers, refuses the disk",
+        "proven": true
+      },
+      {
+        "id": "VMDK-VAL-STREAM-001",
+        "class": "VAL",
+        "volume": true,
+        "form": "The GTE points at a marker of 8 bytes LBA and 4 bytes size; the compressed data starts at byte 12 of the same sector",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that starts inflating at the sector start, at byte 16 or at the next sector gets an error or wrong data for every grain",
+        "proven": true
+      },
+      {
+        "id": "VMDK-VAL-STREAM-002",
+        "class": "VAL",
+        "volume": true,
+        "form": "The data of a compressed grain is a zlib stream (RFC 1950) with header and Adler-32, although the text names RFC 1951",
+        "result": "reads-as-valid",
+        "basis": "agreed",
+        "mistake": "A reader that follows the text to the letter and inflates raw deflate refuses or garbles every grain",
+        "proven": true
+      },
+      {
+        "id": "VMDK-VAL-STREAM-003",
+        "class": "VAL",
+        "volume": true,
+        "form": "Incompressible data: the marker size is above the grain size in bytes and the block takes one sector more than a grain",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that bounds the compressed size or its buffer by one grain refuses or cuts a sound grain",
+        "proven": true
+      },
+      {
+        "id": "VMDK-VAL-STREAM-011",
+        "class": "VAL",
+        "volume": true,
+        "form": "The size field counts the compressed bytes only; with its 12 header bytes the block spills a few bytes into one more sector",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that works out the sectors to read from the size alone reads one too few and cuts the end of the grain",
+        "proven": true
+      }
+    ]
+  }
+}

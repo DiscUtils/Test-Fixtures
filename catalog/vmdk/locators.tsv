@@ -1,0 +1,60 @@
+structure	size	locator	kind	pointer
+descriptor file		the .vmdk text file that the user opens (offset 0)	fixed	qemu:block/vmdk.c:1351
+descriptor		embedded: header descriptorOffset * 512, descriptorSize sectors; else the descriptor file	field	vmdk-spec descriptor file
+descriptor line		a key=value, extent or comment line of the descriptor, found by its key or extent number	field	vmdk-spec descriptor file
+extent line		line n of the descriptor's extent description	field	qemu:block/vmdk.c:1199
+extent file		the file named by extent line n, relative to the descriptor's folder	field	qemu:block/vmdk.c:1199
+flat extent data		the extent line's offset * 512 in its flat or VMFS file	field	qemu:block/vmdk.c:1201
+parent chain		walked: parentFileNameHint names the parent disk, its CID is matched against parentCID	field	qemu:block/vmdk.c:510
+sparse header	512	file offset 0 of a sparse extent (magic KDMV)	fixed	vmdk-spec SparseExtentHeader
+SparseExtentHeader	512	file offset 0 of a sparse extent (magic KDMV)	fixed	open-vmdk:vmdk/vmware_vmdk.h:99
+SparseExtentHeaderOnDisk	512	file offset 0 of a sparse extent (magic KDMV)	fixed	open-vmdk:vmdk/vmware_vmdk.h:26
+vmdk_sparse_file_header	512	file offset 0 of a sparse extent (magic KDMV)	fixed	libvmdk:libvmdk/vmdk_sparse_file_header.h:35
+VMDK4Header	75	file offset 4 of a sparse extent (behind the KDMV magic; offsets count from byte 4)	fixed	qemu:block/vmdk.c:78
+CHeader	512	file offset 0 of a sparse extent (magic KDMV)	fixed	7zip:CPP/7zip/Archive/VmdkHandler.cpp:88
+COWD header	2048	file offset 0 of a vmfsSparse / old COW extent (magic COWD)	fixed	vmdk-spec COWDisk_Header
+COWDisk_Header	2048	file offset 0 of a vmfsSparse / old COW extent (magic COWD)	fixed	vmdk-spec COWDisk_Header
+cowd_sparse_file_header	2048	file offset 0 of a vmfsSparse / old COW extent (magic COWD)	fixed	libvmdk:libvmdk/cowd_sparse_file_header.h:35
+VMDK3Header	40	file offset 4 of a COWD extent (behind the magic; offsets count from byte 4)	fixed	qemu:block/vmdk.c:65
+footer	1536	file size - 1536 (stream-optimized extent whose header has gdOffset = GD_AT_END)	fixed	qemu:block/vmdk.c:998
+footer.footer_marker	512	file size - 1536 (stream-optimized extent whose header has gdOffset = GD_AT_END)	fixed	qemu:block/vmdk.c:999
+footer marker	512	file size - 1536 (stream-optimized extent whose header has gdOffset = GD_AT_END)	fixed	qemu:block/vmdk.c:999
+footer header	512	file size - 1024 (footer copy of the header; gdOffset = GD_AT_END)	fixed	qemu:block/vmdk.c:1006
+EOS marker	512	file size - 512 (stream-optimized extent)	fixed	qemu:block/vmdk.c:198
+EosMarker	512	file size - 512 (stream-optimized extent)	fixed	qemu:block/vmdk.c:198
+marker	512	the marker sector in the stream: 512 bytes in front of the grain table, grain directory or footer it announces, or the last sector (EOS)	field	vmdk-spec Marker
+Marker	512	the marker sector in the stream: 512 bytes in front of the grain table, grain directory or footer it announces, or the last sector (EOS)	field	vmdk-spec Marker
+MetadataMarker	512	the marker sector in the stream: 512 bytes in front of the grain table, grain directory or footer it announces, or the last sector (EOS)	field	vmdk-spec Marker
+VMDKMARKER	16	the marker sector in the stream: 512 bytes in front of the grain table, grain directory or footer it announces, or the last sector (EOS)	field	virtualbox:src/VBox/Storage/VMDK.cpp:223
+CMarker	16	the marker sector in the stream: 512 bytes in front of the grain table, grain directory or footer it announces, or the last sector (EOS)	field	7zip:CPP/7zip/Archive/VmdkHandler.cpp:124
+SparseSpecialLBAHeaderOnDisk	16	the marker sector in the stream: 512 bytes in front of the grain table, grain directory or footer it announces, or the last sector (EOS)	field	open-vmdk:vmdk/vmware_vmdk.h:74
+SparseMetaDataMarkerOnDisk	512	the marker sector in the stream: 512 bytes in front of the grain table, grain directory or footer it announces, or the last sector (EOS)	field	open-vmdk:vmdk/vmware_vmdk.h:84
+grain marker	12	the sector named by a grain table entry (GTE * 512) of a compressed extent	field	vmdk-spec GrainMarker
+GrainMarker		the sector named by a grain table entry (GTE * 512) of a compressed extent; lba, size, then size bytes of data	field	vmdk-spec GrainMarker
+VmdkGrainMarker	12	the sector named by a grain table entry (GTE * 512) of a compressed extent	field	qemu:block/vmdk.c:192
+SparseGrainLBAHeaderOnDisk	12	the sector named by a grain table entry (GTE * 512) of a compressed extent	field	open-vmdk:vmdk/vmware_vmdk.h:67
+compressed grain data		byte 12 behind the grain marker, marker size bytes (deflate, zlib wrapped)	field	vmdk-spec GrainMarker
+GD		the file offset gdOffset * 512 (footer's gdOffset when the header has GD_AT_END)	field	vmdk-spec grain directory
+RGD		the file offset rgdOffset * 512	field	vmdk-spec grain directory
+GD entry	4	entry n at GD start + 4 * n (same for RGD, counted from rgdOffset)	field	vmdk-spec grain directory
+GT		the file offset GD[n] * 512 (redundant table: RGD[n] * 512); numGTEsPerGT entries of 4 bytes	field	vmdk-spec grain table
+GT entry	4	entry e at GT start + 4 * e	field	vmdk-spec grain table
+grain directory		the file offset gdOffset * 512	field	vmdk-spec grain directory
+redundant grain directory		the file offset rgdOffset * 512	field	vmdk-spec grain directory
+grain table		the file offset GD[n] * 512	field	vmdk-spec grain table
+redundant grain table		the file offset RGD[n] * 512	field	vmdk-spec grain table
+grain		GTE * 512 (GTE 0: unallocated, 1: zero grain)	field	vmdk-spec grain table
+COWD GD		COWD header gdOffset * 512; numGDEntries entries of 4 bytes	field	vmdk-spec COWDisk_Header
+COWD GT		COWD GD[n] * 512	field	vmdk-spec COWDisk_Header
+COWD grain		COWD GTE * 512	field	vmdk-spec COWDisk_Header
+seSparse const header	512	file offset 0 of a seSparse extent	fixed	qemu:block/vmdk.c:95
+VMDKSESparseConstHeader	512	file offset 0 of a seSparse extent	fixed	qemu:block/vmdk.c:95
+seSparse volatile header	512	const header volatile_header_offset (byte 80) * 512	field	qemu:block/vmdk.c:872
+VMDKSESparseVolatileHeader	512	const header volatile_header_offset (byte 80) * 512	field	qemu:block/vmdk.c:125
+seSparse journal header		const header journal_header_offset (byte 96) * 512	field	qemu:block/vmdk.c:95
+seSparse journal		const header journal_offset (byte 112) * 512	field	qemu:block/vmdk.c:95
+seSparse grain directory		const header grain_dir_offset (byte 128) * 512; 8-byte entries	field	qemu:block/vmdk.c:890
+seSparse grain table		inside the area at const header grain_tables_offset (byte 144) * 512, chosen by the directory entry	field	qemu:block/vmdk.c:904
+seSparse free bitmap		const header free_bitmap_offset (byte 160) * 512	field	qemu:block/vmdk.c:95
+seSparse backmap		const header backmap_offset (byte 176) * 512	field	qemu:block/vmdk.c:95
+seSparse grain		inside the area at const header grains_offset (byte 192) * 512, chosen by the table entry	field	qemu:block/vmdk.c:905

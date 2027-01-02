@@ -1,0 +1,89 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "vmdk-val-stream-005",
+  "catalog": "vmdk",
+  "images": [
+    {
+      "file": "vmdk-val-stream-005-img0.vmdk",
+      "role": "image",
+      "container": "none",
+      "place": "disk.vmdk",
+      "bytes": 144896,
+      "sha256": "1013537bac91457046488d365c341385d90e5b0d8a6d21fb9c4e731bb1222db8",
+      "published": {
+        "path": "vmdk-1/vmdk-val-stream-005-img0.vmdk.zst",
+        "bytes": 48445,
+        "sha256": "af8626b718e4172a1fec955f11610caaae1824062002aded2492ee74363c96a2"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "vmdk-val-stream-005.view.jsonl",
+      "bytes": 527,
+      "sha256": "24e5d56f0dab330cd9158b038cb7c72ec7f0f13a98e6394d4307ac85115e9b24",
+      "driver": "qemu",
+      "mount": [],
+      "published": {
+        "path": "vmdk-1/vmdk-val-stream-005.view.jsonl.zst",
+        "bytes": 346,
+        "sha256": "01f232f3fc6f0526ef865e927c1c4f98cf154725ae546a7aaccfab4bb0943f05"
+      }
+    }
+  ],
+  "dumps": [],
+  "tally": [
+    {
+      "file": "vmdk-val-stream-005.tally.json",
+      "bytes": 498,
+      "sha256": "74898f9574cbf624f7e8eaf38d505999dc11d905de7fca682d5677e5119a7cc5",
+      "published": {
+        "path": "vmdk-1/vmdk-val-stream-005.tally.json.zst",
+        "bytes": 275,
+        "sha256": "ee0e899e7dbf8227c22963f8fffc03afd47e871ba6a6de2b804fad0c16ce816e"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "qemu",
+      "version": "11.2.0",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "cases": [
+      {
+        "id": "VMDK-VAL-DESCRIPTOR-002",
+        "class": "VAL",
+        "volume": true,
+        "form": "keys that 5.0 does not list: encoding in the header, ddb.toolsInstallType and ddb.longContentID in the database, as vmdk-convert writes them",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "refuses a key it does not know, so the user cannot open a sound disk",
+        "proven": true
+      },
+      {
+        "id": "VMDK-VAL-DESCRIPTOR-011",
+        "class": "VAL",
+        "volume": true,
+        "form": "the extent line of an embedded descriptor names a file that is not the opened one (vmdk-convert always writes disk; a renamed file)",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "opens the named file instead of the one it has open, and fails or shows another disk",
+        "proven": true
+      },
+      {
+        "id": "VMDK-VAL-STREAM-005",
+        "class": "VAL",
+        "volume": true,
+        "form": "The grains of a stream lie in the file in the order in which compression threads finished, not in LBA order",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that walks the stream by its markers and expects ascending LBAs refuses the disk or misplaces data",
+        "proven": true
+      }
+    ]
+  }
+}

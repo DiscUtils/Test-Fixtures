@@ -1,0 +1,72 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "vmdk-val-descriptor-one-sector",
+  "catalog": "vmdk",
+  "dependencies": [
+    {
+      "name": "qemu-img",
+      "version": "11.2.0",
+      "pin": "v11.2.0",
+      "role": "format-tool"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2027-01-02T02:38:50.514Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "qemu-img",
+        "create",
+        "-q",
+        "-f",
+        "vmdk",
+        "-o",
+        "subformat=monolithicSparse",
+        "disk.vmdk",
+        "8388608"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T02:38:50.514Z"
+    },
+    {
+      "timestamp": "2027-01-02T02:38:50.532Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "qemu-io",
+        "-f",
+        "vmdk",
+        "-c",
+        "write -s <65536 bytes of content 2 of /image at 0> 0 65536",
+        "-c",
+        "write -s <65536 bytes of content 2 of /image at 1048576> 1048576 65536",
+        "disk.vmdk"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T02:38:50.532Z"
+    },
+    {
+      "timestamp": "2027-01-02T02:41:20.127Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build.py edits: descriptor of disk.vmdk (its sectors), file offset 512: 512 bytes -> 512 bytes with the SHA-256 192288f3ea32c1618c99d1f2405981ede342582b673a0d017430217757c902ef; redundant grain directory of disk.vmdk (its sectors), file offset 1024: 512 bytes -> 03000000, then fill 00; redundant grain table 0 of disk.vmdk (its sectors), file offset 1536: 2048 bytes -> 2048 bytes with the SHA-256 bc949b02e5cb004502f155af5effede22b8ef07e988ac363bdc51c40c0fed641; grain directory of disk.vmdk (its sectors), file offset 3584: 512 bytes -> 08000000, then fill 00; grain table 0 of disk.vmdk (its sectors), file offset 4096: 2048 bytes -> 2048 bytes with the SHA-256 bc949b02e5cb004502f155af5effede22b8ef07e988ac363bdc51c40c0fed641; sectors 12 to 30 of disk.vmdk (what lay there), file offset 6144: 9728 bytes -> fill 00; sparse header of disk.vmdk (descriptorSize), file offset 36: 1400000000000000 -> 0100000000000000; sparse header of disk.vmdk (rgdOffset), file offset 48: 1500000000000000 -> 0200000000000000; sparse header of disk.vmdk (gdOffset), file offset 56: 1a00000000000000 -> 0700000000000000"
+    },
+    {
+      "timestamp": "2027-01-02T02:41:20.127Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-vmdk/scripts/build.py",
+        "$WORK",
+        "vmdk-val-descriptor-one-sector"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T02:41:20.127Z",
+      "cases_introduced": [
+        "VMDK-VAL-HEADER-016"
+      ]
+    }
+  ]
+}

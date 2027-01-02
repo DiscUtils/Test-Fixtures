@@ -1,0 +1,105 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "vmdk-val-chain",
+  "catalog": "vmdk",
+  "images": [
+    {
+      "file": "vmdk-val-chain-img0.vmdk",
+      "role": "image",
+      "container": "none",
+      "place": "x.vmdk",
+      "bytes": 131072,
+      "sha256": "d3a4c4ce296e473eaaf581f7ca3be4bd9c6ae4bc1d42bea6a4e0901828e93306",
+      "published": {
+        "path": "vmdk-1/vmdk-val-chain-img0.vmdk.zst",
+        "bytes": 2521,
+        "sha256": "4b549d3c366b0eee7803b0adcec54060551c5bc9d80a63bf3bf827cafa7276a1"
+      }
+    },
+    {
+      "file": "vmdk-val-chain-img1.vmdk",
+      "role": "parent",
+      "container": "none",
+      "place": "m.vmdk",
+      "bytes": 196608,
+      "sha256": "94458569cf30de8c921a28cb83d382353b1ecb6b6943d74651e9c1c98dac725e",
+      "published": {
+        "path": "vmdk-1/vmdk-val-chain-img1.vmdk.zst",
+        "bytes": 4594,
+        "sha256": "d5682a5b54751ef44b376c23fefa3d0f1096cd8161fe415ac921b938d78f7fc7"
+      }
+    },
+    {
+      "file": "vmdk-val-chain-img2.vmdk",
+      "role": "parent",
+      "container": "none",
+      "place": "p.vmdk",
+      "bytes": 393216,
+      "sha256": "d1c8bf141b3ebd44136d9e746069afbb04a585d6fc25dd7e7212ec58e5294bb2",
+      "published": {
+        "path": "vmdk-1/vmdk-val-chain-img2.vmdk.zst",
+        "bytes": 10303,
+        "sha256": "3249a3c3dec9e3a8847f16082b31a72557146a685400327986cc59fbf255df94"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "vmdk-val-chain.view.jsonl",
+      "bytes": 471,
+      "sha256": "9219475a67f9c9b16a90216c813cf3181f88411b29f48121b7e40927d1c6783c",
+      "driver": "qemu",
+      "mount": [],
+      "published": {
+        "path": "vmdk-1/vmdk-val-chain.view.jsonl.zst",
+        "bytes": 325,
+        "sha256": "0defec2ac2cedc6953c0606fec6b096f74cc16385c9c424145033e4b81d787ea"
+      }
+    }
+  ],
+  "dumps": [],
+  "tally": [
+    {
+      "file": "vmdk-val-chain.tally.json",
+      "bytes": 625,
+      "sha256": "7c15ec2644c641b1f58fde54e53cf63084d80c1b491fbda3a2325e138a3af5f3",
+      "published": {
+        "path": "vmdk-1/vmdk-val-chain.tally.json.zst",
+        "bytes": 277,
+        "sha256": "34c11a2d66ac78b7ccef34fcee445ccba69d50bbceea6f47ebce63d52d03fd56"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "qemu",
+      "version": "11.2.0",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "cases": [
+      {
+        "id": "VMDK-VAL-CHAIN-002",
+        "class": "VAL",
+        "volume": true,
+        "form": "CID and the child's parentCID are written without leading zeros, as qemu does (CID=1a2b3c)",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that expects eight digits refuses the disk, or takes the line end into the value and reports a false mismatch",
+        "proven": true
+      },
+      {
+        "id": "VMDK-VAL-CHAIN-011",
+        "class": "VAL",
+        "volume": true,
+        "form": "Base and two deltas, with grains held at each level and some sectors written at all three",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that looks only at the direct parent, or lets an older link win, returns zeros or stale data",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "vmdk-grd-grain-010",
+  "catalog": "vmdk",
+  "images": [
+    {
+      "file": "vmdk-grd-grain-010-img0.vmdk",
+      "role": "image",
+      "container": "none",
+      "place": "disk.vmdk",
+      "bytes": 196608,
+      "sha256": "0d00abe97c639e43cfd5c2054e791029c9772c590dc89b92e2ccea9c12de437b",
+      "published": {
+        "path": "vmdk-1/vmdk-grd-grain-010-img0.vmdk.zst",
+        "bytes": 4541,
+        "sha256": "80c57f816447cb8c269beef60d3b69d6300b75eab8fd49cf913327e83ed0ea5b"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "vmdk-grd-grain-010.view.jsonl",
+      "bytes": 304,
+      "sha256": "4e9b86e0f579f3e646134ef0d8b9739fca1568187b1724e76636f3d775ae6527",
+      "driver": "qemu",
+      "mount": [],
+      "published": {
+        "path": "vmdk-1/vmdk-grd-grain-010.view.jsonl.zst",
+        "bytes": 253,
+        "sha256": "cdb7e8c98deaca5d1451d6c54be1e82018fd6d227c1875b8b9f119b9a8cdefac"
+      }
+    }
+  ],
+  "dumps": [],
+  "tally": [
+    {
+      "file": "vmdk-grd-grain-010.tally.json",
+      "bytes": 373,
+      "sha256": "b75bf53157666bdd3b9f6c7722f087af0dd33440761b659e29310d0d75f554de",
+      "published": {
+        "path": "vmdk-1/vmdk-grd-grain-010.tally.json.zst",
+        "bytes": 248,
+        "sha256": "ff8ebad2639978b3418a2d214fa532ea1fc0934f2a0c2774c6367ee45a7c349d"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "qemu",
+      "version": "11.2.0",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "cases": [
+      {
+        "id": "VMDK-GRD-GRAIN-010",
+        "class": "GRD",
+        "volume": true,
+        "edit": "GD entry 1 of disk.vmdk (grain table sector), file offset 15364: 23000000 -> 00001000",
+        "result": "error-on-access",
+        "lenient": [
+          {
+            "path": "volume",
+            "field": "ranges",
+            "value": [
+              {
+                "range": [
+                  33554432,
+                  65536
+                ],
+                "sha256": "f9b33cb45d150f6c1dd3c4ecd435deca9b4f1ecfcce087fab92659880bbe6983"
+              },
+              {
+                "range": [
+                  33619968,
+                  33488896
+                ],
+                "zeros": true
+              }
+            ]
+          }
+        ],
+        "basis": "written",
+        "fails": "guest 32 MiB to 64 MiB, the range of directory entry 1",
+        "still_reads": "the first 32 MiB, with the content of grain 0",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "A reader reads the table outside the file and crashes, or takes the failed read as absent and returns zeros for 32 MiB",
+        "proven": true
+      }
+    ]
+  }
+}
