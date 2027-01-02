@@ -52,6 +52,7 @@ VOCABULARY = [("refs:" + n, scope, src, meaning) for n, scope, src, meaning in (
     ("container.moved", "volume", "computed", "containers whose place is not the one of their number"),
     ("container.formats", "volume", "read", "compression formats of packed containers"),
     ("container.packed", "volume", "computed", "packed containers"),
+    ("container.ranges", "volume", "read", "most ranges that one packed container lies in"),
     ("log.records", "volume", "computed", "log records with data"),
     ("log.waiting", "volume", "computed", "log records with data whose number is the checkpoint's, the first to replay, or above it"),
     ("log.transactions", "volume", "computed", "most transactions in one waiting record"),
@@ -61,7 +62,14 @@ VOCABULARY = [("refs:" + n, scope, src, meaning) for n, scope, src, meaning in (
     ("log.round_in_waiting", "volume", "computed", "the waiting records stand on both sides of the end of the log's area"),
     ("log.old_behind", "volume", "computed", "a whole record of an earlier round stands right behind the last record"),
     ("log.control", "volume", "read", "clusters of the two control blocks"),
+    ("log.kinds", "volume", "read", "kinds of the operations in the waiting records, hex"),
+    ("log.partial_rows", "volume", "computed", "waiting operations that change a part of a row only"),
+    ("log.no_table", "volume", "computed", "waiting records that go on with a transaction and whose first operation names no table"),
+    ("log.first_has_none_before", "volume", "computed", "the first waiting record gives 0 as the number of the record before it, though older records are there"),
+    ("log.other_volume_behind", "volume", "computed", "the record right behind the last one has the next number and the signature of another volume"),
     ("vol.image_short", "volume", "computed", "the image ends before the volume does"),
+    ("vol.no_label", "volume", "computed", "the row of the label is empty"),
+    ("table.security_rows", "volume", "computed", "most rows that one security descriptor has"),
     ("vol.major", "volume", "read", "1 or 3"),
     ("vol.stopped", "volume", "computed", "why the walk ended early"),
     ("name.raw", "object", "computed", "the last name in UTF-16, hex, where it is not plain ASCII"),
@@ -80,6 +88,10 @@ VOCABULARY = [("refs:" + n, scope, src, meaning) for n, scope, src, meaning in (
     ("file.ea_size", "object", "read", "bytes of all extended attributes"),
     ("file.ea_rows", "object", "computed", "rows that hold them"),
     ("file.reparse", "object", "read", "reparse tag, hex"),
+    ("file.reparse_rows", "object", "computed", "rows that hold the reparse data"),
+    ("file.no_access_list", "object", "read", "the security descriptor says that it has no access list"),
+    ("file.came", "object", "read", "1.2: the record names another folder than the one it stands in"),
+    ("file.home_gone", "object", "computed", "the record is in the table of a folder that no name leads to"),
     ("file.reparse_relative", "object", "read", "a symbolic link's flags say that its target is relative"),
     ("dir.number", "object", "read", "number of the folder's table"),
     ("dir.levels", "object", "read", "levels of the folder's tree"),
@@ -90,6 +102,12 @@ VOCABULARY = [("refs:" + n, scope, src, meaning) for n, scope, src, meaning in (
     ("dir.again", "object", "computed", "live names in such rows, beside the row that counts"),
     ("dir.short_files", "object", "computed", "short name rows of files"),
     ("dir.case_sensitive", "object", "computed", "two names that differ only in case"),
+    ("dir.row_tail", "object", "computed", "the last bytes of the folder's own name row are not zero"),
+    ("dir.counted", "object", "read", "the number of rows that the root page gives, where it is another than there are"),
+    ("dir.empty_leaves", "object", "computed", "leaf pages without a row, in a folder of several pages"),
+    ("dir.separators", "object", "computed", "types of the keys in inner pages, hex"),
+    ("dir.separator_case", "object", "computed", "keys in inner pages that equal the first name of the next page but for the case"),
+    ("dir.shared_numbers", "object", "computed", "1.2: files of the folder whose records give the same number"),
     ("dir.page_lost", "object", "computed", "a page of the folder has no signature"),
     ("dir.digest_wrong", "object", "computed", "a page of the folder does not match the digest in the reference to it"),
     ("data.size", "object", "read", "size of the unnamed stream"),
@@ -102,12 +120,21 @@ VOCABULARY = [("refs:" + n, scope, src, meaning) for n, scope, src, meaning in (
     ("data.hole", "object", "computed", "clusters below the size that no run covers"),
     ("data.above_4g", "object", "computed", "a run stands above 4 GiB"),
     ("data.digest", "object", "read", "kind and number of the digests per cluster of file data"),
+    ("data.digest_zeroed", "object", "computed", "zeroed runs that keep their digests"),
+    ("data.digest_spare", "object", "computed", "run rows with more digests than clusters"),
+    ("data.unenforced", "object", "read", "the run table or the content says that a wrong checksum does not stop the reading"),
+    ("data.hole_row", "object", "computed", "run rows that say hole"),
+    ("data.row_order", "object", "computed", "the run rows stand in another order than their key index gives"),
     ("data.digest_wrong", "object", "computed", "a digest of file data does not match its cluster"),
     ("data.map_lost", "object", "computed", "a page of the run table has no signature"),
     ("data.packed", "object", "computed", "a run stands in a packed container"),
     ("stream.names", "object", "read", "named streams as NAME:SIZE:inline or runs"),
     ("stream.flags", "object", "read", "flags of the stream rows, hex"),
     ("stream.pieces", "object", "computed", "most rows one named stream has"),
+    ("stream.unwritten", "object", "computed", "named streams with runs that are not written, or with less written than their size"),
+    ("stream.hole", "object", "computed", "named streams with clusters that no run covers"),
+    ("stream.twins", "object", "computed", "two named streams of one length, both in runs"),
+    ("stream.packed", "object", "computed", "a run of a named stream or a snapshot stands in a packed container"),
     ("snap.names", "object", "read", "snapshots as NAME:SIZE"),
     ("snap.tables", "object", "computed", "run tables in the record, by their number, with the runs of each"),
 )]
@@ -166,6 +193,12 @@ class Walk:
             wrong += not self.pages[k]
         return rows, max((n.level for _, _, n, _ in pages), default=0) + 1, [(r, re, n) for r, re, n, _ in pages], lost, wrong
 
+    def no_list(self, number):
+        if not hasattr(self, "sd"):
+            self.sd = {bytes(x.key[8:16]): bytes(x.value) for x in self.v.rows(0x530) if not self.raw.u32(x.key, 4)} if 0x530 in self.v.objects else {}
+        b = self.sd.get(struct.pack("<II", number >> 32, number & 0xFFFFFFFF))
+        return b is not None and not self.raw.u32(b, 12 + 16)
+
     def folder(self, oid):
         v = self.v
         return self.tree(self.raw.u64(v.objects[oid], 0) if self.one else v.objref(v.objects[oid]))
@@ -221,7 +254,15 @@ def volume(raw, v, disk, log):
     f["container.moved"] = sum(x[0] != k * x[1] for k, x in v.map.items())
     packed = [x for x in rows if u32(x, 0x14) & 10]
     if packed:
+        f["container.ranges"] = max(u32(x, 0x4C) for x in packed)
         f["container.packed"], f["container.formats"] = len(packed), sorted({u32(x, 0x30) for x in packed})
+    if any(bytes(x.key[:2]) == b"\x10\x05" and not x.value for x in v.rows(0x500)) if 0x500 in v.objects else False:
+        f["vol.no_label"] = True
+    sd = {}
+    for x in v.rows(0x530) if 0x530 in v.objects else ():
+        k = bytes(x.key[8:16])
+        sd[k] = sd.get(k, 0) + 1
+    f["table.security_rows"] = max(sd.values(), default=0)
     data = sorted((x for x in log if x["type"] == 2), key=lambda x: x["lsn"])
     wait = [x for x in data if x["lsn"] >= u64(v.ck, 0x70)]
     f["log.records"], f["log.waiting"] = len(data), len(wait)
@@ -231,6 +272,25 @@ def volume(raw, v, disk, log):
         if any(x["at"] == last["at"] + 4096 * max(1, x0) and x["lsn"] >> 32 < last["lsn"] >> 32 for x0 in [last["blocks4k"]] for x in data):
             f["log.old_behind"] = True
     if wait:
+        if any(b["mark"] != wait[0]["mark"] for b in wait):
+            own = [x for x in wait if x["mark"] == wait[0]["mark"]][-1]
+            if any(b["mark"] != own["mark"] and b["prev"] == own["lsn"] and b["at"] == own["at"] + 4096 * max(1, own["blocks4k"]) for b in wait):
+                f["log.other_volume_behind"] = True
+            wait = [x for x in wait if x["mark"] == wait[0]["mark"]]
+            f["log.waiting"] = len(wait)
+        kinds, partial, none = set(), 0, 0
+        for x in wait:
+            for i, t in enumerate(x["ops"]):
+                for j, (op, parts, values) in enumerate(t):
+                    kinds.add(op)
+                    partial += op == 3 and values > 2
+                    none += not i and not j and not parts and not x["tx"][0][0][1] & 1
+        f["log.kinds"] = [hex(k) for k in sorted(kinds)]
+        if partial:
+            f["log.partial_rows"] = partial
+        if none:
+            f["log.no_table"] = none
+        f["log.first_has_none_before"] = not wait[0]["prev"] and data[0]["lsn"] < wait[0]["lsn"]
         f["log.transactions"] = max(len(x["tx"]) for x in wait)
         f["log.blocks"] = max(x["blocks4k"] for x in wait)
         f["log.parts"] = sum(any(t and (not t[0][1] & 1 or not t[-1][1] & 2) for t in x["tx"]) for x in wait)
@@ -246,6 +306,13 @@ def runs(raw, w, a, o, pre="data."):
     l = []
     for r in v.embedded(a):
         l.append((u64(r.value, 12), u32(r.value, 20), u64(r.value, 0), u16(r.value, 8), bytes(r.value[24:])))
+    if u32(a, 8) & 2:
+        o[pre + "unenforced"] = True
+    for key, want in (("hole_row", lambda x: x[3] & 0x20), ("digest_zeroed", lambda x: x[3] & 0x80 and not x[3] & 0x10)):
+        if n_ := sum(bool(want(x)) for x in l):
+            o[pre + key] = n_
+    if not n.level and [e & 0xFFFF for e in n.index] != sorted(e & 0xFFFF for e in n.index):
+        o[pre + "row_order"] = True
     size = u64(a, 0x38)
     o[pre + "size"], o[pre + "allocated"], o[pre + "valid"] = size, u64(a, 0x30), u64(a, 0x40)
     o[pre + "runs"], o[pre + "map_levels"] = len(l), n.level + 1
@@ -265,7 +332,12 @@ def runs(raw, w, a, o, pre="data."):
         kind, unit = (1, v.cl) if per == 4 else (2, 16384) if v.cl > 16384 and v.roots[0][1] == 2 else (4, v.cl)
         w_ = {1: 4, 2: 8, 4: 32}[kind]
         o[pre + "digest"] = f"{DIGESTS[kind]}:{per // w_}"
+        spare = sum(len(x[4]) > x[1] * per for x, _ in digests if v.roots[0][1] != 4)
+        if spare:
+            o[pre + "digest_spare"] = spare
         for x, _ in digests:
+            if not x[3] & 0x10:
+                continue
             blob = b"".join(v.at(v.real(x[2] + i) * v.cl, v.cl) for i in range(x[1]))
             if any(raw.DIGEST[kind](blob[i * unit:(i + 1) * unit]) != x[4][i * w_:(i + 1) * w_] for i in range(len(blob) // unit)):
                 o[pre + "digest_wrong"] = True
@@ -287,12 +359,15 @@ def record(raw, w, value, o):
             t, nm = u16(a.key, 8) or u16(a.key, 10), text(a.key[12:]).strip("\0") if len(a.key) > 12 else ""
             kinds.append(f"{t:#x}{':' + nm if nm else ''}")
             if t == 0x80 and len(a.value) > 0x90:
+                o["data.map_levels"] = raw.Node(a.value, 0).level + 1
                 l = [(u64(x.value, 0), u32(x.value, 0x14)) for x in v.emb(a.value)]
                 o["data.runs"], o["data.valid"] = len(l), u64(a.value, 0x44)
             if t == 0xB0:
                 pieces[nm] = pieces.get(nm, 0) + 1
                 if pieces[nm] == 1:
                     streams.append(f"{nm}:{u64(a.value, 0x20) if len(a.value) > 0x20 else 0}")
+                    if len(a.value) > 0x30 and u64(a.value, 0x28) < u64(a.value, 0x20):
+                        o["stream.unwritten"] = o.get("stream.unwritten", 0) + 1
     else:
         o["file.security"], o["file.links"], o["file.number"] = u64(s, 0x28), u32(s, 0x70), u64(s, 0x58)
         o["data.size"], o["data.allocated"] = u64(s, 0x30), u64(s, 0x38)
@@ -300,6 +375,12 @@ def record(raw, w, value, o):
             k, t = a.key, u16(a.key, 12)
             if u32(k, 8) == 3:                          # a run table that belongs to a named stream
                 kinds.append("runs-of-stream")
+                if len(a.value) >= 0xB0 and u32(a.value, 0) == 0x88:
+                    t2 = {}
+                    runs(raw, w, a.value, t2)
+                    for key, yes in (("unwritten", t2.get("data.unwritten")), ("hole", t2.get("data.hole")), ("packed", t2.get("data.packed"))):
+                        if yes:
+                            o["stream." + key] = o.get("stream." + key, 0) + 1
                 continue
             if u32(k, 8) not in (0x80000001, 0x80000002):
                 kinds.append("?" + k[8:16].hex())
@@ -316,10 +397,14 @@ def record(raw, w, value, o):
             kinds.append(f"{t:#x}")
             if t == 0x80:
                 o["data.inline"] = True
+                if len(a.value) > 0x14 and u32(a.value, 0x10) & 1:
+                    o["data.unenforced"] = True
             elif t == 0xE0:
                 o["file.ea_rows"] = o.get("file.ea_rows", 0) + 1
             elif t == 0xD0:
                 o["file.ea_size"] = u32(a.value, 0x10)
+            elif t == 0xC0 and (o.__setitem__("file.reparse_rows", o.get("file.reparse_rows", 0) + 1) or u32(k, 4)):
+                continue
             elif t == 0xC0:
                 o["file.reparse"] = hex(u32(a.value, 12))
                 if u32(a.value, 12) == 0xA000000C:
@@ -335,12 +420,19 @@ def record(raw, w, value, o):
         if tables:
             main = next((k for k, x in sorted(tables.items()) if x["data.size"] == o["data.size"] and k == min(tables)), min(tables))
             o.update({k: x for k, x in tables[main].items()})
+            if any(x.get("data.packed") for k, x in tables.items() if k != main):
+                o["stream.packed"] = o.get("stream.packed", 0) + 1
             if snaps:
                 o["snap.tables"] = [f"{k:#x}:{x['data.runs']}" for k, x in sorted(tables.items())]
     o["file.rows"] = sorted(set(kinds))
     for k, x in (("stream.names", streams), ("snap.names", snaps), ("stream.flags", sorted(flags))):
         if x:
             o[k] = x
+    long = {tuple(x.rsplit(":", 2)[:2]) for x in streams if x.endswith(":runs")}
+    if len(long) > len({n for _, n in long}):
+        o["stream.twins"] = True
+    if not w.one and w.no_list(o["file.security"]):
+        o["file.no_access_list"] = True
     if pieces:
         o["stream.pieces"] = max(pieces.values())
 
@@ -385,6 +477,7 @@ def facts(disk):
             if k < 0x600:
                 _, _, _, a, c = w.folder(k)
                 lost, wrong = lost + a, wrong + c
+    away = []
     homes, todo, count = {}, [(0x600, "/", "/")], 0
 
     def table(oid):
@@ -416,6 +509,24 @@ def facts(disk):
             o["dir.page_lost"], lost = True, lost + a
         if c:
             o["dir.digest_wrong"] = True
+        nodes = [x[2] for x in pages]
+        leaves = [x for x in nodes if not x.level]
+        if len(nodes) > 1 and not one:
+            said = u64(nodes[0].buf, 0x70)
+            if said != len(rows):
+                o["dir.counted"] = said
+            if empty := sum(not x.rows for x in leaves):
+                o["dir.empty_leaves"] = empty
+            inner = [r.key for x in nodes if x.level for r in x.rows if len(r.key) > 1]
+            o["dir.separators"] = sorted({hex(u16(k, 0)) for k in inner})
+            firsts = {text(x.rows[0].key[4:]).lower(): text(x.rows[0].key[4:]) for x in leaves if x.rows and u16(x.rows[0].key, 0) == 0x30}
+            keys = [text(k[4:]) for k in inner if u16(k, 0) == 0x30]
+            if same := sum(firsts.get(k.lower(), k) != k for k in keys):
+                o["dir.separator_case"] = same
+        if one:
+            own = [(u64(r.value, 0x28 + 0x28), u64(r.value, 0x28 + 0x30)) for r in names if u16(r.key, 2) != 2]
+            if shared := len(own) - len({n_ for _, n_ in own}):
+                o["dir.shared_numbers"] = shared
         low = [text(r.key[4:]).lower() for r in names]
         if len(set(low)) < len(low):
             o["dir.case_sensitive"] = True
@@ -441,6 +552,8 @@ def facts(disk):
             if "/" in nm or "\\" in nm:
                 e["name.separator"] = True
             if folder:
+                if not one and len(r.value) == 84 and any(r.value[72:]):
+                    e["dir.row_tail"] = True
                 k = u64(r.value, 0 if one else 8)
                 if k in v.objects:
                     todo.append((k, child, e))
@@ -459,6 +572,10 @@ def facts(disk):
                     value = next(q.value for q in table(home)[0] if u16(q.key, 0) == 0x40 and u64(q.key, 8) == number and u64(q.key, 16) == home) if home in v.objects else None
                 home = e["file.home"]
                 record(raw, w, value, e)
+                if one and e["file.home"] != home:
+                    e["file.came"] = True
+                if e.get("file.away"):
+                    away.append((e["file.home"], shown(child)))
                 e["file.home"] = home
             except READ_ERRORS as x:
                 errors.append(f"{shown(child)}: {type(x).__name__}: {x}")
@@ -467,6 +584,10 @@ def facts(disk):
         NAMES.update({p: {p: n} for p, n in children})
         add(path, o)
     NAMES.clear()
+    reached, by = {o.get("refs:dir.number") for o in objects}, {o["path"]: o for o in objects}
+    for home, p in away:
+        if home not in reached and p in by:
+            by[p]["refs:file.home_gone"] = True
     if not one:
         vol["page.count"] = len(w.pages)
         if wrong:

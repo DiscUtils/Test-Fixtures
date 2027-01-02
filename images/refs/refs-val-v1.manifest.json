@@ -1,0 +1,115 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "refs-val-v1",
+  "catalog": "refs",
+  "images": [
+    {
+      "file": "refs-val-v1-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 72351744,
+      "sha256": "f0007746cd48af567776dc12cf3b6454c075fdc8a8657dda3cfd4fbc8db134ea",
+      "published": {
+        "path": "refs-1/refs-val-v1-img0.vhdx.zst",
+        "bytes": 1488620,
+        "sha256": "b3232c80115252d9d88566e7afbbaa8b96fbf52f2d9f9df9b485d8581f646ae2"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "refs-val-v1.view.jsonl",
+      "bytes": 532389,
+      "sha256": "55aa178b1184aff4de8c0857a094704daca8282374687b844b76d6b4fede6847",
+      "driver": "windows-server-2025",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "refs-1/refs-val-v1.view.jsonl.zst",
+        "bytes": 18415,
+        "sha256": "7a87e7c6400fe832f045b211f20a54380ece8077eb7c874846024b28193cfead"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "refs-val-v1.dump.txt",
+      "bytes": 550,
+      "sha256": "a636c4c0450f7a431b206084dc88d80c5fcb4ed45c8f4f088589810a1b9e495d",
+      "tool": "rawrefs",
+      "published": {
+        "path": "refs-1/refs-val-v1.dump.txt.zst",
+        "bytes": 291,
+        "sha256": "3f579503768bbcb21a26b91c1f1ed8e7a524f449eab7cbcaae1e53eb05b96260"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "refs-val-v1.tally.json",
+      "bytes": 172480,
+      "sha256": "5d25a33c3c24c2a09ad1878673a7f2d51123c116ccf726ff6620265cfadccefa",
+      "published": {
+        "path": "refs-1/refs-val-v1.tally.json.zst",
+        "bytes": 3139,
+        "sha256": "eba5ea928a092c3a304f6a43bcdbbba75b6d6bff6d35edf1e12ff02499fe0aa3"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "rawrefs",
+      "version": "1",
+      "pin": "v1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "windows-server-2025",
+      "version": "26100.32230",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "cases": [
+      {
+        "id": "REFS-VAL-OLDV1-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-OLDV1-001"
+        ],
+        "holds": "refs:boot.version=1.2 & refs:checkpoint.roots=6",
+        "result": "reads-as-valid",
+        "may_refuse": "a volume of version 1.x, which a reader need not support",
+        "basis": "written",
+        "mistake": "A reader knows only the layout of 3.x, and its user gets no volume or a crash instead of the files or a plain refusal",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-OLDV1-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-OLDV1-002"
+        ],
+        "holds": "refs:data.size=1048576 & refs:data.valid=8192",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader reads the clusters up to the size, and its user gets another file's old data instead of zeros",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-OLDV1-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-OLDV1-003"
+        ],
+        "holds": "refs:stream.pieces>1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader takes the first row for the whole stream, and its user gets 4 KB with a header in front",
+        "proven": true
+      }
+    ]
+  }
+}

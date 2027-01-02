@@ -1,0 +1,258 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "refs-val-info",
+  "catalog": "refs",
+  "images": [
+    {
+      "file": "refs-val-info-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 71303168,
+      "sha256": "702574e6ea51c4a45295a9ea4385c3f6367ec01ae3e2b2627dbc7c9cc757fb64",
+      "published": {
+        "path": "refs-1/refs-val-info-img0.vhdx.zst",
+        "bytes": 186866,
+        "sha256": "9d737235fa7d39b3d56f810f6bae2caab907c83c8b4bc3fc4ec77ff404268ffe"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "refs-val-info.view.jsonl",
+      "bytes": 83025,
+      "sha256": "cd2e5365a8195ae5b839867788cd8217465abde9e1c1218f3ab1ff3de99d34b9",
+      "driver": "windows-server-2025",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "refs-1/refs-val-info.view.jsonl.zst",
+        "bytes": 4670,
+        "sha256": "33cf6b7849bbc0ea8ac48004dfda0eae22894a34c83e2a656aacb8504aab3f62"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "refs-val-info.dump.txt",
+      "bytes": 4989,
+      "sha256": "fb2c025f9c416f5910f34ba6b51e1efe62b34c317d2eec8d5e4eb5c99b4b3f62",
+      "tool": "rawrefs",
+      "published": {
+        "path": "refs-1/refs-val-info.dump.txt.zst",
+        "bytes": 1135,
+        "sha256": "60744fad079e4bba29c7295f7df60a888b84c8c9d8f8be54e09fc0df347ffbde"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "refs-val-info.tally.json",
+      "bytes": 31815,
+      "sha256": "ca6a0698f4b32d1671f20d6b594aa2fa7a1a2e97a8da7e2d1e92ae16ce9ed393",
+      "published": {
+        "path": "refs-1/refs-val-info.tally.json.zst",
+        "bytes": 2342,
+        "sha256": "08a4d312ec4eac3256107f8812eaf4765ad75c9f7a2baac59e97df25497cbb2a"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "rawrefs",
+      "version": "1",
+      "pin": "v1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "windows-server-2025",
+      "version": "26100.32230",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "cases": [
+      {
+        "id": "REFS-VAL-INFO-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-INFO-001"
+        ],
+        "holds": "refs:file.times",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader mixes up the four fields or cuts them to seconds, and its user sees wrong dates",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-INFO-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-INFO-002"
+        ],
+        "form": "Files with times before 1970, down to the year 1601",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader turns them into unsigned Unix time, and its user sees dates far in the future or an error",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-INFO-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-INFO-003"
+        ],
+        "form": "Files with times after the year 2262, up to the largest value there is",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader overflows its date type, and its user gets a wrong date or no listing of the folder",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-INFO-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-INFO-004"
+        ],
+        "holds": "refs:file.ea_rows=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader takes only the first or steps to the next without the 4-byte alignment, and its user gets attributes missing or garbled",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-INFO-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-INFO-005"
+        ],
+        "holds": "refs:file.ea_rows=10",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader takes the first row for the whole list, and its user gets one cut attribute",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-INFO-006",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-INFO-006"
+        ],
+        "form": "Two files in one folder with different owners and permissions, each record naming a row of the volume's security table",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader does not find the row that a record names and shows the folder's permissions instead, and its user sees wrong permissions",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-INFO-007",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-INFO-007"
+        ],
+        "form": "Files in different folders that have the same file number, since each folder counts its own",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader gives out the number alone as the file's identity, and its user gets two unrelated files taken for hard links of one",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-LINK-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-LINK-001"
+        ],
+        "holds": "refs:file.links>1 & refs:name.row=short:84",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader expects the record in the name row, and its user finds both names empty or unreadable",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-LINK-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-LINK-002"
+        ],
+        "holds": "refs:file.away",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader looks for the record in the folder that lists the name, and its user gets 'not found' or the other file's content",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-LINK-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-LINK-003"
+        ],
+        "form": "A file with two names, of which one name row still gives the size and times from before the last write",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader takes the size from the name row, and its user gets a cut file",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-LINK-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-LINK-004"
+        ],
+        "holds": "refs:file.reparse=0xa000000c & refs:file.reparse_relative & !refs:dir.number",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader does not look at the reparse row, and its user sees an empty file",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-LINK-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-LINK-005"
+        ],
+        "holds": "refs:file.reparse=0xa000000c & !refs:file.reparse_relative",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader joins the target to the link's folder or keeps the prefix, and its user gets a target that does not exist",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-LINK-006",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-LINK-006"
+        ],
+        "holds": "refs:file.reparse=0xa000000c & refs:dir.number>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader looks for the link in the name row only, and its user sees an empty folder",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-LINK-007",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-LINK-007"
+        ],
+        "holds": "refs:file.reparse=0xa0000003",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader takes the layout of a symbolic link, and its user gets a target that lacks its first two characters",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-LINK-008",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-LINK-008"
+        ],
+        "holds": "refs:file.reparse=0x1234",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader takes every reparse point for a link or refuses the tag, and its user does not get the content",
+        "proven": true
+      }
+    ]
+  }
+}

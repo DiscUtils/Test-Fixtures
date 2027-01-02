@@ -1,0 +1,116 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "refs-val-log-cut",
+  "catalog": "refs",
+  "images": [
+    {
+      "file": "refs-val-log-cut-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 58720256,
+      "sha256": "f3a659c1d67f2ee2c30e8687e2356d388de145e31481632dcb0ebf403332c545",
+      "published": {
+        "path": "refs-1/refs-val-log-cut-img0.vhdx.zst",
+        "bytes": 177557,
+        "sha256": "a6e8fbd83ae14ca92b30df2c56f55f8f6301e559f6333c66a77fa4ea8a33dfcc"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "refs-val-log-cut.view.jsonl",
+      "bytes": 124331,
+      "sha256": "b0c636fdd4cfcf055737e8ef401ad64aacd4324cf9b0d110cdf40b12305b0ee2",
+      "driver": "windows-server-2025",
+      "mount": [
+        "rw"
+      ],
+      "published": {
+        "path": "refs-1/refs-val-log-cut.view.jsonl.zst",
+        "bytes": 3927,
+        "sha256": "0c9a83577f0955e170f14268e84eb1632216264f2d5c004d13ac66a4ccf1c815"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "refs-val-log-cut.dump.txt",
+      "bytes": 2983,
+      "sha256": "9ba4ceb507ff901fe81dc2d951476adbb36ac487349aff0ee563d37aa7ee2ca5",
+      "tool": "rawrefs",
+      "published": {
+        "path": "refs-1/refs-val-log-cut.dump.txt.zst",
+        "bytes": 973,
+        "sha256": "04b76f1a73039fd01224f35cf6e2c3c16e144d98d95ef997d56485ad6c2e4869"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "refs-val-log-cut.tally.json",
+      "bytes": 10569,
+      "sha256": "63d98ce95736050fb930f49288a57a47ff366dac1fa704cbb89d0af286b52a5e",
+      "published": {
+        "path": "refs-1/refs-val-log-cut.tally.json.zst",
+        "bytes": 1375,
+        "sha256": "bca779d0fdf9904b5f8f127da702e0b97dda34bf9c01227e3d6ca79eebde408f"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "rawrefs",
+      "version": "1",
+      "pin": "v1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "windows-server-2025",
+      "version": "26100.32230",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "cases": [
+      {
+        "id": "REFS-VAL-LOG-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-LOG-001"
+        ],
+        "holds": "refs:log.waiting>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader lists the newest checkpoint and does not look at the log, and its user sees deleted files, old names and sizes, and misses the new ones",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-LOG-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-LOG-003"
+        ],
+        "holds": "refs:log.transactions>1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader takes only the first redo block of each record, and its user misses most of the logged files",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "REFS-VAL-LOG-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-LOG-005"
+        ],
+        "holds": "refs:log.blocks>1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader takes each record for one 4 KiB block, stops at the first longer one, and its user misses everything logged behind it",
+        "proven": false,
+        "unproven": "no-reader"
+      }
+    ]
+  }
+}

@@ -1,0 +1,175 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "refs-val-base",
+  "catalog": "refs",
+  "images": [
+    {
+      "file": "refs-val-base-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 163577856,
+      "sha256": "c3117b9f97b93dc49754322727f3c093c861ec67c9194d340b4a637f36da4caf",
+      "published": {
+        "path": "refs-1/refs-val-base-img0.vhdx.zst",
+        "bytes": 1980586,
+        "sha256": "367cc3bf506d5799ff721f43ce853a8ce4db94c2e9bb71fefe7ddb6335346c7c"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "refs-val-base.view.jsonl",
+      "bytes": 602222,
+      "sha256": "8feb5d2b3d1a3a706b3ccd8d0ad65552f724e8e525d24e3d8f67704c310d44a5",
+      "driver": "windows-server-2025",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "refs-1/refs-val-base.view.jsonl.zst",
+        "bytes": 26133,
+        "sha256": "8f0f7d8bd9c15eadae31d801153cf966a14f42e67ee12c72b87fdbd341f27d48"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "refs-val-base.dump.txt",
+      "bytes": 4042,
+      "sha256": "ba87042a9a4268fa1628dd169e70d46d858d3190a60a97131008202505968469",
+      "tool": "rawrefs",
+      "published": {
+        "path": "refs-1/refs-val-base.dump.txt.zst",
+        "bytes": 1124,
+        "sha256": "fc9b25fc7d568978f0074a164c7c03287ebd8a1a96e8270706ae5065bb5e4548"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "refs-val-base.tally.json",
+      "bytes": 181715,
+      "sha256": "a5ce8bea4794f7613e727db0b16c66f22df2082cd590305591caab5f024f989e",
+      "published": {
+        "path": "refs-1/refs-val-base.tally.json.zst",
+        "bytes": 4383,
+        "sha256": "1cd55be7a1904d6e1f968c27b5b42453ef81e3e67ee1b596e4cced02cf1531df"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "rawrefs",
+      "version": "1",
+      "pin": "v1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "windows-server-2025",
+      "version": "26100.32230",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "cases": [
+      {
+        "id": "REFS-VAL-CHECKSUM-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-CHECKSUM-002"
+        ],
+        "holds": "refs:data.digest=crc32c:1 & refs:data.runs>1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader takes every run row for 24 bytes, and its user gets a cut or wrong file",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-DATA-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-DATA-003"
+        ],
+        "holds": "refs:data.map_levels>1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader takes the rows in the record for runs, and its user gets a cut or wrong file",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-DATA-009",
+        "class": "VAL",
+        "paths": [
+          "/space"
+        ],
+        "holds": "refs:data.hole_row",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader looks the cluster number up like any other, and its user gets foreign bytes or an error instead of zeros",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-DATA-010",
+        "class": "VAL",
+        "paths": [
+          "/near"
+        ],
+        "holds": "refs:data.row_order",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader takes the rows as they stand, and its user gets the parts of the file in the wrong order",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-DIR-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-DIR-001"
+        ],
+        "holds": "refs:dir.kinds~0x10 & refs:dir.kinds~0x20 & refs:dir.kinds~0x40",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader takes every row of the table for an entry, and its user sees invented names",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-DIR-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-DIR-002"
+        ],
+        "holds": "refs:dir.short_files>0 & refs:dir.kinds~0x30",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader takes every short row for a folder, and its user sees the moved file as an empty folder",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-LOG-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-LOG-002"
+        ],
+        "holds": "refs:log.waiting=0 & refs:log.records>1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader replays the log from its first record instead of from the checkpoint position, and its user sees deleted files and old names again",
+        "proven": false,
+        "unproven": "no-reader"
+      },
+      {
+        "id": "REFS-VAL-TREE-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-DIR-001/subject"
+        ],
+        "holds": "refs:dir.gone>0 & refs:dir.again>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader goes through the row area byte by byte instead of by the key index, and its user sees deleted files and names twice",
+        "proven": true
+      }
+    ]
+  }
+}
