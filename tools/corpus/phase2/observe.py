@@ -860,10 +860,11 @@ def observe(slug, packing, work, validate=True):
                    for p, role in siblings],
                 **({"missing_devices": [{"device": n, "role": fl.device_roles(made)[n]} for n in gone]} if gone else {}),
                 "views": [fl.file_entry(folder / view_name, **{k: v for k, v in view_entry.items() if k != "file"})],
-                "dumps": [fl.file_entry(folder / dump_name, tool=fmt.PACKAGES[0])],
+                "dumps": [fl.file_entry(folder / dump_name, tool=(fmt.DUMP_TOOL or fmt.PACKAGES)[0])],
                 "tally": [fl.file_entry(tally_path)],
                 "dependencies": [
                     *({"name": p, "version": e[p][0], "pin": el.tag(p, e[p][0]), "role": "dump-tool"} for p in fmt.PACKAGES),
+                    *([{"name": fmt.DUMP_TOOL[0], "version": fmt.DUMP_TOOL[1], "pin": el.tag(*fmt.DUMP_TOOL), "role": "dump-tool"}] if fmt.DUMP_TOOL else []),
                     {"name": "linux", "version": uname, "pin": el.linux_pin(e["linux"]),
                      "role": "driver"}],
                 **fmt.disc_fields(el, copies["a"], view_entry["mount"])}
@@ -922,7 +923,7 @@ def one(slug, a):
         el.use(formats.fs_of(slug))
         if a.unexpected:
             odd = json.loads((el.REPO / ".corpus-work" / el.FS / "observe" / f"{slug}.observation.json").read_text(encoding="utf-8")).get("unexpected") or []
-            print("\n".join(odd), end="\n" if odd else "")
+            print("\n".join(odd).encode("utf-8", "backslashreplace").decode(), end="\n" if odd else "")   # a name may hold half a surrogate pair
             return 1 if odd else 0
         run = lambda: observe(slug, a.packing or el.CATALOG / "packing.json", a.work, not a.no_validate)  # noqa: E731
         server = os.environ.get("CORPUS_VM_SERVER")

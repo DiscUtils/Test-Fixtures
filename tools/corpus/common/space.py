@@ -28,6 +28,9 @@ def space_of(volume):
         return None
     if fmt == "ntfs":
         unit, numbers, by = get("cluster_size"), (get("clusters"), get("free_clusters"), get("free_clusters")), "windows"
+    elif fmt == "refs":   # Windows takes what it holds in reserve from its free clusters; a volume of 1.2 has no reserve
+        unit, by = get("cluster_size"), "windows"
+        numbers = (get("clusters"), None if None in (get("free_clusters"), get("reserved_clusters")) else get("free_clusters") + get("reserved_clusters"), get("free_clusters"))
     else:
         unit, numbers, by = get("statfs_frsize"), (get("statfs_blocks"), get("statfs_bfree"), get("statfs_bavail")), "linux"
     if unit is None or None in numbers or numbers[1] > numbers[0]:  # more free than there is: the driver repeats a damaged count
@@ -66,7 +69,7 @@ def main():
             if "volume" not in head:
                 continue
             own = space_of(head["volume"])
-            given = own if head["volume"].get("format") == "ntfs" else windows.get(head["fixture"], own)
+            given = own if head["volume"].get("format") in ("ntfs", "refs") else windows.get(head["fixture"], own)
             if head["volume"].get("space") == given:
                 continue
             changed[given["by"] if given else "none"] += 1

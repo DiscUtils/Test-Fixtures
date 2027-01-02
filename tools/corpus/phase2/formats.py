@@ -84,6 +84,8 @@ class Format:
     ENV_FILE = None             # the environment file in /opt/corpus; None: env-<fs>.tsv
     PACKAGES = ()               # the env.tsv rows whose tools go on PATH (<prefix>/sbin, <prefix>/bin), on the host and in the VM;
     #                             the first is the dependency a dump's `tool` names
+    DUMP_TOOL = ()              # (name, version) of a dump program of the plug-in itself, which no row of env.tsv has; then PACKAGES may be empty
+    READERS_TABLE = None        # the script of the plug-in that writes readers.tsv, where readers-table.py does not
     TOOL_ROWS = ()              # more env.tsv rows whose programs steps, the dump and the checker may use, not on PATH, and among
     #                             the dependencies only when it formats a disk (ext4: quota; udf: genisoimage). A program of neither PACKAGES nor these rows does not run
     TAGS = {}                   # {package: "{}"}: how a version is written as a release tag, where it is not "v{}"

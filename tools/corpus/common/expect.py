@@ -585,6 +585,26 @@ class Ntfs(ByKinds):
     proof_of_right = True
 
 
+class Refs(ByKinds):
+    """The listing is Server 2025's, which confirm.py of corpus-refs compares with what was written; its mistakes.py runs the wrong readers
+    and gives `choice` to one whose answer is the lenient one."""
+    fs = "refs"
+    proof_of_right = True
+
+
+class Zfs(ByKinds):
+    """The listing is OpenZFS's, from a fresh import of the stored pool; the set's wrong readers are compared with every right answer of the case."""
+    fs = "zfs"
+    proof_of_right = True
+
+
+class ReiserFs(ByKinds):
+    """The listing is that of the kernel named in the manifest; where it departs from the right answer, expect.tsv has the right one. The set's
+    wrong readers are compared with every right answer of the case."""
+    fs = "reiser3"
+    proof_of_right = True
+
+
 class Vhd(ByKinds):
     """The listing is what was written, and mistakes.py of corpus-vhd compares the wrong readers with it and with the second answer of a case."""
     fs = "vhd"
@@ -593,6 +613,12 @@ class Vhd(ByKinds):
 
 class Vhdx(Vhd):
     fs = "vhdx"
+
+
+class Vmdk(ByKinds):
+    """The listing is what was written, and mistakes.py of corpus-vmdk compares the wrong readers with it and with the second answer of a case."""
+    fs = "vmdk"
+    proof_of_right = True
 
 
 class Exfat(ByKinds):
@@ -881,7 +907,7 @@ class Raw:
             self.work.cleanup()
 
 
-ADAPTERS = {"fat": Fat, "squashfs": Squashfs, "udf": Udf, "lvm": Lvm, "xfs": Xfs, "exfat": Exfat, "btrfs": Btrfs, "iso9660": Iso9660, "partitions": Partitions, "ntfs": Ntfs, "ext4": Ext4, "vhd": Vhd, "vhdx": Vhdx}
+ADAPTERS = {"fat": Fat, "squashfs": Squashfs, "udf": Udf, "lvm": Lvm, "xfs": Xfs, "exfat": Exfat, "btrfs": Btrfs, "iso9660": Iso9660, "partitions": Partitions, "ntfs": Ntfs, "refs": Refs, "zfs": Zfs, "reiser3": ReiserFs, "ext4": Ext4, "vhd": Vhd, "vhdx": Vhdx, "vmdk": Vmdk}
 
 
 def open_catalog(folder, hand=None):
@@ -1727,6 +1753,9 @@ def space_ranges(volume):
         return {"used": (size - free, size - free), "free": (free, free)}
     if volume["format"] == "ext4":                            # with or without the reserve, and the metadata
         return {"used": (size - free, volume["bytes"] - free), "free": (available, free)}
+    if volume["format"] == "refs":                            # the driver counts clusters that it promised to files as used; on the disk they are free
+        promised = (own("promised_clusters") or 0) * own("cluster_size")
+        return {"used": (size - free - promised, size - available), "free": (available, free + promised)}
     if volume["format"] == "xfs" and own("geometry") and own("ag_geometry"):
         shape = own("geometry")
         log = shape["logblocks"] if shape["logstart"] else 0

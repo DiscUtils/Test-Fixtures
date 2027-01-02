@@ -6,6 +6,7 @@ Usage:
 
 --observations   folders with <slug>*.observation.json (default .corpus-work/<fs>/observe and images/<fs>)
 --check          write nothing; exit 1 when the table is not what the observations give
+A format whose plug-in names another script (READERS_TABLE: refs) is left alone: exit 2, with --check 0.
 
 An observation gives rows for each of its cases, by their names of today:
   reader    the reader run: the driver that `where` names, a working system
@@ -296,6 +297,8 @@ def main():
         fmt = formats.load(a.fs)
     except formats.Fatal:
         fmt = formats.Format()   # a format without an engine: its observations have the common shape
+    if fmt.READERS_TABLE:
+        sys.exit(print(f"readers-table {a.fs}: the table is that of {fmt.READERS_TABLE}", file=sys.stderr) or 0 if a.check else 2)
     records, names = casebook.cases(catalog), casebook.names(catalog)
     new, skipped, seen, latest = [], 0, set(), {}
     for path in sorted(p for d in a.observations or (a.root / ".corpus-work" / a.fs / "observe", images) for p in Path(d).glob("*.observation.json")):

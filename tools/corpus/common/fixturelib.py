@@ -209,7 +209,7 @@ def image_dir(fmt, create=False):
 # ---- stored images: dynamic VHDX containers --------------------------------------------------------------------------------
 
 CONTAINER = "vhdx"           # every image in the store is a dynamic VHDX holding the raw disk the build made (fixture.md section 1)
-STORED = (CONTAINER, "vhd")   # the extensions of the store's files: a VHD or VHDX that is itself under test is stored as it is (manifest: container none)
+STORED = (CONTAINER, "vhd", "vmdk")   # the extensions of the store's files: a VHD, VHDX or VMDK file that is itself under test is stored as it is (manifest: container none)
 VHDX_BLOCK_SIZE = "1M"       # the VHDX block size, unless a build names another
 WORK_EXT = ".dd"             # a work image (the build's, or one unpacked from the store): a raw disk, sparse
 
