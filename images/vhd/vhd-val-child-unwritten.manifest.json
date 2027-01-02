@@ -1,0 +1,102 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "vhd-val-child-unwritten",
+  "catalog": "vhd",
+  "images": [
+    {
+      "file": "vhd-val-child-unwritten-img0.vhd",
+      "role": "image",
+      "container": "none",
+      "place": "disk.vhd",
+      "bytes": 81920,
+      "sha256": "2b52cf94fb3f2c7cb316e60bbe32b707c1e55c31c24231fb8a290b736ef9f43e",
+      "published": {
+        "path": "vhd-1/vhd-val-child-unwritten-img0.vhd.zst",
+        "bytes": 287,
+        "sha256": "936f29523f2088051a92318387d7c21942c9b971054733b533d932a1983403e8"
+      }
+    },
+    {
+      "file": "vhd-val-child-unwritten-img1.vhd",
+      "role": "parent",
+      "container": "none",
+      "place": "parent.vhd",
+      "bytes": 4210688,
+      "sha256": "d27103b17ea9d2300e4741a1282e71a299e0835339e445b5b21cfa783f940113",
+      "published": {
+        "path": "vhd-1/vhd-val-child-unwritten-img1.vhd.zst",
+        "bytes": 103470,
+        "sha256": "033c5ab6ecfb1f0072f6d1982743e063853dba13581fd167c68b0cc84cf4fa4c"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "vhd-val-child-unwritten.view.jsonl",
+      "bytes": 521,
+      "sha256": "96e58a95a4ddb3803b09107e730edb1d747fe494d2d62255aa481d41bcb4932c",
+      "driver": "windows",
+      "mount": [],
+      "published": {
+        "path": "vhd-1/vhd-val-child-unwritten.view.jsonl.zst",
+        "bytes": 356,
+        "sha256": "c1cff3a106caeea69bfe5cfc7ee9f6a2cbc750aada8b8c04064b9cb501211e22"
+      }
+    }
+  ],
+  "dumps": [],
+  "tally": [
+    {
+      "file": "vhd-val-child-unwritten.tally.json",
+      "bytes": 597,
+      "sha256": "e41537bb7af579040fd2818236f86a89b70cb54e8326c7025440b080c0e67766",
+      "published": {
+        "path": "vhd-1/vhd-val-child-unwritten.tally.json.zst",
+        "bytes": 287,
+        "sha256": "ab0edeb8b9b5557ebc49604f93db9851fad9113108d4e64af6849bad9db8e94d"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "windows",
+      "version": "Server 2025, 10.0.26100.32230 (vhdmp.sys 10.0.26100.1591)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "cases": [
+      {
+        "id": "VHD-VAL-BAT-003",
+        "class": "VAL",
+        "volume": true,
+        "form": "A differencing disk whose entry is 0xFFFFFFFF for a block that holds data in the parent",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that returns zeros for an unused entry of a differencing disk, as it does for a dynamic one, shows zeros where the parent holds data",
+        "proven": true
+      },
+      {
+        "id": "VHD-VAL-BAT-005",
+        "class": "VAL",
+        "volume": true,
+        "form": "Table Offset points behind a gap or other data, so the BAT does not follow the dynamic header directly",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that takes the BAT at the fixed offset 1536 uses other bytes as entries and returns wrong data or errors for every block",
+        "proven": true
+      },
+      {
+        "id": "VHD-VAL-PARENT-007",
+        "class": "VAL",
+        "volume": true,
+        "form": "Platform Data Space holds 512 or a multiple of it as a count of bytes, while the text defines a count of sectors",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes it as sectors reserves or reads 512 times too much, finds the area past the end of the file and refuses the disk",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,32 @@
+structure	size	locator	kind	pointer
+footer	512	the last 512 bytes of the file (file size - 512); files made before Virtual PC 2004 may have 511 bytes	fixed	vhd-spec Hard Disk Footer Field Descriptions
+footer copy	512	file offset 0 (dynamic and differencing disks only)	fixed	vhd-spec Dynamic Hard Disk Image
+disk geometry	4	footer (or footer copy) + 56	fixed	vhd-spec Disk Geometry
+fixed disk data		file offset 0 up to the footer (fixed disks)	fixed	vhd-spec Fixed Hard Disk Image
+dynamic header	1024	the file offset in the footer's Data Offset (byte 16, 8 bytes)	field	vhd-spec Dynamic Disk Header
+parent unicode name	512	dynamic header + 64	field	vhd-spec Dynamic Disk Header
+parent locator entry	24	entry k (0..7) at dynamic header + 576 + 24 * k	field	vhd-spec Parent Locator Entries
+parent locator data		the file offset in an entry's Platform Data Offset (byte 16); Platform Data Length bytes within Platform Data Space	field	vhd-spec Parent Locator Entries
+parent chain		walked: each differencing disk names its parent by the parent locators and Parent Unicode Name, matched by Parent Unique ID against the parent's footer Unique Id	field	vhd-spec Implementing a Differencing Hard Disk
+BAT		the file offset in the dynamic header's Table Offset (byte 16); Max Table Entries entries of 4 bytes, padded to 512	field	vhd-spec Block Allocation Table and Data Blocks
+BAT entry	4	entry n at Table Offset + 4 * n	field	vhd-spec Block Allocation Table and Data Blocks
+block		block n at BAT[n] * 512 (BAT[n] = 0xFFFFFFFF: none): the sector bitmap, padded to 512, then the data	field	vhd-spec Block Allocation Table and Data Blocks
+sector bitmap		at BAT[n] * 512, one bit per sector of the block, padded to 512	field	vhd-spec Block Allocation Table and Data Blocks
+block data		behind the sector bitmap of block n: BAT[n] * 512 + padded bitmap size	field	vhd-spec Block Allocation Table and Data Blocks
+tdbatmap header	512	Table Offset + Max Table Entries * 4 rounded up to 512 (blktap creator only)	field	blktap:include/vhd.h:165
+tdbatmap		the file offset in the tdbatmap header's batmap_offset (byte 8); batmap_size sectors	field	blktap:include/vhd.h:165
+keyhash	65	tdbatmap header + 29	field	blktap:include/vhd.h:159
+vhd_footer	512	the last 512 bytes of the file (file size - 512); files made before Virtual PC 2004 may have 511 bytes; copy at file offset 0 (dynamic and differencing disks only)	fixed	qemu:block/vpc.c:64
+hd_ftr	512	the last 512 bytes of the file (file size - 512); files made before Virtual PC 2004 may have 511 bytes; copy at file offset 0 (dynamic and differencing disks only)	fixed	blktap:include/vhd.h:50
+VHDFooter	512	the last 512 bytes of the file (file size - 512); files made before Virtual PC 2004 may have 511 bytes; copy at file offset 0 (dynamic and differencing disks only)	fixed	virtualbox:src/VBox/Storage/VHD.cpp:64
+vhdi_file_footer	512	the last 512 bytes of the file (file size - 512); files made before Virtual PC 2004 may have 511 bytes; copy at file offset 0 (dynamic and differencing disks only)	fixed	libvhdi:libvhdi/vhdi_file_footer.h:34
+vhd_dyndisk_header	1024	the file offset in the footer's Data Offset (byte 16, 8 bytes)	field	qemu:block/vpc.c:102
+dd_hdr	1024	the file offset in the footer's Data Offset (byte 16, 8 bytes)	field	blktap:include/vhd.h:132
+VHDDynamicDiskHeader	1024	the file offset in the footer's Data Offset (byte 16, 8 bytes)	field	virtualbox:src/VBox/Storage/VHD.cpp:121
+vhdi_dynamic_disk_header	1024	the file offset in the footer's Data Offset (byte 16, 8 bytes)	field	libvhdi:libvhdi/vhdi_dynamic_disk_header.h:34
+vhd_dyndisk_header.parent_locator	24	entry k (0..7) at dynamic header + 576 + 24 * k	field	qemu:block/vpc.c:126
+prt_loc	24	entry k (0..7) at dynamic header + 576 + 24 * k	field	blktap:include/vhd.h:111
+VHDParentLocatorEntry	24	entry k (0..7) at dynamic header + 576 + 24 * k	field	virtualbox:src/VBox/Storage/VHD.cpp:112
+dd_batmap_hdr	512	Table Offset + Max Table Entries * 4 rounded up to 512 (blktap creator only)	field	blktap:include/vhd.h:165
+vhd_keyhash	65	tdbatmap header + 29	field	blktap:include/vhd.h:159
+file		file offset 0, the whole file: for a cut, or bytes that no structure of the base names	fixed	vhd-spec Overview
