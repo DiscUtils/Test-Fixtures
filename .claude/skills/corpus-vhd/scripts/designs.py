@@ -137,6 +137,8 @@ def unknown(i, s):
 fix("vhd-chk-parent-009", "VHD-CHK-PARENT-009", over(), lambda d: slots(d, unknown), files=(*P, "other.vhd"), decoys=("other.vhd",))
 def empty(i, s): i.fill(struct.unpack(">Q", s[0][16:])[0], 4096); s[0] = bytes(24)
 def alone_there(d): i = d["child/disk.vhd"]; s = f.slots(i); empty(i, s); [f.slot(i, k, x) for k, x in enumerate(s)]
+FULL_PATH = {"vhd-val-parent-002": "base/parent.vhd", "vhdx-val-parent-010": "base/parent.vhdx"}      # the child holds a placeholder for the full path of this file (bases.FULL), and no other way to it
+fix("vhd-val-parent-002", "VHD-VAL-PARENT-002", over(), files=(A, "base/parent.vhd"))
 C3 = "vhd-val-parent-003"
 fix("vhd-val-parent-010", "VHD-VAL-PARENT-010", Disk(8 * M).put(0, 2 * M, "/parent", C3).put(4 * M, 64 * K, "/image", C3), alone_there, files=("child/disk.vhd", "base/parent.vhd"), base=C3)
 fix("vhd-val-parent-014", "VHD-VAL-PARENT-014", Disk(4 * M).put(0, 2 * M, "/base").put(256 * K, 512 * K, "/middle").put(512 * K, 512 * K), files=(A, "middle.vhd", "base.vhd"))
@@ -299,6 +301,7 @@ fix("vhdx-val-parent-005", "VHDX-VAL-PARENT-005", Disk(8 * M).put(0, M, "/parent
 fix("vhdx-dmg-parent-006", "VHDX-DMG-PARENT-006", None, files=PX)
 fix("vhdx-val-parent-008", "VHDX-VAL-PARENT-008", kid(), edit(lambda i: f.header(i, 16, OTHER.bytes_le), "parent.vhdx"), files=PX)
 fix("vhdx-val-parent-009", "VHDX-VAL-PARENT-009", Disk(8 * M).put(0, M, "/parent").put(5 * M, 64 * K), files=("child/disk.vhdx", "base/parent.vhdx", "child/parent.vhdx"), decoys=("child/parent.vhdx",))
+fix("vhdx-val-parent-010", "VHDX-VAL-PARENT-010", Disk(8 * M).put(0, M, "/parent").put(3 * M, M, "/parent").put(4 * M, 64 * K), files=(X, "base/parent.vhdx"))
 fix("vhdx-val-parent-012", "VHDX-VAL-PARENT-012", Disk(8 * M).put(0, 3 * M, "/base").put(M, 512 * K, "/middle").put(4 * M, M, "/middle").put(M + 256 * K, 512 * K).put(6 * M, M), files=(X, "middle.vhdx", "base.vhdx"))
 fix("vhdx-val-parent-014", "VHDX-VAL-PARENT-014", Disk(64 * M).put(0, 2 * M, "/parent").put(40 * M, 2 * M, "/parent").put(41 * M, 64 * K).put(60 * M, M), files=PX)
 fix("vhdx-val-parent-015", "VHDX-VAL-PARENT-015", Disk(8 * M - 256 * K).put(0, M, "/parent").put(7 * M, 768 * K, "/parent").put(3 * M, M).put(7 * M + 512 * K, 4096), files=PX)

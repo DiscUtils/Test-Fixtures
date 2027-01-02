@@ -15,7 +15,7 @@ A line per entry of `expect.cases`, or one per difference (at most 20 for an ent
     named      only names and types were given for them, and they agree
     unasked    no command gave anything for the entry's objects, or the entry is about the volume, whose own values are not compared (the
                note counts the values of its objects that agree): the source that defines the format decides
-    unfollowed the log, a program in it or the listing cannot be followed here: nothing is known. A person looks
+    unfollowed the log, a program in it or the listing cannot be followed here, or a closed writer made the disk: nothing is known. A person looks
 What a command leaves to the writer (the time of a write, a default mode, the size of a folder) is not compared, nor is what a program that
 this script does not know may have changed. Prints one line of counts. Exit 0; 1 with a `failed`; 2 when it could not run. Python 3.9+, standard library."""
 import argparse
@@ -509,6 +509,16 @@ def read_view(manifest, folders):
     return lines or None
 
 
+def closed(build, folder):
+    """Whether the disk, or the one that it was made from, was imported from a closed writer."""
+    while not build.get("closed"):
+        base = folder / f"{(build.get('base_fixture') or {}).get('slug')}.build.json"
+        if not base.is_file():
+            return False
+        build = fl.load_json(base)
+    return True
+
+
 def of_fixture(path, folders):
     """The rows of one fixture."""
     slug = path.name.removesuffix(".manifest.json")
@@ -516,6 +526,8 @@ def of_fixture(path, folders):
     owner = re.sub(r"-img\d+\.\w+$", "", manifest["images"][0]["file"])   # another fixture's image, read with its keys: that one's log
     build = fl.load_json(path.parent / f"{owner}.build.json")
     entries = manifest.get("expect", {}).get("cases", [])
+    if closed(build, path.parent):
+        return [(slug, e["id"], "unfollowed", 0, "", "", "", "", "a closed writer made the disk: its steps are in `closed` of the build record, and no command of the log wrote them") for e in entries]
     design = path.parents[2] / "catalog" / path.parent.name / "designs" / f"{owner}.json"   # says itself which bytes a volume has that no command names
     whole = fl.load_json(design) if design.is_file() else {}
     design = {k: v for k, v in whole.items() if k == "content"}

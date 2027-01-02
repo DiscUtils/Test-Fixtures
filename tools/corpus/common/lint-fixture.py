@@ -24,7 +24,8 @@ Per fixture [code]:
                                               is beside this one and lists the file with the same bytes and sha256
   keys-name, keys-missing, keys-unlisted      a view's `keys` names <slug>.keys.json, which is beside the manifest; a keys file no
                                               view names
-  image-/view-/dump-/tally-missing, -bytes, -sha256, image-container, zst-read, published-bytes, published-sha256
+  image-/view-/dump-/tally-missing, -bytes, -sha256, image-container, full-path, zst-read, published-bytes,
+  published-sha256
                                               verify-manifest.py's checks (the one implementation): each image of the manifest is
                                               in the image store folder of the format (fixturelib.image_dir: $CORPUS_IMAGE_STORE/
                                               <format>, default images/ of the main checkout), a VHDX container with the manifest's
@@ -521,6 +522,7 @@ class Lint:
                 rest["closed"] = {k: v for k, v in rest["closed"].items() if k != "job_text"}
             if kind == "manifest":
                 rest.pop("expect", None)
+                rest["images"] = [{k: v for k, v in e.items() if k != "full_path"} for e in rest.get("images") or [] if isinstance(e, dict)]   # a placeholder in the image
             parts.append((f"{slug}.{kind}.json", rest))
             for where, part in parts:
                 for s in fl.strings(part):

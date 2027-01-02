@@ -7,7 +7,7 @@ not this text. What makes a form a case, and what valid, damage, guard and check
 |---|---|
 | To become a case | 0 |
 | Cannot be built | 0 |
-| Not decided | 41 |
+| Not decided | 40 |
 | Left out | 61 |
 
 ## Not decided
@@ -73,11 +73,6 @@ Nobody has judged these yet, or no class of the rule book fits them. The reason 
   - Mistake of a careless reader: A reader that asks the parent for sectors past its end returns the parent's footer or an error where zeros are due
   - Old name: VHD-VAL-PARENT-017
   - Where it comes from: blktap:vhd/lib/vhd-util-resize.c:1072 vhd_dynamic_grow_fast
-- **the only locator is w2ku with an absolute** (valid): The only locator is W2ku with an absolute path, no W2ru; the parent lies in another directory than the child, which only this path names
-  - Reason: The parent is named only by a full Windows path. Needs an answer that does not hang on a path of the host.
-  - Mistake of a careless reader: A reader that reads only W2ru, or looks only beside the child, finds no parent and refuses the disk although the file names it
-  - Old name: VHD-VAL-PARENT-002
-  - Where it comes from: vhd-spec Implementing a Differencing Hard Disk
 - **the sector with the w2ru path reads as** (damage): The sector with the W2ru path reads as zeros; its entry (code, length, offset), another locator and the parent name are sound and still lead to the parent. Written: all else; not written: the path
   - Reason: The relative path's sector is lost; another path is sound. Its answer falls back on the parent name, which Windows never uses.
   - Mistake of a careless reader: A reader that takes the empty path and does not go on to the next locator or the name refuses the disk or opens the directory

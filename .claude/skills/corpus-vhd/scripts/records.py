@@ -2,7 +2,7 @@
 base), what the disk shows, the files, and the second accepted answer. Run after build.py; the sentences of a case stay as they are."""
 import hashlib, json, os, re, struct, sys
 import build, designs, forms as f, pages
-from bases import WIN, HOLD, OPEN, SHELL
+from bases import WIN, HOLD, OPEN, SHELL, FULL
 from forms import K, M, G, T
 ROOT = os.path.join(build.HERE, "../../../..")
 OPTION = {"vhd": "hyperv:", "vhdx": "hyper-v:"}
@@ -73,8 +73,9 @@ def steps(name):
     if name in ("vhd-val-bat-008", "vhd-dmg-bitmap-009"): return "vhd-util", shell(name)
     words = {"create": lambda s: f"create {s[1]}: {s[2]} bytes, " + ("fixed" if s[6] else f"block {s[3]}, sector {s[4]}"), "child": lambda s: f"create {s[1]} as a child of {s[2]}" + (f", block {s[3]}" if s[3] else ""),
              "write": lambda s: f"write {s[1]} at {s[2]}+{s[3]}", "every": lambda s: f"write {s[1]} from {s[2]} on every {s[3]} bytes {s[4]}, {s[5]} times", "zero": lambda s: f"write zeros to {s[1]} at {s[2]}+{s[3]}",
-             "resize": lambda s: f"resize {s[1]} to {s[2]}", "bytes": lambda s: f"write another disk file into {s[1]} at {s[2]}", "mkdir": lambda s: f"folder {s[1]}", "move": lambda s: f"move {s[1]} to {s[2]}"}
+             "resize": lambda s: f"resize {s[1]} to {s[2]}", "bytes": lambda s: f"write another disk file into {s[1]} at {s[2]}", "mkdir": lambda s: f"folder {s[1]}", "move": lambda s: f"move {s[1]} to {s[2]}", "copy": lambda s: f"copy {s[1]} to {s[2]}"}
     text = "virtdisk on Windows Server 2025 (what New-VHD calls): " + "; ".join(words[s[0]](s) for s in WIN[name])
+    if name in FULL: text = text.replace(FULL[name], "the far parent").replace(FULL[name].rpartition("\\")[0], "for it on another drive, X:, whose path fills the parent's full path up to 200 characters")
     if name in HOLD: text += "; attach it for writing; write through at " + ", ".join(f"{s[1]}+{s[2]}" for s in HOLD[name][:6]) + (f" and so on, {len(HOLD[name])} writes" if len(HOLD[name]) > 6 else "") + "; cut the machine's power with the disk attached, so that the log waits"
     return "hyper-v", text
 def shell(name): return "; ".join(x.split("; ", 1)[-1] for x in SHELL.split("\n") if name + '"' in x).replace("$VHDUTIL", "vhd-util").replace("$QEMU", "qemu-img")

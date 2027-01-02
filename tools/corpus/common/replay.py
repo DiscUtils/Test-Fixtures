@@ -81,6 +81,13 @@ def logged_kernel(argv):
     return next((argv[i + 1] for i, a in enumerate(argv[:-1]) if a == "--kernel"), None)
 
 
+def renamed(argv, old, new):
+    """A logged command of a fixture whose catalog was named `old` at the build, with the places that carry the catalog's name today (`new`): the skill's
+    scripts, the environment file, --fs. What the command puts on the disk, or calls a file of $WORK, stays."""
+    out = [re.sub(rf"(/skills/corpus-|^\$TOOLS/env-){old}(?=[/.-])", lambda m: m[1] + new, a) for a in argv]
+    return [new if a == old and out[i - 1:i] == ["--fs"] else a for i, a in enumerate(out)]
+
+
 def recipe(build):
     """(image file name, [("host", entry) | ("vm", [entries])]) from the build record's log (the module's
     docstring says from where). A boot starts at its open mark, the note vmjob.py logs before it opens the volume; in a log
@@ -89,6 +96,9 @@ def recipe(build):
     log = [e for e in build.get("log", []) if isinstance(e, dict) and (e.get("kind") == "run" or mark(e))]
     marked = any(map(mark, log))
     log.sort(key=lambda e: e.get("timestamp", ""))
+    old, new = fl.log_slug(build).split("-")[0] if build.get("built_as") else None, build.get("catalog")
+    if old and new and old != new:
+        log = [{**e, "argv": renamed(e["argv"], old, new)} if e.get("argv") else e for e in log]
     if build.get("base_fixture"):   # the disks are the stored base's; the recipe is the host steps on them
         return f"{fl.log_slug(build)}-img0.dd", [("host", e) for e in log if e.get("kind") == "run"]
     starts = [i for i, e in enumerate(log) if fl.sizes_image(e)]

@@ -82,6 +82,11 @@ with tempfile.TemporaryDirectory(prefix="corpus-written-") as tmp:
     check("an entry about the volume is not vouched for by its files", r[0][2] == "unasked" and "agree" in r[0][8], r)
     r = rows(d, [*MAKE, ["python3", "$REPO/x/unknown.py", "$MOUNT"]], GOOD)
     check("an unknown program at the root: nothing is known", r[0][2] == "unfollowed", r)
+    (d / f"{S}.build.json").write_text(json.dumps({"log": [], "closed": {"writer": "w"}}), encoding="utf-8")
+    r = written.of_fixture(d / f"{S}.manifest.json", [d])
+    check("a closed writer's disk: nothing is known", [x[2] for x in r] == ["unfollowed"], r)
+    (d / f"{S}-2.build.json").write_text(json.dumps({"log": [], "base_fixture": {"slug": S}}), encoding="utf-8")
+    check("nor of a disk that was made from it", written.closed(json.loads((d / f"{S}-2.build.json").read_text()), d) and not written.closed({"log": []}, d))
     r = rows(d, MAKE, [{**x, "content": {**x["content"], "ranges": [{"offset": 0, "length": 5000, "kind": "undefined"}], "sha256": sha(b"x")}} if x["path"] == C + "/f" else x for x in GOOD])
     check("the ranges of the view are not believed", r[0][2] == "differs", r)
     V = [["btrfs", "subvolume", "create", M + "/v"], ["touch", M + "/v/a"], ["btrfs", "subvolume", "create", M + "/v/in"], ["touch", M + "/v/in/b"], ["btrfs", "subvolume", "snapshot", M + "/v", M + "/w"],
