@@ -23,6 +23,8 @@ def main():
         print(__doc__, file=sys.stderr)
         return 2
     out = Path(sys.argv[1])
+    if out.is_dir():
+        sys.exit(f"results-check: {out} is a folder; give the unit's output file")
     unit = out.parent
     if not (unit / "given.jsonl").is_file() or (unit / "fix-list.txt").is_file():
         print("results-check: no records given to this unit, nothing to check")

@@ -107,6 +107,14 @@ win("vhdx-val-parent-015", vhdx("parent.vhdx", 16 * M), w("parent.vhdx", 0, M, "
     w("disk.vhdx", 12 * M, 64 * K), ["resize", "disk.vhdx", 8 * M - 256 * K, 1])
 win("vhdx-val-parent-020", vhdx("parent.vhdx", 8 * M), w("parent.vhdx", 0, M, "/parent"), w("parent.vhdx", 7 * M, M, "/parent"), child("disk.vhdx", "parent.vhdx", M), ["resize", "disk.vhdx", 10 * M, 0], w("disk.vhdx", 5 * M, 64 * K))
 
+# ---- a parent on another drive: Windows then writes the full path and no relative one. machine.ps1 gives the machine a drive X: for it
+import importlib.util
+spec = importlib.util.spec_from_file_location("lay_out", os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../../tools/corpus/common/lay-out.py")); lay_out = importlib.util.module_from_spec(spec); spec.loader.exec_module(lay_out)
+FULL = {f"{cat}-val-parent-{n}": lay_out.filled("X:\\corpus-full-path", f"base/parent.{cat}", 400, "utf-16-le", "")[1] for cat, n in (("vhd", "002"), ("vhdx", "010"))}
+def far(name, ext, make, *writes):
+    p = FULL[name]; win(name, ["mkdir", p.rpartition("\\")[0]], make(p, 8 * M), *(w(p, at, n, "/parent") for at, n in writes), child(f"disk.{ext}", p, M if ext == "vhdx" else 0), w(f"disk.{ext}", 4 * M, 64 * K), ["mkdir", "base"], ["copy", p, f"base/parent.{ext}"])
+far("vhd-val-parent-002", "vhd", vhd, (0, 2 * M)); far("vhdx-val-parent-010", "vhdx", vhdx, (0, M), (3 * M, M))
+
 # ---- the base of the log cases, and disks whose log Windows itself leaves pending when the machine loses its power
 win("vhdx-log-base", vhdx("disk.vhdx", 8 * M), w("disk.vhdx", 0, M), w("disk.vhdx", M, M), w("disk.vhdx", 2 * M, M), w("disk.vhdx", 7 * M, M))
 def hold(name, size, *blocks): win(name, vhdx("disk.vhdx", size)); HOLD[name] = [["write", b * M, n, None, "/image"] for b, n in blocks]

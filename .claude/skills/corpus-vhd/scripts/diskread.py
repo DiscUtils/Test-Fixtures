@@ -38,6 +38,7 @@ class Disk:
         if depth > 50: raise Endless("opens parents without end")
         self.files, self.place, self.sw, self.depth, self.f = files, place, sw, depth, files[place]; self.folder = place.rpartition("/")[0]
     def has(self, *names): return any(n in self.sw for n in names)
+    def path(self, p): return ntpath.basename(p) if self.has("file_name_only") else ntpath.splitdrive(p)[1].lstrip("\\") if self.has("joins_full_path") else p
     def file(self, at, n):
         """bytes of the file; behind its end nothing, which is an error"""
         if at < 0: raise IndexError("a negative file offset")
@@ -142,10 +143,11 @@ class Vhd(Disk):
             if self.has("first_locator"): found = [(0, text)]; break
             found.append((0 if self.has("in_order", "unknown_is_path") else 1 if code == b"W2ru" else 2, text))
         if self.has("absolute_only"): found = [x for x in found if x[0] == 2]
+        if self.has("relative_only"): found = [x for x in found if x[0] == 1]
         name = h[64:576].decode("utf-16-le" if self.has("name_little_endian") else "utf-16-be", "replace").split("\0")[0]
         if not self.has("no_name", "absolute_only", "first_locator", "unknown_is_path"): found.append((4, ntpath.basename(name)))
         for _, path in sorted(found, key=lambda x: x[0]):
-            p = file_at(self.files, self.folder, ntpath.basename(path) if self.has("file_name_only") else path)
+            p = file_at(self.files, self.folder, self.path(path))
             if p is None: continue
             try: return Vhd(self.files, p, self.sw, self.depth + 1, seen, want)
             except Refused as e:
@@ -343,7 +345,8 @@ class Vhdx(Disk):
         for key in ("relative_path", "volume_path", "absolute_win32_path"):
             path = pairs.get(key)
             if path is None: continue
-            p = file_at(self.files, self.folder, ntpath.basename(path) if self.has("file_name_only") else path)
+            if self.has("relative_only") and key != "relative_path": continue
+            p = file_at(self.files, self.folder, self.path(path))
             if p: return Vhdx(self.files, p, self.sw, self.depth + 1, seen, want)
         raise Refused("no parent")
     # ---- blocks

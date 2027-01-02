@@ -162,6 +162,13 @@ restarted = {"log": [run(["truncate", "-s", "1M", IMG], t="01"), run(["env", "mk
 _, steps = replay.recipe(restarted)
 check("recipe: a VM entry belongs to the boot whose mount came before it; a failed boot's entries are dropped",
       [w for w, _ in steps] == ["host", "host", "vm"] and [e["argv"][0] for e in steps[2][1]] == ["mount", "mkdir", "umount"], steps)
+moved = {"fixture": "new1-val-s", "built_as": "old-val-s", "catalog": "new1", "log": [
+    run(["truncate", "-s", "1M", "$WORK/old-val-s-img0.dd"], t="01"), run(["p", "--fs", "old", "$TOOLS/env-old.tsv", "$WORK/old-val-s-img0.dd"], t="02"),
+    run(["$REPO/.claude/skills/corpus-old/scripts/ops.py", "mount", "-t", "old", "$MOUNT/cases/OLD-VAL-A-001"], t="03")]}
+image, steps = replay.recipe(moved)
+check("recipe: a catalog renamed since the build: today's scripts, the disk as it was", image == "old-val-s-img0.dd" and [s["argv"] for _, s in steps[1:]] == [
+      ["p", "--fs", "new1", "$TOOLS/env-new1.tsv", "$WORK/old-val-s-img0.dd"],
+      ["$REPO/.claude/skills/corpus-new1/scripts/ops.py", "mount", "-t", "old", "$MOUNT/cases/OLD-VAL-A-001"]], steps)
 vals ={"REPO": "/r", "WORK": "/w/s", "TOOLS": "/opt/c"}
 check("replay: placeholders put back", replay.real_paths("$WORK/s-img0.dd", vals) == "/w/s/s-img0.dd"
       and replay.real_paths("$TOOLS/vm/vm-run.sh", vals) == "/opt/c/vm/vm-run.sh" and replay.real_paths("$WORKS", vals) == "$WORKS"

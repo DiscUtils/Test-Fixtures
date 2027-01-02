@@ -21,6 +21,8 @@ Rules of the two sets: `catalog/vhd/rules.md`, `catalog/vhdx/rules.md`. Both are
 
 - **`designs.py`** has every fixture: its cases, files, edit and what the disk holds. The expected content comes from there and never from a reader.
 - **A new base** is an entry in `bases.py`. Windows makes every disk again in step 2, with new identifiers, so all images change; do steps 1 and 2 only when a base changes. `bases.py WORK/make WORK/open NAME ...` makes only these disks of qemu-img and vhd-util.
+- **A few new disks for a finished set**, so that the others stay as they are: `bases.py WORK/make`, `machine.ps1 -Phase make -Only SLUG,... -Tag TAG`, `build.py WORK as TAG SLUG ...`, `machine.ps1 -Phase read -Tag TAG`, steps 5 and 6, `finish.py WORK SLUG ...`, steps 8 and 9 for these.
+- **A full path** (`designs.FULL_PATH`, `bases.far`): the parent lies on another drive of the machine, so Windows writes no relative path. Its path there is the placeholder. Windows reads the disk at a second real path, and refuses it as stored.
 - **A new case** gets its mistake in `mistakes.py` (`WRONG`, a switch of `diskread.py`). A mistake that gives an accepted answer means that the disk does not show the case: change the disk, or make the case a candidate.
 - **A wrong checksum** stands over a field that changed, so that a reader that does not verify it shows something else.
 - **`vhdlab/`** is the program that runs in the machine (virtdisk and raw reads). Publish it into WORK/publish.

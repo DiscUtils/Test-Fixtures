@@ -1,8 +1,9 @@
-"""finish.py WORK: the finished files of WORK/out into the image store, the sidecars of every fixture into images/vhd and images/vhdx, and readers.tsv, expect.tsv
-and tally-rules.tsv of the two catalogs. After build.py, machine.ps1 read and readers.py. Then expect.py images/<catalog>."""
+"""finish.py WORK [SLUG ...]: the finished files of WORK/out into the image store, the sidecars of every fixture into images/vhd and images/vhdx, and readers.tsv, expect.tsv
+and tally-rules.tsv of the two catalogs. With slugs only their sidecars are
+written, and the tables whole. After build.py, machine.ps1 read and readers.py. Then expect.py images/<catalog>."""
 import datetime, hashlib, json, os, shutil, sys
 from pathlib import Path
-import build, designs, records
+import build, designs, pages, records
 import fixturelib as fl, seekzstd
 from forms import M
 ROOT = Path(build.HERE).parents[3]
@@ -44,6 +45,7 @@ def sidecars(work, slug, x, cases):
             assert h.hexdigest() == sha, name
             os.replace(tmp, zst); hashes[name] = sha
         images.append({"file": name, "role": role, "container": "none", "place": p, "bytes": src.stat().st_size, "sha256": sha})
+    if slug in designs.FULL_PATH: images[0]["full_path"] = build.full_path(slug, pages.Image.load(f"{work}/out/{slug}/{x['files'][0]}"))
     d = x["disk"] or designs.OPENS.get(slug); driver = VPC if x.get("given") else WINDOWS
     head = {"format": cat} if d is None else {"format": cat, "bytes": d.size, "sector_size": d.sector}
     if d and (up := [i["file"] for i in images if i["role"] == "parent"]): head["parent_chain"] = up
@@ -53,7 +55,7 @@ def sidecars(work, slug, x, cases):
     put(folder / f"{slug}.tally.json", js({"$schema": "../../schemas/fixture-tally-5.schema.json", "fixture": slug, "catalog": cat, "images": [
         {"file": i["file"], "role": i["role"], "tallied": not k, **({} if k else {"volume": {}, "objects": {}, "errors": []})} for k, i in enumerate(images)], "cases": {c: {"at": "volume"} for c in x["cases"]}}))
     rec = cases[x["cases"][0]]; route = routes[slug]; who = TOOL[records.steps(x["base"])[0]] if x["base"] and not x.get("given") else TOOL["virtual-pc" if x.get("given") else "qemu-img"]
-    made = Path(work, "split" if x.get("given") else "made.pkg").stat().st_mtime; out = Path(work, "out", slug, x["files"][0]).stat().st_mtime
+    made = Path(work, "split" if x.get("given") else "made.full.pkg" if slug in designs.FULL_PATH else "made.pkg").stat().st_mtime; out = Path(work, "out", slug, x["files"][0]).stat().st_mtime
     on = {"windows-virtdisk": "hyperv-vm", "virtual-pc": "build-vm"}.get(who["name"], "linux-host")
     put(folder / f"{slug}.build.json", js({"$schema": "../../schemas/fixture-build-5.schema.json", "fixture": slug, "catalog": cat, "dependencies": [who], "log": sorted([
         {"timestamp": stamp(min(made, out)), "on": on, "kind": "note", "text": route["how"]},
@@ -64,6 +66,7 @@ def sidecars(work, slug, x, cases):
     if slug in designs.MAY_REFUSE: text += f"**Two answers are right:** the disk reads exactly as the listing, or it is refused with an error ({designs.MAY_REFUSE[slug]}).\n\n"
     elif both(slug): text += "**Two answers are right:** the disk is refused with an error, or it reads exactly as the listing.\n\n"
     elif d is None: text += f"**Refused:** {e['fails']}.\n\n"
+    if slug in designs.FULL_PATH: text += "**A full path:** the disk names its parent by a full Windows path alone, and the stored file has a placeholder there (`full_path` in the manifest). `lay-out.py` puts the real path in; or intercept the lookup, see `docs/using-the-sets.md`.\n\n"
     text += "".join(f"{c}: {cases[c]['scenario']}. {cases[c]['mistake']}.\n\n" for c in x["cases"]) + "".join(cases[c]["notes"] + "\n\n" for c in x["cases"] if slug in designs.TOLD) + ("Read by Virtual PC 2004 SP1" if x.get("given") else "Read by Windows Server 2025") + (", with an error, as expected.\n" if d is None or slug in designs.STRICT + list(designs.OPENS) else designs.READ.get(slug, ", with the data that was written") + ".\n")
     put(folder / f"{slug}.readme.md", text)
     def part(ext, **more): f = folder / f"{slug}.{ext}"; return [{"file": f.name, "bytes": f.stat().st_size, "sha256": digest(f), **more}]
@@ -78,16 +81,17 @@ def windows(slug, x, a):
 RESULT = {"reads": "reads-as-valid", "error-on-access": "error-on-access", "refuses": "refuses", "opens": "not-detected", "timeout": "hangs", "crash": "crashes"}
 
 
-def main(work):
-    designs.prepare(work); routes.update(json.load(open(work + "/routes.json", encoding="utf-8"))); answers = {a["id"]: a for l in open(work + "/answers.jsonl", encoding="utf-8-sig") for a in [json.loads(l)]}; others = {}
+def main(work, only=()):
+    designs.prepare(work); routes.update(json.load(open(work + "/routes.json", encoding="utf-8"))); answers = build.answers(work); others = {}
     for l in open(work + "/readers.jsonl", encoding="utf-8"): r = json.loads(l); others.setdefault(r["id"], []).append(r)
     for cat in ("vhd", "vhdx"):
         folder = ROOT / "catalog" / cat; cases = {r["id"]: r for l in open(folder / "cases.jsonl", encoding="utf-8") for r in [json.loads(l)]}; rows, expect = [], []
         for slug, x in designs.FIX.items():
             if slug.split("-")[0] != cat: continue
-            sidecars(work, slug, x, cases)
+            if not only or slug in only: sidecars(work, slug, x, cases)
             if x.get("given"): got = [("virtual-pc", VPC["version"], "system", "reader", *(("error-on-access", "the information page opens, the conversion of the disk ends with an error") if "dmg" in slug else ("reads-as-valid", "every sector as written, in the disk it was converted to")), "")]
             else: got = [("windows", "Server 2025 10.0.26100.32230", "system", "reader", *windows(slug, x, answers[slug]), "")]
+            if slug in designs.FULL_PATH: assert build.verdict(x, answers[slug + " as stored"]["ro"])[0] == "refuses"; got = [(*got[0][:5], got[0][5] + ", the path replaced by the real one; as stored: refuses", "")]
             for r in others[slug]:
                 if r["result"] == "checked": code = r["shows"].split(":")[0]; got.append((r["reader"], r["version"], "tool", "checker", "not-detected" if code == "exit 0" else "report-only", "" if x["cases"][0].find("-VAL-") < 0 and code == "exit 0" else build.short(r["shows"])[:160], r["seconds"])); continue
                 if r["result"] == "too large": continue
@@ -95,6 +99,7 @@ def main(work):
                 if word == "differs": word, text = "error-on-access" if " error " in text else "not-detected" if broken else "error-on-access", "differs: " + text
                 else: word = RESULT[word]
                 got.append((r["reader"], r["version"], "tool", "reader", word, text[:320] or "every range as written", r["seconds"]))
+            if slug in designs.FULL_PATH: got[1:] = [(*g[:5], "as stored, for no Windows path is true where it runs: " + g[5], g[6]) for g in got[1:]]
             for c in x["cases"]:
                 rows += [(c, slug, *g[:6], str(g[6]), "", "readers.py" if g[2] == "tool" else "machine.ps1" if g[0] == "windows" else "the disk wizard") for g in got]
                 why = cases[c]["expected"].get("lenient_answer"); edits = "; ".join(f"{e['structure']} at {e['offset']}+{e['size']}" for e in routes[slug].get("edits", []))
@@ -112,5 +117,5 @@ def main(work):
 
 if __name__ == "__main__":
     routes = {}; keep = Path(sys.argv[1], "stored.json"); hashes = json.loads(keep.read_text()) if keep.is_file() else {}
-    try: main(sys.argv[1])
+    try: main(sys.argv[1], sys.argv[2:])
     finally: keep.write_text(json.dumps(hashes))

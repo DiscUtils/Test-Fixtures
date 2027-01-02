@@ -7,7 +7,7 @@ not this text. What makes a form a case, and what valid, damage, guard and check
 |---|---|
 | To become a case | 0 |
 | Cannot be built | 0 |
-| Not decided | 71 |
+| Not decided | 70 |
 | Left out | 89 |
 
 ## Not decided
@@ -93,11 +93,6 @@ Nobody has judged these yet, or no class of the rule book fits them. The reason 
   - Mistake of a careless reader: A reader that looks only at parent_linkage refuses the parent; its user sees a needless refusal of a sound chain
   - Old name: VHDX-VAL-PARENT-007
   - Where it comes from: ms-vhdx 2.6.2.6.3 note 12
-- **the locator has no relative_path the parent is** (valid): The locator has no relative_path; the parent is named only by absolute_win32_path
-  - Reason: The parent is named only by a full Windows path. Needs an answer that does not hang on a path of the host.
-  - Mistake of a careless reader: A reader that knows only relative_path finds no parent; its user sees a needless refusal, or a chain reported as broken
-  - Old name: VHDX-VAL-PARENT-010
-  - Where it comes from: ms-vhdx 2.6.2.6.3
 - **two differencing disks name each other as parent** (guard): Two differencing disks name each other as parent, and each parent_linkage equals the other's DataWriteGuid
   - Reason: Two disks name each other as parent. Realistic only if a user can make it, for example by giving a disk a new parent with Hyper-V's Set-VHD; not tried.
   - Mistake of a careless reader: A reader without a cycle check opens parents for ever; its user sees a hang or a crash when stack or memory runs out

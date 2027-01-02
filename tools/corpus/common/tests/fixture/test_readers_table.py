@@ -341,6 +341,11 @@ with tempfile.TemporaryDirectory(prefix="corpus-readers-e-") as tmp:
     check("an empty volume listed as empty is a read", got("E-VAL-A-002", "bsdtar")[0] == "reads-as-valid", rows)
     check("on a broken image too, and blank lines are no listing", got("E-DMG-A-003", "bsdtar")[0] == "refuses" and got("E-DMG-A-003", "cdrkit")[0] == "refuses", rows)
     check("a listing with a line, and isoinfo without -l, are reads", got("E-VAL-A-004", "bsdtar")[0] == "reads-as-valid" and got("E-VAL-A-004", "cdrkit")[0] == "reads-as-valid", rows)
+    plug = root / "skills/corpus-e/scripts/phase2.py"
+    plug.write_text(plug.read_text(encoding="utf-8").replace("    KERNEL_PROBLEMS", "    READERS_TABLE = 'own.py'\n    KERNEL_PROBLEMS", 1), encoding="utf-8")
+    was = (catalog / "readers.tsv").read_bytes()
+    pe = [subprocess.run([sys.executable, str(COMMON / "readers-table.py"), "e", "--root", str(root), *more], capture_output=True, text=True, env=env) for more in ([], ["--check"])]
+    check("a table that is the plug-in's own stays", [p.returncode for p in pe] == [2, 0] and (catalog / "readers.tsv").read_bytes() == was, [p.stderr for p in pe])
 
 print(f"test_readers_table: {checks} checks, {failures} failures")
 sys.exit(1 if failures else 0)

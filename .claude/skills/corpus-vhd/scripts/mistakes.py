@@ -20,7 +20,7 @@ WRONG = {
     "VHD-VAL-BAT-001": "entry_is_byte|little_endian|entry_is_data", "VHD-VAL-BAT-002": "unused_is_number", "VHD-VAL-BAT-003": "zero_for_parent", "VHD-VAL-BAT-004": "packed", "VHD-VAL-BAT-005": "table_at_1536",
     "VHD-VAL-BAT-006": "entry_32", "VHD-VAL-BAT-008": "exact_count", "VHD-VAL-BAT-009": "blocks_down", "VHD-VAL-BAT-015": "block_2m|bitmap_128", "VHD-VAL-BAT-025": "child_block_in_parent",
     "VHD-VAL-BITMAP-001": "child_whole", "VHD-VAL-BITMAP-002": "low_bit_first", "VHD-VAL-BITMAP-006": "padded_count", "VHD-VAL-FOOTER-014": "copy_first", "VHD-VAL-FOOTER-015": "vhdx_first", "VHD-VAL-FOOTER-019": "raw_without_cookie",
-    "VHD-VAL-PARENT-001": "absolute_only", "VHD-VAL-PARENT-003": "file_name_only", "VHD-VAL-PARENT-005": "locator_big_endian,no_name|locator_big_endian,name_little_endian", "VHD-VAL-PARENT-007": "space_in_sectors",
+    "VHD-VAL-PARENT-001": "absolute_only", "VHD-VAL-PARENT-002": "relative_only|file_name_only|joins_full_path", "VHD-VAL-PARENT-003": "file_name_only", "VHD-VAL-PARENT-005": "locator_big_endian,no_name|locator_big_endian,name_little_endian", "VHD-VAL-PARENT-007": "space_in_sectors",
     "VHD-VAL-PARENT-008": "first_locator", "VHD-VAL-PARENT-010": "stop_at_empty", "VHD-VAL-PARENT-014": "one_level", "VHD-VAL-PARENT-016": "needs_dynamic", "VHD-VAL-PARENT-025": "keep_zero,no_name",
     "VHD-VAL-SIZE-001": "size_from_chs", "VHD-VAL-SIZE-004": "original_size", "VHD-VAL-SIZE-009": "size_32|offset_32", "VHD-VAL-SPLIT-001": "first_piece,copy_first|first_piece,copy_first,short_is_zeros",
     "VHDX-CHK-BAT-020": "reserved_is_zero", "VHDX-CHK-HEADER-004": "no_header_crc", "VHDX-CHK-HEADER-005": "no_version", "VHDX-CHK-IDENT-003": "no_signature", "VHDX-CHK-LOG-028": "no_log_version", "VHDX-CHK-LOG-038": "no_log_crc|no_sequence_is_empty",
@@ -37,7 +37,7 @@ WRONG = {
     "VHDX-VAL-LOG-022": "no_growth", "VHDX-VAL-LOG-026": "log_at_1m,no_sequence_is_empty", "VHDX-VAL-LOG-027": "log_version_always", "VHDX-VAL-LOG-035": "any_sequence", "VHDX-VAL-LOG-045": "flushed_of_each,no_sequence_is_empty",
     "VHDX-VAL-METADATA-003": "items_by_place", "VHDX-VAL-METADATA-007": "unknown_item_refused", "VHDX-VAL-METADATA-008": "guid_alone", "VHDX-VAL-METADATA-012": "offset_minimum", "VHDX-VAL-METADATA-013": "block_32m",
     "VHDX-VAL-METADATA-020": "size_32", "VHDX-VAL-METADATA-021": "sector_512", "VHDX-VAL-METADATA-023": "physical_is_logical", "VHDX-VAL-METADATA-025": "scan_to_empty", "VHDX-VAL-METADATA-029": "every_item", "VHDX-VAL-METADATA-030": "exact_flags",
-    "VHDX-VAL-PARENT-004": "strings_in_turn", "VHDX-VAL-PARENT-005": "narrow_names|length_in_characters", "VHDX-VAL-PARENT-008": "file_write_guid", "VHDX-VAL-PARENT-009": "file_name_only|file_name_only,no_linkage_check", "VHDX-VAL-PARENT-012": "one_level",
+    "VHDX-VAL-PARENT-004": "strings_in_turn", "VHDX-VAL-PARENT-005": "narrow_names|length_in_characters", "VHDX-VAL-PARENT-008": "file_write_guid", "VHDX-VAL-PARENT-009": "file_name_only|file_name_only,no_linkage_check", "VHDX-VAL-PARENT-010": "relative_only|file_name_only|joins_full_path", "VHDX-VAL-PARENT-012": "one_level",
     "VHDX-VAL-PARENT-014": "child_block_in_parent", "VHDX-VAL-PARENT-015": "size_from_parent", "VHDX-VAL-PARENT-017": "locator_means_parent", "VHDX-VAL-PARENT-018": "last_key", "VHDX-VAL-PARENT-019": "linkage_as_text", "VHDX-VAL-PARENT-020": "undefined_to_parent",
     "VHDX-VAL-REGION-007": "unknown_region_refused", "VHDX-VAL-REGION-009": "needs_required", "VHDX-VAL-REGION-010": "regions_by_place|fixed_regions"}
 
@@ -77,6 +77,7 @@ def differs(files, place, switches, view):
 def one(slug):
     cat = slug.split("-")[0]; folder = REPO / "images" / cat; m = json.loads((folder / f"{slug}.manifest.json").read_text(encoding="utf-8")); store = fl.image_dir(cat); rows, bad = [], []
     files = {i["place"]: load(store / (i["file"] + ".zst")) for i in m["images"]}; place = m["images"][0]["place"]; view = [json.loads(l) for l in open(folder / f"{slug}.view.jsonl", encoding="utf-8")]
+    if full := m["images"][0].get("full_path"): files[full["placeholder"].replace("\\", "/")] = files[full["names"]]      # the lookup intercepted
     said = {}
     for l in (REPO / "catalog" / cat / "expect.tsv").read_text(encoding="utf-8").splitlines()[1:]:
         f, c, k, v = l.split("\t")[:4]

@@ -192,6 +192,10 @@ def made_up():
     named = guide["parent_names"](copied, "made-up", [str(p.absolute()) for p in opened])
     check("the parents by the names of the release files", named[:2] == ["x-img1.vhd", "x-img2.vhd"] and named[2].endswith("other.vhd"), named)
     run("a disk that may be refused", block(whole(may_refuse="a log waits")), disk)
+    soft = {"cases": [{"id": "X", "result": "error-on-access", "lenient": [{"path": "volume", "field": "ranges", "value": [{"range": [0, 512], "sha256": "bb"}]}]}], "open": "ok"}
+    broken = [disk[0], {"range": [0, 512], "errors": {"read": "EIO"}}]
+    for what, given, strict, good in (("its data", {"sha256": "bb"}, False, True), ("its data, of a strict reader", {"sha256": "bb"}, True, False), ("an error", {"errors": "x"}, True, True), ("other data", {"sha256": "cc"}, False, False)):
+        check(f"lenient ranges: {what}", (not guide["check_disk"](soft, broken, [{"disk": {}}, {"range": [0, 512], **given}], strict)) == good)
     run("a disk that is refused, or read by a lenient reader", block(whole(result="refuses", lenient=[]), word="refuses"), disk)
 
     def said(what, want, mine, *entries, lines=listing):
@@ -442,6 +446,9 @@ def made_up():
     for want, *how in ((True, "fat", {}, "used", 400), (False, "fat", {}, "used", 500), (False, "ntfs", {}, "free", 499), (True, "ext4", {"available": 450}, "free", 460),
                        (False, "ext4", {"available": 450}, "free", 449), (True, "ext4", {}, "used", 500), (False, "ext4", {}, "used", 501), (True, "udf", {}, "free", 7)):
         check(f"space: {how}", of_space(*how) == want)
+    promised = {"promised_clusters": 2, "cluster_size": 10}
+    check("space: refs, with and without what is in reserve and promised", all(of_space("refs", {"available": 450}, *x, **promised) for x in (("free", 450), ("free", 520), ("used", 380), ("used", 450))))
+    check("space: refs, outside of it", not any(of_space("refs", {"available": 450}, *x, **promised) for x in (("free", 449), ("free", 521), ("used", 379), ("used", 451))))
     check("space: the groups of XFS", of_space("xfs", {}, "free", 600, **geometry) and not of_space("xfs", {}, "free", 601, **geometry))
     check("space: the realtime device of XFS", of_space("xfs", {"size": 800}, "free", 601, **geometry))
     check("space: btrfs", of_space("btrfs", {}, "free", 509, **tree) and not of_space("btrfs", {}, "free", 510, **tree) and of_space("btrfs", {}, "used", 300, **tree))

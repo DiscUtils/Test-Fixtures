@@ -53,7 +53,7 @@
           "file": {
             "description": "<owner>-img<N>.vhdx, N from 0; an image that is stored as the file it is (`container` none) ends in the format's own extension. The owner is this fixture, or for a shared image the fixture that made it.",
             "type": "string",
-            "pattern": "^[a-z0-9-]+-img[0-9]+\\.(vhdx|vhd)$"
+            "pattern": "^[a-z0-9-]+-img[0-9]+\\.(vhdx|vhd|vmdk)$"
           },
           "role": {
             "description": "`image` (the one a reader opens), or for a multi-file fixture `descriptor`, `extent`, `parent`, `log`, `journal`, or a role the format names.",
@@ -61,7 +61,7 @@
             "pattern": "^[a-z][a-z0-9-]*$"
           },
           "container": {
-            "description": "The format of the stored file: `vhdx`, a dynamic VHDX ([MS-VHDX]) whose virtual disk is the image's bytes (1 MiB blocks unless the build names another size); `none`, the stored file is the image itself, a VHD or VHDX file that is under test: it is never unpacked or converted.",
+            "description": "The format of the stored file: `vhdx`, a dynamic VHDX ([MS-VHDX]) whose virtual disk is the image's bytes (1 MiB blocks unless the build names another size); `none`, the stored file is the image itself, a VHD, VHDX or VMDK file that is under test: it is never unpacked or converted.",
             "type": "string",
             "enum": [
               "vhdx",
@@ -72,6 +72,19 @@
             "description": "With `container` none: the relative path that the file needs when the fixture is opened, for the files of a chain or a split disk name each other. A test copies every file of the fixture to its place in one empty folder and opens the one with the role `image`.",
             "type": "string",
             "pattern": "^[^/\\\\]+(/[^/\\\\]+)*$"
+          },
+          "full_path": {
+            "description": "The file names a parent only by its full path, and holds a placeholder there. A test either replaces the placeholder by the parent's real full path, of the same size in bytes (lay-out.py does it: it fills up a folder's name), or intercepts its reader's file lookup so that exactly the placeholder leads to the parent. `bytes` and `sha256` are of the file with the placeholder.",
+            "type": "object",
+            "required": ["placeholder", "encoding", "offsets", "names", "form"],
+            "properties": {
+              "placeholder": {"description": "The full path in the stored file, 200 characters of ASCII. No such file is there on any machine.", "type": "string", "pattern": "^([A-Z]:\\\\|/)[ -~]+$", "minLength": 200, "maxLength": 200},
+              "encoding": {"description": "How the path is stored: the name of a Python codec.", "type": "string", "enum": ["ascii", "utf-16-le"]},
+              "offsets": {"description": "Where in the file the placeholder begins: every place that a reader goes by. Nothing that a checksum covers is among them.", "type": "array", "minItems": 1, "items": {"type": "integer", "minimum": 0}},
+              "names": {"description": "The `place` of the file that the path stands for.", "type": "string", "pattern": "^[^/\\\\]+(/[^/\\\\]+)*$"},
+              "form": {"description": "`windows`: the format defines this path as a Windows path, and no other is put there. `native`: a full path of the system that the reader runs on.", "type": "string", "enum": ["windows", "native"]}
+            },
+            "additionalProperties": false
           },
           "bytes": {
             "description": "The size in bytes of the container file as stored (not of the disk inside it).",

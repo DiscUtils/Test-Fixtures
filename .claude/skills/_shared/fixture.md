@@ -28,6 +28,11 @@ store for all worktrees).
 manifest hashes the container file as stored; the disk inside is hashed nowhere.
 - **A set about containers** (vhd, vhdx) stores each file as it is, `<slug>-img<N>.vhd` or `.vhdx` with `container` `none` and its `place` (the name that the other files expect). It is never
   attached, unpacked or converted on the way.
+- **A file that names its parent only by a full path** holds a placeholder of 200 ASCII characters (`lay-out.py`, `filled`), and the manifest's `full_path` says where. The writer makes it, with
+  the parent really at that path (for Windows on another drive than the child, since it writes a relative path otherwise). Child and parent have places in different folders. Another copy of the
+  placeholder that a reader should not need (the parent name in a VHD's header, under its checksum) stays as it is and is not among the `offsets`. Under `form` `windows` the child lies at the
+  top, since file systems inside images know no drive letters; under `native` it lies in a folder, so that a path joined to the child's folder fails. Confirm it at another real path than the
+  writer's (`lay-out.py`, then the outside reader); as stored it has to be refused there.
 - A build works on a sparse raw image `<slug>-img<N>.dd` in its work folder on WSL's ext4, which keeps holes. Its last step writes the VHDX into the store
   (`fixturelib.store_image`, `qemu-img convert -O vhdx -o subformat=dynamic,block_size=1M`).
 - A tool reads the disk through qemu (the VHDX as a VM's drive) or from a sparse raw copy (`fixturelib.unpack_image`), whichever is simpler.
@@ -96,7 +101,7 @@ A volume held in part (a degraded RAID, a volume group short of a disk) lists th
 <slug>-img1.dd member, <slug>-img2.dd member missing`); view and answers are of the volume opened without them, with the options (`degraded`) in `views[].mount`.
 
 **Checking a set.** `verify-manifest.py MANIFEST... [--images DIR]` finds each named file, plain or `.zst`, beside the manifest or in DIR, and compares size, hash and container
-signature. It needs the Python standard library and no other file of the repository, so it can be copied anywhere (`zstandard` only for a `.zst`). Lint and every final validation
+signature, and the placeholder of a `full_path`. It needs the Python standard library and no other file of the repository, so it can be copied anywhere (`zstandard` only for a `.zst`). Lint and every final validation
 call it.
 
 **The default limit.** On a broken image a right reader ends within **10 s plus 1 s per 100 MiB of the stored image file, and within 256 MiB of memory**. Starting a machine or
