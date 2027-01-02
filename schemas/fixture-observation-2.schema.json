@@ -1,0 +1,352 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/LordMike/DiscUtils-Test-Fixtures/schemas/fixture-observation-2.schema.json",
+  "title": "Observation of a fixture (.corpus-work/<catalog>/observe/<slug>.observation.json), version 2",
+  "description": "What the observe script saw (fixture.md section 7): the image hashes before and after, per case the proof's verdict and exit codes and the reader's and checker's words, and the second oracle's disagreements. A work file, not a fixture sidecar: compare.py and readers-table.py read it, and it keeps where and when it was taken.",
+  "type": "object",
+  "required": [
+    "fixture",
+    "where",
+    "timestamp",
+    "images",
+    "cases",
+    "disagreements"
+  ],
+  "properties": {
+    "$schema": {
+      "description": "The relative path from this file's folder to this schema file (from images/<catalog>/: ../../schemas/fixture-observation-2.schema.json). The schema's $id is its identity.",
+      "type": "string",
+      "pattern": "^(\\.\\./)*schemas/fixture-observation-2\\.schema\\.json$"
+    },
+    "fixture": {
+      "description": "The fixture this file belongs to: its slug, <catalog>-<configuration>-<content> (lowercase letters, digits and hyphens, at least three parts, at most 40 characters, starting with the catalog name). Every file of the fixture starts with it and names it, so files can be linked by it.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+){2,}$",
+      "maxLength": 40
+    },
+    "where": {
+      "description": "The machine (`host`), the route, the origin driver (`driver`) and the tools.",
+      "type": "object"
+    },
+    "timestamp": {
+      "description": "When it was taken (UTC).",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "images": {
+      "description": "Image file to its hash before and after observing: a hash that changed fails the fixture.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "sha256_before",
+          "sha256_after"
+        ],
+        "properties": {
+          "sha256_before": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "sha256_after": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    },
+    "cases": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*-[0-9]{3,}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "present",
+          "proof"
+        ],
+        "properties": {
+          "present": {
+            "description": "The proof's verdict on `subject` (the tally's, for a fixture built from a design); null when the case has no proof.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "proof": {
+            "description": "The proof's exit codes on `subject` and `control` (null: no proof, or no control object); `control_from` `checked`: the control is the copy after the checker's repair run.",
+            "type": "object",
+            "required": [
+              "subject"
+            ],
+            "properties": {
+              "subject": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "control": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "control_from": {
+                "const": "checked"
+              }
+            },
+            "additionalProperties": false
+          },
+          "proof_output": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reader": {
+            "description": "A reader word of record-format section 7.",
+            "type": "string"
+          },
+          "stuck": {
+            "description": "Of the reader words `hangs` and `crashes`: where the kernel did not come back.",
+            "type": "object",
+            "required": ["at"],
+            "additionalProperties": false,
+            "properties": {
+              "kind": { "description": "Of a hang: the call does not return, or it returns without end (a folder's list that goes round).", "enum": ["no-return", "without-end"] },
+              "at": { "description": "The step: the open, an access of an object, the close.", "enum": ["open", "access", "close"] },
+              "object": { "description": "The view path of what was accessed, or the case where the format's plug-in does not say more.", "type": "string" },
+              "op": { "description": "The operation, as a view's `errors` name it.", "type": "string" },
+              "said": { "description": "Of a folder whose list does not end: what its `readdir` error in the view says.", "type": "string" },
+              "line": { "description": "The kernel's line of the crash, with the function it was in.", "type": "string" },
+              "held": { "description": "Of a hang: the process that did not come back (`command`), its `state` and the kernel functions it was in, the innermost first.", "type": "object" },
+              "seconds": { "description": "How long each run was without a sign of life, each alone in its boot; one run where an earlier job on the same bytes had shown the place twice.", "type": "array", "items": { "type": "number" } },
+              "log": { "description": "The driver's lines on the console.", "type": "array", "items": { "type": "string" } }
+            }
+          },
+          "also": {
+            "description": "Reader words that hold beside `reader`, which names one: `read-only-only` beside a case's own worse word, `warn-continue` beside `read-only-only` when the read-only open or the read logged a problem.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "checker": {
+            "description": "A checker word of record-format section 7: what the checker did. No case asks for it.",
+            "type": "string"
+          },
+          "unchecked": {
+            "description": "In place of `checker`: the format says that no checker run read what makes the case (its plug-in's case_state gave None).",
+            "const": true
+          }
+        }
+      }
+    },
+    "disagreements": {
+      "description": "Facts both the view and the dump report and on which they differ, with `accepted`, the design's reason, on one that it accepts; and as {`what`, `accepted`} everything else that the design accepts (a reader word, a kernel line).",
+      "type": "array"
+    },
+    "unexpected": {
+      "description": "What the observation shows and neither a case nor the design expects (observe.py unexpected()): a build with any is not clean. Absent when there is none.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "unread": {
+      "description": "Per case, the view's paths in its folder that the reader run did not read, so that its word may miss an error. Absent when there is none.",
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "stuck": {
+      "description": "Per boot (`view`: of the volume as it lies; `replayed`: with its log replayed; `checked`: after the checker), where the kernel did not come back. The view goes on without such an access (an error of the object: HANGS, CRASHES); after one at the open the view is the volume line alone. Absent when there is none.",
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["word", "at"],
+          "additionalProperties": false,
+          "properties": {
+            "word": { "enum": ["hangs", "crashes"] },
+            "kind": { "description": "Of a hang: the call does not return, or it returns without end (a folder's list that goes round).", "enum": ["no-return", "without-end"] },
+            "at": { "description": "The step: the open, an access of an object, the close.", "enum": ["open", "access", "close"] },
+            "object": { "description": "The view path of what was accessed, or the case where the format's plug-in does not say more.", "type": "string" },
+            "op": { "description": "The operation, as a view's `errors` name it.", "type": "string" },
+            "said": { "description": "Of a folder whose list does not end: what its `readdir` error in the view says.", "type": "string" },
+            "line": { "description": "The kernel's line of the crash, with the function it was in.", "type": "string" },
+            "held": { "description": "Of a hang: the process that did not come back (`command`), its `state` and the kernel functions it was in, the innermost first.", "type": "object" },
+            "seconds": { "description": "How long each run was without a sign of life, each alone in its boot; one run where an earlier job on the same bytes had shown the place twice.", "type": "array", "items": { "type": "number" } },
+            "log": { "description": "The driver's lines on the console.", "type": "array", "items": { "type": "string" } }
+          }
+        }
+      }
+    },
+    "over_limit": {
+      "description": "Folders whose list is longer than the engine's limit without a repeat, and the error's name. The build is not clean unless the design says why (`accepted`). Absent when there is none.",
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "type": "string" }
+    },
+    "read_write_open": {
+      "description": "Why the reader run's volume is read-only: what the refused read-write open said, or that it came up read-only. Absent when it opened read-write, or was asked for read-only.",
+      "type": "string",
+      "minLength": 1
+    },
+    "content": {
+      "description": "Files whose bytes are not what the build log says it wrote (contents.py), one text each: the path, the first offset, what is there. Their view lines have no content.ranges. Absent when there is none.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "stale": {
+      "description": "Files that the design's `stale` names and whose blocks that no read returns do not hold old data (exposes.py), one text each. Absent when there is none.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "reader_run": {
+      "description": "What the reader run took: `seconds` from just before the open to the end of the last read, `memory_mb` the largest fall of the machine's available memory in that time, in MiB. Starting the machine does not count. Absent where the run did not come back (`stuck` has its seconds).",
+      "type": "object",
+      "required": ["seconds"],
+      "additionalProperties": false,
+      "properties": {
+        "seconds": { "type": "number", "minimum": 0 },
+        "memory_mb": { "type": "number", "minimum": 0 }
+      }
+    },
+    "checker_run": {
+      "description": "The raw run behind the checker words (argv, exit, output; `ended` when a signal or the time limit ended it), a list when the verdict takes several; absent without a checker.",
+      "oneOf": [
+        { "$ref": "#/$defs/toolRun" },
+        { "type": "array", "items": { "$ref": "#/$defs/toolRun" } }
+      ]
+    },
+    "other_readers": {
+      "description": "The runs of the plug-in's further readers, exit and output.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/toolRun" }
+    },
+    "kernel_log": {
+      "description": "The driver's warning and error lines of each boot: view, reader, read_write (the refused read-write open's), replayed, checked (only when it has such a line), dump, check, other_readers where they run in the VM, reader_alone (each case's own boot), context.",
+      "type": "object"
+    },
+    "repair_reference": {
+      "description": "Only when the checker fixed a volume and something was lost, or the reader refused all of the volume or a part of a case's objects: what the repaired copy was compared with, the view before the repair, or for what that does not show the undamaged volume (undamaged.py). `from`: the reference; `lacks`: what the repaired copy has not, or has otherwise (none: `fix-no-loss`, else `fix-discards-data`); `added`: objects it has and the reference has not, which change no word; `unknown`: why nothing can be said (`unobserved`, unless an object the build made in the case's folder is gone); `passed_over`: why the volume before the edits is no reference.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from": { "type": "string" },
+        "lacks": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "added": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "volume_differs": { "description": "Keys of the volume record that differ from the reference's and change no word: counts, the record of errors (Format.VOLUME_RECOUNTED).", "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "unknown": { "type": "string" },
+        "passed_over": { "type": "string" },
+        "cases": {
+          "description": "Of a volume that the reader opened: `lacks` and `unknown` of each case that lost something or whose view lines have `errors`. A value of the volume record is `the volume: other <key> (<before> -> <after>)`, of every case.",
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "lacks": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+              "added": { "description": "What is new after the repair and no loss: names in a folder that the reader refused, with the source that says so, and values of the volume record where there was none.", "type": "array", "minItems": 1, "items": { "type": "string" } },
+              "unknown": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "checker_state": {
+      "description": "The state of the whole checker run, every layer counted; a case's own state can differ from it. Absent without a checker; an observation of before 2026-12-22 has it only where a case's own state differs.",
+      "enum": ["clean", "fixed", "report-only", "abort"]
+    },
+    "volume": {
+      "description": "Keys of the view's volume record that the format keeps here too (its plug-in's OBSERVED_VOLUME), with the view's values; null where the driver refused the volume and gave none. Absent when the format names none.",
+      "type": "object",
+      "minProperties": 1
+    },
+    "dump_self_inconsistent": {
+      "description": "Where the dump's rendering of a field disagrees with its own raw value.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "fact",
+          "raw",
+          "rendered",
+          "cause"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "fact": {
+            "type": "string"
+          },
+          "raw": {
+            "type": "string"
+          },
+          "rendered": {
+            "type": "string"
+          },
+          "decoded": {
+            "type": "string"
+          },
+          "cause": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "toolRun": {
+      "type": "object",
+      "required": ["argv", "exit"],
+      "properties": {
+        "argv": { "type": "array", "items": { "type": "string" } },
+        "exit": { "type": "integer" },
+        "output": { "type": "array", "items": { "type": "string" } },
+        "ended": { "type": "string" },
+        "seconds": { "description": "From the start to the exit.", "type": "number", "minimum": 0 },
+        "memory_mb": { "description": "The peak resident memory of the program and its children, in MiB; absent where nobody measured it.", "type": "number", "minimum": 0 }
+      }
+    }
+  },
+  "if": {
+    "required": ["checker_run"]
+  },
+  "then": {
+    "properties": {
+      "cases": {
+        "additionalProperties": {
+          "description": "The checker ran: every case has a word, or says that it has none.",
+          "oneOf": [
+            {"required": ["checker"]},
+            {"required": ["unchecked"]}
+          ]
+        }
+      }
+    }
+  }
+}
