@@ -556,6 +556,10 @@ def main():
     # readers.tsv with the columns of the shared readers-table.py is that tool's table: it is left as it is
     if not OUT.is_file() or OUT.read_text(encoding="utf-8").startswith("image\t"):
         write(OUT, ("image", "reader", "verdict", "values", "differ", "read", "not_reported", "answer"), out)
+    if (OUTSIDE / "answers.tsv").is_file():        # an image that was not read here keeps its answers
+        mine = {r[0] for r in per_case}
+        old = [l.split("\t") for l in (OUTSIDE / "answers.tsv").read_text(encoding="utf-8").splitlines()[1:]]
+        per_case = [r for r in old if r[0] not in mine] + per_case
     write(OUTSIDE / "answers.tsv", ("image", "reader", "case", "answer"), per_case)
     count = Counter((r[1], r[5], r[2].split(":")[0].split(" (")[0]) for r in out if r[1] not in ("=",))
     print(f"{len({r[0] for r in out})} image(s), {len(out)} row(s): " + ", ".join(f"{a} [{b}] {c} {n}" for (a, b, c), n in sorted(count.items())))

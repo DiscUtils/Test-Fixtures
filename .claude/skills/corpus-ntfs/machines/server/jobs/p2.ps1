@@ -3,10 +3,16 @@
      jobs/p2.ps1 -Build SLUG,... [-Read SLUG,...] [-Designs FOLDER] [-Out FOLDER]
 
    -Build: design <Designs>/SLUG.json with "closed": {"writer": "server2025", "job": REPOPATH} and "server": {"bytes" (of the volume), "sector", "format",
-           "label", "end": "close"|"cut", "registry": {}}: format, the job's steps, close or cut, image, reading.
-   -Read:  <Out>/images/SLUG.img, an NTFS volume that another way made: reading only; mode "child" if the design says "read": "child" or the log is not clean.
+           "label", "end": "close"|"cut"|"cut-open"|"cut-close", "registry": {}}: format, the job's steps, close or cut, image, reading. With "base": SLUG the job works on
+           <Out>/images/SLUG.img, a volume that another system made, and nothing is formatted.
+   -Read:  <Out>/images/SLUG.img, an NTFS volume that another way made, or SLUG.vhdx and SLUG.sha256, which host/gptdisk.py
+           makes of a volume above 2 TiB (listing and chkdsk only, no comparison): reading only; mode "child" if the design says "read": "child" or the log is not clean.
    A job line `tool "-" COMMAND` runs COMMAND in the guest (the volume is T:, written {T}) as the user of the session,
    `tool "system" COMMAND` as LocalSystem; only Windows' own programs and PowerShell cmdlets. Its output is in the job log.
+   `tool "script" catalog/ntfs/jobs/NAME.ps1` runs that file as LocalSystem after server/forms.ps1 (calls of Windows without a cmdlet); the job log
+   has the SHA-256 of both (line ends as LF). `limit=SECONDS` in front of a tool step, else 300.
+   end "cut": the machine is switched off right after the job's last step, a flush. "cut-open": the same with the last script still running, its files
+   open: it writes READY to C:\corpus\ready and waits. "cut-close": cut-open, then the machine starts again, mounts the volume and closes it in order.
    Results: <Out>/reads/SLUG/ (replaced) and, for a built one, <Out>/images/SLUG.img and SLUG.log. Each slug starts from a restored checkpoint.
    Differences, chkdsk codes and a refusal, hang or crash on an image are findings; exit code 1 only if a slug could not be built or read at all.
    Self-check: the hash of the stored image is compared with the one in the run's result.json. #>
@@ -34,17 +40,19 @@ foreach ($it in $items) {
     if ($it.build) {
         $v = $d.server
         if (-not $v -or -not $it.job -or $d.closed.writer -ne 'server2025') { throw "$s`: not a closed design of server2025" }
-        if ($v.end -notin 'close', 'cut' -or -not ($v.bytes -gt 0) -or $v.sector -notin 512, 4096) { throw "$s`: server.bytes, .sector (512, 4096) or .end (close, cut) is wrong" }
+        if ($v.end -notin 'close', 'cut', 'cut-close', 'cut-open' -or -not ($v.bytes -gt 0) -or $v.sector -notin 512, 4096) { throw "$s`: server.bytes, .sector (512, 4096) or .end (close, cut, cut-open, cut-close) is wrong" }
         if ($v.label -notmatch '^[\w-]{0,32}$') { throw "$s`: a label of letters, digits, _ and -" }
+        if ($v.base -and -not (Test-Path "$Out\images\$($v.base).img")) { throw "no image $Out\images\$($v.base).img" }
         foreach ($r in $v.registry.PSObject.Properties) { if ($r.Name -notin $settings) { throw "$s`: not a setting of rules.md section 4: $($r.Name)" } }
         $steps = @(Get-Content $it.job | Where-Object { $_ -match '^\s*[^#\s]' -and $_ -notmatch '^\s*(job|signature)\s' })
         if ($steps -match '^\s*((may|limit=\d+)\s+)*(base|query|close|cut)\b') { throw "$s`: base, query, close and cut are not steps of the server's job (server.end says how it ends)" }
         $it.tool = [bool]($steps -match $toolLine)
         foreach ($l in ($steps -match $toolLine)) {
+            if ($l -cmatch "$toolLine\s+`"script`"\s+(catalog/ntfs/jobs/[\w.-]+\.ps1)\s*$") { if (Test-Path "$repo\$($Matches[1])") { continue }; throw "$s`: no script $($Matches[1])" }
             if (-not ($l -cmatch "$toolLine\s+`"(-|system)`"\s+$toolProgram")) { throw "$s`: a tool step is tool `"-`" or `"system`" and one of Windows' own programs or cmdlets: $l" }
         }
         if ($v.end -eq 'cut' -and $steps[-1] -notmatch '^\s*((may|limit=\d+)\s+)*flush\s') { throw "$s`: a job that is cut ends with flush" }
-    } elseif (-not (Test-Path "$Out\images\$s.img")) { throw "no image $Out\images\$s.img" }
+    } elseif (-not (Test-Path "$Out\images\$s.img") -and -not (Test-Path "$Out\images\$s.vhdx")) { throw "no image $Out\images\$s.img" }
 }
 
 function Fresh { Restore-Machine; Start-Machine }
@@ -85,22 +93,32 @@ function Test-Chkdsk($slug, $mode, $folder) {
 
 function Invoke-ToolStep($line, $lun) {
     <# One `tool` line of a job in the guest. Returns @{ code; out }. A command that fails stops the job unless the line says may. #>
-    $null = $line -match '^\s*((?:(?:may|limit=\d+)\s+)*)tool\s+"(-|system)"\s+(.*)$'
+    $null = $line -match '^\s*((?:(?:may|limit=\d+)\s+)*)tool\s+"(-|system|script)"\s+(.*)$'
     $prefix = $Matches[1]; $who = $Matches[2]; $cmd = $Matches[3].Trim().Replace('{T}', 'T'); $may = $prefix -match '\bmay\b'
-    $o = Invoke-Guest "tool $who" -Limit 300 -With @{ who = $who; cmd = $cmd } {
+    $limit = if ($prefix -match 'limit=(\d+)') { [int]$Matches[1] } else { 300 }; $said = @()
+    if ($who -eq 'script') {
+        $text = foreach ($f in "$PSScriptRoot\..\forms.ps1", "$repo\$cmd") {
+            $x = [IO.File]::ReadAllText($f).Replace("`r`n", "`n"); $x
+            $said += "script $(Split-Path $f -Leaf) sha256 $([Convert]::ToHexStringLower([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($x))))"
+        }
+        $s = "$script:Run\script.ps1"; [IO.File]::WriteAllText($s, ($text -join "`n"), [Text.UTF8Encoding]::new($true)); Send-File $s 'C:/corpus/script.ps1'; $who = 'system'; $cmd = '. C:\corpus\script.ps1'
+    }
+    $stays = [int]($script:stay -and $said.Count)
+    $o = Invoke-Guest "tool $who" -Limit $limit -With @{ who = $who; cmd = $cmd; stays = $stays } {
         $f = 'C:\corpus\tool.ps1'
-        [IO.File]::WriteAllText($f, "`$ErrorActionPreference = 'Stop'`ntry { `$global:LASTEXITCODE = 0; & {`n$cmd`n} 2>&1 | ForEach-Object { `"`$_`" }; `"tool exit `$LASTEXITCODE`" } catch { `"`$_`"; 'tool exit 1' }`n", [Text.UTF8Encoding]::new($true))
+        [IO.File]::WriteAllText($f, "`$ErrorActionPreference = 'Stop'`ntry { `$global:LASTEXITCODE = 0; & {`n$cmd`n} 2>&1 | ForEach-Object { `"`$_`" }; `"tool exit `$LASTEXITCODE`" } catch { `"`$_ `$(`$_.InvocationInfo.PositionMessage)`"; 'tool exit 1' }`n", [Text.UTF8Encoding]::new($true))
         if ($who -eq 'system') {
             $a = New-ScheduledTaskAction -Execute cmd.exe -Argument '/c powershell -NoProfile -NonInteractive -File C:\corpus\tool.ps1 > C:\corpus\tool.out 2>&1'
             $null = Register-ScheduledTask -TaskName corpustool -Action $a -User SYSTEM -RunLevel Highest -Force
             Remove-Item C:\corpus\tool.out -ErrorAction SilentlyContinue
-            Start-ScheduledTask corpustool
-            for ($i = 0; $i -lt 1000; $i++) { Start-Sleep -Milliseconds 250; if ((Get-ScheduledTask corpustool).State -eq 'Ready' -and (Get-Content C:\corpus\tool.out -ErrorAction SilentlyContinue) -match '^tool exit ') { break } }
+            Remove-Item C:\corpus\ready -ErrorAction SilentlyContinue; Start-ScheduledTask corpustool
+            if ($stays) { for ($i = 0; $i -lt 14400 -and -not (Test-Path C:\corpus\ready); $i++) { Start-Sleep -Milliseconds 250; if ((Get-ScheduledTask corpustool).State -eq 'Ready') { break } }; Get-Content C:\corpus\tool.out; if (Test-Path C:\corpus\ready) { 'tool exit 0' } else { 'tool exit 1' }; return }
+            for ($i = 0; $i -lt 14400; $i++) { Start-Sleep -Milliseconds 250; if ((Get-ScheduledTask corpustool).State -eq 'Ready' -and (Get-Content C:\corpus\tool.out -ErrorAction SilentlyContinue) -match '^tool exit ') { break } }
             Unregister-ScheduledTask corpustool -Confirm:$false
             Get-Content C:\corpus\tool.out
         } else { powershell -NoProfile -NonInteractive -File $f }
     }
-    $o = @($o)
+    $o = $said + @($o)
     $code = if (($o -join "`n") -match '(?m)^tool exit (-?\d+)') { [int]$Matches[1] } else { -1 }
     $o | ForEach-Object { Say "  tool| $_" }
     if ($code -ne 0 -and -not $may) { throw "tool step failed ($code): $cmd" }
@@ -145,17 +163,22 @@ function Build-Volume($it) {
         $set = ($v.registry.PSObject.Properties | ForEach-Object { "Set-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem $($_.Name) $([long]$_.Value) -Type DWord" }) -join "`n"
         $null = Invoke-Guest "settings $s" ([scriptblock]::Create($set)); Stop-Machine; Start-Machine
     }
-    $d = New-TargetDisk $s ([long]$v.bytes + 1MB) $v.sector; $lun = Connect-Disk $d     # the partition starts at 1 MiB
-    $null = Invoke-Guest "format $s" -With @{ lun = $lun; label = "$($v.label)"; opt = "$($v.format)" } { New-Volume2 $lun $label @($opt.Split(' ') | Where-Object { $_ }) }
+    if ($v.base) { $d = "$script:Run\$s.vhdx"; $null = Invoke-Vhdx wrap "$Out\images\$($v.base).img" $d $v.sector; $lun = Connect-Disk $d }
+    else { $d = New-TargetDisk $s ([long]$v.bytes + 1MB) $v.sector; $lun = Connect-Disk $d }     # the partition starts at 1 MiB
+    if (-not $v.base) { $null = Invoke-Guest "format $s" -With @{ lun = $lun; label = "$($v.label)"; opt = "$($v.format)" } { New-Volume2 $lun $label @($opt.Split(' ') | Where-Object { $_ }) } }
     $script:built = Get-Build
     # a volume that was never closed since format is still version 1.2
-    $null = Invoke-Guest 'close and open' -With @{ lun = $lun } { Close-Volume T $lun; $null = Open-Volume (Get-Lun $lun).Number T -Write }
+    $null = Invoke-Guest 'close and open' -With @{ lun = $lun; base = "$($v.base)" } { if (-not $base) { Close-Volume T $lun }; $null = Open-Volume (Get-Lun $lun).Number T -Write }
+    $script:stay = $v.end -in 'cut-open', 'cut-close'
     Invoke-JobSteps $it.job $lun
-    if ($v.end -eq 'cut') { Stop-Hard } else { $null = Invoke-Guest "close $s" -With @{ lun = $lun } { Close-Volume T $lun } }
+    if ($v.end -eq 'cut-close') {
+        Stop-Hard; Start-Machine
+        $null = Invoke-Guest "mount after the cut and close $s" -With @{ lun = $lun } { $null = Open-Volume (Get-Lun $lun).Number T -Write; Get-ChildItem T:\ | Out-Null; Start-Sleep 5; Close-Volume T $lun }
+    } elseif ($v.end -in 'cut', 'cut-open') { Stop-Hard } else { $null = Invoke-Guest "close $s" -With @{ lun = $lun } { Close-Volume T $lun } }
     Disconnect-Disk $d; $i = Get-VolumeImage $d $s
     # the reader starts from a machine that never had the volume nor the settings
     # a tool step may leave keys in the machine (cipher): read it with none of them
-    if ($v.end -eq 'cut' -or $v.registry.PSObject.Properties.Name -or $it.tool) { Fresh }
+    if ($v.end -like 'cut*' -or $v.registry.PSObject.Properties.Name -or $it.tool) { Fresh }
     $i
 }
 
@@ -170,12 +193,18 @@ Invoke-Job p2 {
             $n = if ($it.job) { [IO.Path]::GetFileNameWithoutExtension($it.job) }
             if ($it.build) {
                 Remove-Item "$Out\images\$s.img", "$Out\images\$s.log" -ErrorAction SilentlyContinue
-                $i = Build-Volume $it; $sector = [int]$it.design.server.sector; $mode = if ($it.design.server.end -eq 'cut') { 'child' } else { 'ro' }
+                $i = Build-Volume $it; $sector = [int]$it.design.server.sector; $mode = if ($it.design.server.end -in 'cut', 'cut-open') { 'child' } else { 'ro' }
                 $null = Invoke-Vhdx copy $i "$Out\images\$s.img"; Copy-Item "$script:Run\$n.log" "$Out\images\$s.log"; $script:built | Set-Content "$folder\build.txt"
+            } elseif (-not (Test-Path "$Out\images\$s.img")) {
+                Copy-Item "$Out\images\$s.sha256" "$folder\image.sha256"
+                Send-File "$PSScriptRoot\..\guest.ps1" 'C:/corpus/guest.ps1'      # the machine's own copy may be older than the rule not to copy a disk of terabytes
+                $r = Read-Guarded "$Out\images\$s.vhdx" $s child 512; 'child' | Set-Content "$folder\mode"; Get-Build | Set-Content "$folder\build.txt"
+                if ($r.seen) { $r.seen | Set-Content "$folder\tries.txt" }; if ($r.view) { Copy-Item $r.view "$folder\view.jsonl" } else { $r.observation | Set-Content "$folder\observation.txt"; Say "  observation: $($r.observation)" }
+                Test-Chkdsk $s child $folder; continue
             } else {
                 $i = "$script:Run\$s.img"; $null = Invoke-Vhdx copy "$Out\images\$s.img" $i
                 $sector = $it.design.configuration.sector_size; if (-not $sector) { $sector = $it.design.server.sector }; if (-not $sector) { $sector = 512 }
-                $mode = if ($it.design.read -eq 'child' -or $it.design.server.end -eq 'cut') { 'child' } else { 'ro' }
+                $mode = if ($it.design.read -eq 'child' -or $it.design.server.end -in 'cut', 'cut-open') { 'child' } else { 'ro' }
             }
             $hash = (Get-FileHash $i).Hash.ToLower(); $script:Facts["sha256 $s"] = $hash
             if ((Get-FileHash "$Out\images\$s.img").Hash.ToLower() -ne $hash) { throw 'the stored image is not the image that is read' }

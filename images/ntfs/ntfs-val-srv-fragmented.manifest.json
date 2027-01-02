@@ -1,0 +1,109 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ntfs-val-srv-fragmented",
+  "catalog": "ntfs",
+  "images": [
+    {
+      "file": "ntfs-val-srv-fragmented-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 32505856,
+      "sha256": "63608c34b73fcd3d4164670aed00db44807cd6a7b7f0e0769a8e533c9a5e629f",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-fragmented-img0.vhdx.zst",
+        "bytes": 1518308,
+        "sha256": "58f33b0e4a220ee2b56352f9f907677d083e391dfc2d0de4162aeaa7b1abe239"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ntfs-val-srv-fragmented.view.jsonl",
+      "bytes": 5248228,
+      "sha256": "251bcc47fdc05857cbb2f6fa60ab7da355e64be4ebfcf7bb8dd5939e16a9d436",
+      "driver": "windows-server-2025",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-fragmented.view.jsonl.zst",
+        "bytes": 226142,
+        "sha256": "f7aee55f3a45c685c2d27c109f44af992ab4126c58f5950ce5f67068bf3e8599"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ntfs-val-srv-fragmented.dump.txt",
+      "bytes": 288967,
+      "sha256": "06e54f9cb38d14a3531006b8b8086d3b420778b6e94bf79e29cf67937c0be958",
+      "tool": "ntfs-3g",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-fragmented.dump.txt.zst",
+        "bytes": 12201,
+        "sha256": "a594bc32e2f230332eda42a23d0a85927e000f7c906c757b76e262acc8e69be9"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ntfs-val-srv-fragmented.tally.json",
+      "bytes": 7112029,
+      "sha256": "5f8701cb97b0a283645c25afb049bb71f6fd578ccd947bf3f6c09ca3bdeca2cc",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-fragmented.tally.json.zst",
+        "bytes": 83109,
+        "sha256": "1e63b79f1026c582f113af92d0f194e5f1fcbe8b7b49100e96e7a8a25a11e7c4"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "ntfs-3g",
+      "version": "2026.12.17",
+      "pin": "2026.12.17",
+      "role": "dump-tool"
+    },
+    {
+      "name": "windows-server-2025",
+      "version": "26100.32230",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ntfs:file_system_name",
+      "ntfs:longest_name",
+      "ntfs:physical_sector_size",
+      "ntfs:reserved_clusters",
+      "ntfs:volume_features"
+    ],
+    "cases": [
+      {
+        "id": "NTFS-VAL-ATTRLIST-010",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-VAL-ATTRLIST-010"
+        ],
+        "holds": "ntfs:list.index_split & ntfs:inode.type=dir",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that takes only the first piece of the folder's index allocation loses the names of all later index blocks",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-ATTRLIST-011",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-VAL-ATTRLIST-011"
+        ],
+        "holds": "!ntfs:inode.system & ntfs:lznt.hole_opens_piece",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that decodes each piece alone takes that unit for one without a hole and returns its stored bytes as they are",
+        "proven": true
+      }
+    ]
+  }
+}

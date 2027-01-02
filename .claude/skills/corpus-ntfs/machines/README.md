@@ -65,6 +65,8 @@ Second ways: another `CPU=`, then `ACCEL=tcg`, in front of the command; then tho
 ## The server
 
 Everything is in `server/` and runs on this PC in PowerShell 7, without a window. A job is a script that loads `lab.ps1` and calls `Invoke-Job`: it starts from a checkpoint, talks to the machine over SSH, and ends at the clean
+
+A volume above 2 TiB needs a GPT: `host/gptdisk.py SRC.vhdx DST.vhdx` makes the disk and its `.sha256`, and `jobs/p2.ps1 -Read` takes the `.vhdx`. Listings of such a volume and of very large sparse files skip the unwritten space.
 checkpoint with the machine off, whatever happened. Runs are in `<fixtures>\machines\server2025\runs\<job>-<time>\`: `host.log`, every script with its output, the images, views and `result.json`.
 
 | Command | Does |
@@ -95,6 +97,7 @@ sizes take `K`, `M` or `0x`. In front of a step: `may` (the job goes on if it fa
 | `signature HEX` | the target's disk signature: the only disk the job touches |
 | `base JOB` | the target is a copy of that job's image |
 | `tool "ANSWERS" COMMAND ...` | runs a program of Windows; `{T}` is the target's letter; a comma in the answers is Enter; `-` for none |
+| `tool "script" catalog/ntfs/jobs/NAME.ps1` | server only: runs that file as LocalSystem after `server/forms.ps1`, which holds what no command line of Windows offers (positions, streams, control codes, raw sectors); the log gets the SHA-256 of both |
 | `mkdir P`, `delete P`, `rename P Q`, `size P N`, `flush P`, `attr P BITS` | |
 | `file P CONTENT`, `append P CONTENT`, `posix P CONTENT` | new file or stream (`P:name`); at its end; new, with the case of the name told apart |
 | `many DIR N PREFIX SUFFIX`, `streams P N PREFIX SIZE`, `weave P Q ROUNDS CHUNK` | many files; many streams; two files that grow in turn |

@@ -1437,6 +1437,425 @@ def ea_zero_as_own_length(x):
     method(x, "ea_next", lambda v, nx, nl, vl: nx or (9 + nl + vl + 3) & ~3)
 
 
+# ---- the forms of the second search ----
+
+@mistake
+def value_offset_below_length(x):
+    """Wants the value offset of a resident attribute below the attribute's length."""
+    def parse(v, rec, *a):
+        for q in rec.attrs:
+            if not q.nonresident and q.type == 0x80 and U("<H", q.raw, 20)[0] >= q.length:
+                raise x.Fault("value offset")
+        return rec
+    after(x, "parse", parse)
+
+
+@mistake
+def hidden_sectors_added(x):
+    """Counts positions from the disk's start, by the hidden sectors of the boot sector."""
+    before(x, "at", lambda v, o, n: (o + U("<I", v.boot, 28)[0] * 512 if o and hasattr(v, "boot") else o, n))
+
+
+@mistake
+def negative_record_size_only(x):
+    """Takes the record size byte as 2 to the power of minus n in every case."""
+    old = x.size_of
+    x.size_of = lambda c, cluster: old(c, cluster) if c < 0 or cluster * c > 1024 else 0
+
+
+@mistake
+def control_characters_cut(x):
+    """Cuts a stream name at its first control character."""
+    def obj(v, o, *a):
+        o["streams"] = {"".join(c for c in k if ord(c) > 31): d for k, d in o["streams"].items()}
+        return o
+    after(x, "object", obj)
+
+
+@mistake
+def stream_names_fold_ascii(x):
+    """Folds ASCII letters only when it looks for a stream."""
+    low = lambda n: "".join(c.lower() if c < "\x80" else c for c in n)  # noqa: E731
+    method(x, "lookup_stream", lambda v, names, want: next((n for n in names if low(n) == low(want)), None))
+
+
+@mistake
+def journal_required(x):
+    """Opens the change journal with the volume."""
+    def load(v, o):
+        if not any(key_name(key) == "$UsnJrnl" for _, key in v.entries(11)):
+            raise x.Refused("no change journal")
+    after(x, "load_table", load)
+
+
+@mistake
+def nameless_listed(x):
+    """Lists every record in use, a name or not."""
+    def walk(v, tree):
+        for n in range(12, 16):
+            if v.raw_record(n)[:4] == b"FILE" and v.get(n).in_use and not first_name(v.get(n)):
+                tree[f"/?{n}"] = {"type": "file"}
+        return tree
+    after(x, "walk", walk)
+
+
+@mistake
+def length_in_characters(x):
+    """Takes the name length for a number of characters."""
+    def decode(b):
+        name = b.decode("utf-16-le", "surrogatepass")
+        pairs = sum(ord(c) > 0xFFFF for c in name)
+        return name + "\0" * pairs
+    x.decode = decode
+    off(x, "index-order")
+
+
+@mistake
+def names_normalized(x):
+    """Normalizes names and keeps one of two that become equal."""
+    import unicodedata
+    def entries(v, out, *a):
+        seen = {}
+        for ref, key in out:
+            seen.setdefault(unicodedata.normalize("NFC", key_name(key)), (ref, key))
+        return list(seen.values())
+    after(x, "entries", entries)
+
+
+@mistake
+def root_of_sequence_1(x):
+    """Wants the root's reference to have sequence number 1."""
+    def entries(v, out, n):
+        if n == 5 and any(U("<Q", key)[0] >> 48 != 1 for _, key in out):
+            raise x.Fault("parent reference of the root")
+        return out
+    after(x, "entries", entries)
+
+
+@mistake
+def header_link_count(x):
+    """Shows the link count of the record header."""
+    def obj(v, o, ref, *a):
+        o["links"] = v.get(ref & 0xFFFFFFFFFFFF).links
+        return o
+    after(x, "object", obj)
+
+
+@mistake
+def minus_one_as_cluster(x):
+    """Takes an offset that comes to cluster -1 as a cluster, and reads the bad-cluster file when it opens the volume."""
+    def load(v, o):
+        for a in v.attributes(8):
+            if a.type == 0x80 and a.nonresident:
+                at = U("<H", a.raw, 32)[0]
+                head = a.raw[at]
+                ln, off_ = head & 15, head >> 4
+                if off_ and int.from_bytes(a.raw[at + 1 + ln:at + 1 + ln + off_], "little", signed=True) < 0:
+                    raise x.Refused("a run before the volume")
+    after(x, "load_table", load)
+
+
+@mistake
+def below_24_is_system(x):
+    """Takes every record below 24 for a system file."""
+    shows(x, lambda v, parent, ref, key, ok: ok and (ref & 0xFFFFFFFFFFFF) >= 24)
+
+
+@mistake
+def block_in_one_piece(x):
+    """Reads an index block from the cluster where it begins, as one piece."""
+    def keys(v, n, name="$I30"):
+        old = v.all
+        def whole(parts):
+            if parts[0].type != 0xA0:
+                return old(parts)
+            where = []
+            for p in parts:
+                for c, lcn in x.runs(v, p):
+                    where += [None if lcn is None else lcn + i for i in range(c)]
+            step = max(1, v.index // v.cluster)
+            return b"".join(v.at(where[i] * v.cluster, step * v.cluster) for i in range(0, len(where) - step + 1, step))
+        v.all = whole
+        try:
+            yield from walk(v, n, name)
+        finally:
+            del v.all
+    walk = x.Vol.index_keys
+    method(x, "index_keys", keys)
+
+
+@mistake
+def allocated_as_size(x):
+    """Takes the allocated length for the size."""
+    after(x, "data_size", lambda v, r, a: a.alloc if a.nonresident and not a.flags & 0x80FF else r)
+    def content(v, parts):
+        a = parts[0]
+        if a.nonresident and not a.flags & 0x80FF:
+            a.size = a.valid = a.alloc
+        return (parts,)
+    before(x, "content_of", content)
+
+
+@mistake
+def records_of_1024(x):
+    """Reads file records of 1024 bytes on every volume."""
+    boot(x, 64, b"\xf6")
+
+
+@mistake
+def reference_sequence_unchecked(x):
+    """Never compares the sequence number of a folder entry with the record's."""
+    off(x, "reference-sequence")
+
+
+def refuses(x, name, why, bad):
+    """The method fails where bad(vol, result, *arguments) holds."""
+    def check(v, r, *a):
+        if bad(v, r, *a):
+            raise x.Fault(why)
+        return r
+    after(x, name, check)
+
+
+@mistake
+def runs_counted_in_16_bits(x):
+    """Counts the runs of a file in 16 bits."""
+    after(x, "extent", lambda v, out, parts: out[:len(out) & 0xFFFF])
+
+
+@mistake
+def run_length_of_31_bits(x):
+    """Keeps the length of a run in a signed number of 32 bits."""
+    refuses(x, "extent", "negative run length", lambda v, out, parts: any(c >= 1 << 31 for c, _ in out))
+
+
+@mistake
+def run_ends_below_the_last_cluster(x):
+    """Wants the end of a run below the number of clusters."""
+    refuses(x, "extent", "run outside the volume", lambda v, out, parts: any(lcn is not None and lcn + c >= v.clusters for c, lcn in out))
+
+
+@mistake
+def highest_vcn_0_is_empty(x):
+    """Takes the highest VCN 0 of a first piece for a piece without clusters."""
+    def extent(v, out, parts):
+        if len(parts) > 1 and parts[0].last == 0:
+            return [(c, None) for c, _ in x.runs(v, parts[0])] + out[len(x.runs(v, parts[0])):]
+        return out
+    after(x, "extent", extent)
+
+
+@mistake
+def unit_ends_with_its_piece(x):
+    """Decodes each piece of a compressed file alone: a unit that the next piece completes counts as full."""
+    old = x.Vol.decompressed
+    def decompressed(v, a, rl, valid):
+        ends, at = set(), 0
+        for p in v.pieces_now:
+            ends.add(at)
+            at += sum(c for c, _ in x.runs(v, p))
+        unit = v.unit_bytes(a) // v.cluster
+        cut = {e // unit * unit * v.cluster for e in ends if e % unit}
+        flat = [None if lcn is None else lcn + i for c, lcn in rl for i in range(c)]
+        for o, d in old(v, a, rl, valid):
+            if o in cut:
+                have = [n for n in flat[o // v.cluster:o // v.cluster + unit] if n is not None]
+                d = b"".join(v.at(v.byte_of(n), v.cluster) for n in have)[:valid - o]
+            yield o, d
+    method(x, "decompressed", decompressed)
+    def extent(v, parts):
+        v.pieces_now = parts
+        return (parts,)
+    before(x, "extent", extent)
+
+
+@mistake
+def list_flags_refused(x):
+    """Refuses an attribute list with a flag."""
+    def check(v, rec, lst):
+        if lst.flags:
+            raise x.Fault("flags of the list")
+        return rec, lst
+    before(x, "from_list", check)
+
+
+@mistake
+def list_sequence_unchecked(x):
+    """Follows a list entry without comparing the sequence number, and takes the attribute of the same type and name there."""
+    off(x, "list-sequence", "list-base", "list-attribute")
+    old = x.Vol.match
+    method(x, "match", lambda v, r, typ, name, vcn, inst: old(v, r, typ, name, vcn, inst) or next((a for a in r.attrs if (a.type, a.name, a.vcn) == (typ, name, vcn)), None))
+
+
+@mistake
+def sectors_of_32_bits(x):
+    """Keeps the number of sectors in 32 bits."""
+    boot(x, 44, bytes(4))
+
+
+@mistake
+def zeros_behind_the_end(x):
+    """Wants zeros behind the end of the file in the last unit."""
+    old = x.Vol.decompressed
+    def decompressed(v, a, rl, valid):
+        for at, d in old(v, a, rl, a.alloc):
+            if at < valid and any(d[valid - at:]):
+                raise x.Fault("bytes behind the end")
+            if at < valid:
+                yield at, d[:valid - at]
+    method(x, "decompressed", decompressed)
+
+
+@mistake
+def end_mark_required(x):
+    """Wants two zero bytes behind the last chunk of a unit."""
+    def lznt(v, out, raw, unit):
+        p = 0
+        for _ in range(unit // 4096):
+            h = U("<H", raw.ljust(p + 2, b"\0"), p)[0]
+            if not h:
+                break
+            p += 3 + (h & 0xFFF)
+        if raw[p:p + 2] != b"\0\0":
+            raise x.Fault("no end mark")
+        return out
+    after(x, "lznt", lznt)
+
+
+@mistake
+def ea_or_reparse(x):
+    """Takes extended attributes and a reparse point for exclusive."""
+    def more(v, o, *a):
+        if "reparse" in o:
+            o.pop("eas", None)
+        return o
+    after(x, "more", more)
+
+
+@mistake
+def paths_of_260(x):
+    """Builds paths in a buffer of 260 characters."""
+    after(x, "walk", lambda v, tree: {p: o for p, o in tree.items() if len(p) < 260})
+
+
+@mistake
+def by_parent_reference(x):
+    """Goes through the table and lists what is in use, wherever its parent is, also below the extension folder."""
+    def deleted(v, n, r):
+        name = first_name(r)
+        if not r.in_use or r.base or not name:
+            return None
+        up = U("<Q", next(a.data for a in r.attrs if a.type == 0x30))[0] & 0xFFFFFFFFFFFF
+        return name if first_name(v.get(up)) == "$Deleted" else None
+    method(x, "table_limit", lambda v: v.mft_records)
+    extras(x, deleted)
+
+
+@mistake
+def full_record_refused(x):
+    """Wants the bytes in use below the record's size."""
+    refuses(x, "parse", "record full", lambda v, r, *a: r.used >= v.record)
+
+
+@mistake
+def record_form_by_version(x):
+    """Takes the record number at byte 44 from every record of a volume of version 3.1."""
+    def volume(v, o):
+        if v.version == "3.1":
+            for n in range(24, min(v.mft_records, 400)):
+                b = v.raw_record(n)
+                if b[:4] == b"FILE" and U("<H", b, 22)[0] & 1 and U("<I", b, 44)[0] != n:
+                    raise x.Refused("record number")
+    after(x, "load_table", volume)
+
+
+@mistake
+def free_records_checked(x):
+    """Wants sound update sequence words of every record, free ones too."""
+    def load(v, o):
+        for n in range(min(v.mft_records, 6000)):
+            b = v.raw_record(n)
+            if b[:4] == b"FILE":
+                try:
+                    v.unfix(b, "record")
+                except x.Fault as e:
+                    raise x.Refused(str(e)) from None
+    after(x, "load_table", load)
+
+
+@mistake
+def dots_in_target_refused(x):
+    """Refuses a link target with .. in it."""
+    refuses(x, "reparse", "dots in the target", lambda v, r, *a: r and ".." in (r.get("target") or "").split("\\"))
+
+
+@mistake
+def kind_from_entry(x):
+    """Takes the reparse flag and the tag from the folder entry."""
+    def obj(v, o, ref, key, parent):
+        if "reparse" in o:
+            t = U("<I", key, 60)[0] if U("<I", key, 56)[0] & 0x400 else None
+            if t != o["reparse"]:
+                o.pop("target", None)
+                o.pop("reparse")
+                if t is not None:
+                    o["reparse"] = t
+        return o
+    after(x, "object", obj)
+
+
+@mistake
+def unc_as_relative(x):
+    """Takes the prefix off and expects a drive letter."""
+    after(x, "target", lambda v, t, *a: t[4:] if t.startswith("\\??\\UNC\\") else t)
+
+
+@mistake
+def file_error_ends_folder(x):
+    """Fails the folder when one of its files fails."""
+    def walk(v, tree):
+        bad = {p.rsplit("/", 1)[0] for p, o in tree.items() if "fails" in o and p != "/"}
+        out = {p: o for p, o in tree.items() if not any(p.startswith(b + "/") for b in bad if b)}
+        for b in bad:
+            if b in out:
+                out[b]["fails"] = "a file in it"
+        return out
+    after(x, "walk", walk)
+
+
+@mistake
+def descriptor_of_16_kib(x):
+    """Has a buffer of 16 KiB for a descriptor."""
+    refuses(x, "shared", "descriptor too long", lambda v, b, *a: len(b) > 16384)
+
+
+@mistake
+def null_list_as_empty(x):
+    """Takes no access list and one without entries for the same."""
+    after(x, "parts", lambda v, r, b: r and [*r[:3], *(None if acl and len(acl) == 1 else acl for acl in r[3:])])
+
+
+@mistake
+def descriptor_required(x):
+    """Wants a descriptor for every file."""
+    refuses(x, "descriptor", "no descriptor", lambda v, r, *a: r is None)
+
+
+@mistake
+def security_id_of_16_bits(x):
+    """Keeps the security id in 16 bits."""
+    before(x, "shared", lambda v, sid: (sid & 0xFFFF,))
+
+
+@mistake
+def label_attribute_required(x):
+    """Wants the attribute of the label."""
+    def load(v, o):
+        if not any(a.type == 0x60 for a in v.attributes(3)):
+            raise x.Refused("no label attribute")
+    after(x, "load_table", load)
+
+
 # ---- OF: the mistake of each case ----
 
 LOG = "judged: our reader does not replay or check the log, so it cannot be compared with the right answer"
@@ -1493,6 +1912,43 @@ OF = {
     "NTFS-DMG-RECORD-010": "record-fixup-unchecked",
     "NTFS-CHK-BOOT-009": "oem-id-unchecked",
     "NTFS-DMG-BOOT-008": "end-as-zeros", "NTFS-DMG-RECORD-014": "zero-record-as-file",
+    "NTFS-VAL-ATTR-009": "value-offset-below-length", "NTFS-VAL-BOOT-010": "negative-record-size-only", "NTFS-VAL-BOOT-011": "hidden-sectors-added",
+    "NTFS-VAL-DATA-020": "allocated-as-size", "NTFS-VAL-DATA-021": "judged: our reader shows no allocated length",
+    "NTFS-VAL-DATA-022": "judged: the boot file is a system file, which our reader does not show", "NTFS-VAL-DATA-025": "control-characters-cut",
+    "NTFS-VAL-DATA-026": "minus-one-as-cluster", "NTFS-VAL-DATA-028": "stream-names-fold-ascii", "NTFS-VAL-INDEX-016": "block-in-one-piece",
+    "NTFS-VAL-MFT-011": "journal-required", "NTFS-VAL-MFT-012": "nameless-listed", "NTFS-VAL-MFT-014": "below-24-is-system",
+    "NTFS-VAL-NAME-019": "length-in-characters", "NTFS-VAL-NAME-021": "judged: our reader shows no short names", "NTFS-VAL-NAME-022": "names-normalized",
+    "NTFS-VAL-RECORD-015": "root-of-sequence-1", "NTFS-VAL-RECORD-017": "records-of-1024", "NTFS-VAL-RECORD-018": "header-link-count",
+    "NTFS-DMG-RECORD-023": "reference-sequence-unchecked",
+    "NTFS-VAL-ATTRLIST-009": "highest-vcn-0-is-empty",
+    "NTFS-VAL-ATTRLIST-010": "first-piece-only",
+    "NTFS-VAL-ATTRLIST-011": "unit-ends-with-its-piece",
+    "NTFS-VAL-ATTRLIST-012": "list-flags-refused",
+    "NTFS-VAL-BOOT-012": "sectors-of-32-bits",
+    "NTFS-VAL-COMPRESS-012": "zeros-behind-the-end",
+    "NTFS-VAL-COMPRESS-013": "end-mark-required",
+    "NTFS-VAL-DATA-023": "runs-counted-in-16-bits",
+    "NTFS-VAL-DATA-024": "run-length-of-31-bits",
+    "NTFS-VAL-DATA-027": "run-ends-below-the-last-cluster",
+    "NTFS-VAL-EA-005": "judged: our reader shows the extended attributes as they are stored and makes no mode or device of them",
+    "NTFS-VAL-EA-006": "ea-or-reparse",
+    "NTFS-VAL-NAME-020": "paths-of-260",
+    "NTFS-VAL-RECORD-016": "by-parent-reference",
+    "NTFS-VAL-RECORD-019": "full-record-refused",
+    "NTFS-VAL-RECORD-020": "record-form-by-version",
+    "NTFS-VAL-REPARSE-011": "dots-in-target-refused",
+    "NTFS-VAL-REPARSE-012": "kind-from-entry",
+    "NTFS-VAL-REPARSE-013": "kind-from-entry",
+    "NTFS-VAL-REPARSE-014": "unc-as-relative",
+    "NTFS-VAL-SECURITY-009": "descriptor-of-16-kib",
+    "NTFS-VAL-SECURITY-010": "null-list-as-empty",
+    "NTFS-VAL-SECURITY-011": "descriptor-required",
+    "NTFS-VAL-SECURITY-012": "security-id-of-16-bits",
+    "NTFS-VAL-VOLUME-007": "label-attribute-required",
+    "NTFS-DMG-ATTRLIST-013": "list-sequence-unchecked",
+    "NTFS-DMG-RECORD-021": "free-records-checked",
+    "NTFS-DMG-REPARSE-015": "file-error-ends-folder",
+    "NTFS-VAL-LOG-009": REPLAY,
 }
 
 

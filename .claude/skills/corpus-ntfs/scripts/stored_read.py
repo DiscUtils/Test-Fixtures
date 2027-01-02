@@ -39,6 +39,8 @@ READERS = ("records", "sleuthkit", "libfsntfs", "ntfs-3g")
 SECONDS, MEMORY, LONG_MEMORY = 60, 4 << 30, 14 << 30
 sys.path.insert(0, str(SERVER))
 import compare  # noqa: E402
+sys.path.insert(1, str(REPO / "tools" / "corpus" / "common"))
+import fixturelib  # noqa: E402
 
 
 # ---- one reader, one image ----
@@ -122,6 +124,9 @@ def ntfs3g_walk(top, view):
                 with open(p, "rb") as f:
                     bad = None
                     while True:
+                        if size >= 1 << 36:          # of a file of terabytes only what is no hole in the view is read
+                            at = next((o + n for o, n in gaps if o <= at < o + n), at)
+                            f.seek(at)
                         b = f.read(1 << 20)
                         if not b:
                             break
@@ -287,11 +292,7 @@ def said(command, image, seconds=30):
 
 
 def sha(path):
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        while b := f.read(1 << 20):
-            h.update(b)
-    return h.hexdigest()
+    return fixturelib.sha256_disk(path)
 
 
 def run(o):

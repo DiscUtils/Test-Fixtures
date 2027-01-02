@@ -151,8 +151,12 @@ def check_disk(expect, listing, mine, strict=False):
         return [(ids, "disk", "opened, and has to be refused")]
     given = {"parent_chain": [], **listing[0]["disk"]}        # without the key the disk has no parent
     wrong = [(ids, "disk", f"{k} is {v}, not {given[k]}") for k, v in mine[0]["disk"].items() if given.get(k, v) != v]
+    soft = [] if strict else [x for e in expect["cases"] for c in e.get("lenient", []) if c.get("field") == "ranges" for x in c["value"]]
     for got in mine[1:]:
-        at, n = got["range"]                                  # a whole range of the listing, or a part of one that has no data
+        at, n = got["range"]                                  # a whole range of the listing or of `lenient`, or a part of one that has no data
+        if any(x["range"][0] <= at and at + n <= sum(x["range"]) and (bool(got.get("errors")) if x.get("errors") else not got.get("errors") and (got["sha256"] == hash_of_zeros(n) if x.get("zeros")
+               else got["range"] == x["range"] and got["sha256"] == x["sha256"])) for x in soft):
+            continue
         line = next((x for x in listing[1:] if x["range"][0] <= at and at + n <= sum(x["range"])), None)
         if at + n <= given.get("bytes", 0) and not any(x["range"][0] < at + n and at < sum(x["range"]) for x in listing[1:]):
             continue                                          # bytes of the disk that no line has are not compared
@@ -547,6 +551,9 @@ def space_ranges(volume):
         return {"used": (size - free, size - free), "free": (free, free)}
     if volume["format"] == "ext4":                            # with or without the reserve, and the metadata
         return {"used": (size - free, volume["bytes"] - free), "free": (available, free)}
+    if volume["format"] == "refs":                            # the driver counts clusters that it promised to files as used; on the disk they are free
+        promised = (own("promised_clusters") or 0) * own("cluster_size")
+        return {"used": (size - free - promised, size - available), "free": (available, free + promised)}
     if volume["format"] == "xfs" and own("geometry") and own("ag_geometry"):
         shape = own("geometry")
         log = shape["logblocks"] if shape["logstart"] else 0
@@ -621,12 +628,15 @@ another number than `free`) and `by`, the system that gave the numbers. The used
 | ext4 | `size` minus `free`, or with the metadata: all blocks of the superblock minus `free` | `free`, `free` without the superblock's reserve, or `available` |
 | XFS | the rest of `size` | the sum of `freeblks` in `xfs:ag_geometry`, down to that sum without the blocks of the free lists and of the free space trees, or `free` where it is smaller |
 | btrfs | `size` minus `free`, with all copies, or `bytes_used` of the superblock, each byte once | at most `free`, plus less than one block that Linux cuts off |
+| ReFS | `size` minus `free`, without `refs:promised_clusters`, up to `size` minus `available` | from `available` to `free`, and `refs:promised_clusters` more |
 | UDF | not compared | not compared: Linux takes the count that the volume states, or counts its map |
 
 - A log or journal that waits counts as replayed, in every format. On ext4 mounted with `noload` or `norecovery` the numbers are those on the disk. ext4 also frees the blocks of files that were deleted or cut
   while open when it mounts.
 - XFS: where `size` is not the data blocks of `xfs:geometry` without an internal log, it is that of the realtime device or of a quota, and is not compared.
 - btrfs: not compared where the volume was mounted without `rescue=nologreplay` (Linux then counts an estimated reserve as used) or has a `compat_ro` feature above 0xF (Linux then takes every group for full).
+- ReFS: `available` is what Windows gives to users, `free` has what it holds in reserve too. `refs:promised_clusters` are room that files reserved and that lies nowhere yet: Windows counts it as used, the volume's
+  own count as free. A disk that was read on a writable copy has no numbers, since the mount changes them.
 - NTFS and FAT: Windows' numbers where it opens the disk, for FAT and exFAT else Linux'. FAT-VAL-CHAIN-001 has Linux' numbers, since Windows takes its FAT16 for a FAT12.
 - `space_ranges` above has the bounds that the listing alone gives. For ext4, XFS and btrfs the table is tighter, and needs the superblock or the headers of the groups.
 - The `statfs_` keys are the same numbers in blocks, as Linux gives them.
@@ -672,9 +682,28 @@ one empty folder (a parent is found by the name and folder that its child has), 
   `parent_names` before you compare. A path that is none of the fixture's files stays as it is, and is then wrong.
 - Bytes of the disk that no line has are not compared: an error, zeros and any data are all accepted there, since nothing says which is right. Such are a block in the state "undefined", and a sector whose data is there
   while the bitmap that says whether it counts is lost. The readme names them. Take the ranges that you read from the listing: one that lies partly in such bytes and partly in a line fits no line, and is reported.
+- `lenient` with the field `ranges`: lines that a lenient reader may give in place of the listing's. Read their ranges too, where they cut one of the listing in parts.
 - `may_refuse`: the reader may refuse the disk with an error instead, for the reason that the text gives, such as a VHDX whose log waits when the reader does not replay logs. To show the state from before the replay is wrong.
 - `refuses` with an empty `lenient`: refused, or exactly the listing.
 - A role `decoy` is a file that a wrong reader takes for the parent.
+
+**A parent named only by its full path.** Such a path is true in one folder of one machine, so the stored file has a placeholder there, and the manifest's image has `full_path`:
+
+```json
+"full_path": {"placeholder": "X:\\corpus-full-path\\xxx...xxx\\base\\parent.vhd", "encoding": "utf-16-le", "offsets": [4096], "names": "base/parent.vhd", "form": "windows"}
+```
+
+Nothing else in the files leads to the parent: a reader that is given them unchanged does not find it, and has to say so. Test it in one of two ways, or in both:
+
+- **Replace the path.** The parent's real full path has to take as many bytes as the placeholder (200 characters), so fill up the name of the folder that you copy the files to, and overwrite the placeholder at each
+  of the `offsets`. No length, offset, padding or checksum changes. Leave every other copy of the path as it is: one in the dynamic header of a VHD is under its checksum. `python tools/corpus/common/lay-out.py <manifest> <folder> --images <folder>` does all of it and prints the path of the disk to open; the script
+  needs no other file of the repository. This way suits every reader, also a program that you can only start. It misses a reader that drops the drive letter, when the folder is on the current drive.
+- **Intercept the lookup.** Leave the file as it is, and where your reader lets you give it the files (an own file system or a function that opens a file), answer for exactly the placeholder with the
+  file at `names`, and for the other files at their places. Say "not there" to every other path and write it down: a path that your reader has joined to the child's folder then fails, and you see what it asked for.
+
+`form` `windows`: the format defines the path as a Windows path (`W2ku` of a VHD, `absolute_win32_path` of a VHDX). On another system no real path fits there, and what a reader should make of one is not defined: only
+the second way tests it, and a reader without such a hook is not tested. `native`: a full path of the system at hand, as in a VMDK; on Windows the first way puts one with a drive letter there, and only the second way tests the stored form with `/`. With `encoding` `ascii` the folder's path has to be ASCII. A reader that works on a path of 200 characters stays below
+Windows' limit of 260.
 
 **When a test fails**, the message has the fixture, the case and the mistake that the disk was built to show. The readme says more, and
 `catalog/<format>/` has the case's record under its ID.

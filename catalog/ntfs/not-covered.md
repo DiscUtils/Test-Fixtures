@@ -6,9 +6,9 @@ not this text. What makes a form a case, and what valid, damage, guard and check
 | Part | Forms |
 |---|---|
 | To become a case | 0 |
-| Cannot be built | 4 |
-| Not decided | 63 |
-| Left out | 55 |
+| Cannot be built | 10 |
+| Not decided | 57 |
+| Left out | 51 |
 
 ## Cannot be built
 
@@ -29,10 +29,48 @@ These would be cases, but we have no way to make the disk. The reason says what 
 - **`missing|linux:fs/ntfs3/fsntfs.c|2314`: $Reparse:$R and $ObjId:$O root type and collation**: `missing|linux:fs/ntfs3/fsntfs.c|2314`: $Reparse:$R and $ObjId:$O root type and collation matter only to a reader that enumerates through those indexes; no writer makes them wrong (same reason as the $Reparse:$R finding left out in wave 2); NTFS-VAL-INDEX-007 covers the index form.
   - Reason: left-out.md: Audit wave 2
 
+### MFT: $MFT as a file, its mirror, its bitmap and system records
+
+- **$MFT in so many runs that its own attribute list is not resident** (valid): An $MFT in so many runs that the attribute list of record 0 is itself non-resident
+  - Reason: tried 2027-01-02: on a volume with single free clusters Windows Server 2025 stops creating files (error 1392) before record 0 needs a list at all, with and without free low records and after a remount; ntfs-3g says that no space is left. NTFS-VAL-MFT-002 has a resident list of $MFT, and NTFS-VAL-ATTRLIST-002 a non-resident one of a file
+  - Mistake of a careless reader: a reader that can use only a resident list in record 0 finds the files of the first runs and refuses or misses the others
+  - Where it comes from: ntfs-3g:libntfs-3g/volume.c:292-313
+
 ### NAME: $FILE_NAME, name spaces, hard links; $UpCase
 
 - **`missing|linux:fs/ntfs3/inode.c|437`: Header link count against the $FILE_NAME count is**: `missing|linux:fs/ntfs3/inode.c|437`: Header link count against the $FILE_NAME count is not a reader test: the names are walked from the attributes, and NTFS-VAL-NAME-008 tests hard links; no writer makes a mismatch. (Review 1: NTFS-INV-REC-008 keeps only the count-0 break, where the file must still be listed and read.)
   - Reason: left-out.md: Audit wave 1
+
+### RECORD: file record: header, fixups, flags, references
+
+- **The link count at offset 18 of an in-use base file record equals the number of $FILE_NAME** (valid): The link count at offset 18 of an in-use base file record equals the number of $FILE_NAME attributes of the file, a DOS name and names held in extension records included
+  - Reason: Windows reads such a file by its names, and a reader that trusts the count loses it; but no event and no writer is known that leaves 0 beside a name: an interrupted deletion takes the folder entry away first
+  - Mistake of a careless reader: Trusts the header link count 0 and drops a named file or reports 0 links.
+  - Old name: NTFS-INV-REC-008
+  - Where it comes from: linux:fs/ntfs/inode.c:616-618
+
+### REPARSE: reparse points: links, junctions, tags
+
+- **The reparse-point flag 0x400 is set in the file attributes of $STANDARD_INFORMATION** (valid): The reparse-point flag 0x400 is set in the file attributes of $STANDARD_INFORMATION exactly when the file has a $REPARSE_POINT attribute
+  - Reason: Windows reads such a file as an ordinary one; but the flag and the attribute are in one record and are written together, and no event or writer is known that leaves the flag alone
+  - Mistake of a careless reader: Trusts the reparse flag and reports an ordinary file as a broken link.
+  - Old name: NTFS-INV-REP-002
+  - Where it comes from: ms-fscc:ms-fscc.txt:4281 File Attributes
+
+### Other
+
+- **cloud file whose content is stored on the disk** (valid): A file with a cloud tag (0x9000?01A) that is hydrated, wholly or in part: its content, or some of it, is stored on the disk
+  - Reason: only a provider of the Cloud Files API makes it, and the server here has no cldapi.dll unless a feature is installed; the tag set without the driver makes Windows refuse the file. NTFS-VAL-REPARSE-005 has the file without its content
+  - Mistake of a careless reader: a reader that takes every file with a cloud tag for a stub refuses it or returns zeros
+  - Where it comes from: ms-fscc:ms-fscc.txt:4291
+- **LZNT1 unit whose last chunk is stored uncompressed with fewer than 4096 bytes** (valid): LZNT1 unit whose last chunk is stored uncompressed with fewer than 4096 bytes (header bit 15 clear, size field + 1 bytes)
+  - Reason: tried 2027-01-02: Windows Server 2025 fills the last page before it compresses, so its raw chunks are whole (three file sizes tried, also through a mapping); ntfs-3g writes only whole raw chunks and refuses a shorter one (compress.c:533), and ntfs3 writes whole ones (lznt.c:209-225). A byte edit would make a form that no writer leaves
+  - Mistake of a careless reader: a reader that copies 4096 bytes for a raw chunk returns bytes that are not content, or rejects the chunk
+  - Where it comes from: ms-xca 2.5.1.2
+- **record with a $FILE_NAME that no folder entry has** (valid): A record with a further $FILE_NAME (POSIX name space) that no folder index holds, as met on volumes of Windows Vista
+  - Reason: seen by the author of libfsntfs on Vista; the operation that leaves it is not known, and there is no installation of Vista here. Server 2025, Windows 2000 and NT 4.0 left none on the disks of this collection
+  - Mistake of a careless reader: a reader that lists one entry for each $FILE_NAME shows a name that the folder does not have
+  - Where it comes from: libfsntfs:20260827/documentation/New Technologies File System (NTFS).asciidoc:1012-1014
 
 ## Not decided
 
@@ -137,20 +175,11 @@ Nobody has judged these yet, or no class of the rule book fits them. The reason 
   - Reason: not-covered.md: Forms and variants of held cases that no image has
 - **LOG: INV-LOG-001 (2-3) NTFS-GRD-LOG-007 (2-6) NTFS-GRD-LOG-008 (2-7)**: LOG: INV-LOG-001 (2-3), NTFS-GRD-LOG-007 (2-6), NTFS-GRD-LOG-008 (2-7)
   - Reason: not-covered.md: One image per rule (125 further breaks of 44 invariants)
-- **volume not dismounted cleanly whose log does not end where the normal record pages say the** (valid): volume not dismounted cleanly whose log does not end where the normal record pages say: the last records are only in the tail copy pages, not yet at their home offset in $LogFile; or the last RCRD page was being written and is torn (update sequence mismatch), so the log ends at the last sound page or its tail copy; or (not an end of the log) a record page with later sound pages after it is damaged (stale update sequence word) and no tail copy stands in for it
-  - Reason: r14: nothing is lost on its disk when the log ends early: readers that replay nothing give the whole right answer. Wanted: a disk whose last renames stand only in the tail copy pages
-  - Mistake of a careless reader: a reader that takes only the normal record pages ends the log early and lacks the last committed renames and the last folder
-  - Old name: NTFS-VAL-LOG-005
-  - Where it comes from: linux:fs/ntfs3/fslog.c:1634 last_log_lsn
 
 ### MFT: $MFT as a file, its mirror, its bitmap and system records
 
 - **MFT: NTFS-DMG-MFT-008 (2)**: MFT: NTFS-DMG-MFT-008 (2)
   - Reason: not-covered.md: One image per rule (125 further breaks of 44 invariants)
-- **user files in records 16 to 23** (valid): Ordinary user files held in $MFT records 16-23, as NT 4.0 convert leaves them from record 17 and a volume completely out of space has them
-  - Reason: r14: cut from NTFS-VAL-RECORD-005, whose disk has zeros there; the mistake is another one and no disk holds the form
-  - Mistake of a careless reader: a reader that takes the records below 24 for system files leaves them out
-  - Where it comes from: libfsntfs:libfsntfs/libfsntfs_mft_entry.c:587 libfsntfs_mft_entry_read_header
 
 ### NAME: $FILE_NAME, name spaces, hard links; $UpCase
 
@@ -206,18 +235,10 @@ Nobody has judged these yet, or no class of the rule book fits them. The reason 
   - Reason: round 11 (r10): on no image of the set; it left the record of NTFS-VAL-SECURITY-005 and needs a build of its own
   - Mistake of a careless reader: a reader that walks ACEs until AclSize is used up lists the stale ACE
   - Where it comes from: ntfs-3g:include/ntfs-3g/layout.h:1725
-- **file with neither a security id nor a $SECURITY_DESCRIPTOR** (valid): file with neither a security id nor a $SECURITY_DESCRIPTOR attribute
-  - Reason: round 11 (r10): on no image of the set; it left the record of NTFS-VAL-SECURITY-002 and needs a build of its own
-  - Mistake of a careless reader: a reader that requires a descriptor fails the file
-  - Where it comes from: ntfs-3g:libntfs-3g/security.c:1933
 - **file with the name-surrogate tag 0xA0000019** (valid): A file with the name-surrogate tag 0xA0000019 (IO_REPARSE_TAG_GLOBAL_REPARSE)
   - Reason: cut from NTFS-VAL-REPARSE-008: no writer here sets the tag, and Windows Server 2025 refuses the file (error 4393); the object is still on ntfs-val-lnx-reparse
   - Mistake of a careless reader: a reader that takes every name surrogate for a link shows a broken link
   - Where it comes from: ms-fscc:ms-fscc.txt
-- **index block whose clusters lie in two runs** (valid): An index block of several clusters whose clusters lie in two runs of the folder's index
-  - Reason: r14: cut from NTFS-VAL-INDEX-003, whose index is one run; seen on a Windows 2000 volume
-  - Mistake of a careless reader: a reader that reads the block as one piece of the volume from its first cluster gets foreign bytes and loses names
-  - Where it comes from: linux:fs/ntfs3/index.c:945
 - **index block whose slack after the end entry holds an aligned well-formed stale** (valid): index block whose slack after the end entry holds an aligned, well-formed stale entry (field edit)
   - Reason: round 11 (r10): on no image of the set; it left the record of NTFS-VAL-INDEX-005 and needs a build of its own
   - Mistake of a careless reader: a reader that walks past the end entry lists the ghost name
@@ -226,10 +247,10 @@ Nobody has judged these yet, or no class of the rule book fits them. The reason 
   - Reason: cut from NTFS-VAL-REPARSE-001: no writer makes the order, and Windows Server 2025 refuses the folder (ERROR_INVALID_REPARSE_DATA); the object is still on ntfs-val-lnx-reparse
   - Mistake of a careless reader: a reader that takes the first name of the buffer gives the print name as the target
   - Where it comes from: ms-fscc:ms-fscc.txt
-- **LZNT1 chunks that fill the stored clusters of a unit exactly** (valid): LZNT1 chunks that fill the stored clusters of a compression unit exactly, with no zero header after them
-  - Reason: No disk has it: ntfs-3g always adds two zero bytes, so it needs an edit that is not designed
-  - Mistake of a careless reader: a reader that looks for the zero header reads past the stored clusters or refuses the unit
-  - Where it comes from: ntfs-3g:libntfs-3g/compress.c:466
+- **long names without a short partner**: A volume on which no long name has a DOS name
+  - Reason: no reader is known that makes this mistake, so it is no case; the form is on the volume of ntfs-val-srv-ordinary, in the folder "without short names", and on every volume that Server 2025 formats
+  - Mistake of a careless reader: a reader that wants a DOS name beside every Win32 name drops the long ones
+  - Where it comes from: NTFS-VAL-NAME-002
 - **LZNT1 compression unit whose first chunk header is 0 (an empty unit inside a** (valid): LZNT1 compression unit whose first chunk header is 0 (an empty unit inside a compressed attribute)
   - Reason: round 11 (r10): on no image of the set; it left the record of NTFS-VAL-COMPRESS-005 and needs a build of its own
   - Mistake of a careless reader: a reader that takes the zero header as a raw chunk fails or returns stale bytes instead of zeros
@@ -238,10 +259,6 @@ Nobody has judged these yet, or no class of the rule book fits them. The reason 
   - Reason: round 11 (r10): on no image of the set; it left the record of NTFS-VAL-COMPRESS-005 and needs a build of its own
   - Mistake of a careless reader: a reader that does not zero-fill to the next 4096-byte boundary puts the next chunk's bytes at the wrong offset
   - Where it comes from: ntfs-3g:libntfs-3g/compress.c
-- **LZNT1 unit whose last chunk is stored uncompressed with fewer than 4096 bytes** (valid): LZNT1 unit whose last chunk is stored uncompressed with fewer than 4096 bytes (header bit 15 clear, size field + 1 bytes)
-  - Reason: round 11 (r10): on no image of the set; it left the record of NTFS-VAL-COMPRESS-004 and needs a build of its own
-  - Mistake of a careless reader: a reader that copies 4096 bytes for a raw chunk returns bytes that are not content, or rejects the chunk
-  - Where it comes from: ms-xca 2.5.1.2
 - **metadata names under $Extend and in reserved records**: File names of the metadata files of 3.0 and later in $Extend and in the reserved records 12 to 15
   - Reason: no disk built: the base volumes hold the names but no case asks for the listing; named in variation.tsv
   - Mistake of a careless reader: a reader that lists the system names as user files shows $ObjId, $Quota, $Reparse and $UsnJrnl in the root
@@ -250,10 +267,6 @@ Nobody has judged these yet, or no class of the rule book fits them. The reason 
   - Reason: no disk built; named in variation.tsv
   - Mistake of a careless reader: a reader that takes the 0x50 attribute reads other permissions than the one that takes the id from $Secure
   - Where it comes from: ntfs-3g
-- **reparse point whose folder index entry holds 0 at byte 60 instead of the tag (ntfs3** (valid): reparse point whose folder index entry holds 0 at byte 60 instead of the tag (ntfs3 refreshing the entry of a short or non-resident reparse value)
-  - Reason: round 11 (r10): on no image of the set; it left the record of NTFS-VAL-EA-002 and needs a build of its own
-  - Mistake of a careless reader: a reader that takes the tag from the index entry alone has tag 0 for a reparse point
-  - Where it comes from: linux:fs/ntfs3/frecord.c:3093
 - **The unclean Windows 2000 volume (restart area 0.0; Windows 2000 replays it Server 2025**: The unclean Windows 2000 volume (restart area 0.0; Windows 2000 replays it, Server 2025 does not) and the unclean NT 4.0 volume (`rules.md` section 7, SI-143). No live case or invariant needs one. Later: yes, both machines exist; it needs the user's decision.
   - Reason: not-covered.md: Left out by decision
 - **volume with no change journal (never created)**: A volume whose $Extend holds no $UsnJrnl: the journal stream of the other images is absent.
@@ -369,11 +382,6 @@ These were cases once, or say the same as another one. They stay here so that no
 
 ### DATA: data streams: runs, sizes, holes, named and encrypted streams; USN journal
 
-- **Past form: hole stored as a run with an offset field that comes to cluster -1 not as an**: Past form: hole stored as a run with an offset field that comes to cluster -1, not as an omitted offset: the first run of $BadClus:$Bad on NTFS 1.2 (NT 4.0), also met on a 3.x volume
-  - Reason: no disk was ever built (catalog hypothesis); candidate list
-  - Mistake of a careless reader: Past form: hole stored as a run with an offset field that comes to cluster -1, not as an omitted offset: the first run of $BadClus:$Bad on NTFS 1.2 (NT 4.0), also met on a 3.x volume
-  - Old name: NTFS-DATA-010
-  - Where it comes from: sleuthkit:tsk/fs/ntfs.c:735 ntfs_make_data_run
 - **The FileSize of DATA unnamed of the file record of /cases/NTFS-DATA-004/subject is 20480** (guard): The FileSize of $DATA, unnamed, of the file record of /cases/NTFS-DATA-004/subject is 20480, above its AllocatedLength of 16384 (ValidDataLength stays 16384).
   - Reason: r14: a guard has to be realistic (rule book, class Guard): one chosen value in a record or index block whose check words and neighbours are all right: a bad sector fails the check word, the log covers interrupted writes
   - Mistake of a careless reader: Reads past the allocation or returns a wrong length when FileSize exceeds AllocatedLength.
@@ -503,11 +511,6 @@ These were cases once, or say the same as another one. They stay here so that no
   - Mistake of a careless reader: Ignores the sequence number and in-use flag and returns a deleted file's content.
   - Old name: NTFS-INV-REC-005
   - Where it comes from: win32:desktop-src/DevNotes/file-record-segment-header.md:30
-- **The link count at offset 18 of an in-use base file record equals the number of $FILE_NAME**: The link count at offset 18 of an in-use base file record equals the number of $FILE_NAME attributes of the file, a DOS name and names held in extension records included
-  - Reason: rule B-none: r5: Windows and chkdsk outcomes are unobserved; no observation shows the program giving a link count of 0 a meaning. | r4: Link count 0 with the entry and $FILE_NAME present; no listed cause leaves it (an interrupted ntfs-3g delete removes the entry before the count) and it is no guard
-  - Mistake of a careless reader: Trusts the header link count 0 and drops a named file or reports 0 links.
-  - Old name: NTFS-INV-REC-008
-  - Where it comes from: linux:fs/ntfs/inode.c:616-618
 - **The record number stored in an in-use file record of the 3.1 layout equals the record's**: The record number stored in an in-use file record of the 3.1 layout equals the record's position in $MFT
   - Reason: rule B-none: r4: Stored record number changed alone; no cause writes that field alone, no reader checks it, and a careless reader returns the right data. | r3: Careless reader returns the right data and no reader checks it; no cause.
   - Mistake of a careless reader: Does not compare the stored record number: a misplaced record is returned as this file.
@@ -537,11 +540,6 @@ These were cases once, or say the same as another one. They stay here so that no
   - Same as: NTFS-VAL-REPARSE-005
   - Old name: NTFS-DATA-008
   - Where it comes from: ms-fscc:ms-fscc.txt:519 IO_REPARSE_TAG_DEDUP
-- **The reparse-point flag 0x400 is set in the file attributes of $STANDARD_INFORMATION**: The reparse-point flag 0x400 is set in the file attributes of $STANDARD_INFORMATION exactly when the file has a $REPARSE_POINT attribute
-  - Reason: rule B-none: r5: Windows and chkdsk outcomes are unobserved; no observation shows Windows reading the flag without the attribute in a defined way. | r4: Reparse flag set in $STANDARD_INFORMATION without a $REPARSE_POINT (element 0); flag and attribute share one record write, no listed cause leaves t
-  - Mistake of a careless reader: Trusts the reparse flag and reports an ordinary file as a broken link.
-  - Old name: NTFS-INV-REP-002
-  - Where it comes from: ms-fscc:ms-fscc.txt:4281 File Attributes
 - **The ReparseDataLength of the mount point reparse buffer of file record 73 (/cases/NTFS-REP** (guard): The ReparseDataLength of the mount point reparse buffer of file record 73 (/cases/NTFS-REP-001/j2, a 118-byte value) is 4096.
   - Reason: r14: a guard has to be realistic (rule book, class Guard): one chosen value in a record or index block whose check words and neighbours are all right: a bad sector fails the check word, the log covers interrupted writes; the drivers check the length when it is set
   - Mistake of a careless reader: Trusts the reparse data length: reads out of bounds or returns a target padded with stale bytes.
@@ -555,11 +553,6 @@ These were cases once, or say the same as another one. They stay here so that no
   - Mistake of a careless reader: Takes the nearest $SII entry for a missing security id and reports another file's ACL.
   - Old name: NTFS-INV-SEC-001
   - Where it comes from: linux:fs/ntfs3/fsntfs.c:2021 ntfs_get_security_by_id
-- **descriptors with a null or an empty DACL** (valid): descriptors with a null or an empty DACL
-  - Reason: r11 judges (both): null and empty DACL are different stored bytes; a reader that hands the descriptor on as bytes shows them right, and a parsing mistake is no case here
-  - Mistake of a careless reader: a reader that treats a null DACL (everyone) like an empty one (no one) or like no DACL
-  - Old name: NTFS-SEC-006
-  - Where it comes from: ms-dtyp 2.4.6
 - **descriptors with object callback label and resource ACEs** (valid): descriptors with object callback label and resource ACEs
   - Reason: r11 judges (both): a parsing mistake that a reader which hands the bytes on never makes; no reader mistake shows
   - Mistake of a careless reader: a reader that parses ACEs reads the wrong trustee or loses an ACE of an unusual layout

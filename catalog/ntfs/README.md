@@ -25,7 +25,7 @@ The expected answer of each image is the `expect` block of its manifest in `imag
 
 - **Folder names:** the folders inside the disks may carry older case numbers. The manifest says which files a case is about (`paths`), and `names.tsv` maps old names to new.
 - **Strict and lenient:** where an entry has `lenient`, a strict reader gives an error or refuses, and a lenient one reads on as the entry says. Both pass. Where it has `also`, each of the answers is right.
-- **Disks that need log replay:** NTFS-VAL-LOG-001, -002, -004 and -006 were cut off while in use. The answer is the state after `$LogFile` is replayed; a reader that only reads does the replay in memory. Of the programs used here only Windows gives this answer. The outside readers do not replay: they show the older state, which on -006 differs only in the times of one folder.
+- **Disks that need log replay:** NTFS-VAL-LOG-001, -002, -004, -006 and -009 were cut off while in use. The answer is the state after `$LogFile` is replayed; a reader that only reads does the replay in memory. Of the programs used here only Windows gives this answer. The outside readers do not replay: they show the older state, which on -006 differs only in the times of one folder.
 - **NTFS-DMG-MFT-008:** the first record of `$MFT` is lost, and the answer is that the volume reads through `$MFTMirr`. Microsoft's description says so and Windows does it; ntfs3, ntfs-3g, libfsntfs and The Sleuth Kit all refuse the volume.
 
 ### Where Windows Server 2025 answers differently
@@ -41,12 +41,28 @@ The cases whose result in `readers.tsv` is not the manifest's, or whose entry ha
 | NTFS-VAL-REPARSE-001 | error for a junction that has its print name first | the target | yes |
 | NTFS-VAL-REPARSE-004 | a WSL link is a file with a tag | a symbolic link with its target | yes |
 | NTFS-VAL-REPARSE-008 | cannot open a file with this tag | an empty file with the tag | yes |
+| NTFS-VAL-SECURITY-011 | a default owner and list | no descriptor, or that default | yes |
 | NTFS-VAL-VOLUME-002 | the first 32 characters of the label | all 128 characters | yes |
+
+### Where the old systems and Windows Server 2025 differ
+
+Windows Server 2025 is the only reference reader. Windows NT 4.0 (build 1381, Service Pack 1) and Windows 2000 (build 2195, Service Pack 4) also read the stored disks that they wrote, for information only: they never decide an answer. NT 4.0 read `ntfs-val-nt4-base`, `-nt4-compressed`, `-nt4-converted` and `ntfs-val-index-008` (a disk of NT 4.0 with one byte edited in each boot sector), Windows 2000 `ntfs-val-w2k-base` and `-w2k-index-split`.
+
+For files and folders below the root there is no difference in what they list: names, short names, sizes, contents, streams, attributes, the created, written and accessed times, link counts, file numbers, owners and access lists. The differences are:
+
+| | NT 4.0, Windows 2000 | Windows Server 2025 |
+|---|---|---|
+| Mounting a 1.2 volume for writing | NT 4.0 leaves it as it is, and wrote nothing at all | makes it 3.1 and uses free clusters for that |
+| `chkdsk` without `/f` | no problem found on any of the six | reports errors on all six: `$UpCase`, and on NT 4.0's also `$AttrDef` (`rules.md` section 3) |
+| The root folder | Windows 2000 sets the archive bit on it when it mounts, so its listing has the bit, which the stored disk has not | no such bit |
+| Log version of a Windows 2000 volume | not reported; the log stays 1.1 on the disk | says 2.0 even when it mounts read-only, the version that it would write |
+
+Not compared: the change time (the listing program does not ask for it), the places of the clusters, allocated and valid sizes, and the system files. NT 4.0 also has no call that gives the NTFS version, so its rows show only that it mounts and lists the volume.
 
 ## Known gaps
 
 - The view does not show system files: `$BadClus` (NTFS-VAL-DATA-009) and `$UsnJrnl` (NTFS-VAL-DATA-014) stand in `right` as files a reader may leave out.
-- No whole-set gap check was made after the renaming to record format 6, so no number says how many forms are missing.
+- A second search for missing forms (2027-01) is worked in. The forms it wanted that nobody here can make are in `not-covered.md` with what was tried.
 - The server's `$LogFile` forms for unclean 1.2 volumes stay out (`rules.md` section 7).
 
 ## For the next phase
@@ -56,21 +72,21 @@ The cases whose result in `readers.tsv` is not the manifest's, or whose entry ha
 
 ## Features
 
-- `ATTR` (4 cases): attribute headers and types, the object id, resident and non-resident forms, unknown types.
-- `ATTRLIST` (6 cases): the attribute list and extension records.
-- `BOOT` (9 cases): the boot sector and its copy: sizes, clusters, the start of `$MFT`.
-- `COMPRESS` (11 cases): LZNT1 compressed streams: units, chunks, tokens.
-- `DATA` (14 cases): data streams: runs, sizes, holes, named and encrypted streams, the USN journal.
-- `EA` (4 cases): extended attributes (`$EA`, `$EA_INFORMATION`).
-- `INDEX` (10 cases): index root, index blocks and their entries, the bitmap, sub-node pointers.
+- `ATTR` (5 cases): attribute headers and types, the object id, resident and non-resident forms, unknown types.
+- `ATTRLIST` (11 cases): the attribute list and extension records.
+- `BOOT` (12 cases): the boot sector and its copy: sizes, clusters, the start of `$MFT`.
+- `COMPRESS` (13 cases): LZNT1 compressed streams: units, chunks, tokens.
+- `DATA` (23 cases): data streams: runs, sizes, holes, named and encrypted streams, the USN journal.
+- `EA` (6 cases): extended attributes (`$EA`, `$EA_INFORMATION`).
+- `INDEX` (11 cases): index root, index blocks and their entries, the bitmap, sub-node pointers.
 - `INFO` (5 cases): `$STANDARD_INFORMATION`: times, attribute bits.
-- `LOG` (5 cases): `$LogFile` and its replay.
-- `MFT` (9 cases): `$MFT` as a file, its mirror, its bitmap and the system records.
-- `NAME` (13 cases): `$FILE_NAME`, name spaces, hard links, case folding with `$UpCase`.
-- `RECORD` (11 cases): the file record: header, fixups, flags, references, extension and free records.
-- `REPARSE` (9 cases): reparse points: junctions, symbolic links, tags of other makers.
-- `SECURITY` (5 cases): security descriptors and `$Secure`.
-- `VOLUME` (5 cases): `$Volume`: label, version, flags.
+- `LOG` (6 cases): `$LogFile` and its replay.
+- `MFT` (12 cases): `$MFT` as a file, its mirror, its bitmap and the system records.
+- `NAME` (17 cases): `$FILE_NAME`, name spaces, hard links, case folding with `$UpCase`.
+- `RECORD` (19 cases): the file record: header, fixups, flags, references, extension and free records.
+- `REPARSE` (14 cases): reparse points: junctions, symbolic links, tags of other makers.
+- `SECURITY` (9 cases): security descriptors and `$Secure`.
+- `VOLUME` (6 cases): `$Volume`: label, version, flags.
 - `WOF` (7 cases): files compressed by the Windows Overlay Filter.
 
 ## See also

@@ -1,0 +1,102 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ntfs-dmg-reparse-015",
+  "catalog": "ntfs",
+  "images": [
+    {
+      "file": "ntfs-dmg-reparse-015-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "10ae2a12a67ea0d419a1acb61540d7d927ce4458ee65f7f5b4c33dbc991a2018",
+      "published": {
+        "path": "ntfs-1/ntfs-dmg-reparse-015-img0.vhdx.zst",
+        "bytes": 259444,
+        "sha256": "40e4705fb4559ec0f1ae3cbb03320c9338740518c8c3371ff5082089a3d329eb"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ntfs-dmg-reparse-015.view.jsonl",
+      "bytes": 334107,
+      "sha256": "c9e9fac0d45286a10984c93dc521fd0663bb4ee24f9e7838dc501eaafd52fda1",
+      "driver": "windows-server-2025",
+      "mount": [
+        "rw"
+      ],
+      "published": {
+        "path": "ntfs-1/ntfs-dmg-reparse-015.view.jsonl.zst",
+        "bytes": 13554,
+        "sha256": "f84d80d053a1e182d06144f0ec07b404b1dfe56ca47b57bcdb504930e51f1397"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ntfs-dmg-reparse-015.dump.txt",
+      "bytes": 13305,
+      "sha256": "32f12dfdba613e3b83656c9942813d45c9bbbdf0dae2630b3ef3c1add9377e3d",
+      "tool": "ntfs-3g",
+      "published": {
+        "path": "ntfs-1/ntfs-dmg-reparse-015.dump.txt.zst",
+        "bytes": 2486,
+        "sha256": "8235cc6aeb61d87539a1ebe42fcc45703c19be90aa27aca7f6901a7d1c0113ec"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ntfs-dmg-reparse-015.tally.json",
+      "bytes": 411688,
+      "sha256": "0b1b1fd6f866ae046b5aea85fe53d91b8624d8493d4c2aef7d34e9374fc772d0",
+      "published": {
+        "path": "ntfs-1/ntfs-dmg-reparse-015.tally.json.zst",
+        "bytes": 8872,
+        "sha256": "3f85ce8a98a8b11543e482361c16123069111ca2d005f1c3fb9b7ca2fe59f5b2"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "ntfs-3g",
+      "version": "2026.12.17",
+      "pin": "2026.12.17",
+      "role": "dump-tool"
+    },
+    {
+      "name": "windows-server-2025",
+      "version": "26100.32230",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ntfs:file_system_name",
+      "ntfs:longest_name",
+      "ntfs:physical_sector_size",
+      "ntfs:reserved_clusters",
+      "ntfs:volume_features"
+    ],
+    "cases": [
+      {
+        "id": "NTFS-DMG-REPARSE-015",
+        "class": "DMG",
+        "paths": [
+          "/lost/reparse/f5-link"
+        ],
+        "result": "error-on-access",
+        "basis": "written",
+        "fails": "/lost/reparse/f5-link: its name is listed, and opening it gives an error (Windows: 4393, the tag of the reparse point is invalid)",
+        "still_reads": "the volume opens, and the folder lists f0.txt to f9.txt, which read",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "a reader that fails the whole folder when it cannot read one file's reparse data loses the ten other names of /lost/reparse",
+        "proven": true
+      }
+    ]
+  }
+}

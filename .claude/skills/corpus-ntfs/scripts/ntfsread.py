@@ -20,6 +20,9 @@ OFF = set()          # checks that a careless reader does not make
 END = 0xFFFFFFFF
 
 
+sys.setrecursionlimit(20000)       # a chain of folders may be far deeper than Python's own limit
+
+
 class Refused(Exception):
     """The volume is not opened."""
 
@@ -52,12 +55,15 @@ def decode(b):
     return b.decode("utf-16-le", "surrogatepass")
 
 
+FIRST_USER = 16         # NT 4.0's convert puts a user's files into the records from 17 on
+
+
 def listed(vol, parent, ref, key):
     """Whether an index entry of a folder is shown: not the DOS name, the root itself or the system files."""
     n, ns, name = ref & 0xFFFFFFFFFFFF, key[65], key[66:66 + 2 * key[64]]
     if ns == 2 or (parent == 5 and name == b".\0"):
         return False
-    return not (n < 24 and parent == 5) and not (parent == 5 and n == 11)
+    return not (n < FIRST_USER and parent == 5) and not (parent == 5 and n == 11)
 
 
 def is_folder(rec, attrs):
@@ -866,7 +872,7 @@ class Vol:
         def folder(n, path, above):
             self.tick()
             need("folder-loop", n not in above, "folder is its own ancestor")
-            if len(above) > 40:
+            if n in above:
                 raise Endless()
             entries = self.entries(n)
             for ref, key in entries:

@@ -7,7 +7,7 @@
 
 Inputs: the manifests and build records (images/ntfs), .corpus-work/ntfs/fix2/outside/answers.tsv (readers_table.py), the writers' own listings
 (.corpus-work/ntfs/p2/images/<slug>.list.txt and .log, compared with catalog/ntfs/jobs/<slug>.job by machines/host/jobmodel.py),
-catalog/ntfs/proof-kinds.tsv and checklist.tsv. Python 3.10+, standard library only."""
+catalog/ntfs/proof-kinds.tsv and checklist.tsv. An image and case without an answer in answers.tsv keeps its row of confirmed.tsv. Python 3.10+, standard library only."""
 import json
 import re
 import sys
@@ -70,6 +70,10 @@ def listing_differences(slug):
 
 
 def writer_of(slug):
+    if not (IMAGES / f"{slug}.build.json").is_file():       # a base named before a renaming
+        slug = next((r["new_image"] for r in tsv(CAT / "names.tsv") if r.get("old_image") == slug and r.get("new_image")), slug)
+    if not (IMAGES / f"{slug}.build.json").is_file():       # a base that is no image of the set any more: its name says the writer
+        return next((w for part, w in (("-lnx-", "linux"), ("-srv-", "server2025"), ("-nt4-", "nt4"), ("-w2k-", "w2k")) if part in slug), "?")
     build = load(IMAGES / f"{slug}.build.json")
     if build.get("kind") == "closed":
         return build["closed"]["writer"]
@@ -86,6 +90,7 @@ def derive():
     answers = {}
     for r in tsv(ANSWERS):
         answers.setdefault((r["image"], r["case"]), {})[r["reader"]] = r["answer"]
+    kept = {(r["image"], r["case"]): tuple(r[c] for c in COLUMNS) for r in tsv(CAT / "confirmed.tsv")}
     readers = tsv(CAT / "readers.tsv")
     rows, aimed, slugs = [], {}, []
     for f in sorted(IMAGES.glob("*.manifest.json")):
@@ -93,7 +98,7 @@ def derive():
         slugs.append(slug)
         expect = load(f).get("expect") or {}
         writer = writer_of(slug)
-        diffs = listing_differences(slug) if writer in LISTED else None
+        diffs = listing_differences(slug) if writer in LISTED and not all((slug, c["id"]) in kept for c in expect.get("cases") or []) else None
         cases = expect.get("cases") or [{"id": "-", "result": "reads-as-valid" if expect.get("open") == "ok" else expect.get("open")}]
         for c in cases:
             case = c["id"]
@@ -102,6 +107,10 @@ def derive():
                         for r in readers if r["image"] == slug and r["read"] == "stored"}
             else:
                 said = dict(answers.get((slug, case), {}))
+                if not said and (slug, case) in kept:       # read on another day: its row stays, as the image does
+                    aimed.setdefault(case, []).append(slug)
+                    rows.append(kept[slug, case])
+                    continue
                 if not said:
                     sys.exit(f"{slug} {case}: no answer in answers.tsv; run readers_table.py")
                 aimed.setdefault(case, []).append(slug)
@@ -205,7 +214,8 @@ def main():
     route_text, writers, total = routes(rows, aimed)
     readme = need(CAT / "README.md").read_text(encoding="utf-8")
     for name, body in (("confirmed", block_confirmed(rows)), ("proofs", block_proofs()), ("writers", block_writers(writers, total))):
-        readme = replaced(readme, name, body)
+        if f"<!-- {name}:start -->" in readme:
+            readme = replaced(readme, name, body)
     files = {CAT / "confirmed.tsv": table, CAT / "routes.tsv": route_text, CAT / "README.md": readme}
     stale = [p.name for p, t in files.items() if not p.is_file() or p.read_text(encoding="utf-8") != t]
     if "--check" not in sys.argv[1:]:

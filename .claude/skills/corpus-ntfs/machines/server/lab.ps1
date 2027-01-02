@@ -126,7 +126,7 @@ function Show-Raw($image, [string]$pattern = '^(version|log)') { & $Python -I "$
 
 function Read-Image($image, $name, [ValidateSet('ro', 'child')]$Mode = 'ro', [int]$Sector = 512, [switch]$Again, [switch]$Keep, [switch]$May) {
     <# The server lists an image: a copy goes in, attached read-only or under a writable child; the copy is hashed before and after. Returns the view. #>
-    $x = "$script:Run\$name-$Mode.vhdx"; $null = Invoke-Vhdx wrap $image $x $Sector; Send-File $x "C:/corpus/$name-$Mode.vhdx"
+    $x = "$script:Run\$name-$Mode.vhdx"; if ($image -like '*.vhdx') { Copy-Item $image $x } else { $null = Invoke-Vhdx wrap $image $x $Sector }; Send-File $x "C:/corpus/$name-$Mode.vhdx"
     Remove-Item $x
     $o = Invoke-Guest "read $name $Mode" -With @{ name = $name; mode = $Mode; again = $(if ($Again) { 'again' } else { '' }); keep = [int][bool]$Keep } -Limit 180 -May:$May {
         Read-Disk $name $mode $again $keep

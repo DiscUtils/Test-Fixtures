@@ -209,7 +209,7 @@ def image_dir(fmt, create=False):
 # ---- stored images: dynamic VHDX containers --------------------------------------------------------------------------------
 
 CONTAINER = "vhdx"           # every image in the store is a dynamic VHDX holding the raw disk the build made (fixture.md section 1)
-STORED = (CONTAINER, "vhd")   # the extensions of the store's files: a VHD or VHDX that is itself under test is stored as it is (manifest: container none)
+STORED = (CONTAINER, "vhd", "vmdk")   # the extensions of the store's files: a VHD, VHDX or VMDK file that is itself under test is stored as it is (manifest: container none)
 VHDX_BLOCK_SIZE = "1M"       # the VHDX block size, unless a build names another
 WORK_EXT = ".dd"             # a work image (the build's, or one unpacked from the store): a raw disk, sparse
 
@@ -583,6 +583,24 @@ def sha256_file(path):
     h = hashlib.sha256()
     for chunk in kept_content(path):
         h.update(chunk)
+    return h.hexdigest()
+
+
+def sha256_disk(path):
+    """The SHA-256 of a raw disk. Of one of a terabyte or more, that of its blocks of 64 KiB that are not all zero, each behind its
+    offset: nobody waits for the zeros of a sparse file to be read, and the value does not depend on how the file is sparse."""
+    size = os.path.getsize(path)
+    if size < 1 << 40:
+        return sha256_file(path)
+    h, block, done = hashlib.sha256(), 1 << 16, -1
+    with open(path, "rb") as f:
+        for start, end in data_ranges(path):
+            for at in range(max(start // block, done + 1) * block, end, block):
+                f.seek(at)
+                data = f.read(block)
+                if data.count(0) != len(data):
+                    h.update(b"%d:" % at + data)
+                done = at // block
     return h.hexdigest()
 
 

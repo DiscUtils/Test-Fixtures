@@ -20,7 +20,8 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[4]
 PHASE2 = REPO / "tools" / "corpus" / "phase2"
-sys.path[:0] = [str(PHASE2), str(REPO / "tools" / "corpus" / "common")]
+sys.path[:0] = [str(PHASE2), str(REPO / "tools" / "corpus" / "common"), str(Path(__file__).resolve().parent)]
+import storedview  # noqa: E402
 _spec = importlib.util.spec_from_file_location("engine_observe", PHASE2 / "observe.py")
 engine = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(engine)
@@ -74,6 +75,17 @@ class Read:
                 raise el.Fatal(f"{need} (no view.jsonl, and observation.txt says {said!r})")
             self.word = UNOPENED_WORDS[said]
             self.volume["state"] = self.word
+
+    def correct(self, raw):
+        """The values of the stored disk in place of those of the mounted child (storedview.py). Free clusters after the replay of a log: `replayed-free.txt`, where there is one."""
+        disk, why = storedview.read(raw)
+        if why:
+            print(f"observe: {self.dir.name}: the listing keeps the values of the mounted child: {why}")
+            return
+        said = self.text("replayed-free.txt")
+        if said:
+            disk["volume"]["ntfs:free_clusters"] = int(said)
+        self.volume, self.lines = storedview.correct(self.volume, self.lines, disk)
 
     def text(self, name):
         f = self.dir / name
@@ -143,8 +155,12 @@ def observe(slug, packing, work, validate=True):
     probe.parent.mkdir(parents=True, exist_ok=True)
     probe.unlink(missing_ok=True)
     fl.unpack_image(img, probe)
-    raw = fl.sha256_file(probe)
-    probe.unlink()
+    raw = fl.sha256_disk(probe)
+    try:
+        if raw == read.sha256 and read.lines:    # Windows wrote to a mounted child; of a volume mounted read-only it says the log version that it would write
+            read.correct(probe)
+    finally:
+        probe.unlink()
     if raw != read.sha256:
         raise el.Fatal(f"needs a server read: p2.ps1 -Read {slug} (the read is of an image with the raw SHA-256 {read.sha256[:12]}..., "
                        f"the stored one has {raw[:12]}...)")

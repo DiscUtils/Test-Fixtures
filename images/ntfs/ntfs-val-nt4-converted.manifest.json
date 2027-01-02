@@ -1,0 +1,121 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ntfs-val-nt4-converted",
+  "catalog": "ntfs",
+  "images": [
+    {
+      "file": "ntfs-val-nt4-converted-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "3a4395d8b8812e03c569af3769ef4b1885154d239ec2c4cbe44dd477656c0c6b",
+      "published": {
+        "path": "ntfs-1/ntfs-val-nt4-converted-img0.vhdx.zst",
+        "bytes": 240815,
+        "sha256": "2eb065ec14843138334cacac7198aa0e012a6176e990250722b56ff5c10aec07"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ntfs-val-nt4-converted.view.jsonl",
+      "bytes": 62245,
+      "sha256": "e7b760cb5b179319bc310aaa3117a2d9bf77fb5227466d2a50b61b0aa51b33b5",
+      "driver": "windows-server-2025",
+      "mount": [
+        "rw"
+      ],
+      "published": {
+        "path": "ntfs-1/ntfs-val-nt4-converted.view.jsonl.zst",
+        "bytes": 4059,
+        "sha256": "f97572b3e1f865cac465f4ad8bcaec81d7726ca6fdd0ecf84a887e2693074a4c"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ntfs-val-nt4-converted.dump.txt",
+      "bytes": 4249,
+      "sha256": "e3d2ed584d1e9bfa6a0c2a97ad59239c0cb2efbc949253f0c3949b8c7402b5b7",
+      "tool": "ntfs-3g",
+      "published": {
+        "path": "ntfs-1/ntfs-val-nt4-converted.dump.txt.zst",
+        "bytes": 1123,
+        "sha256": "b21c44bc801aacbee4db49c4428086624f8ee4a831cff8aabc5c52acd7ca9af1"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ntfs-val-nt4-converted.tally.json",
+      "bytes": 128913,
+      "sha256": "28c9481dcc0ac492be1af60635bcee620fe5d531edf85802effdd5fb461cbbc5",
+      "published": {
+        "path": "ntfs-1/ntfs-val-nt4-converted.tally.json.zst",
+        "bytes": 3768,
+        "sha256": "b08ecc7f7d1ab9c069f543fce104fd094b7a163db2f60edad84b2f9cc8d78f2c"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "ntfs-3g",
+      "version": "2026.12.17",
+      "pin": "2026.12.17",
+      "role": "dump-tool"
+    },
+    {
+      "name": "windows-server-2025",
+      "version": "26100.32230",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ntfs:file_system_name",
+      "ntfs:longest_name",
+      "ntfs:physical_sector_size",
+      "ntfs:reserved_clusters",
+      "ntfs:volume_features"
+    ],
+    "cases": [
+      {
+        "id": "NTFS-VAL-BOOT-010",
+        "class": "VAL",
+        "volume": true,
+        "holds": "ntfs:boot.record_clusters",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that knows only the negative form of the byte (2 to the power of minus n) computes a record of a fraction of a byte and refuses the volume",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-DATA-026",
+        "class": "VAL",
+        "volume": true,
+        "holds": "ntfs:data.minus_one_whole & ntfs:inode.number=8",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that adds the offset to 0 gets cluster -1, and reads before the volume or refuses the volume",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "NTFS-VAL-MFT-014",
+        "class": "VAL",
+        "paths": [
+          "/hello.txt",
+          "/second.bin",
+          "/folder"
+        ],
+        "holds": "ntfs:mft.user_from_16",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that takes every record below 24 for a system file leaves hello.txt, second.bin, folder and four of its files out",
+        "proven": false,
+        "unproven": "empty-answer"
+      }
+    ]
+  }
+}

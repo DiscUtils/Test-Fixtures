@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import jobmodel
 
 import glob
+sys.setrecursionlimit(20000)       # the walks call themselves for each folder; a chain of folders may be far deeper than the usual limit
 BIN = os.environ.get("NTFS_READERS") or next(iter(sorted(glob.glob("/home/*/ntfs-lab/readers/bin"))), os.path.expanduser("~/ntfs-lab/readers/bin"))
 BITS = {"readonly": 1, "hidden": 2, "system": 4, "directory": 16, "archive": 32, "normal": 128, "temporary": 256, "sparse_file": 0x200, "reparse_point": 0x400, "compressed": 0x800,
         "offline": 0x1000, "not_content_indexed": 0x2000, "encrypted": 0x4000, "integrity_stream": 0x8000, "ea": 0x40000, "pinned": 0x80000, "unpinned": 0x100000}
@@ -38,7 +39,8 @@ def digest(data, holes):
     for o, n in holes or []:
         for p in pieces(at, o): h.update(p)
         at = o + n
-        if any(any(p) for p in pieces(o, o + n)): return "a hole at %d is not zero" % o
+        ends = [(o, o + n)] if n < 1 << 36 else [(o, o + (1 << 24)), (o + n - (1 << 24), o + n)]     # of a hole of terabytes only both ends are looked at
+        if any(any(p) for a, b in ends for p in pieces(a, b)): return "a hole at %d is not zero" % o
     if at > len(data): return "ends at %d" % len(data)
     for p in pieces(at, len(data)): h.update(p)
     return h.hexdigest()
@@ -141,7 +143,7 @@ def windows_flags(x):
     return x & 0xCFFBFFFF | (16 if x & 0x10000000 else 0)
 
 
-def system(record, path): return record < 24 and record != 5 or path.startswith("/$Extend") or path.startswith("/$OrphanFiles")
+def system(record, path): return record < 16 and record != 5 or path.startswith("/$Extend") or path.startswith("/$OrphanFiles")
 
 
 def sleuthkit(image, v):
@@ -270,9 +272,9 @@ def records(image, v):
         entries(root[0].data, 16 + U("<I", root[0].data, 16)[0], n); parts = vol.attrs(n, 0xA0, "$I30"); used = b"".join(a.data for a in vol.attrs(n, 0xB0, "$I30"))  if parts and not vol.attrs(n, 0xB0, "$I30")[0].nonresident else None
         if not parts: continue
         if used is None: used = vol.content(vol.attrs(n, 0xB0, "$I30"))
-        b = vol.content(parts)
-        for i in range(len(b) // vol.index):
-            if used[i // 8] >> i % 8 & 1: k = bytearray(b[i * vol.index:(i + 1) * vol.index]); assert vol.unfix(k), "index block"; entries(k, 24 + U("<I", k, 24)[0], n)
+        b = vol.content(parts); z = U("<I", root[0].data, 8)[0]     # a folder of NT 4.0's convert has its own block size
+        for i in range(len(b) // z):
+            if used[i // 8] >> i % 8 & 1: k = bytearray(b[i * z:(i + 1) * z]); assert vol.unfix(k), "index block"; entries(k, 24 + U("<I", k, 24)[0], n)
     sds, own = {}, {}; secure = vol.attrs(9, 0x80, "$SDS") if 9 in vol.files else []; b = vol.content(secure) if secure else b""
     for at in range(0, len(b) - 20, 16):
         _, i, o, z = U("<IIQI", b, at)
@@ -304,14 +306,14 @@ def records(image, v):
         at, l = 0, joined(l)
         for _, _, c in l[:-1]:
             at += c
-            if at * vol.cluster % vol.index: return True
+            if at * vol.cluster % (U("<I", vol.attrs(n, 0x90, "$I30")[0].data, 8)[0] or vol.index): return True
         return False
     where = lambda p, x: "/" + ("" if p == 5 else vol.paths[p][0] + "/") + x
     for n, l in vol.links.items():
         dos = [(p, x) for p, ns, x in l if ns == 2]
         for p, ns, x in l:
             path = where(p, x) if n != 5 else "/"
-            if ns == 2 or system(n, path) or n < 24 and n != 5: continue
+            if ns == 2 or system(n, path) or n < 16 and n != 5: continue
             si = vol.attrs(n, 0x10)[0].data; at = vol.files[n]; r = vol.recs[n]; e = {"object": r.seq << 48 | n, "nlink": len([1 for _, k, _ in l if k != 2]), "stored_links": r.links, "type": "dir" if r.folder else "file"}
             e.update(zip(("btime", "mtime", "ctime", "atime"), U("<4Q", si))); e["usn"] = U("<Q", si, 64)[0] if len(si) >= 72 else 0
             if r.folder: e["case"] = U("<I", si, 40)[0] == 1
@@ -379,7 +381,8 @@ def mounted(top, v):
         if x["type"] == "file":
             try:
                 with open(p, "rb") as f:
-                    while f.read(1 << 20): pass          # a read error is this file's answer; in the mapping it would end the reader by a signal
+                    if s.st_size < 1 << 36:
+                        while f.read(1 << 20): pass          # a read error is this file's answer; in the mapping it would end the reader by a signal; of a file of terabytes only what the view has is read
                 with open(p, "rb") as f: x["content"] = digest(mmap.mmap(f.fileno(), 0, prot=mmap.PROT_READ) if s.st_size else b"", v.get(path, {}).get("holes", {}).get(""))
             except OSError as e: x["content"] = "error: " + e.strerror
         if x["type"] == "dir":

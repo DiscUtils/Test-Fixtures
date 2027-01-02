@@ -31,6 +31,7 @@ Each has its call in its header.
 | `plugin.py` | What the shared catalog tools need to know of NTFS |
 | `phase2.py` | The engine's plug-in: host steps with `mkntfs` and `ntfs-3g` (`$FUSE`), view keys, the dump |
 | `observe.py` | Observes an image from the server's read of it (`machines/server/jobs/p2.ps1`); no view comes from a Linux VM |
+| `storedview.py` | Check: every listing against its stored disk (version, dirty bit, free clusters, log, names, times, the root's too); right differences are in `catalog/ntfs/stored-view-ok.tsv`. Run it after every new listing. `observe.py` uses it to correct what a mount changed |
 | `stored_read.py` | The outside readers on the stored bytes of the images |
 | `readers_table.py` | `readers.tsv`: what Windows and each outside reader returned for each image and case |
 | `confirmed.py` | `confirmed.tsv`: which outside programs return each expected answer; also fills `README.md` and `routes.tsv` |

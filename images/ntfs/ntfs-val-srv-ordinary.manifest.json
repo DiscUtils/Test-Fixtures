@@ -1,0 +1,250 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ntfs-val-srv-ordinary",
+  "catalog": "ntfs",
+  "images": [
+    {
+      "file": "ntfs-val-srv-ordinary-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "dd1b181a9c9a6458a48aaafa6ab10b0f1655a717355b014ed416847003e6584f",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-ordinary-img0.vhdx.zst",
+        "bytes": 259536,
+        "sha256": "1fc7c4a399b52b282a3271368a3a037dd3c5480101b7756fea49e27927b88f46"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ntfs-val-srv-ordinary.view.jsonl",
+      "bytes": 344618,
+      "sha256": "5570848512a0fcd33d75337f5e8a40476514ee3b9c2cd67d23c751da557beab3",
+      "driver": "windows-server-2025",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-ordinary.view.jsonl.zst",
+        "bytes": 13396,
+        "sha256": "d3c2130e3743ae01cb46973cbef017e4283e05d095ffb92137045febe08c2f0f"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ntfs-val-srv-ordinary.dump.txt",
+      "bytes": 13309,
+      "sha256": "db3a2df6b4cb28e70baddcc58fa222f400b6e2576736adb39f0141919c9c4e63",
+      "tool": "ntfs-3g",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-ordinary.dump.txt.zst",
+        "bytes": 2492,
+        "sha256": "2c3f8ce99293905ac2b743e52472cecdb0e7eb06b434c65fc919eb992d30116e"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ntfs-val-srv-ordinary.tally.json",
+      "bytes": 411587,
+      "sha256": "23c90a1982ec48a38d0f7c5a585a14822bd78f76e39cd0bce75820aa0e361bdf",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-ordinary.tally.json.zst",
+        "bytes": 8818,
+        "sha256": "46d49e01d85ab9501389146e361bf43861b0f8ff9fce68b13138289ef9ed94d7"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "ntfs-3g",
+      "version": "2026.12.17",
+      "pin": "2026.12.17",
+      "role": "dump-tool"
+    },
+    {
+      "name": "windows-server-2025",
+      "version": "26100.32230",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ntfs:file_system_name",
+      "ntfs:longest_name",
+      "ntfs:physical_sector_size",
+      "ntfs:reserved_clusters",
+      "ntfs:volume_features"
+    ],
+    "cases": [
+      {
+        "id": "NTFS-VAL-ATTR-009",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-VAL-ATTR-009"
+        ],
+        "holds": "!ntfs:inode.system & ntfs:data.empty_resident",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that wants the value offset below the attribute's length refuses empty, or takes its record as damaged",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "NTFS-VAL-BOOT-011",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-VAL-BOOT-011"
+        ],
+        "holds": "ntfs:boot.hidden_sectors>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that adds the hidden sectors to the volume's positions reads behind the right place and finds no $MFT",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "NTFS-VAL-DATA-021",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-VAL-DATA-021"
+        ],
+        "holds": "ntfs:data.resident_odd & ntfs:data.size=13 & ntfs:name.hardlinks=1 & !ntfs:name.nonascii",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that gives a resident file's allocated length as whole clusters, or as its size, shows 4096 or 13 for 13.txt",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "NTFS-VAL-DATA-022",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-VAL-DATA-022"
+        ],
+        "holds": "ntfs:data.at_cluster_0 & ntfs:inode.number=7",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that takes cluster 0 for a hole gives $Boot as zeros",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "NTFS-VAL-DATA-025",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-VAL-DATA-025"
+        ],
+        "holds": "!ntfs:inode.system & ntfs:data.property_streams",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that treats stream names as text or as paths cuts the control character, or leaves out the streams",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-DATA-028",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-VAL-DATA-028"
+        ],
+        "holds": "!ntfs:inode.system & ntfs:data.stream_letter",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that folds ASCII letters only, or compares stream names byte by byte, does not find the stream",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-MFT-011",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-VAL-MFT-011"
+        ],
+        "holds": "ntfs:vol.version=3.1 & ntfs:mft.no_journal",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that opens $Extend\\$UsnJrnl when it opens the volume refuses a volume that never had one",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "NTFS-VAL-MFT-012",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-VAL-MFT-012"
+        ],
+        "holds": "ntfs:mft.nameless_12_15",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that lists every record in use shows four files without a name, or stops at a record that has none",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "NTFS-VAL-NAME-019",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-VAL-NAME-019"
+        ],
+        "holds": "ntfs:name.pairs_255",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that takes the name length for a number of characters reads past the name, or cuts it, so the two names become one or a wrong file opens",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-NAME-021",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-VAL-NAME-021"
+        ],
+        "holds": "ntfs:name.dos_of_one_link & ntfs:name.hardlinks=4",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that keeps one short name for a record shows THELON~1.TXT for each of the four names, or the short name as a name of its own",
+        "proven": false,
+        "unproven": "judged"
+      },
+      {
+        "id": "NTFS-VAL-NAME-022",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-VAL-NAME-022"
+        ],
+        "holds": "ntfs:name.normal_pair",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that normalizes names shows one of the two files, or opens the other's data",
+        "proven": false,
+        "unproven": "empty-answer"
+      },
+      {
+        "id": "NTFS-VAL-RECORD-015",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-VAL-RECORD-015"
+        ],
+        "holds": "ntfs:mft.root_sequence_5",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that builds the root's reference with sequence 1 and wants it to match finds no parent for any name",
+        "proven": false,
+        "unproven": "no-sibling"
+      },
+      {
+        "id": "NTFS-VAL-RECORD-018",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-VAL-RECORD-018"
+        ],
+        "holds": "ntfs:rec.links_with_dos & ntfs:name.hardlinks=2 & !ntfs:name.nonascii",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that shows the link count of the record header reports 3 links, or looks for a third name",
+        "proven": true
+      }
+    ]
+  }
+}

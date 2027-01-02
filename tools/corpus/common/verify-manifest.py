@@ -9,9 +9,10 @@ else in --images, as the plain file or as `<file>.zst` (the published form, zstd
 Its size equals `bytes` (a plain file of the wrong size is not hashed), its SHA-256 equals `sha256` (hashed in 1 MiB chunks; of a
 `.zst` the decompressed stream), and an image starts with the signature of its `container` (a VHDX: `vhdxfile`). A `.zst` that
 the entry's `published` describes also has that size and SHA-256. The disk inside a container is never hashed.
+An image with `full_path` has its placeholder at each of the offsets, and the placeholder ends with the place of one of the other files.
 
 Prints one line per problem, `<manifest> [code] message` (codes: manifest-json, then per kind image/view/dump/tally: -missing, -bytes,
--sha256; image-container; sector-size; zst-read, published-bytes, published-sha256), then a one-line summary. Exit 0 when every manifest checks
+-sha256; image-container; full-path; sector-size; zst-read, published-bytes, published-sha256), then a one-line summary. Exit 0 when every manifest checks
 out, 1 otherwise. Python 3 standard library only, no other file of the repository: copy it anywhere (`zstandard`, or Python 3.14's
 own zstd, is needed only when a `.zst` is met). lint-fixture.py and the build's final validation call verify() from here.
 """
@@ -45,6 +46,19 @@ class _Counting:
             pass
 
 
+def unpacking(raw):
+    """a reader of the content of an open `.zst`"""
+    try:   # only a published or packed file needs it
+        import zstandard
+    except ImportError:
+        from compression import zstd   # Python 3.14
+        return zstd.ZstdFile(raw)
+    try:
+        return zstandard.ZstdDecompressor().stream_reader(raw, read_across_frames=True)
+    except TypeError:   # an older zstandard reads across frames by itself
+        return zstandard.ZstdDecompressor().stream_reader(raw)
+
+
 def digest(path, container=None):
     """(size, sha256 hex, first bytes, (zst size, zst sha256) or None) of the file's content as stored: a plain file's own bytes, a
     `.zst`'s decompressed stream."""
@@ -60,16 +74,7 @@ def digest(path, container=None):
         return n, h.hexdigest(), head, None
     with open(path, "rb") as raw:
         counted = _Counting(raw)
-        try:   # only a published or packed file needs it
-            import zstandard
-        except ImportError:
-            from compression import zstd   # Python 3.14
-            r = zstd.ZstdFile(counted)
-        else:
-            try:
-                r = zstandard.ZstdDecompressor().stream_reader(counted, read_across_frames=True)
-            except TypeError:   # an older zstandard reads across frames by itself
-                r = zstandard.ZstdDecompressor().stream_reader(counted)
+        r = unpacking(counted)
         for chunk in iter(lambda: r.read(CHUNK), b""):
             if not head:
                 head = chunk[:16]
@@ -79,6 +84,25 @@ def digest(path, container=None):
         if counted.tail != SEEK_MAGIC:
             raise ValueError("cut off: its seek table does not end as one")
         return n, h.hexdigest(), head, (counted.n, counted.h.hexdigest())
+
+
+def full_path(m, entry, path):
+    """what is wrong with an image's `full_path`, or None"""
+    x = entry["full_path"]
+    want = x["placeholder"].encode(x["encoding"])
+    if x["names"] not in [e.get("place") for e in m["images"] if e is not entry]:
+        return f"no other file has the place {x['names']}"
+    if not x["placeholder"].replace("\\", "/").endswith("/" + x["names"]):
+        return f"the placeholder does not end with {x['names']}"
+    at, left, tail = 0, set(x["offsets"]), b""
+    with open(path, "rb") as raw:
+        r = unpacking(raw) if Path(path).suffix == ".zst" else raw
+        for b in iter(lambda: r.read(CHUNK), b""):
+            b = tail + b                         # from file offset `at`
+            left -= {o for o in left if o >= at and b[o - at:o - at + len(want)] == want}
+            tail = b[-len(want):]
+            at += len(b) - len(tail)
+    return f"no placeholder at {sorted(left)}" if left else None
 
 
 def verify(manifest_path, images=None):
@@ -127,6 +151,8 @@ def verify(manifest_path, images=None):
                 continue
             if isinstance(e.get("sha256"), str) and sha != e["sha256"]:
                 out.append((f"{kind}-sha256", f"{name}: the manifest says {e['sha256'][:12]}..., the file is {sha[:12]}..."))
+            elif kind == "image" and "full_path" in e and (wrong := full_path(m, e, f)):
+                out.append(("full-path", f"{name}: {wrong}"))
             pub = e.get("published")
             if stored is not None and isinstance(pub, dict):
                 if isinstance(pub.get("bytes"), int) and stored[0] != pub["bytes"]:

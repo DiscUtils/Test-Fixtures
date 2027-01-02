@@ -11,6 +11,7 @@ import re
 import struct
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path
 
 RAW = Path(__file__).resolve().parents[3] / ".claude" / "skills" / "corpus-ntfs" / "machines" / "host" / "rawntfs.py"
@@ -185,6 +186,61 @@ VOCABULARY = [("ntfs:" + n, scope, src, meaning) for n, scope, src, meaning in (
     ("sd.dacl", "object", "computed", "forms of DACL: absent, null, empty"),
     ("sd.ace_types", "object", "computed", "ACE types, as two hex digits"),
     ("usn.j_starts_hole", "object", "computed", "the $J stream begins with a hole"),
+    # set only where true
+    ("boot.record_clusters", "volume", "computed", "the file record size byte is a count of two clusters or more"),
+    ("boot.hidden_sectors", "volume", "read", "the hidden sectors field, where it is not zero"),
+    ("boot.past_32_bits", "volume", "computed", "total sectors is above 2^32"),
+    ("boot.large_records", "volume", "computed", "file records are larger than 1024 bytes on 512-byte sectors"),
+    ("vol.name_missing", "volume", "computed", "$Volume has no $VOLUME_NAME attribute"),
+    ("mft.no_journal", "volume", "computed", "a 3.x volume whose $Extend names no $UsnJrnl"),
+    ("mft.nameless_12_15", "volume", "computed", "records 12 to 15 are in use and have no $FILE_NAME"),
+    ("mft.list_nonresident", "volume", "computed", "the attribute list of $MFT is non-resident"),
+    ("mft.user_from_16", "volume", "computed", "records 16 to 23 that hold a file of a user's folder"),
+    ("mft.root_sequence_5", "volume", "computed", "the root's record has sequence number 5 and entries name it so"),
+    ("mft.old_records_in_31", "volume", "computed", "a 3.1 volume with records of both header forms, the one with the update sequence array at 0x2A and the later one"),
+    ("mft.free_torn", "volume", "computed", "records not in use whose update sequence does not match"),
+    ("log.tail_only", "volume", "computed", "log 1.1: a tail copy page holds records whose home page does not have them"),
+    ("data.spare_clusters", "object", "computed", "unnamed $DATA, not sparse or compressed, has a whole cluster with non-zero bytes behind its end"),
+    ("data.resident_odd", "object", "computed", "a resident unnamed $DATA whose size is no multiple of 8"),
+    ("data.at_cluster_0", "object", "computed", "a run of the unnamed $DATA begins at cluster 0"),
+    ("data.runs_past_16_bits", "object", "computed", "the unnamed $DATA has more than 65536 runs"),
+    ("data.vcn_near_32_bits", "object", "computed", "the unnamed $DATA has clusters at a VCN within 65536 of 2^32"),
+    ("data.property_streams", "object", "computed", "a stream name begins with U+0005"),
+    ("data.stream_letter", "object", "computed", "a stream name has a letter above U+007F with two cases"),
+    ("data.minus_one_whole", "object", "computed", "a stream whose only run comes to cluster -1"),
+    ("data.ends_volume", "object", "computed", "the last run of the unnamed $DATA ends at the volume's last cluster"),
+    ("data.empty_resident", "object", "computed", "a resident unnamed $DATA of size 0 whose value offset is the attribute's length"),
+    ("ea.wsl_partial", "object", "computed", "the EAs hold $LXMOD and neither $LXUID nor $LXGID"),
+    ("ea.with_reparse", "object", "computed", "$EA and $REPARSE_POINT in one file"),
+    ("reparse.dots", "object", "computed", "a symbolic link whose target has the parts . and .."),
+    ("reparse.unc", "object", "computed", "a symbolic link whose substitute name begins \\??\\UNC\\"),
+    ("reparse.flag_alone", "object", "computed", "file attribute 0x400 and no $REPARSE_POINT"),
+    ("reparse.entry_no_tag", "object", "computed", "a folder entry with the reparse attribute and 0 at byte 60 for a file with a $REPARSE_POINT"),
+    ("reparse.entry_plain", "object", "computed", "a folder entry without the reparse attribute for a file with a $REPARSE_POINT"),
+    ("reparse.cloud_whole", "object", "computed", "a cloud files tag and an unnamed $DATA without a hole"),
+    ("reparse.value_zero", "object", "computed", "a non-resident $REPARSE_POINT whose clusters are all zero"),
+    ("sec.id_past_16_bits", "object", "computed", "the security id is 65536 or more"),
+    ("sec.none", "object", "computed", "a file with neither a security id nor a $SECURITY_DESCRIPTOR"),
+    ("sec.dacl_near_64k", "object", "computed", "$SDS holds a descriptor of more than 60000 bytes"),
+    ("sec.dacl_null_and_empty", "object", "computed", "$SDS holds descriptors with a null and with an empty DACL"),
+    ("name.pairs_255", "object", "computed", "a name of 255 units with surrogate pairs"),
+    ("name.path_deep", "object", "computed", "the path has more than 1000 parts"),
+    ("name.dos_of_one_link", "object", "computed", "two long names or more and one DOS name"),
+    ("name.normal_pair", "object", "computed", "two names in one folder that are equal after normalization"),
+    ("index.block_split", "object", "computed", "a run of $INDEX_ALLOCATION begins inside an index block"),
+    ("index.stale_reference", "object", "computed", "an entry of the folder whose sequence number is not the record's, which is in use"),
+    ("list.first_of_one", "object", "computed", "the first piece of a split attribute is one cluster"),
+    ("list.index_split", "object", "computed", "$INDEX_ALLOCATION is split over several attributes"),
+    ("list.flagged", "object", "computed", "a resident $ATTRIBUTE_LIST with the encrypted or sparse flag"),
+    ("list.stale_entry", "object", "computed", "a list entry whose record is in use and belongs to another file"),
+    ("lznt.hole_opens_piece", "object", "computed", "a piece of a split compressed $DATA begins with the hole of a unit"),
+    ("lznt.tail_not_zero", "object", "computed", "the last unit decodes to non-zero bytes behind the end of the data"),
+    ("lznt.raw_short_chunk", "object", "computed", "a chunk stored uncompressed with fewer than 4096 bytes"),
+    ("lznt.fills_clusters", "object", "computed", "the chunks of a compressed unit end exactly at its last stored cluster"),
+    ("rec.full", "object", "computed", "the bytes in use of a record are its size"),
+    ("rec.links_0", "object", "computed", "link count 0 in a named record in use"),
+    ("rec.links_with_dos", "object", "computed", "the link count counts the DOS name beside two long names or more"),
+    ("rec.deleted_held", "object", "computed", "a record in use below $Extend\\$Deleted"),
 )]
 
 
@@ -228,6 +284,7 @@ def facts(disk):
     if ctx.get("lost"):
         broken.add("NTFS-DMG-RECORD-014")
         vol["ntfs:index.lost_records"] = len(ctx["lost"])
+    late = guard(errors, "later forms", later_volume, v, boot, vol) or {}
     numbers = sorted(v.files)
     if len(numbers) > MOST_OBJECTS:
         vol["ntfs:vol.not_shown"] = len(numbers) - MOST_OBJECTS
@@ -242,6 +299,10 @@ def facts(disk):
         o["ntfs:inode.system"] = n < 24 or o["path"].startswith("/$Extend/")
         bad = set()
         guard(errors, f"record {n} forms", forms, v, n, o, ctx)
+        for name in guard(errors, f"record {n} later forms", later_forms, v, n, o, ext.get(n, [])) or ():
+            o["ntfs:" + name] = True
+        for name in late.get(n, ()):
+            o["ntfs:" + name] = True
         guard(errors, f"record {n} checks", record_checks, v, n, ext.get(n, []), o, ctx, bad)
         if o.get("ntfs:attr.unknown_type"):
             bad.add("NTFS-CHK-ATTR-004")
@@ -1228,6 +1289,213 @@ def security_facts(v, n, o):
             at += size + 15 & ~15
             if at % 0x80000 >= 0x40000:
                 at = (at // 0x80000 + 1) * 0x80000
+
+
+# ---------------------------------------------------------------- forms found by the later searches: facts that stand only where they are true
+
+def later_volume(v, boot, vol):
+    """Sets the volume's facts; returns {record: facts} of what one walk over all folders shows."""
+    b = v.boot
+    record = b[64]
+    if 2 <= record <= 127:
+        vol["ntfs:boot.record_clusters"] = True
+    if U("<I", b, 28)[0]:
+        vol["ntfs:boot.hidden_sectors"] = U("<I", b, 28)[0]
+    if v.sectors > 1 << 32:
+        vol["ntfs:boot.past_32_bits"] = True
+    if v.record > 1024 and v.sector == 512:
+        vol["ntfs:boot.large_records"] = True
+    if 3 in v.files and not v.attrs(3, 0x60):
+        vol["ntfs:vol.name_missing"] = True
+    if str(v.version).startswith("3") and not any(p == "$Extend/$UsnJrnl" for n in v.files for p in v.paths.get(n) or ()):
+        vol["ntfs:mft.no_journal"] = True
+    use = {n: r for n, r in v.recs.items() if r.magic == b"FILE" and r.in_use}
+    if all(n in use and not v.attrs(n, 0x30) for n in range(12, 16)):
+        vol["ntfs:mft.nameless_12_15"] = True
+    if any(a.nonresident for a in v.attrs(0, 0x20)):
+        vol["ntfs:mft.list_nonresident"] = True
+    users = [n for n in range(16, 24) if n in v.files and any(not p.startswith("$Extend") for p in v.paths.get(n) or ())]
+    if users:
+        vol["ntfs:mft.user_from_16"] = users
+    if 5 in use and use[5].seq == 5 and any(a.data[:8] == struct.pack("<Q", 5 << 48 | 5) for n in v.files for a in v.attrs(n, 0x30) if not a.nonresident):
+        vol["ntfs:mft.root_sequence_5"] = True
+    if str(v.version) == "3.1" and len({r.fix_at == 0x2A for r in use.values()}) == 2:
+        vol["ntfs:mft.old_records_in_31"] = True
+    torn = [n for n, r in sorted(v.recs.items()) if r.magic == b"FILE" and not r.in_use and not r.fixed]
+    if torn:
+        vol["ntfs:mft.free_torn"] = torn[:100]
+    if vol.get("ntfs:log.tail_newer"):
+        vol["ntfs:log.tail_only"] = True
+    out = {}
+    for n in v.files:
+        if not any(a.name == "$I30" for a in v.attrs(n, 0x90)):
+            continue
+        x = Index(v, n, "$I30")
+        if x.root is None:
+            continue
+        names = []
+        for e in x.walk()[0]:
+            k, number = e["key"], e["ref"] & 0xFFFFFFFFFFFF
+            if len(k) < 66 or number not in v.recs:
+                continue
+            if k[65] != 2:
+                names.append(unicodedata.normalize("NFC", k[66:66 + 2 * k[64]].decode("utf-16-le", "replace")))
+            if number in use and use[number].seq != e["ref"] >> 48:
+                out.setdefault(n, set()).add("index.stale_reference")
+            elif number in v.files and v.attrs(number, 0xC0):
+                flags, tag = U("<II", k, 56)
+                if not flags & 0x400:
+                    out.setdefault(number, set()).add("reparse.entry_plain")
+                elif not tag:
+                    out.setdefault(number, set()).add("reparse.entry_no_tag")
+        if len(set(names)) < len(names):
+            out.setdefault(n, set()).add("name.normal_pair")
+    return out
+
+
+def later_forms(v, n, o, ext):
+    """The names of the facts that are true of one object."""
+    out, rec, attrs = set(), v.recs[n], v.files[n]
+    user = not o.get("ntfs:inode.system")
+    yes = lambda name, x: x and out.add(name)  # noqa: E731
+    data = v.attrs(n, 0x80, "")
+    if data:
+        a = data[0]
+        runs = [q for p in data for q in p.runs]
+        if not a.nonresident:
+            yes("data.resident_odd", user and a.size % 8)
+            yes("data.empty_resident", user and not a.size and U("<H", a.raw, 20)[0] == a.length)
+        else:
+            first = -(-a.size // v.cluster)
+            if user and not a.flags & 0xC0FF and a.alloc // v.cluster > first:
+                yes("data.spare_clusters", any(v.read(runs, a.alloc)[first * v.cluster:]))
+            yes("data.at_cluster_0", any(lcn == 0 for _, lcn in runs) and a.size)
+            yes("data.runs_past_16_bits", len(runs) > 65536)
+            at = 0
+            for c, lcn in runs:
+                at += c
+                yes("data.vcn_near_32_bits", lcn is not None and at > (1 << 32) - 65536)
+            last = [q for q in runs if q[1] is not None][-1:]
+            yes("data.ends_volume", user and last and sum(last[0]) == v.sectors * v.sector // v.cluster)
+    for a in v.attrs(n, 0x80):
+        yes("data.property_streams", a.name.startswith("\5"))
+        yes("data.stream_letter", any(ord(c) > 127 and c.upper() != c.lower() for c in a.name))
+        yes("data.minus_one_whole", a.name and a.nonresident and len(a.runs) == 1 and minus_one(a.raw))
+    eas = set(o.get("ntfs:ea.names") or ())
+    yes("ea.wsl_partial", "$LXMOD" in eas and not eas & {"$LXUID", "$LXGID"})
+    yes("ea.with_reparse", eas and v.attrs(n, 0xC0))
+    a, d = reparse_value(v, n)
+    if a:
+        tag = U("<I", d)[0] if len(d) >= 4 else 0
+        if tag == 0xA000000C and len(d) >= 20:
+            off, ln = U("<HH", d, 8)
+            target = d[20 + off:20 + off + ln].decode("utf-16-le", "replace")
+            yes("reparse.dots", {".", ".."} <= set(target.split("\\")))
+            yes("reparse.unc", target.upper().startswith("\\??\\UNC\\"))
+        yes("reparse.cloud_whole", tag & 0xFFFF0FFF == 0x9000001A and data and not any(lcn is None for p in data for _, lcn in p.runs) and data[0].size)
+        yes("reparse.value_zero", a.nonresident and not any(d))
+    else:
+        yes("reparse.flag_alone", o.get("ntfs:si.attributes", 0) & 0x400)
+    si = v.attrs(n, 0x10)
+    yes("sec.id_past_16_bits", o.get("ntfs:si.security_id", 0) >= 65536)
+    yes("sec.none", user and si and not o.get("ntfs:si.security_id") and not v.attrs(n, 0x50))
+    for a in v.attrs(n, 0x80, "$SDS")[:1] if n == 9 else []:
+        d, at, seen = v.content(v.attrs(n, 0x80, "$SDS")), 0, {}
+        while at + 20 <= len(d):
+            size = U("<I", d, at + 16)[0]
+            if size < 20 or at + size > len(d):
+                at = (at // 0x80000 + 1) * 0x80000
+                continue
+            yes("sec.dacl_near_64k", size > 60000)
+            descriptor(d[at + 20:at + size], seen, set())
+            at += size + 15 & ~15
+            if at % 0x80000 >= 0x40000:
+                at = (at // 0x80000 + 1) * 0x80000
+        yes("sec.dacl_null_and_empty", {"null", "empty"} <= set(seen.get("ntfs:sd.dacl", ())))
+    links = v.links.get(n) or []
+    longs = [x for _, ns, x in links if ns != 2]
+    dos = len(links) - len(longs)
+    yes("name.pairs_255", any(len(x.encode("utf-16-le", "surrogatepass")) == 510 and any(ord(c) > 0xFFFF for c in x) for x in longs))
+    yes("name.path_deep", o["path"].count("/") > 1000)
+    yes("name.dos_of_one_link", dos == 1 and len(longs) > 1)
+    yes("rec.links_with_dos", dos and len(longs) > 1 and rec.links == len(links))
+    yes("rec.links_0", longs and not rec.links)
+    yes("rec.full", any(r.used == len(r.b) for r in [rec, *ext]))
+    yes("rec.deleted_held", o["path"].startswith("/$Extend/$Deleted/"))
+    pieces = v.attrs(n, 0xA0, "$I30")
+    size = o.get("ntfs:index.block_size")
+    if pieces and size and size > v.cluster:
+        at = 0
+        for c, _ in (q for p in pieces for q in p.runs):
+            yes("index.block_split", at % (size // v.cluster))
+            at += c
+    yes("list.index_split", len(pieces) > 1)
+    parts = {}
+    for a in attrs:
+        if a.nonresident:
+            parts.setdefault((a.type, a.name), []).append(a)
+    for x in parts.values():
+        x.sort(key=lambda a: a.vcn)
+        yes("list.first_of_one", user and len(x) > 1 and sum(c for c, _ in x[0].runs) == 1)
+        yes("lznt.hole_opens_piece", x[0].flags & 0xFF and any(a.vcn % 16 and a.runs and a.runs[0][1] is None for a in x[1:]))
+    a, d = list_of(v, n)
+    if a:
+        yes("list.flagged", not a.nonresident and a.flags & 0xC000)
+        for _, _, _, ref, _ in v.list_entries(d):
+            r = v.recs.get(ref & 0xFFFFFFFFFFFF)
+            yes("list.stale_entry", r and r is not rec and r.magic == b"FILE" and r.in_use and r.base != n)
+    if data and data[0].nonresident and data[0].flags & 0xFF and v.cluster <= 4096:
+        lznt_ends(v, data, yes)
+    return out
+
+
+def unpacked(b):
+    """The bytes of the LZNT1 chunks of one unit."""
+    out, at, stats = bytearray(), 0, {"raw": False, "long": False}
+    while True:
+        r = chunk(b, at, stats)
+        if r is None:
+            return bytes(out)
+        if not U("<H", b, at)[0] & 0x8000:
+            out += b[at + 2:at + r[0]]
+        else:
+            start, i, stop = len(out), at + 2, at + r[0]
+            while i < stop:
+                flags, i = b[i], i + 1
+                for bit in range(8):
+                    if i >= stop:
+                        break
+                    if not flags >> bit & 1:
+                        out.append(b[i])
+                        i += 1
+                        continue
+                    tok, i = U("<H", b, i)[0], i + 2
+                    shift, x = 0, len(out) - start - 1
+                    while x >= 0x10:
+                        x, shift = x >> 1, shift + 1
+                    for _ in range((tok & (0xFFF >> shift)) + 3):
+                        out.append(out[-(tok >> (12 - shift)) - 1])
+        at += r[0]
+
+
+def lznt_ends(v, data, yes):
+    units, size = units_of(data)[0], data[0].size
+    for number, runs in sorted(units.items())[:4096]:
+        held = sum(c for c, lcn in runs if lcn is not None)
+        if not 0 < held < 16:
+            continue
+        b, at, out, stats = v.read([q for q in runs if q[1] is not None], held * v.cluster), 0, 0, {"raw": False, "long": False}
+        while True:
+            r = chunk(b, at, stats)
+            if r is None:
+                break
+            if not U("<H", b, at)[0] & 0x8000:
+                yes("lznt.raw_short_chunk", r[1] < 4096)
+            at, out = at + r[0], out + r[1]
+        yes("lznt.fills_clusters", at == len(b))
+        end = size - number * 16 * v.cluster
+        if 0 < end < 16 * v.cluster and out > end:
+            yes("lznt.tail_not_zero", any(unpacked(b)[end:out]))
 
 
 # ---------------------------------------------------------------- the checks of one object

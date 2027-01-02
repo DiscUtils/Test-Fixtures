@@ -1,0 +1,157 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "ntfs-val-srv-more",
+  "catalog": "ntfs",
+  "images": [
+    {
+      "file": "ntfs-val-srv-more-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 15728640,
+      "sha256": "19cc03067b9b2f60bd8f8054a7f96e602620d128ee93e815cd7340f5fce1e6c3",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-more-img0.vhdx.zst",
+        "bytes": 175445,
+        "sha256": "b231a2f6916b34da39895aecd6ac818d999edac09a4fe88c6f9ccb4629cc1b0e"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "ntfs-val-srv-more.view.jsonl",
+      "bytes": 51151,
+      "sha256": "c8adeeb14b93ae4b5d452e3e0eb10b1b8fcbcd79bee9e724076f6bcd4a80be04",
+      "driver": "windows-server-2025",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-more.view.jsonl.zst",
+        "bytes": 4045,
+        "sha256": "fb64e85f7991f17617c785b597abe53ad454bdb9b9765547a4b2966467f3b8aa"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "ntfs-val-srv-more.dump.txt",
+      "bytes": 5096,
+      "sha256": "67736478d9d751018fbfde8668c489f24c2aa83aa6eb730a3618f29780493dd6",
+      "tool": "ntfs-3g",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-more.dump.txt.zst",
+        "bytes": 1583,
+        "sha256": "6955322ffc76628e12ecb4ced42904f783d684c17fbb40910567fa435ddeb308"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "ntfs-val-srv-more.tally.json",
+      "bytes": 119605,
+      "sha256": "a30d754ba9717c0fa021cc73e68a54c4b61e2ddf6816972714bf8489c01c1589",
+      "published": {
+        "path": "ntfs-1/ntfs-val-srv-more.tally.json.zst",
+        "bytes": 6142,
+        "sha256": "401fc68440eab29e1ee74b2f482d63e00d27ca87d3f201c3b173e6ecf310ea22"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "ntfs-3g",
+      "version": "2026.12.17",
+      "pin": "2026.12.17",
+      "role": "dump-tool"
+    },
+    {
+      "name": "windows-server-2025",
+      "version": "26100.32230",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "ntfs:file_system_name",
+      "ntfs:longest_name",
+      "ntfs:physical_sector_size",
+      "ntfs:reserved_clusters",
+      "ntfs:volume_features"
+    ],
+    "cases": [
+      {
+        "id": "NTFS-VAL-COMPRESS-012",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-VAL-COMPRESS-012"
+        ],
+        "holds": "!ntfs:inode.system & ntfs:lznt.tail_not_zero",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that wants zeros behind the end of the file refuses the last unit, or gives an error for a sound file",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-COMPRESS-013",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-VAL-COMPRESS-013"
+        ],
+        "holds": "!ntfs:inode.system & ntfs:lznt.fills_clusters",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that wants two zero bytes behind the last chunk reads past the unit, or takes the next bytes for a chunk",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-DATA-027",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-VAL-DATA-027"
+        ],
+        "holds": "ntfs:data.ends_volume",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that refuses a run whose end is the number of clusters, instead of one that is above it, gives an error for subject",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-REPARSE-011",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-VAL-REPARSE-011"
+        ],
+        "holds": "ntfs:reparse.dots",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that joins the target to the link's folder without resolving . and .., or refuses them, shows a wrong target or an error",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-REPARSE-013",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-VAL-REPARSE-013"
+        ],
+        "holds": "ntfs:reparse.entry_plain",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that takes the type of a file from its folder entry lists other/second as a plain empty file",
+        "proven": true
+      },
+      {
+        "id": "NTFS-VAL-REPARSE-014",
+        "class": "VAL",
+        "paths": [
+          "/cases/NTFS-VAL-REPARSE-014"
+        ],
+        "holds": "ntfs:reparse.unc",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "a reader that takes \\??\\ off and expects a drive letter shows UNC\\server.example\\share\\folder as a relative target",
+        "proven": true
+      }
+    ]
+  }
+}

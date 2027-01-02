@@ -140,10 +140,17 @@ class Volume:
         self.flags = U("<H", info, 10)[0] if len(info) >= 12 else None
         self.label = v[0x60].data.decode("utf-16-le", "replace") if 0x60 in v and not v[0x60].nonresident else ""
 
-    def path(self, parent, x, depth=0):
-        if parent == 5 or depth > 200: return x
-        l = [y for y in self.links.get(parent, []) if y[1] != 2]
-        return (self.path(l[0][0], l[0][2], depth + 1) if l else "?%d" % parent) + "/" + x
+    def path(self, parent, x):
+        parts, seen = [x], set()
+        while parent != 5:                      # a chain of folders may be thousands deep (NTFS-VAL-NAME-020)
+            l = [y for y in self.links.get(parent, []) if y[1] != 2]
+            if not l or parent in seen:
+                parts.append("?%d" % parent)
+                break
+            seen.add(parent)
+            parts.append(l[0][2])
+            parent = l[0][0]
+        return "/".join(reversed(parts))
 
     def attrs(self, n, typ, name=None):
         return sorted((a for a in self.files[n] if a.type == typ and (name is None or a.name == name)), key=lambda a: a.vcn if a.nonresident else 0)

@@ -47,7 +47,7 @@ function Read-Disk($name, $mode, $again, $keep) {
     try {
         $v = Open-Volume $n -Write:($mode -eq 'child'); "read-only: $((Get-Disk $n).IsReadOnly)"
         Invoke-Native $ref list "$v\" $name "C:\corpus\$name-$mode.jsonl" $again; if ($LASTEXITCODE) { "! the listing failed: $LASTEXITCODE" }
-        if ($mode -eq 'child') { Invoke-Native $ref close $v; if ($LASTEXITCODE) { '! the volume was not closed in order' }; Copy-Disk $n "C:\corpus\$name-after.disk" }
+        if ($mode -eq 'child') { Invoke-Native $ref close $v; if ($LASTEXITCODE) { '! the volume was not closed in order' }; if ((Get-Disk $n).Size -lt 1TB) { Copy-Disk $n "C:\corpus\$name-after.disk" } }
     } finally { if (-not $keep) { Invoke-Checked $ref detach $a } }
     if ((Get-FileHash $f).Hash -ne $before) { throw 'the image changed' }; "parent unchanged $($before.ToLower())"
 }
