@@ -1,0 +1,186 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "refs-val-stream",
+  "catalog": "refs",
+  "images": [
+    {
+      "file": "refs-val-stream-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 79691776,
+      "sha256": "658f2ffc469c7fcde1b7a3c2db5d2ddd61bdef45923cf19ffce03dec44fb298e",
+      "published": {
+        "path": "refs-1/refs-val-stream-img0.vhdx.zst",
+        "bytes": 279263,
+        "sha256": "0cb735bdbc138192ce33ccc03c8554fbdaa8c3a36cfac3567bc54d5457ad98ae"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "refs-val-stream.view.jsonl",
+      "bytes": 57230,
+      "sha256": "f86a8d233496f8e9a858106e7704d32358bfda22f02ff5e7f7bd756d37834136",
+      "driver": "windows-server-2025",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "refs-1/refs-val-stream.view.jsonl.zst",
+        "bytes": 8159,
+        "sha256": "6c46522108abfc15b07ea3c82e39aa90e0b02f7ba1d1abe77b202d670d2cebd9"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "refs-val-stream.dump.txt",
+      "bytes": 3593,
+      "sha256": "9d09ddc8354aad4a6931c2dba8a85a1304582e7bcb604b486618a23d3d926360",
+      "tool": "rawrefs",
+      "published": {
+        "path": "refs-1/refs-val-stream.dump.txt.zst",
+        "bytes": 997,
+        "sha256": "f98270a044ac5ca25cd00361ebfdb3602253490b8e5ce01dbaec5258d447e6f9"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "refs-val-stream.tally.json",
+      "bytes": 20545,
+      "sha256": "b6907b697cc2708553933821bacd35feaf3a49b15cbe7a88241dc7f7515de8c0",
+      "published": {
+        "path": "refs-1/refs-val-stream.tally.json.zst",
+        "bytes": 2045,
+        "sha256": "31cd0cc9aaf87cbfbd3ea83fdba9cd75471499b30fc7a97c6caf99b108133db1"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "rawrefs",
+      "version": "1",
+      "pin": "v1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "windows-server-2025",
+      "version": "26100.32230",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "cases": [
+      {
+        "id": "REFS-VAL-STREAM-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-STREAM-001"
+        ],
+        "holds": "refs:stream.names~note:30:inline",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader does not look at the stream rows, and its user never learns of the stream",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-STREAM-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-STREAM-002"
+        ],
+        "holds": "refs:stream.names~s300000:300000:runs",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader takes the reference for the content, and its user gets some bytes of garbage",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-STREAM-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-STREAM-003"
+        ],
+        "form": "A file with 120 named streams, whose record names pages of their own for the stream rows",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader takes only the rows in the record, and its user sees none or some of the streams",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-STREAM-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-STREAM-004"
+        ],
+        "holds": "refs:dir.number>0 & refs:stream.names",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader looks for streams on files only, and its user never learns of it",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-STREAM-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-STREAM-005"
+        ],
+        "holds": "refs:snap.names~s1:524288",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader reads only the file's own runs, and its user gets zeros where the unchanged content is",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-STREAM-006",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-STREAM-006"
+        ],
+        "form": "A file with three snapshots, between which different ranges were rewritten",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader fills what the oldest snapshot lacks from the file's newest data or from the wrong snapshot, and its user gets later content in an old version",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-STREAM-007",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-STREAM-007"
+        ],
+        "form": "A file of 589824 bytes with a snapshot from when it had 524288 bytes: the snapshot's row gives its own length",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader gives the snapshot the length of the file, and its user gets an old version with a tail it never had",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-STREAM-008",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-STREAM-008"
+        ],
+        "form": "A file with a real named stream and a snapshot, both in rows of the same type",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader lists the snapshot as a named stream, and its user gets an invented stream with 104 bytes of a descriptor",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-STREAM-009",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-STREAM-009"
+        ],
+        "form": "A sparse file with a snapshot, of which a range was given back since: the file's own runs have a row (flags 0x48, bit 0x08) that covers the range without data, so that it does not come from the snapshot",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader fills the range from the snapshot, and its user gets removed bytes instead of zeros",
+        "proven": true
+      }
+    ]
+  }
+}

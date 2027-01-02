@@ -1,0 +1,150 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "refs-val-data",
+  "catalog": "refs",
+  "images": [
+    {
+      "file": "refs-val-data-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 108003328,
+      "sha256": "50fe255d3027dd080b8a81173c019368e29c9f8cf98b51be1ab396cdfadaaa53",
+      "published": {
+        "path": "refs-1/refs-val-data-img0.vhdx.zst",
+        "bytes": 1555502,
+        "sha256": "48da678aa5938e78f0d8ca0a82b2247cc19de10b2ee64d207cfa5e965bd6cee5"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "refs-val-data.view.jsonl",
+      "bytes": 25991,
+      "sha256": "da90cd186dbf6025773fb7efe9db1d4454b6068a1b59caae5735a69ddca6dba2",
+      "driver": "windows-server-2025",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "refs-1/refs-val-data.view.jsonl.zst",
+        "bytes": 2341,
+        "sha256": "4584351bb9dc4f16d262efbff12857c76c859d07c244ef4372aeb44e6c297951"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "refs-val-data.dump.txt",
+      "bytes": 3143,
+      "sha256": "32cca9e301495320a219dec6179baebdb2046fe92eba84feb07d2b1fc50872c0",
+      "tool": "rawrefs",
+      "published": {
+        "path": "refs-1/refs-val-data.dump.txt.zst",
+        "bytes": 972,
+        "sha256": "e9dd538224dbed06c4914f24e4236490da55ea77d4ade9fcfe41815dea558524"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "refs-val-data.tally.json",
+      "bytes": 11283,
+      "sha256": "79b52b11ddf0b09be78a9c2f1f14813da28f0c4e010fa451571f5f077a05016f",
+      "published": {
+        "path": "refs-1/refs-val-data.tally.json.zst",
+        "bytes": 1407,
+        "sha256": "66334f18de8bfb56a6e1a3a4b5aa0d85c5198d7d89e1eb1e8d5612855e13fc83"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "rawrefs",
+      "version": "1",
+      "pin": "v1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "windows-server-2025",
+      "version": "26100.32230",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "cases": [
+      {
+        "id": "REFS-VAL-DATA-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-DATA-001"
+        ],
+        "holds": "refs:data.size=600 & refs:data.runs>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader decides by the size that the content is in the record, and its user gets garbage or an empty file",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-DATA-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-DATA-002"
+        ],
+        "holds": "refs:data.runs>1 & refs:data.map_levels=1 & !refs:data.digest",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader takes only the first run, and its user gets a cut or wrong file",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-DATA-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-DATA-004"
+        ],
+        "holds": "refs:data.hole & refs:data.runs>1 & !refs:data.above_4g",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader joins the runs end to end, and its user gets the later data at an earlier place",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-DATA-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-DATA-005"
+        ],
+        "holds": "refs:data.hole & refs:data.runs=0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader takes the length from the runs or calls the file damaged, and its user gets an empty file or an error",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-DATA-006",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-DATA-006"
+        ],
+        "holds": "refs:data.unwritten",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader reads the clusters of every run, and its user gets another file's old data instead of zeros",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-DATA-007",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-DATA-007"
+        ],
+        "holds": "refs:data.above_4g",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader keeps sizes or offsets in 32 bits, and its user gets a short file or the low data at the high place",
+        "proven": true
+      }
+    ]
+  }
+}

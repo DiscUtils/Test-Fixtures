@@ -1,0 +1,68 @@
+# refs-val-base: the steps on a fresh volume (.claude/skills/corpus-refs/SKILL.md, "The job language")
+mkdir /cases
+mkdir /cases/REFS-VAL-CHECKSUM-002
+mkdir /cases/REFS-VAL-DATA-003
+mkdir /cases/REFS-VAL-DIR-001
+mkdir /cases/REFS-VAL-DIR-002
+mkdir /cases/REFS-VAL-LOG-002
+mkdir /cases/REFS-VAL-TREE-003
+# old clusters for the files below
+put /marker 0 40M "a file that was deleted"
+sync
+delete /marker
+sync
+wait 2
+# a folder with names of two kinds, records that moved away and a second name
+mkdir /cases/REFS-VAL-DIR-001/subject
+put /cases/REFS-VAL-DIR-001/subject/first 0 30000
+link /cases/REFS-VAL-DIR-001/subject/second /cases/REFS-VAL-DIR-001/subject/first
+link /cases/REFS-VAL-DIR-001/elsewhere /cases/REFS-VAL-DIR-001/subject/first
+put /cases/REFS-VAL-DIR-001/subject/leaves 0 30000
+link /cases/REFS-VAL-DIR-001/stays /cases/REFS-VAL-DIR-001/subject/leaves
+delete /cases/REFS-VAL-DIR-001/subject/leaves
+put /cases/REFS-VAL-DIR-001/subject/plain 0 300
+put /cases/REFS-VAL-DIR-001/subject/goes 0 30000
+move /cases/REFS-VAL-DIR-001/subject/goes /cases/REFS-VAL-DIR-001/gone
+mkdir /cases/REFS-VAL-DIR-001/empty
+mkdir /cases/REFS-VAL-DIR-001/emptied
+many /cases/REFS-VAL-DIR-001/emptied 300 f
+unmany /cases/REFS-VAL-DIR-001/emptied f "" 1 300 1
+mkdir /cases/REFS-VAL-DIR-002/from
+put /cases/REFS-VAL-DIR-002/from/first 0 100
+put /cases/REFS-VAL-DIR-002/from/moved 0 30000
+mkdir /cases/REFS-VAL-DIR-002/subject
+mkdir /cases/REFS-VAL-DIR-002/subject/folder
+put /cases/REFS-VAL-DIR-002/subject/folder/inside 0 5000
+move /cases/REFS-VAL-DIR-002/from/moved /cases/REFS-VAL-DIR-002/subject/moved
+# a folder that grew past one page, with names removed and changed
+mkdir /cases/REFS-VAL-TREE-003/subject
+many /cases/REFS-VAL-TREE-003/subject 300 "file number " .txt
+unmany /cases/REFS-VAL-TREE-003/subject "file number " .txt 7 280 7
+move "/cases/REFS-VAL-TREE-003/subject/file number 1.txt" "/cases/REFS-VAL-TREE-003/subject/renamed 1.txt"
+move "/cases/REFS-VAL-TREE-003/subject/file number 150.txt" "/cases/REFS-VAL-TREE-003/subject/renamed 150.txt"
+# names made, changed and removed in rounds
+mkdir /cases/REFS-VAL-LOG-002/subject
+many /cases/REFS-VAL-LOG-002/subject 40 a
+sync
+unmany /cases/REFS-VAL-LOG-002/subject a "" 1 40 2
+move /cases/REFS-VAL-LOG-002/subject/a2 /cases/REFS-VAL-LOG-002/subject/b2
+sync
+many /cases/REFS-VAL-LOG-002/subject 40 c
+unmany /cases/REFS-VAL-LOG-002/subject c "" 1 39 1
+move /cases/REFS-VAL-LOG-002/subject/c40 /cases/REFS-VAL-LOG-002/subject/d40
+# many runs; digests in the run rows
+weave /cases/REFS-VAL-DATA-003/subject /cases/REFS-VAL-DATA-003/other 2500 4096
+text /cases/REFS-VAL-CHECKSUM-002/subject x
+integrity /cases/REFS-VAL-CHECKSUM-002/subject on
+text /cases/REFS-VAL-CHECKSUM-002/other x
+weave /cases/REFS-VAL-CHECKSUM-002/subject /cases/REFS-VAL-CHECKSUM-002/other 12 16K
+text /cases/REFS-VAL-CHECKSUM-002/grown x
+integrity /cases/REFS-VAL-CHECKSUM-002/grown on
+put /cases/REFS-VAL-CHECKSUM-002/grown 0 5000
+size /cases/REFS-VAL-CHECKSUM-002/grown 200000
+# files in the first and in the last third of the volume
+put /near 0 300000
+alloc /space 900M
+size /space 900M
+put /far 0 300000
+put /far2 0 5000

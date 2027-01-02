@@ -1,0 +1,114 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "refs-val-lz4",
+  "catalog": "refs",
+  "images": [
+    {
+      "file": "refs-val-lz4-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 454033408,
+      "sha256": "dc28b80321f4d4608b10e4e3851704e016537112f64713480e3d53c4f1538d6e",
+      "published": {
+        "path": "refs-1/refs-val-lz4-img0.vhdx.zst",
+        "bytes": 19543241,
+        "sha256": "1a6d732fdfe2daaa6a613594b44893c61aa62a50576c3168743e315154f5611d"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "refs-val-lz4.view.jsonl",
+      "bytes": 86330,
+      "sha256": "959bfe7057fc855cc62978a3ef6f8827acda6a2675bd271b06796933b1eb7d69",
+      "driver": "windows-server-2025",
+      "mount": [
+        "ro"
+      ],
+      "published": {
+        "path": "refs-1/refs-val-lz4.view.jsonl.zst",
+        "bytes": 5392,
+        "sha256": "bb8dd9c5bd1319149b75e6b3cb919d840b8084d3034244fdf78e47aa6c4fd9f0"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "refs-val-lz4.dump.txt",
+      "bytes": 3835,
+      "sha256": "049261286b0ba347ce269a439923680a6136c23ed6447463e0e3aa5fbbcdddbe",
+      "tool": "rawrefs",
+      "published": {
+        "path": "refs-1/refs-val-lz4.dump.txt.zst",
+        "bytes": 1072,
+        "sha256": "dee3c4b3dcaede903fd0e5baaf63a8f57b3d9d3f8678af741abc04f232986846"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "refs-val-lz4.tally.json",
+      "bytes": 35285,
+      "sha256": "dc51887bd66386a4c45a3115e95b902c06e6648be9ef69d40eb72c281e06580c",
+      "published": {
+        "path": "refs-1/refs-val-lz4.tally.json.zst",
+        "bytes": 2249,
+        "sha256": "a44fc9829182e11163542035ee60ee0354ba12a960529e99b90b098111869e24"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "rawrefs",
+      "version": "1",
+      "pin": "v1",
+      "role": "dump-tool"
+    },
+    {
+      "name": "windows-server-2025",
+      "version": "26100.32230",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "cases": [
+      {
+        "id": "REFS-VAL-COMPRESS-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-COMPRESS-001"
+        ],
+        "holds": "refs:data.packed & refs:container.formats~1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader takes the run's cluster for a place on the disk, and its user gets compressed or foreign bytes without an error",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-COMPRESS-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-COMPRESS-004"
+        ],
+        "form": "A compressed container in which units of random data are stored as they are, beside compressed ones",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader decompresses every unit, and its user gets an error or garbage for the files with random data",
+        "proven": true
+      },
+      {
+        "id": "REFS-VAL-COMPRESS-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/REFS-VAL-COMPRESS-005"
+        ],
+        "form": "A compressed container that had free clusters between its files: only the used ones are stored, and a bitmap in the container index says which",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader takes the cluster's place in the container for its place in the decompressed data, and its user gets another file's bytes for every file behind the first gap",
+        "proven": true
+      }
+    ]
+  }
+}
