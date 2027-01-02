@@ -1,0 +1,195 @@
+{
+ "slug": "reiser3-val-log-outside",
+ "purpose": "The log is on a second disk, with transactions to replay.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "64M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "7a0b0000-0000-4000-8000-000000000004",
+   "-j",
+   "@LOOP@",
+   "-s",
+   "1000",
+   "-o",
+   "10",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs",
+   "jdev=/dev/vdb"
+  ],
+  "one_boot": true,
+  "devices": [
+   {
+    "role": "log",
+    "size": "40M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/docs"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-004"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/docs/draft.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/docs/draft.txt",
+    "--size",
+    "200"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-004"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/docs/grow.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/docs/grow.txt",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-004"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/docs/gone.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/docs/gone.txt",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-004"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-004"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "reiserfs",
+    "-o",
+    "noatime,user_xattr,acl,attrs,jdev=/dev/vdb",
+    "$DEV",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-004"
+   ]
+  },
+  {
+   "argv": [
+    "mv",
+    "$MOUNT/docs/draft.txt",
+    "$MOUNT/docs/final.txt"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-004"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/docs/grow.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/docs/grow.txt",
+    "--ranges",
+    "100:4900"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-004"
+   ]
+  },
+  {
+   "argv": [
+    "rm",
+    "$MOUNT/docs/gone.txt"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-004"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/docs/added.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/docs/added.txt",
+    "--size",
+    "3000"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-004"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "fsync",
+    "$MOUNT/docs/grow.txt",
+    "$MOUNT/docs/added.txt",
+    "$MOUNT/docs",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-004"
+   ]
+  },
+  {
+   "crash": "poweroff",
+   "case": [
+    "REISER3-VAL-JOURNAL-004"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-VAL-JOURNAL-004": "A reader that opens only the main device of a volume with its log elsewhere does not replay the waiting transactions and does not say so; its user sees old names and data as if they were current."
+ }
+}

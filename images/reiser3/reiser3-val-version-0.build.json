@@ -1,0 +1,256 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "reiser3-val-version-0",
+  "catalog": "reiser3",
+  "built_as": "reiserfs-val-version-0",
+  "dependencies": [
+    {
+      "name": "reiserfsprogs",
+      "version": "3.6.27",
+      "pin": "v3.6.27",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "6.12.0-reiserfs",
+      "pin": "v6.12 (kernel.org tarball sha256 git:adc218676eef..., configuration 6.12-reiserfs)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2027-01-02T05:17:50.895Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "64M",
+        "$WORK/reiserfs-val-version-0-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:17:50.896Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:17:50.965Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkreiserfs",
+        "-f",
+        "-f",
+        "-q",
+        "--format",
+        "3.6",
+        "-u",
+        "5e2b94cd-e316-4eb7-a021-9644eb53568e",
+        "$WORK/reiserfs-val-version-0-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:17:50.999Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:17:51.082Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2027-01-02T05:17:51.176Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$REPO/.claude/skills/corpus-base-setup/scripts/vm/vm-run.sh",
+        "--kernel",
+        "6.12-reiserfs",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/reiserfs-val-version-0-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "reiserfs",
+        "--env",
+        "$TOOLS/env-reiserfs.tsv",
+        "steps",
+        "--opts",
+        "noatime,user_xattr,acl,attrs",
+        "--seed",
+        "reiserfs",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:17:54.674Z",
+      "cases_introduced": [
+        "REISERFS-VAL-SUPER-006"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:17:53.246Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2027-01-02T05:17:53.394Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "reiserfs",
+        "-o",
+        "noatime,user_xattr,acl,attrs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:17:53.533Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:17:53.699Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:17:53.704Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:17:53.854Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/a.txt",
+        "--seed",
+        "reiserfs",
+        "--identity",
+        "/a.txt",
+        "--size",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:17:53.994Z",
+      "cases_introduced": [
+        "REISERFS-VAL-SUPER-006"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:17:54.146Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/d"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:17:54.153Z",
+      "cases_introduced": [
+        "REISERFS-VAL-SUPER-006"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:17:54.315Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/d/b.bin",
+        "--seed",
+        "reiserfs",
+        "--identity",
+        "/d/b.bin",
+        "--size",
+        "20000",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:17:54.452Z",
+      "cases_introduced": [
+        "REISERFS-VAL-SUPER-006"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:17:54.600Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:17:54.615Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:17:54.753Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:17:54.797Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:17:54.865Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 6.12.0-reiserfs; 0 reiserfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2027-01-02T05:17:54.926Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: a970faccfad97b3d3c90f6a3b7583ecc008eff4d065304bc01b1a1662fb9fd7c, content seed reiserfs: the steps above ran once for every design on this base; the disks are copies of its disks"
+    },
+    {
+      "timestamp": "2027-01-02T05:17:55.013Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-reiserfs/scripts/reiserfsedit.py",
+        "$WORK/reiserfs-val-version-0-img0.dd",
+        "--",
+        "super",
+        "s_version",
+        "0"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:17:55.064Z",
+      "cases_introduced": [
+        "REISERFS-VAL-SUPER-006"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:17:55.129Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-reiserfs/scripts/reiserfsedit.py $WORK/reiserfs-val-version-0-img0.dd -- super s_version 0",
+      "cases_introduced": [
+        "REISERFS-VAL-SUPER-006"
+      ]
+    }
+  ],
+  "design": "d095fa29caeee0f05b9e20d2230c671c9bfd60124c723d8644de70adbee52e76"
+}

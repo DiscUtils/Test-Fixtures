@@ -1,0 +1,221 @@
+{
+ "slug": "reiser3-val-log-in-log",
+ "purpose": "File data in the log that is itself a stored log of another volume.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "64M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "6f332b56-837a-43a5-97d9-b8667ef375ef",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs",
+   "data=journal"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/steps"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-020"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "steps",
+    "$MOUNT",
+    "a",
+    "1",
+    "8",
+    "20",
+    "-",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-020"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "save",
+    "$DEV",
+    "18",
+    "45",
+    "4096",
+    "stored-log"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-020"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-020"
+   ]
+  },
+  {
+   "argv": [
+    "mkreiserfs",
+    "-f",
+    "-f",
+    "-q",
+    "--format",
+    "3.6",
+    "-u",
+    "4a524e4c-0000-4000-8000-000000000040",
+    "$DEV"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-020"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "reiserfs",
+    "-o",
+    "noatime,user_xattr,acl,attrs,data=journal",
+    "$DEV",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-020"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/steps"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-020"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/keep",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/keep",
+    "--size",
+    "7000"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-020"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "steps",
+    "$MOUNT",
+    "t",
+    "1",
+    "1",
+    "20",
+    "-",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-020"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "put",
+    "stored-log",
+    "$MOUNT/stored-log"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-020"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "fsync",
+    "$MOUNT/stored-log"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-020"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "steps",
+    "$MOUNT",
+    "t",
+    "2",
+    "2",
+    "20",
+    "marker-t001",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-020"
+   ]
+  },
+  {
+   "crash": "poweroff",
+   "case": [
+    "REISER3-VAL-JOURNAL-020"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-VAL-JOURNAL-020": "A reader that searches the log block by block, without stepping over the blocks of a transaction, takes logged file data that looks like a description block for a transaction; its user sees blocks overwritten with content of a file."
+ },
+ "content": {
+  "/marker-a008": null,
+  "/steps/a001": null,
+  "/steps/a002": null,
+  "/steps/a003": null,
+  "/steps/a004": null,
+  "/steps/a005": null,
+  "/steps/a006": null,
+  "/steps/a007": null,
+  "/steps/a008": null
+ },
+ "accepted": [
+  {
+   "text": "content of /stored-log",
+   "reason": "The file is a copy of the log of a volume that the build makes first; it is compared with the blocks as read by the outside readers."
+  }
+ ]
+}

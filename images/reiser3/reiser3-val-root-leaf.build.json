@@ -1,0 +1,254 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "reiser3-val-root-leaf",
+  "catalog": "reiser3",
+  "built_as": "reiserfs-val-root-leaf",
+  "dependencies": [
+    {
+      "name": "reiserfsprogs",
+      "version": "3.6.27",
+      "pin": "v3.6.27",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "6.12.0-reiserfs",
+      "pin": "v6.12 (kernel.org tarball sha256 git:adc218676eef..., configuration 6.12-reiserfs)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2027-01-02T05:12:37.811Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "12M",
+        "$WORK/reiserfs-val-root-leaf-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:12:37.812Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:12:37.915Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkreiserfs",
+        "-f",
+        "-f",
+        "-q",
+        "--format",
+        "3.6",
+        "-u",
+        "4b2740e1-bc30-4b97-ae8c-ac242bcc2d0d",
+        "-s",
+        "513",
+        "$WORK/reiserfs-val-root-leaf-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:12:37.941Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:12:38.037Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2027-01-02T05:12:38.099Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$REPO/.claude/skills/corpus-base-setup/scripts/vm/vm-run.sh",
+        "--kernel",
+        "6.12-reiserfs",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/reiserfs-val-root-leaf-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "reiserfs",
+        "--env",
+        "$TOOLS/env-reiserfs.tsv",
+        "steps",
+        "--opts",
+        "noatime,user_xattr,acl,attrs",
+        "--seed",
+        "reiserfs",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:12:42.235Z",
+      "cases_introduced": [
+        "REISERFS-VAL-TREE-001"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:12:40.266Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2027-01-02T05:12:40.442Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "reiserfs",
+        "-o",
+        "noatime,user_xattr,acl,attrs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:12:40.501Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:12:40.704Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:12:40.710Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:12:40.895Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/hello-file.txt",
+        "--seed",
+        "reiserfs",
+        "--identity",
+        "/hello-file.txt",
+        "--size",
+        "13",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:12:41.052Z",
+      "cases_introduced": [
+        "REISERFS-VAL-TREE-001"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:12:41.266Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/second-file.txt",
+        "--seed",
+        "reiserfs",
+        "--identity",
+        "/second-file.txt",
+        "--size",
+        "600",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:12:41.448Z",
+      "cases_introduced": [
+        "REISERFS-VAL-TREE-001"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:12:41.637Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/folder-one"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:12:41.644Z",
+      "cases_introduced": [
+        "REISERFS-VAL-TREE-001"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:12:41.833Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/folder-one/inner-file.txt",
+        "--seed",
+        "reiserfs",
+        "--identity",
+        "/folder-one/inner-file.txt",
+        "--size",
+        "20",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:12:42.018Z",
+      "cases_introduced": [
+        "REISERFS-VAL-TREE-001"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:12:42.199Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:12:42.213Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:12:42.397Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:12:42.437Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:12:42.434Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 6.12.0-reiserfs; 0 reiserfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2027-01-02T05:12:42.494Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: 8afd135cad28f7a12bc1c7cc9d5fed897d42b0c29db3c5ea54e5812f68c35f4d, content seed reiserfs: the steps above ran once for every design on this base; the disks are copies of its disks"
+    }
+  ],
+  "design": "9c91cf4331fcf383044797f17e87814e0840661f87df386800a70015cc16284b"
+}

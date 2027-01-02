@@ -1,0 +1,146 @@
+{
+ "slug": "reiser3-grd-tree-014",
+ "purpose": "The root node was written over its own last child as well, so that the block that should be that leaf holds a copy of the root, whose last pointer names the block itself.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "12M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "8b76eb0c-88ac-45ba-a0c9-74befc9d100d",
+   "-s",
+   "513",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/REISERFS-GRD-TREE-014"
+   ],
+   "case": [
+    "REISER3-GRD-TREE-014"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/REISERFS-GRD-TREE-014/sound"
+   ],
+   "case": [
+    "REISER3-GRD-TREE-014"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "files",
+    "$MOUNT/cases/REISERFS-GRD-TREE-014/sound",
+    "sound-file-%02d",
+    "0",
+    "30",
+    "700",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ],
+   "case": [
+    "REISER3-GRD-TREE-014"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/REISERFS-GRD-TREE-014/broken"
+   ],
+   "case": [
+    "REISER3-GRD-TREE-014"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "files",
+    "$MOUNT/cases/REISERFS-GRD-TREE-014/broken",
+    "filler-file-%02d",
+    "0",
+    "20",
+    "700",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ],
+   "case": [
+    "REISER3-GRD-TREE-014"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/REISERFS-GRD-TREE-014/broken/target.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/REISERFS-GRD-TREE-014/broken/target.bin",
+    "--size",
+    "8192"
+   ],
+   "case": [
+    "REISER3-GRD-TREE-014"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "files",
+    "$MOUNT/cases/REISERFS-GRD-TREE-014/broken",
+    "filler-file-%02d",
+    "20",
+    "20",
+    "700",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ],
+   "case": [
+    "REISER3-GRD-TREE-014"
+   ]
+  },
+  {
+   "argv": [
+    "$REISERFSEDIT",
+    "$IMG",
+    "--",
+    "lastchild",
+    "@0",
+    "copy:root"
+   ],
+   "where": "host",
+   "case": [
+    "REISER3-GRD-TREE-014"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-GRD-TREE-014": "A reader that follows child pointers without checking that the level falls goes round for ever when one leads back to its own node or an ancestor; its user sees a hang or a stack overflow."
+ },
+ "kernel_warnings_expected": true
+}

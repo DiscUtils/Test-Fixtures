@@ -1,0 +1,172 @@
+{
+ "slug": "reiser3-val-log-left-over",
+ "purpose": "Behind the waiting transactions of the second mount lie sound ones of the first mount with higher numbers.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "64M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "97420e59-3cb4-4260-9ce5-228edc996e2a",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/steps"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-014"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "steps",
+    "$MOUNT",
+    "old",
+    "1",
+    "10",
+    "20",
+    "-",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-014"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "freeze",
+    "$DEV",
+    "frozen"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-014"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "let-go",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-014"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-014"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "thaw",
+    "frozen",
+    "$DEV"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-014"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "edit",
+    "$DEV",
+    "--",
+    "commit",
+    "6",
+    "@0",
+    "zero:4096"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-014"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "reiserfs",
+    "-o",
+    "noatime,user_xattr,acl,attrs",
+    "$DEV",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-014"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "steps",
+    "$MOUNT",
+    "new",
+    "1",
+    "2",
+    "20",
+    "marker-old005",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-014"
+   ]
+  },
+  {
+   "crash": "poweroff",
+   "case": [
+    "REISER3-VAL-JOURNAL-014"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-VAL-JOURNAL-014": "A reader that checks transaction numbers but not the mount number goes on from the newest transaction into left-overs of an earlier mount; its user sees old blocks over new ones."
+ },
+ "content": {
+  "/marker-new002": [
+   {
+    "offset": 0,
+    "length": 7,
+    "kind": "content",
+    "identity": "/marker-old001",
+    "at": 0
+   }
+  ],
+  "/marker-old010": null,
+  "/steps/old006": null,
+  "/steps/old007": null,
+  "/steps/old008": null,
+  "/steps/old009": null,
+  "/steps/old010": null
+ }
+}

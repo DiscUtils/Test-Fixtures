@@ -1,0 +1,114 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "reiser3-dmg-journal-023",
+  "catalog": "reiser3",
+  "images": [
+    {
+      "file": "reiser3-dmg-journal-023-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 54525952,
+      "sha256": "98f959358cadfb8d201c9d7c764fc90eb045a3dd50944e9fefcca204cf5a162e",
+      "published": {
+        "path": "reiser3-1/reiser3-dmg-journal-023-img0.vhdx.zst",
+        "bytes": 1485095,
+        "sha256": "637cf45c6615387d818d38638c3cc65cadc5016d93d75c045f2edf1d8a04c026"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "reiser3-dmg-journal-023.view.jsonl",
+      "bytes": 72954,
+      "sha256": "c3fa727256b2421421497a6b172f9db295ac067b84f85d714e3f25b75c19fe8b",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "user_xattr",
+        "acl",
+        "attrs"
+      ],
+      "published": {
+        "path": "reiser3-1/reiser3-dmg-journal-023.view.jsonl.zst",
+        "bytes": 5283,
+        "sha256": "3cb807296e3e1f3b6de206d0c4c106e97d33561c66a4e0aaf834237cecdea4ce"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "reiser3-dmg-journal-023.dump.txt",
+      "bytes": 3171,
+      "sha256": "1b724ad2f6dcf6b582846a0ef2c4adfbe524418f7524d0be5495db1c09c69448",
+      "tool": "reiserfsprogs",
+      "published": {
+        "path": "reiser3-1/reiser3-dmg-journal-023.dump.txt.zst",
+        "bytes": 1040,
+        "sha256": "b261010bf253e184c187a5a6d908bc5684594b6a922ff19e11bba1da114316b2"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "reiser3-dmg-journal-023.tally.json",
+      "bytes": 53376,
+      "sha256": "e6121dd1099523cad98a99432503797bb7b5dec0fd9829cdd3e97345881afe69",
+      "published": {
+        "path": "reiser3-1/reiser3-dmg-journal-023.tally.json.zst",
+        "bytes": 1719,
+        "sha256": "9ba9b3aef1af14645e81ab7f8ddf603e66f7990d02740aff85736a6760123790"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "reiserfsprogs",
+      "version": "3.6.27",
+      "pin": "v3.6.27",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "6.12.0-reiserfs",
+      "pin": "v6.12 (kernel.org tarball sha256 git:adc218676eef..., configuration 6.12-reiserfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "reiser3:statfs_bfree",
+      "reiser3:statfs_bavail",
+      "reiser3:statfs_bsize",
+      "reiser3:statfs_frsize",
+      "reiser3:statfs_blocks",
+      "reiser3:statfs_files",
+      "reiser3:statfs_ffree",
+      "reiser3:statfs_namemax",
+      "reiser3:statfs_flags",
+      "reiser3:mount_options",
+      "reiser3:replayed",
+      "reiser3:blksize",
+      "reiser3:blocks",
+      "reiser3:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "REISER3-DMG-JOURNAL-023",
+        "class": "DMG",
+        "volume": true,
+        "edit": "loghead @0 zero:44",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "fails": "none",
+        "still_reads": "everything: /keep, /marker-t095, /steps/t001 to t095 (400000 bytes each, its own content), as after the last commit",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "A reader that takes an empty journal header to say that nothing waits, or that replays from the first transaction in the log instead of searching for the oldest by number, gets another tree; its user sees an empty volume or files that cannot be opened.",
+        "proven": true
+      }
+    ]
+  }
+}

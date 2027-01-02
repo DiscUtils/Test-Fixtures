@@ -1,0 +1,121 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "reiser3-val-log-outside",
+  "catalog": "reiser3",
+  "images": [
+    {
+      "file": "reiser3-val-log-outside-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "f0fc2f5d7df738e371133e4fdc098507f11dbde45286cc4c04f8966a953d15e0",
+      "published": {
+        "path": "reiser3-1/reiser3-val-log-outside-img0.vhdx.zst",
+        "bytes": 1676,
+        "sha256": "1d7c52322a258e74ef71da722e3c00d176bc254168349e35068f1e07185bcd61"
+      }
+    },
+    {
+      "file": "reiser3-val-log-outside-img1.vhdx",
+      "role": "log",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "28515ef5d9e6379502e1b2c388f4a2d3d3c520dfc50a458962341bf344fa50c4",
+      "published": {
+        "path": "reiser3-1/reiser3-val-log-outside-img1.vhdx.zst",
+        "bytes": 3059,
+        "sha256": "3e7e445f9db9b9662a9419f73fc5160982b126442a584d1db54fa2e20e81a461"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "reiser3-val-log-outside.view.jsonl",
+      "bytes": 4374,
+      "sha256": "9f5c76bded900c5eeaa1ecc1df30cd5296886ad96c515e062d4bd67e94148e1b",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "user_xattr",
+        "acl",
+        "attrs",
+        "jdev=/dev/vdb"
+      ],
+      "published": {
+        "path": "reiser3-1/reiser3-val-log-outside.view.jsonl.zst",
+        "bytes": 903,
+        "sha256": "67b7f26ecf789fb565ab8b50958b467a0a90f0a026d2b7a9471dbf7178b66737"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "reiser3-val-log-outside.dump.txt",
+      "bytes": 7907,
+      "sha256": "9033a67fea567a6a7d5794dd08c89a8b80dada7ed3f5d9afa405fd79592fe6a9",
+      "tool": "reiserfsprogs",
+      "published": {
+        "path": "reiser3-1/reiser3-val-log-outside.dump.txt.zst",
+        "bytes": 1602,
+        "sha256": "ad400ccb0d1a3aa92f098beb7515c58360cc651f6b69e84ea634db31f9f9c09a"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "reiser3-val-log-outside.tally.json",
+      "bytes": 5437,
+      "sha256": "327e59b3d976b4382f18efa07b145033acebebd19c628a9e37497c00097edc27",
+      "published": {
+        "path": "reiser3-1/reiser3-val-log-outside.tally.json.zst",
+        "bytes": 1038,
+        "sha256": "c7cc0c4d9a0ee776a73213e74e213ff165fdca027a78053842092c92bb43fe0a"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "reiserfsprogs",
+      "version": "3.6.27",
+      "pin": "v3.6.27",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "6.12.0-reiserfs",
+      "pin": "v6.12 (kernel.org tarball sha256 git:adc218676eef..., configuration 6.12-reiserfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "reiser3:statfs_bfree",
+      "reiser3:statfs_bavail",
+      "reiser3:statfs_bsize",
+      "reiser3:statfs_frsize",
+      "reiser3:statfs_blocks",
+      "reiser3:statfs_files",
+      "reiser3:statfs_ffree",
+      "reiser3:statfs_namemax",
+      "reiser3:statfs_flags",
+      "reiser3:mount_options",
+      "reiser3:replayed",
+      "reiser3:blksize",
+      "reiser3:blocks",
+      "reiser3:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "REISER3-VAL-JOURNAL-004",
+        "class": "VAL",
+        "volume": true,
+        "holds": "reiser3:log.outside & !reiser3:log.zero_place & reiser3:log.waiting>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that opens only the main device of a volume with its log elsewhere does not replay the waiting transactions and does not say so; its user sees old names and data as if they were current.",
+        "proven": true
+      }
+    ]
+  }
+}

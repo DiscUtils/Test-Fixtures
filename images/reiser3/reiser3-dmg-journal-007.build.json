@@ -1,0 +1,511 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "reiser3-dmg-journal-007",
+  "catalog": "reiser3",
+  "built_as": "reiserfs-dmg-journal-007",
+  "dependencies": [
+    {
+      "name": "reiserfsprogs",
+      "version": "3.6.27",
+      "pin": "v3.6.27",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "6.12.0-reiserfs",
+      "pin": "v6.12 (kernel.org tarball sha256 git:adc218676eef..., configuration 6.12-reiserfs)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2027-01-02T06:04:57.513Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "64M",
+        "$WORK/reiserfs-dmg-journal-007-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T06:04:57.514Z"
+    },
+    {
+      "timestamp": "2027-01-02T06:04:57.636Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "--size",
+        "40M",
+        "$WORK/reiserfs-dmg-journal-007-img1.dd"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T06:04:57.637Z"
+    },
+    {
+      "timestamp": "2027-01-02T06:04:57.737Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/loopdev.py",
+        "$WORK/reiserfs-dmg-journal-007-img1.dd",
+        "--",
+        "$TOOLS/tools/reiserfsprogs-3.6.27/sbin/mkreiserfs",
+        "-f",
+        "-f",
+        "-q",
+        "--format",
+        "3.6",
+        "-u",
+        "7a0b0000-0000-4000-8000-000000000004",
+        "-j",
+        "@LOOP@",
+        "-s",
+        "1000",
+        "-o",
+        "10",
+        "$WORK/reiserfs-dmg-journal-007-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T06:04:57.795Z"
+    },
+    {
+      "timestamp": "2027-01-02T06:04:57.906Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "devices: reiserfs-dmg-journal-007-img1.dd log"
+    },
+    {
+      "timestamp": "2027-01-02T06:04:57.971Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2027-01-02T06:04:58.038Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$REPO/.claude/skills/corpus-base-setup/scripts/vm/vm-run.sh",
+        "--kernel",
+        "6.12-reiserfs",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/reiserfs-dmg-journal-007-img0.dd",
+        "--disk",
+        "$WORK/reiserfs-dmg-journal-007-img1.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "reiserfs",
+        "--env",
+        "$TOOLS/env-reiserfs.tsv",
+        "steps",
+        "--opts",
+        "noatime,user_xattr,acl,attrs,jdev=/dev/vdb",
+        "--seed",
+        "reiserfs",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T06:05:06.403Z",
+      "cases_introduced": [
+        "REISERFS-DMG-JOURNAL-007"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T06:05:00.302Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2027-01-02T06:05:00.507Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "reiserfs",
+        "-o",
+        "noatime,user_xattr,acl,attrs,jdev=/dev/vdb",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T06:05:00.533Z"
+    },
+    {
+      "timestamp": "2027-01-02T06:05:00.750Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T06:05:00.758Z"
+    },
+    {
+      "timestamp": "2027-01-02T06:05:01.003Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/mine-1",
+        "--seed",
+        "reiserfs",
+        "--identity",
+        "/mine-1",
+        "--size",
+        "20",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T06:05:01.210Z",
+      "cases_introduced": [
+        "REISERFS-DMG-JOURNAL-007"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T06:05:01.416Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/mine-2",
+        "--seed",
+        "reiserfs",
+        "--identity",
+        "/mine-2",
+        "--size",
+        "20",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T06:05:01.599Z",
+      "cases_introduced": [
+        "REISERFS-DMG-JOURNAL-007"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T06:05:01.798Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/mine-3",
+        "--seed",
+        "reiserfs",
+        "--identity",
+        "/mine-3",
+        "--size",
+        "20",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T06:05:01.971Z",
+      "cases_introduced": [
+        "REISERFS-DMG-JOURNAL-007"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T06:05:02.164Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T06:05:02.211Z",
+      "cases_introduced": [
+        "REISERFS-DMG-JOURNAL-007"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T06:05:02.401Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-reiserfs/scripts/ops.py",
+        "freeze",
+        "/dev/vda",
+        "mine"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T06:05:02.543Z",
+      "cases_introduced": [
+        "REISERFS-DMG-JOURNAL-007"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T06:05:02.767Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkreiserfs",
+        "-f",
+        "-f",
+        "-q",
+        "--format",
+        "3.6",
+        "-j",
+        "/dev/vdb",
+        "-s",
+        "1000",
+        "-o",
+        "10",
+        "-u",
+        "7a0b0000-0000-4000-8000-000000000017",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T06:05:02.786Z",
+      "cases_introduced": [
+        "REISERFS-DMG-JOURNAL-007"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T06:05:03.013Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "reiserfs",
+        "-o",
+        "noatime,user_xattr,acl,attrs,jdev=/dev/vdb",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T06:05:03.042Z",
+      "cases_introduced": [
+        "REISERFS-DMG-JOURNAL-007"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T06:05:03.267Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/theirs-1",
+        "--seed",
+        "reiserfs",
+        "--identity",
+        "/theirs-1",
+        "--size",
+        "20",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T06:05:03.455Z",
+      "cases_introduced": [
+        "REISERFS-DMG-JOURNAL-007"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T06:05:03.681Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T06:05:03.716Z",
+      "cases_introduced": [
+        "REISERFS-DMG-JOURNAL-007"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T06:05:03.914Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "reiserfs",
+        "-o",
+        "noatime,user_xattr,acl,attrs,jdev=/dev/vdb",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T06:05:03.929Z",
+      "cases_introduced": [
+        "REISERFS-DMG-JOURNAL-007"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T06:05:04.143Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/theirs-2",
+        "--seed",
+        "reiserfs",
+        "--identity",
+        "/theirs-2",
+        "--size",
+        "20",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T06:05:04.334Z",
+      "cases_introduced": [
+        "REISERFS-DMG-JOURNAL-007"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T06:05:04.528Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/theirs-3",
+        "--seed",
+        "reiserfs",
+        "--identity",
+        "/theirs-3",
+        "--size",
+        "20",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T06:05:04.696Z",
+      "cases_introduced": [
+        "REISERFS-DMG-JOURNAL-007"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T06:05:04.915Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-reiserfs/scripts/ops.py",
+        "fsync",
+        "$MOUNT/theirs-2",
+        "$MOUNT/theirs-3",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T06:05:05.076Z",
+      "cases_introduced": [
+        "REISERFS-DMG-JOURNAL-007"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T06:05:05.288Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-reiserfs/scripts/ops.py",
+        "freeze",
+        "/dev/vdb",
+        "log"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T06:05:05.417Z",
+      "cases_introduced": [
+        "REISERFS-DMG-JOURNAL-007"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T06:05:05.605Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T06:05:05.640Z",
+      "cases_introduced": [
+        "REISERFS-DMG-JOURNAL-007"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T06:05:05.824Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-reiserfs/scripts/ops.py",
+        "thaw",
+        "log",
+        "/dev/vdb"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T06:05:05.961Z",
+      "cases_introduced": [
+        "REISERFS-DMG-JOURNAL-007"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T06:05:06.147Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-reiserfs/scripts/ops.py",
+        "thaw",
+        "mine",
+        "/dev/vda"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T06:05:06.277Z",
+      "cases_introduced": [
+        "REISERFS-DMG-JOURNAL-007"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T06:05:06.628Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 6.12.0-reiserfs; 0 reiserfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2027-01-02T06:05:06.698Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: 88748d96591286a6aafd626b5a71567ed5d0bd7f453a25fede7de1b20900765d, content seed reiserfs: the steps above ran once for every design on this base; the disks are copies of its disks"
+    }
+  ],
+  "design": "d793148fa6774d4beb1eab90402c0fe926c076d1650b7587205c67464e7ae02a"
+}

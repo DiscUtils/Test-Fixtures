@@ -1,0 +1,352 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "reiser3-chk-acl-005",
+  "catalog": "reiser3",
+  "built_as": "reiserfs-chk-acl-005",
+  "dependencies": [
+    {
+      "name": "reiserfsprogs",
+      "version": "3.6.27",
+      "pin": "v3.6.27",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "6.12.0-reiserfs",
+      "pin": "v6.12 (kernel.org tarball sha256 git:adc218676eef..., configuration 6.12-reiserfs)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2027-01-02T05:41:45.609Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "12M",
+        "$WORK/reiserfs-chk-acl-005-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:41:45.610Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:41:45.674Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkreiserfs",
+        "-f",
+        "-f",
+        "-q",
+        "--format",
+        "3.6",
+        "-u",
+        "e38ad617-5c26-4c1f-a617-be10c9e420e2",
+        "-s",
+        "513",
+        "$WORK/reiserfs-chk-acl-005-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:41:45.688Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:41:45.779Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2027-01-02T05:41:45.830Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$REPO/.claude/skills/corpus-base-setup/scripts/vm/vm-run.sh",
+        "--kernel",
+        "6.12-reiserfs",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/reiserfs-chk-acl-005-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "reiserfs",
+        "--env",
+        "$TOOLS/env-reiserfs.tsv",
+        "steps",
+        "--opts",
+        "noatime,user_xattr,acl,attrs",
+        "--seed",
+        "reiserfs",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:41:50.496Z",
+      "cases_introduced": [
+        "REISERFS-CHK-ACL-005"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:41:47.974Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2027-01-02T05:41:48.147Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "reiserfs",
+        "-o",
+        "noatime,user_xattr,acl,attrs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:41:48.202Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:41:48.386Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:41:48.394Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:41:48.565Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/REISERFS-CHK-ACL-005"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:41:48.572Z",
+      "cases_introduced": [
+        "REISERFS-CHK-ACL-005"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:41:48.761Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/REISERFS-CHK-ACL-005/v2",
+        "--seed",
+        "reiserfs",
+        "--identity",
+        "/cases/REISERFS-CHK-ACL-005/v2",
+        "--size",
+        "8",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:41:48.921Z",
+      "cases_introduced": [
+        "REISERFS-CHK-ACL-005"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:41:49.085Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "chmod",
+        "640",
+        "$MOUNT/cases/REISERFS-CHK-ACL-005/v2"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:41:49.091Z",
+      "cases_introduced": [
+        "REISERFS-CHK-ACL-005"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:41:49.284Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "setfacl",
+        "-m",
+        "u:1000:rwx",
+        "$MOUNT/cases/REISERFS-CHK-ACL-005/v2"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:41:49.290Z",
+      "cases_introduced": [
+        "REISERFS-CHK-ACL-005"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:41:49.469Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/REISERFS-CHK-ACL-005/sound",
+        "--seed",
+        "reiserfs",
+        "--identity",
+        "/cases/REISERFS-CHK-ACL-005/sound",
+        "--size",
+        "8",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:41:49.630Z",
+      "cases_introduced": [
+        "REISERFS-CHK-ACL-005"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:41:49.793Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "chmod",
+        "640",
+        "$MOUNT/cases/REISERFS-CHK-ACL-005/sound"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:41:49.798Z",
+      "cases_introduced": [
+        "REISERFS-CHK-ACL-005"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:41:49.964Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "setfacl",
+        "-m",
+        "u:1000:rwx",
+        "$MOUNT/cases/REISERFS-CHK-ACL-005/sound"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:41:49.969Z",
+      "cases_introduced": [
+        "REISERFS-CHK-ACL-005"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:41:50.144Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/REISERFS-CHK-ACL-005/plain",
+        "--seed",
+        "reiserfs",
+        "--identity",
+        "/cases/REISERFS-CHK-ACL-005/plain",
+        "--size",
+        "8",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:41:50.301Z",
+      "cases_introduced": [
+        "REISERFS-CHK-ACL-005"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:41:50.481Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:41:50.497Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:41:50.680Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:41:50.731Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:41:50.695Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 6.12.0-reiserfs; 0 reiserfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2027-01-02T05:41:50.759Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: 5a20dc6c9518063695eb7acbf4801ba16509182b80f02b32aa068ec9545c9945, content seed reiserfs: the steps above ran once for every design on this base; the disks are copies of its disks"
+    },
+    {
+      "timestamp": "2027-01-02T05:41:50.843Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-reiserfs/scripts/reiserfsedit.py",
+        "$WORK/reiserfs-chk-acl-005-img0.dd",
+        "--",
+        "value",
+        "/cases/REISERFS-CHK-ACL-005/v2",
+        "system.posix_acl_access",
+        "@8",
+        "hex:02000000",
+        ";",
+        "value",
+        "/cases/REISERFS-CHK-ACL-005/v2",
+        "system.posix_acl_access",
+        "h_hash",
+        "+1"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:41:50.883Z",
+      "cases_introduced": [
+        "REISERFS-CHK-ACL-005"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:41:50.958Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-reiserfs/scripts/reiserfsedit.py $WORK/reiserfs-chk-acl-005-img0.dd -- value /cases/REISERFS-CHK-ACL-005/v2 system.posix_acl_access @8 hex:02000000 ; value /cases/REISERFS-CHK-ACL-005/v2 system.posix_acl_access h_hash +1",
+      "cases_introduced": [
+        "REISERFS-CHK-ACL-005"
+      ]
+    }
+  ],
+  "design": "cb800f3a3ecb7fa5744876b33a6170c7391348318b3a1abb39a70614d08ca36e"
+}

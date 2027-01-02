@@ -1,0 +1,914 @@
+# What the `reiser3` collection does not cover
+
+Every form on disk that we know of and that has no image of its own, with the reason. Written by `candidates.py report` from `candidates.tsv`: change the table,
+not this text. What makes a form a case, and what valid, damage, guard and check mean, is in `.claude/skills/_shared/case-rules.md`.
+
+| Part | Forms |
+|---|---|
+| To become a case | 0 |
+| Cannot be built | 1 |
+| Not decided | 63 |
+| Left out | 117 |
+
+## Cannot be built
+
+These would be cases, but we have no way to make the disk. The reason says what is missing.
+
+### Other
+
+- **bmap-nr-zero**: s_bmap_nr (offset 70) = 0 because the volume needs 65536 or more bitmap blocks (about 8 TiB at 4096)
+  - Reason: holds in the trial (6.12 reads it, 2.6.20 refuses), but the smallest such volume has 128 GiB with a used block every 2 MiB: a VHDX of about 64 GiB; missing is a container that stores it small
+  - Mistake of a careless reader: A reader that takes a bitmap count of 0 for a broken superblock refuses a volume that needs more than 65535 bitmap blocks; its user sees nothing.
+  - Where it comes from: linux:fs/reiserfs/super.c:2120 reiserfs_fill_super
+
+## Not decided
+
+Nobody has judged these yet, or no class of the rule book fits them. The reason says which, where there is one.
+
+### ACL: POSIX ACL value in an attribute
+
+- **acl-length-misfit**: ACL whose length does not fit its entries (named entry cut after 4 bytes)
+  - Reason: under the sum of the header; the known short value already fails there
+  - Mistake of a careless reader: reads the id past the value (guard, length)
+  - Where it comes from: linux:fs/reiserfs/xattr_acl.c:107 reiserfs_posix_acl_from_disk
+- **acl-mask-mode-bits**: file with ACL: mode group bits hold the mask, owning group permission is only in the ACL
+  - Reason: both values are returned as stored; what the group bits mean is POSIX
+  - Mistake of a careless reader: reports mode group bits as the owning group's rights: wrong permissions
+  - Where it comes from: linux:fs/reiserfs/xattr_acl.c:105 reiserfs_posix_acl_from_disk
+- **acl-on-v1-object**: ACL attribute present for an object with v1 stat data (3.5, converted)
+  - Reason: nobody makes it; the driver gives old objects no attributes at all
+  - Mistake of a careless reader: applies the ACL although the driver ignores ACLs on v1 objects
+  - Where it comes from: linux:fs/reiserfs/inode.c:1596 reiserfs_read_locked_inode
+
+### STAT: stat data items, old and new: size, mode, owner, times, links, attributes
+
+- **nlink-zero-named-file**: (area STAT) stat data sd_nlink = 0 for a named file
+  - Reason: as name-to-nlink-zero: no cause named
+  - Mistake of a careless reader: a reader hides it as deleted
+  - Where it comes from: reiserfsprogs:fsck/semantic_check.c:452 check_semantic_pass
+
+### Other
+
+- **adjacent-direct-items**: Two direct items of one file side by side in the same leaf (never merged)
+  - Reason: nobody makes it, and the driver returns zeros for the second piece
+  - Mistake of a careless reader: Linux stops at the first and returns zeros for the rest of the block; reader that concatenates shows data
+  - Where it comes from: linux:fs/reiserfs/inode.c:429 \_get_block_create_0
+- **blocks-sparse-and-tail**: sd_blocks counts 512-byte units of allocated blocks: a sparse file has far fewer than size/512, a small file in a tail has one whole block's worth
+  - Reason: block count is a statistic, and 6.12 itself reports another number than stored
+  - Mistake of a careless reader: computes usage from size or from item bytes; du-like output wrong (6.12 also adds pointer bytes to st_blocks, so expected value needs a run)
+  - Where it comes from: linux:fs/reiserfs/inode.c:1292 init_inode
+- **boot-area-not-zero**: First 64 KiB not zero: boot loader, disklabel (sparc keeps 1 KiB) or another file system's old signature before the ReiserFS superblock
+  - Reason: a matter of programs that guess the file system, not of a ReiserFS reader
+  - Mistake of a careless reader: identifies the volume by the earlier signature or refuses it
+  - Where it comes from: reiserfsprogs:mkreiserfs/mkreiserfs.c:150 invalidate_other_formats
+- **child-size-field-differs**: internal node child entry dc_size differs from the child block's real used space
+  - Reason: hint that no reading needs; the driver never compares it
+  - Mistake of a careless reader: uses dc_size to bound reading of the child or to check it; cuts off items or refuses a volume the kernel reads
+  - Where it comes from: reiserfsprogs:fsck/check_tree.c:1101 bad_path
+- **delimiting-key-differs**: delimiting key in an internal node differs from the first key of the leaf on its right
+  - Reason: key copy made to disagree; no maker, fatal for reiserfsck
+  - Mistake of a careless reader: takes the delimiter for the first item (or the reverse); skips or misplaces items
+  - Where it comes from: reiserfsprogs:fsck/check_tree.c:1072 bad_path
+- **device-with-body-items**: device/FIFO stat data that nevertheless has body items
+  - Reason: nobody makes it, and no reader looks for a body at a device
+  - Mistake of a careless reader: a reader returns data for a device node, or lets item data override the type
+  - Where it comes from: reiserfsprogs:fsck/semantic_rebuild.c:235 wrong_mode
+- **dir-blocks-vary-by-writer**: sd_blocks of a directory written as whole filesystem blocks (8, 16) by 3.5.34, as 1, 9 by 2.4 for the same sizes
+  - Reason: the stored value is the answer; a statistic that no listing needs
+  - Mistake of a careless reader: derives usage from the size or calls the volume corrupt; differs from the driver
+  - Where it comes from: reiserfsprogs:fsck/semantic_rebuild.c:179 wrong_st_blocks
+- **dot-entry-names-other-object**: "." entry naming another object than the directory itself (also ".." naming another than the parent)
+  - Reason: a pointer copy changed to disagree; the driver never follows "." and uses ".." only to find a parent for file handles; no cause known
+  - Mistake of a careless reader: a reader that follows "." or ".." entries while walking loops or shows another folder; the key it came by is right
+  - Where it comes from: reiserfsprogs:fsck/semantic_check.c:319 get_next_directory_item
+- **embedded-nul-last-byte-nonzero**: name with an embedded NUL byte, last byte of the entry non-zero
+  - Reason: nobody makes it; a program under Linux sees the name cut at the NUL and cannot open it, so there is no expected answer
+  - Mistake of a careless reader: a reader that cuts at the first NUL shows another name than the driver (or two equal names)
+  - Where it comes from: linux:fs/reiserfs/dir.c:163 reiserfs_readdir_inode
+- **empty-internal-node**: Internal node with nr_item 0 and one child (Linux bounds only the upper count)
+  - Reason: nobody makes it; only a needless refusal that no reader was seen to give
+  - Mistake of a careless reader: Reader that requires at least one key refuses the tree or reads no child
+  - Where it comes from: linux:fs/reiserfs/stree.c:509 is_internal
+- **entries-out-of-order**: entries of a directory item not in ascending deh_offset order
+  - Reason: the driver itself misses names then, and nobody can name a cause
+  - Mistake of a careless reader: a reader that resumes by "offset > last seen" skips names; binary search misses them
+  - Where it comes from: linux:fs/reiserfs/namei.c:248 linear_search_in_dir_item
+- **entry-count-zero**: directory item with ih_entry_count 0
+  - Reason: the driver accepts the item and lists nothing; the crash is strained
+  - Mistake of a careless reader: indexes entry 0 or -1: crash (guard, zero size)
+  - Where it comes from: linux:fs/reiserfs/namei.c:76 set_de_name_and_namelen
+- **first-direct-byte-stale**: 3.5 stat data sd_first_direct_byte disagrees with the items (1 for symlinks, 0xFFFFFFFF = no tail, else offset of the tail; stale after conversions)
+  - Reason: no writer leaves it, and 3.5.34 reads by the field while 6.12 reads by the items: no one answer
+  - Mistake of a careless reader: Reader that uses the field to find or size the tail returns wrong bytes; Linux reads by item keys only
+  - Where it comes from: linux-2.2:linux-2.2.19-reiserfs-3.5.34-patch:10649 reiserfs_new_inode
+- **free-space-wrong**: blk_free_space does not equal blocksize minus used bytes on an otherwise sound node
+  - Reason: no reading depends on the field; the driver refuses it and nobody writes it
+  - Mistake of a careless reader: Reader that sizes the item area or the item count from free space misreads; Linux refuses the node
+  - Where it comes from: linux:fs/reiserfs/stree.c:435 is_leaf
+- **grown-volume**: volume grown by resize: block count and bitmap count changed, superblock place and journal unchanged, data above the old end
+  - Reason: no mistake beyond not trusting old geometry; a grown count in the log is superblock-in-log
+  - Mistake of a careless reader: reader that cached or derived geometry from old values rejects high block numbers
+  - Where it comes from: reiserfsprogs:resize_reiserfs/resize_reiserfs.c:118 expand_fs
+- **hash-code-unset-ambiguous**: code 0 and the last root entry matches two hash functions: Linux cannot detect and refuses the mount
+  - Reason: needs a constructed name as the last root entry; the driver refuses the mount, no writer leaves it
+  - Mistake of a careless reader: reader silently picks one hash and misses names
+  - Where it comes from: linux:fs/reiserfs/super.c:1759 find_hash_out
+- **hash-code-wrong**: code set but wrong for the directory offsets on disk
+  - Reason: cause not shown: --rebuild-sb never asks for the hash and --rebuild-tree sorts anew by the code it writes; the driver fails on it as well
+  - Mistake of a careless reader: reader that looks up by hash reports "not found" for listed files; Haiku verifies and re-detects, Linux does not
+  - Where it comes from: haiku:src/add-ons/kernel/file_systems/reiserfs/Volume.cpp:561 Volume::\_InitHashFunction
+- **ih-version-contradicts-item**: ih_version of an item head contradicts its key type bits, or a stat data item's length (32 vs 44) contradicts ih_version
+  - Reason: the driver searches by the key bits and types by ih_version, so most such items give TYPE_ANY and the leaf is refused: a broken disk without a known maker
+  - Mistake of a careless reader: decides the format from length or key bits where the driver uses ih_version (or the reverse); wrong size, owner or offsets
+  - Where it comes from: reiserfsprogs:fsck/check_tree.c:683 bad_item
+- **items-out-of-order**: Items out of key order in a leaf or across leaves, left by kernels that read on-disk keys in the format of the search key
+  - Reason: layout unknown, the driver misses the item too, so there is no right answer to give
+  - Mistake of a careless reader: Reader using binary search misses an item that is there; reader scanning linearly and stopping at the first greater key does too
+  - Where it comes from: commit 0a1ce1ed71c42e3dcac2eade85934519fac90a1e
+- **journal-first-block-too-low**: standard journal: jp_journal_1st_block before the reserved area (e.g. 0..17 at 4096)
+  - Reason: a reader finds no transaction there and shows the volume; the driver check answers a fuzzer and protects writing
+  - Mistake of a careless reader: reader replays with the superblock as log area or divides by zero; Linux refuses
+  - Where it comes from: linux:fs/reiserfs/journal.c:2771 journal_init
+- **journal-setup-interrupted**: Interrupted reiserfstune/mkreiserfs journal setup: new log area partly zeroed, superblock still names the old journal
+  - Reason: no mistake for a reader that follows the superblock
+  - Mistake of a careless reader: none if it follows the superblock; one that hunts for ReIsErLB finds half a log
+  - Where it comes from: reiserfsprogs:tune/tune.c:196 zero_journal
+- **journal-std-magic-dev-nonzero**: sb_jp_journal_dev non-zero with standard magic
+  - Reason: no writer named; the driver looks for that device and fails
+  - Mistake of a careless reader: looks for a journal elsewhere or skips replay (GRUB legacy) though the log is on this device, or the reverse
+  - Where it comes from: linux:fs/reiserfs/journal.c:2609 journal_init_dev
+- **journal-trans-max-zero-other-bs**: Zero trans_max with block size other than 4096
+  - Reason: the driver refuses it and no writer is shown; no wrong content
+  - Mistake of a careless reader: driver refuses (sh-464); a reader that substitutes 1024 accepts: answer differs
+  - Where it comes from: linux:fs/reiserfs/journal.c:2666 check_advise_trans_params
+- **journal-trans-params-out-of-range**: header trans_max outside 256..1024 (scaled by 4096/bs), size/trans_max \< 2, or max_batch not trans_max\*900/1024: Linux 6.12 refuses
+  - Reason: the driver refuses, no writer is shown, and a reader needs no such limit
+  - Mistake of a careless reader: reader replays with absurd bounds; 2.4 clamps instead of refusing
+  - Where it comes from: linux:fs/reiserfs/journal.c:2669 check_advise_trans_params
+- **later-descriptor-no-magic**: description block of a second or later transaction without "ReIsErLB" magic but with fitting trans_id, mount_id and commit
+  - Reason: a missing check, not a meaning; nobody makes it
+  - Mistake of a careless reader: reader that checks the magic on each stops where Linux goes on
+  - Where it comes from: linux:fs/reiserfs/journal.c:2108 journal_read_transaction
+- **log-chain-loop**: log in which the chain of valid transactions returns on itself without passing the start
+  - Reason: nothing leaves it: needs a full round of transactions with right commits; a full log of old ones is flushed-log-old-transactions
+  - Mistake of a careless reader: endless replay loop in a reader without a step limit or rising-id check
+  - Where it comes from: linux:fs/reiserfs/journal.c:2518 journal_read
+- **logged-block-in-journal**: real block number inside the journal or reserved area
+  - Reason: a reader that overlays it harms nothing, and nobody makes it
+  - Mistake of a careless reader: reader overlays its own log, loops or shows garbage; Linux refuses
+  - Where it comes from: linux:fs/reiserfs/journal.c:2226 journal_read_transaction
+- **logged-data-lost**: commit matches but a data block of the transaction is torn or lost (no checksum)
+  - Reason: no reader can notice it
+  - Mistake of a careless reader: nobody can detect it; reader must not crash on the resulting bad block
+  - Where it comes from: linux:fs/reiserfs/journal.c:2259 journal_read_transaction
+- **mkreiserfs-interrupted-journal**: Interrupted mkreiserfs over an old ReiserFS: first 64 KiB and journal zeroed, old superblock at 65536 and old tree still there
+  - Reason: no mistake: the old volume reads in full
+  - Mistake of a careless reader: none for a sound reader (old content, old unreplayed transactions gone); one that requires a journal descriptor or header refuses
+  - Where it comes from: reiserfsprogs:mkreiserfs/mkreiserfs.c:169 zero_journal
+- **mkreiserfs-interrupted-no-root**: Old mkreiserfs (3.x.0): superblock and bitmaps written, root block not yet (zeros or old data)
+  - Reason: a zeroed root node is the lost node of TREE; the writer of 2001 adds nothing
+  - Mistake of a careless reader: parses a non-node as root
+  - Where it comes from: commit e7102bdb66ff mkreiserfs/mkreiserfs.c:262 write_super_and_root_blocks
+- **mode-contradicts-items**: name points to stat data whose file type contradicts its items (directory mode on a file body, or regular mode on directory items)
+  - Reason: one wrong field in a sound sector: no cause of the list leaves it
+  - Mistake of a careless reader: trusts the mode and parses file data as directory entries or the reverse; crash or invented names
+  - Where it comes from: grub:grub-core/fs/reiserfs.c:829 grub_reiserfs_iterate_dir
+- **name-hash-mismatch**: recorded deh_offset hash does not match the name (entry order by deh_offset still holds)
+  - Reason: nobody makes it: a listed name that a search misses, with no cause to name
+  - Mistake of a careless reader: a reader that looks up by hash reports a listed name missing; one that verifies hashes on listing drops it or refuses the folder
+  - Where it comes from: reiserfsprogs:fsck/semantic_check.c:603 check_semantic_pass
+- **name-to-nlink-zero**: Directory entry pointing to stat data with nlink 0
+  - Reason: name and count change in one transaction; no cause named
+  - Mistake of a careless reader: Reader returns the dead object as a live file; Linux marks it bad
+  - Where it comes from: linux:fs/reiserfs/inode.c:1581 reiserfs_read_locked_inode
+- **old-blocks-odd**: old stat data with odd sd_blocks (early quota bug)
+  - Reason: a block count is a statistic
+  - Mistake of a careless reader: reports an odd/other count than the driver, which rounds it up
+  - Where it comes from: linux:fs/reiserfs/inode.c:1289 init_inode
+- **old-blocks-too-large**: old stat data with sd_blocks larger than the size allows (negative value from \<=3.5.23)
+  - Reason: a block count is a statistic
+  - Mistake of a careless reader: reports the raw count: absurd disk usage; the driver clamps it to the size
+  - Where it comes from: linux:fs/reiserfs/inode.c:1277 init_inode
+- **old-file-2-to-4gib**: 3.5 item format file between 2 GiB and 4 GiB: 32-bit size with top bit set
+  - Reason: 2.4 and later refuse to write or read blocks of a 3.5 file past 2 GiB (file_capable), 2.2 on i386 cannot reach it
+  - Mistake of a careless reader: reads size signed (negative or 2 GiB); old kernels themselves gave EIO past 2 GiB, so the expected answer needs a run
+  - Where it comes from: linux:fs/reiserfs/inode.c:246 file_capable
+- **rebuild-sb-new-journal-header**: reiserfsck --rebuild-sb wrote a new journal header or new journal params over a log with transactions
+  - Reason: rebuild_sb copies only the parameters and keeps the transaction numbers; nothing old gets replayed
+  - Mistake of a careless reader: a reader trusting header ids replays stale transactions (or none)
+  - Where it comes from: reiserfsprogs:fsck/super.c:919 rebuild_sb
+- **rebuild-tree-partial-tree**: rebuild-tree interrupted after pass 1/2 (-d stages: fs_state 0xfb02/0xfc02): root set, tree holds only part of the files
+  - Reason: without -d the superblock is not written between the passes; the state is that of rebuild-tree-reset-super
+  - Mistake of a careless reader: lists the partial tree as the complete volume without a word
+  - Where it comes from: reiserfsprogs:fsck/main.c:893 rebuild_tree
+- **resize-shrink-interrupted**: resize_reiserfs shrink interrupted: s_fs_state FS_ERROR, block count and root still old, some nodes already moved
+  - Reason: resize_reiserfs writes the copy before the pointer and leaves the old block, so the tree is whole at every stop
+  - Mistake of a careless reader: reader mixes old and moved blocks; may need to report errors per file
+  - Where it comes from: reiserfsprogs:resize_reiserfs/do_shrink.c:232 shrink_fs
+- **root-stat-bad**: root directory stat data is not a directory, has size 0 or 0 blocks
+  - Reason: known from a fuzzer only; a lost root leaf is lost-leaf
+  - Mistake of a careless reader: reader lists garbage or crashes (NULL dereference was fixed in linux:2acf15b94d5b)
+  - Where it comes from: linux:fs/reiserfs/super.c:2074 reiserfs_fill_super
+- **s3r-1**: 3.6 stat data with leftover bytes in sd_attrs (offset 2, 2 bytes; seen 0x3d12 and 0x79a5 in the root, 0xb0e8/0x4155/0xdd28 in lost+found) while superblock s_flags bit 0 (attributes cleared) IS set, so the flag does not vouch for the field
+  - Reason: the flag is set, so the driver itself shows these bits with attrs: there is no mistake
+  - Mistake of a careless reader: reader trusts the flag and reports the root or lost+found as immutable, append-only or noatime; with -o attrs new files under it inherit the bits
+  - Where it comes from: reiserfsprogs:reiserfscore/node_formats.c:742 make_dir_stat_data
+- **s3r-4**: internal node child entry: dc_reserved (last 2 of its 8 bytes) not zero (seen 0xffff, 0xc016, 0xc7b9, 0xc7bd)
+  - Reason: reserved bytes: no reading needs dc_size, and no reader was seen to reject the node
+  - Mistake of a careless reader: reader that takes the 4 bytes after the block number as the child size gets a huge size, or one that requires zero rejects a sound node: folder or file unreadable
+  - Where it comes from: linux:fs/reiserfs/ibalance.c:157 internal_insert_childs
+- **s3r-5**: block head blk_reserved (offset 6, 2 bytes) of a sound leaf not zero (seen 0xffff, 19330, 48921)
+  - Reason: reserved bytes: no reader was seen to read or reject them
+  - Mistake of a careless reader: reader that reads free space as 4 bytes, or requires reserved == 0, rejects the leaf: names and files in it missing
+  - Where it comes from: linux:fs/reiserfs/reiserfs.h:1644 block_head
+- **scan-mount-id-below-9**: scan path: transaction with mount_id below 9 is ignored (first mount of a volume gets 10)
+  - Reason: nobody makes it: every driver begins at 10
+  - Mistake of a careless reader: reader replays a block that Linux treats as leftover
+  - Where it comes from: linux:fs/reiserfs/journal.c:2379 journal_read
+- **shrunk-stale-blocks**: Shrunk volume: complete stale tree blocks, superblock copies and journal transactions remain behind and inside the new size
+  - Reason: only a recovery scan is fooled; no reader of names and data
+  - Mistake of a careless reader: a recovery-style reader that scans for nodes or old transactions shows old or deleted files
+  - Where it comes from: reiserfsprogs:resize_reiserfs/do_shrink.c:192 shrink_fs
+- **stale-save-link**: stale unlink save link for a file that still has links (unlink did not happen)
+  - Reason: no writer found: the driver adds the link only when nlink has reached 0; no reader seen that obeys safe links by hiding a name
+  - Mistake of a careless reader: reader that treats a save link as deletion hides a live file
+  - Where it comes from: linux:fs/reiserfs/super.c:303 finish_unfinished
+- **state-bit0-name-cut**: bit 0 of deh_state set: Linux readdir returns the whole name, Linux lookup takes 44 bytes off the length
+  - Reason: the driver disagrees with itself: listing gives the whole name, lookup cuts 44 bytes (namei.c:79) and does not find it; no writer sets the bit
+  - Mistake of a careless reader: cuts 44 bytes from the name in a listing, or trusts the bit: name wrong or missing
+  - Where it comes from: linux:fs/reiserfs/namei.c:79 set_de_name_and_namelen
+- **superblock-hash-code-wrong**: superblock hash code names another function than the one the entries are sorted with
+  - Reason: same line as hash-code-wrong: no program shown that leaves it
+  - Mistake of a careless reader: trusts the code for lookup: names listed but not found (Linux does the same unless -o hash=detect; Haiku verifies)
+  - Where it comes from: reiserfsprogs:fsck/pass0.c:2031 choose_hash_function
+- **tail-on-large-file**: direct items of one file on 4-block-plus offsets (a tail on a large file, which reiserfsck takes for a mistyped indirect item)
+  - Reason: no writer: STORE_TAIL_IN_UNFM never packs from 4 blocks on, and reiserfsck turns the item into an indirect one
+  - Mistake of a careless reader: assumes tails only below 16 KiB; drops the end of the file; the driver reads it
+  - Where it comes from: reiserfsprogs:fsck/pass0.c:159 correct_key_format
+- **trans-id-wrap**: trans_id wraps: ...0xFFFFFFFF then 10 (0 is skipped); last flushed 0xFFFFFFFF gives oldest 0
+  - Reason: the driver itself drops what follows the wrap, so a reader that does more is not wrong; no sentence
+  - Mistake of a careless reader: reader using serial-number arithmetic or id 0 replays differently; Linux stops at the wrap
+  - Where it comes from: linux:fs/reiserfs/journal.c:2302 journal_read_transaction
+- **unchecked-items-after-dir-item**: Leaf where item bodies after the first directory item are not contiguous or have length/location outside the usual bounds: Linux returns from its leaf check at the first directory item
+  - Reason: by-product of an early return, not a meaning; nobody makes it and no real reader was seen to refuse it
+  - Mistake of a careless reader: Reader that checks every item strictly refuses a leaf Linux accepts (needless refusal); reader that checks nothing after it may read outside the block
+  - Where it comes from: linux:fs/reiserfs/stree.c:482 is_leaf
+- **unsigned-char-35-hash**: r5/tea volume written on a machine with unsigned plain char by the 3.5 driver (const char in its hashes): high-byte names sorted by the unsigned hash
+  - Reason: no writer shown: nobody is known to have run the 3.5 driver on a machine with unsigned char, and 6.12 would not find these names
+  - Mistake of a careless reader: searches by the signed hash: listed name not found
+  - Where it comes from: linux-2.2:linux-2.2.19-reiserfs-3.5.34-patch:8873 r5_hash
+- **very-deep-folders**: a chain of folders deeper than a reader recurses
+  - Reason: the same for every file system; nothing of this format decides it
+  - Mistake of a careless reader: overflows its stack or cuts the path
+  - Where it comes from: linux:fs/reiserfs/namei.c:778 reiserfs_mkdir
+- **volume-smaller-than-device**: filesystem smaller than its partition (block count \< device blocks)
+  - Reason: weak sentence: listing and reading need no size of the device, and no reader is known to refuse
+  - Mistake of a careless reader: reader requiring equality refuses, or takes the size from the device
+  - Where it comes from: linux:fs/reiserfs/super.c:1980 reiserfs_fill_super
+- **xattr-dir-with-subdir-or-link**: subdirectory or symlink inside an attribute directory OBJ.GEN
+  - Reason: nobody makes it, and no fault in the field is known
+  - Mistake of a careless reader: reads its directory items or target as an attribute value (check, type)
+  - Where it comes from: linux:fs/reiserfs/xattr.c:194 fill_with_dentries
+- **xattr-on-v1-object**: object with v1 (3.5) stat data on an upgraded volume, with a folder \<OBJECTID>.\<n> present
+  - Reason: nobody makes the folder, and old stat data has no generation to form its name from
+  - Mistake of a careless reader: the driver gives such objects no attributes; a reader that looks by objectid attaches some
+  - Where it comes from: linux:fs/reiserfs/xattr.c:669 reiserfs_xattr_get
+- **xattr-orphan-dir**: leftover xattr directory with no owning object at all
+  - Reason: attributes are looked up from the object, so nobody opens the folder
+  - Mistake of a careless reader: reports an error or assigns it to a file
+  - Where it comes from: linux:fs/reiserfs/xattr.c:239 reiserfs_for_each_xattr
+- **xattr-unknown-prefix**: file in an xattr directory whose name has no known prefix (not user., trusted., security., system.posix_acl\_\*)
+  - Reason: which prefixes are listed depends on how the kernel was built; the name on the disk is what it is, so showing it is no clear fault; no ordinary writer
+  - Mistake of a careless reader: lists every file as an attribute: invented attribute
+  - Where it comes from: linux:fs/reiserfs/xattr.c:823 listxattr_filler
+- **xattr-wrong-magic**: attribute file whose header has another magic over a sound value and sum
+  - Reason: one wrong magic per format is the rule; the header has no version or type, and no cause leaves just these four bytes. The wrong sum (REISER3-CHK-XATTR-010) catches a damaged value
+  - Mistake of a careless reader: a reader that does not look at the magic cuts off 8 bytes of something else and shows the rest as a value
+  - Where it comes from: linux:fs/reiserfs/xattr.c:724 reiserfs_xattr_get
+
+## Left out
+
+These were cases once, or say the same as another one. They stay here so that nobody adds them again.
+
+### ACL: POSIX ACL value in an attribute
+
+- **acl-large-id**: USER/GROUP entry with id above 65535
+  - Reason: a plain 32-bit field of the same entry
+  - Mistake of a careless reader: a reader reading 16-bit ids names the wrong user
+  - Same as: REISER3-VAL-ACL-001
+  - Where it comes from: linux:fs/reiserfs/xattr_acl.c:105 reiserfs_posix_acl_from_disk
+- **acl-without-entries** (valid): The attribute that holds a file's access ACL is 4 bytes long, the version alone
+  - Reason: 2027-01-02: The driver removes an ACL without entries instead of writing it, in every version looked at, and no tool writes ACLs without the driver.
+  - Mistake of a careless reader: A reader that makes an ACL without entries from a value of 4 bytes denies everybody or reports an error, where the driver takes it for no ACL; its user sees a file without any rights.
+  - Old name: REISER3-VAL-ACL-004
+  - Where it comes from: linux:fs/reiserfs/xattr_acl.c:85 reiserfs_posix_acl_from_disk
+
+### DIR: directory items and their entries, order by hash, generation numbers
+
+- **dir-id-not-parent-dir**: ".." of a moved directory points to the new parent while the directory keeps its old dir_id in its own key
+  - Reason: same wrong belief (dir_id is the folder that holds the name), same disk
+  - Mistake of a careless reader: a reader that derives the parent from the key dir_id instead of the ".." entry gives wrong paths (or follows into the wrong folder)
+  - Same as: REISER3-VAL-DIR-006
+  - Where it comes from: reiserfsprogs:fsck/semantic_check.c:341 get_next_directory_item
+- **dir-id-not-parent-tree**: Object key dir_id is not the object id of the directory that now holds the name (after rename to another directory or a hard link); the entry carries (deh_dir_id, deh_objectid)
+  - Reason: same mistake, told from the entry
+  - Mistake of a careless reader: Reader that builds the object key from the parent id fails to find moved or hard-linked files
+  - Same as: REISER3-VAL-DIR-006
+  - Where it comes from: linux:fs/reiserfs/stree.c:68 comp_keys
+- **directory-count-past-item** (guard): The item head of the second directory item of the folder /many counts more entries than the item can hold
+  - Reason: 2027-01-02, pruned: an impossible value in one field; a lost, misdirected or torn write leaves a zero or an old block, and no program is known to have written it
+  - Mistake of a careless reader: A reader that trusts the entry count of a directory item reads entry heads past the item; its user sees a crash or invented names.
+  - Old name: REISER3-GRD-DIR-015
+  - Where it comes from: linux:fs/reiserfs/stree.c:476 is_leaf
+- **dot-entries-missing-in-first-item**: directory whose first item lacks '.' or '..', or has them hidden or in another order
+  - Reason: same mistake: entries 0 and 1 skipped by position
+  - Mistake of a careless reader: takes entries 0 and 1 as '.' and '..' by position: drops real names or lists the dot entries as files
+  - Same as: REISER3-VAL-DIR-002
+  - Where it comes from: linux:fs/reiserfs/stree.c:476 is_leaf
+- **entry-location-negative-length** (guard): In the second directory item of the folder /many the name location of one entry is larger than that of the entry before it, so that its name has a negative length
+  - Reason: 2027-01-02, pruned: an impossible value in one field; a lost, misdirected or torn write leaves a zero or an old block, and no program is known to have written it; the field report (80eb68d23897) names no cause
+  - Mistake of a careless reader: A reader that subtracts two name locations without checking their order gets a zero or negative length; its user sees a crash or a huge allocation.
+  - Old name: REISER3-GRD-DIR-014
+  - Where it comes from: linux:fs/reiserfs/dir.c:152 reiserfs_readdir_inode
+- **entry-location-outside** (guard): In the second directory item of the folder /many the name location of one entry is past the item and past the block
+  - Reason: 2027-01-02, pruned: an impossible value in one field; a lost, misdirected or torn write leaves a zero or an old block, and no program is known to have written it
+  - Mistake of a careless reader: A reader that follows the name location of an entry without comparing it with the item reads outside the item or block; its user sees a crash or foreign bytes as a name.
+  - Old name: REISER3-GRD-DIR-013
+  - Where it comes from: linux:fs/reiserfs/stree.c:397 has_valid_deh_location
+- **entry-state-other-bits** (valid): In the folder /bits visible entries carry further state bits: b4 has bit 4, b5 has bit 5 and b45 has both
+  - Reason: 2027-01-02: Only reiserfsck sets these bits, in memory while it rebuilds the tree (fsck/pass0.c), and the volume has no root until the rebuild has ended; no driver sets them.
+  - Mistake of a careless reader: A reader that compares the state word with 4 instead of testing the visible bit takes an entry with a further bit set for deleted; its user misses a file that Linux shows.
+  - Old name: REISER3-VAL-DIR-005
+  - Where it comes from: linux:fs/reiserfs/reiserfs.h:1962 de_visible
+- **folder-entry-to-ancestor** (guard): The entry /outer/inner/again has the key of the folder /outer, so that the folder tree leads back to itself
+  - Reason: 2027-01-02, pruned: a hand-made loop; no write error gives one entry another object's key
+  - Mistake of a careless reader: A reader that walks folders without remembering where it came from follows an entry that leads back to an ancestor for ever; its user sees a hang or a stack overflow.
+  - Old name: REISER3-GRD-DIR-016
+  - Where it comes from: linux:fs/reiserfs/namei.c:392 reiserfs_lookup
+- **names-by-volume-version**: Upgraded volume: directory with old (v1) stat data holding both unpadded and 8-padded names
+  - Reason: same form: old folder with padded and unpadded names
+  - Mistake of a careless reader: Reader that derives padding from volume version mis-cuts names
+  - Same as: REISER3-VAL-DIR-012
+  - Where it comes from: linux:fs/reiserfs/inode.c:1323 init_inode
+- **old-dir-item-below-24-per-entry**: Directory item whose length is below 24 bytes per entry (3.5 format stores names unpadded: 16-byte head plus name, e.g. empty directory 35 bytes with 2 entries)
+  - Reason: same bound, same refusal
+  - Mistake of a careless reader: Reader that copies the Linux 5.10+ check (24 per entry instead of 16) refuses every 3.5 volume or directory with short names
+  - Same as: REISER3-VAL-DIR-010
+  - Where it comes from: linux:fs/reiserfs/stree.c:476 is_leaf
+- **old-leaf-rejected-by-612**: 3.5-format leaf written by mkreiserfs 3.6.27 / old kernels that 6.12 rejects (is_leaf entry count check)
+  - Reason: the rejected check is the 24 bytes per entry of is_leaf
+  - Mistake of a careless reader: reader copying the 6.12 check refuses 3.5 volumes
+  - Same as: REISER3-VAL-DIR-010
+  - Where it comes from: linux:fs/reiserfs/super.c:1597 read_super_block
+- **two-equal-names** (valid): The folder /dup holds two entries with the same name dup-bl and different generation numbers, naming two different files
+  - Reason: 2027-01-02: The driver looks a name up before it adds it, under the lock of the folder; neither the kernel's history nor that of reiserfsck tells of two equal names in one folder.
+  - Mistake of a careless reader: A reader that opens the first of two entries with the same name gets another object than Linux, which searches from the highest generation number down; its user sees the wrong file content.
+  - Old name: REISER3-VAL-DIR-017
+  - Where it comes from: linux:fs/reiserfs/namei.c:248 linear_search_in_dir_item
+- **xattr-many-attributes**: many attributes on one object: attribute folder spanning several directory items; or one of them hidden among "." ".."
+  - Reason: the attribute folder is an ordinary folder; only its first item is read
+  - Mistake of a careless reader: a reader lists only part of them, or lists "." and ".." as attributes
+  - Same as: REISER3-VAL-DIR-001
+  - Where it comes from: linux:fs/reiserfs/xattr.c:823 listxattr_filler
+
+### FILE: indirect items: block pointers, holes, large files
+
+- **all-zero-indirect-item**: Whole indirect item of zero pointers (hole larger than one item: consecutive items all 0)
+  - Reason: libreiserfs skips each zero pointer and stops for the same reason; make the hole longer than one item
+  - Mistake of a careless reader: Reader that treats an all-zero indirect item as end of file or as damage returns a short file (libreiserfs errors)
+  - Same as: REISER3-VAL-FILE-005
+  - Where it comes from: linux:fs/reiserfs/inode.c:1089 reiserfs_get_block
+- **file-gap-between-items** (valid): The tail of a file begins one block past the end of the part that its block pointers cover, and no item or zero pointer names the block between
+  - Reason: 2027-01-02: no program is known to write it, and no lost, misdirected or torn write leaves it in a sound tree
+  - Mistake of a careless reader: A reader that joins the items of a file without looking at their key offsets closes a gap between them; its user sees all later data moved forward.
+  - Old name: REISER3-VAL-FILE-007
+  - Where it comes from: linux:fs/reiserfs/stree.c:908 search_for_position_by_key
+- **file-size-impossible** (guard): The stat data of a file of 5000 bytes gives a size of 2 to the 60th, past the largest offset that a key can hold
+  - Reason: 2027-01-02, pruned: an impossible value in one field; a lost, misdirected or torn write leaves a zero or an old block, and no program is known to have written it
+  - Mistake of a careless reader: A reader that allocates a buffer of the stored file size before it looks at the items asks for an absurd amount; its user sees the program run out of memory.
+  - Old name: REISER3-GRD-FILE-012
+  - Where it comes from: linux:fs/reiserfs/inode.c:1310 init_inode
+- **free-space-field-as-length**: indirect item ih_free_space non-zero on 3.5 items: unused bytes of the last block as written by 3.5.34 (3192 for a 5000-byte file)
+  - Reason: the end of the file taken from elsewhere than sd_size
+  - Mistake of a careless reader: computes the file end from ih_free_space where the driver uses sd_size, or rejects non-zero; wrong length or refusal
+  - Same as: REISER3-VAL-FILE-008
+  - Where it comes from: linux-2.2:linux-2.2.19-reiserfs-3.5.34-patch:4601 reiserfs_file_write
+- **indirect-pointer-outside** (guard): The second block pointer of one file is past the last block of the volume
+  - Reason: 2027-01-02, pruned: an impossible value in one field; a lost, misdirected or torn write leaves a zero or an old block, and no program is known to have written it
+  - Mistake of a careless reader: A reader that follows a block pointer of a file without comparing it with the block count reads outside the image; its user gets a crash instead of an error for that file.
+  - Old name: REISER3-GRD-FILE-011
+  - Where it comes from: linux:fs/reiserfs/inode.c:334 \_get_block_create_0
+- **one-pointer-too-many**: One more block pointer than sd_size needs (size an exact multiple of the block size after an expanding truncate, or surplus hole block from old file_write)
+  - Reason: size taken from the items
+  - Mistake of a careless reader: Reader that sizes the file by pointers appends a block
+  - Same as: REISER3-VAL-FILE-001
+  - Where it comes from: linux:fs/reiserfs/inode.c:3295 reiserfs_setattr
+- **size-below-items**: sd_size smaller than the bytes covered by the items (whole surplus blocks or items remain): truncate stores the new size before all items are cut
+  - Reason: the same state
+  - Mistake of a careless reader: Reader returns the sum of the items: deleted data reappears at the end
+  - Same as: REISER3-VAL-FILE-001
+  - Where it comes from: linux:fs/reiserfs/stree.c:2001 reiserfs_do_truncate
+- **size-beyond-tail**: sd_size reaching beyond the end of the direct item (size grown by a writer that did not extend the tail)
+  - Reason: same mistake at another position
+  - Mistake of a careless reader: Reader returns short file or errors instead of zeros after the tail
+  - Same as: REISER3-VAL-FILE-006
+  - Where it comes from: linux-2.2:linux-2.2.19-reiserfs-3.5.34-patch:19985 reiserfs_truncate_file
+- **tail-after-hole**: Direct item after pointer-0 hole blocks (sparse file whose last partial block is a tail)
+  - Reason: tail placed wrong only if the hole is skipped
+  - Mistake of a careless reader: Reader that places the tail after the last allocated block, not at its key offset, puts the data at the wrong position
+  - Same as: REISER3-VAL-FILE-005
+  - Where it comes from: linux:fs/reiserfs/stree.c:908 search_for_position_by_key
+
+### JOURNAL: journal, its place and its replay
+
+- **header-slot-invalid-no-scan**: header valid, block at j_first_unflushed_offset is not a valid description: nothing to replay even if other valid ones exist
+  - Reason: same result: old transactions replayed on a clean volume
+  - Mistake of a careless reader: reader that scans the whole log replays stale transactions
+  - Same as: REISER3-VAL-JOURNAL-013
+  - Where it comes from: linux:fs/reiserfs/journal.c:2429 journal_read
+- **journal-external-clean**: external journal device: jp_journal_dev non-zero, log and header on the other device; main volume clean
+  - Reason: the driver also needs the log device of a clean volume
+  - Mistake of a careless reader: reader that needs the journal device refuses although the volume is clean, or reads block 18 of the main device as log
+  - Same as: REISER3-VAL-JOURNAL-004
+  - Where it comes from: linux:fs/reiserfs/journal.c:2609 journal_init_dev
+- **journal-external-first-block-0**: external journal: journal first block 0, so first\*blocksize \<= 65536
+  - Reason: every external log made with defaults has first block 0
+  - Mistake of a careless reader: reader that treats such a superblock as a log copy rejects the valid volume (GRUB legacy, U-Boot)
+  - Same as: REISER3-VAL-JOURNAL-004
+  - Where it comes from: grub-legacy:stage2/fsys_reiserfs.c:582 reiserfs_mount
+- **journal-external-offset**: Journal on another device at a non-zero offset
+  - Reason: first block not read from the superblock
+  - Mistake of a careless reader: assumes the log starts at block 0 of the journal device
+  - Same as: REISER3-VAL-JOURNAL-003
+  - Where it comes from: reiserfsprogs:reiserfscore/journal.c:555 reiserfs_create_journal
+- **journal-header-place-differs**: Header's journal params differ from the superblock's on a standard-journal volume
+  - Reason: copy of the parameters in the header not equal to the superblock
+  - Mistake of a careless reader: refuses the volume, or takes place/size from the header; the driver takes place/size from the superblock and only trans limits from the header
+  - Same as: REISER3-VAL-JOURNAL-008
+  - Where it comes from: reiserfsprogs:reiserfscore/journal.c:422 reiserfs_journal_params_check
+- **journal-header-trans-max-differs**: header trans_max differs from the superblock copy; Linux takes the header value
+  - Reason: copy of the parameters in the header not equal to the superblock
+  - Mistake of a careless reader: reader bounding transactions by the superblock value drops a valid transaction or accepts a bad one
+  - Same as: REISER3-VAL-JOURNAL-008
+  - Where it comes from: linux:fs/reiserfs/journal.c:2812 journal_init
+- **journal-longer-than-8192**: log of more than 8192 blocks
+  - Reason: another length of the same mistake
+  - Mistake of a careless reader: takes 8192 for the largest or only length
+  - Same as: REISER3-VAL-JOURNAL-002
+  - Where it comes from: reiserfsprogs:mkreiserfs/mkreiserfs.8.in:79
+- **journal-moved-old-log**: journal moved to another device by reiserfstune: old log with valid transactions stays in the reserved area of the main device
+  - Reason: the old log is marked as done; what is lost is the content of the new one
+  - Mistake of a careless reader: reader using the default place replays the abandoned log
+  - Same as: REISER3-VAL-JOURNAL-004
+  - Where it comes from: reiserfsprogs:tune/tune.c:880 main
+- **journal-need-tune**: sb_jp_journal_magic = 0xFFFFFFFF (NEED_TUNE): fsck ran with --no-journal-available, volume marked clean, no journal assigned
+  - Reason: same state after reiserfsck --no-journal-available: whole tree, no log; the driver refuses
+  - Mistake of a careless reader: refuses (driver does not mount it) although the tree is consistent, or hunts for a journal
+  - Same as: REISER3-DMG-JOURNAL-005
+  - Where it comes from: reiserfsprogs:fsck/main.c:752 mark_filesystem_consistent
+- **journal-std-header-magic-differs**: standard journal with header jp_journal_magic differing from the superblock (not compared)
+  - Reason: copy of the parameters in the header not equal to the superblock
+  - Mistake of a careless reader: reader that requires the match refuses a volume Linux mounts
+  - Same as: REISER3-VAL-JOURNAL-008
+  - Where it comes from: linux:fs/reiserfs/journal.c:2801 journal_init
+- **log-length-past-volume** (guard): The superblock gives a log length of 2147483632 blocks, so that the log and its header lie far beyond the volume
+  - Reason: 2027-01-02, pruned: an impossible value in one field; a lost, misdirected or torn write leaves a zero or an old block, and no program is known to have written it
+  - Mistake of a careless reader: A reader that does not check first block and length of the log against the volume reads behind the image or allocates by the false length; its user gets a crash or runs out of memory.
+  - Old name: REISER3-GRD-JOURNAL-010
+  - Where it comes from: linux:fs/reiserfs/journal.c:2752 journal_init
+- **log-length-zero** (guard): The superblock gives a log length of 0
+  - Reason: 2027-01-02, pruned: only this field zero in a sound sector; a zeroed sector is REISER3-DMG-SUPER-011
+  - Mistake of a careless reader: A reader that wraps log positions modulo the log length divides by zero when the superblock gives length 0; its user gets a crash.
+  - Old name: REISER3-GRD-JOURNAL-009
+  - Where it comes from: linux:fs/reiserfs/journal.c:2871 journal_init
+- **log-target-outside** (guard): A target block number in the description block of the newest waiting transaction lies far past the end of the volume
+  - Reason: 2027-01-02, pruned: an impossible value in one field; a lost, misdirected or torn write leaves a zero or an old block, and no program is known to have written it
+  - Mistake of a careless reader: A reader that does not check the target numbers of a logged transaction against the volume writes or overlays outside it; its user gets a crash instead of a report.
+  - Old name: REISER3-GRD-JOURNAL-025
+  - Where it comes from: linux:fs/reiserfs/journal.c:2218 journal_read_transaction
+- **log-transaction-too-long** (guard): The description block of the fifth of eight waiting transactions gives its length as 100000 blocks, more than the log and the largest transaction hold
+  - Reason: 2027-01-02, pruned: an impossible value in one field; a lost, misdirected or torn write leaves a zero or an old block, and no program is known to have written it
+  - Mistake of a careless reader: A reader that believes the length in a description block allocates by it or runs past its tables and the log; its user gets a crash or runs out of memory.
+  - Old name: REISER3-GRD-JOURNAL-026
+  - Where it comes from: linux:fs/reiserfs/journal.c:2159 journal_read_transaction
+- **newer-mount-id-than-header**: transaction mount_id differs from the header mount_id at the first unflushed offset (newer mount, header not rewritten)
+  - Reason: the same comparison, and nobody makes it
+  - Mistake of a careless reader: reader replays what Linux skips, or the reverse (2.2 takes the highest mount id of a full scan instead)
+  - Same as: REISER3-VAL-JOURNAL-014
+  - Where it comes from: linux:fs/reiserfs/journal.c:2143 journal_read_transaction
+- **old-layout-journal-start**: Old layout: bitmap blocks contiguous after the superblock and journal starting at 8192/bs + 1 + number of bitmaps, not at 64K/bs+2
+  - Reason: place of the log computed, not read from the superblock
+  - Mistake of a careless reader: computes the journal start from the new layout and replays nothing or garbage
+  - Same as: REISER3-VAL-JOURNAL-003
+  - Where it comes from: reiserfsprogs:reiserfscore/node_formats.c:423 get_journal_old_start_must
+- **replay-read-only**: volume mounted read-only after a crash, or read-only device: log unreplayed, Linux replays anyway if the device is writable and refuses (EROFS) if not
+  - Reason: about the mount, same disk and answer
+  - Mistake of a careless reader: reader that only replays on "rw" or on s_umount_state shows stale content
+  - Same as: REISER3-VAL-JOURNAL-011
+  - Where it comes from: linux:fs/reiserfs/journal.c:2172 journal_read_transaction
+- **scan-after-bad-commit**: scan path (no usable header): after a description with a bad commit, transactions with a higher trans_id are ignored too
+  - Reason: what follows a transaction without commit does not count
+  - Mistake of a careless reader: reader replays transactions that depend on the lost one
+  - Same as: REISER3-VAL-JOURNAL-015
+  - Where it comes from: linux:fs/reiserfs/journal.c:2019 journal_transaction_is_valid
+- **scan-several-mounts**: invalid header and log holding several mounts: replay starts only if the oldest valid transaction has the highest mount_id
+  - Reason: part of the same search
+  - Mistake of a careless reader: reader that replays each mount in order rewrites stale blocks Linux leaves alone
+  - Same as: REISER3-DMG-JOURNAL-023
+  - Where it comes from: linux:fs/reiserfs/journal.c:2488 journal_read
+- **scan-wrapped-ring-order**: Scan mode: the ring has wrapped, the oldest transaction is not the one nearest the journal start
+  - Reason: part of the same search
+  - Mistake of a careless reader: replays in position order and applies old over new
+  - Same as: REISER3-DMG-JOURNAL-023
+  - Where it comes from: linux:fs/reiserfs/journal.c:2460 journal_read
+- **stale-low-trans-id-tail**: stale transaction behind the tail with trans_id \<= last flushed (same mount)
+  - Reason: same check of the transaction number
+  - Mistake of a careless reader: reader that only checks desc/commit replays it
+  - Same as: REISER3-VAL-JOURNAL-013
+  - Where it comes from: linux:fs/reiserfs/journal.c:2135 journal_read_transaction
+- **std-journal-place-by-block-size**: standard journal: 8192 log blocks from block 65536/bs+2, header block right after them (first block 18 at 4096)
+  - Reason: place computed or fixed instead of read from the superblock
+  - Mistake of a careless reader: reader assuming block 18 on every block size replays the wrong blocks
+  - Same as: REISER3-VAL-JOURNAL-003
+  - Where it comes from: linux:fs/reiserfs/journal.c:2740 journal_init
+- **transaction-numbers-jump** (valid): The numbers of the waiting transactions jump by eight between the fourth and the fifth of eight
+  - Reason: 2027-01-02: Every driver gives the next number, also after a mount that threw transactions away; no writer leaves a gap.
+  - Mistake of a careless reader: A reader that wants each transaction number to be exactly one higher stops at a gap where the driver goes on; its user misses the later changes.
+  - Old name: REISER3-VAL-JOURNAL-024
+  - Where it comes from: linux:fs/reiserfs/journal.c:2135 journal_read_transaction
+- **transaction-past-description** (valid): A waiting transaction of 253 blocks on a volume with 1024-byte blocks has the targets of its last three blocks in the commit block
+  - Reason: 2027-01-02: The description block of a 1024-byte volume takes 250 numbers and the driver ends a transaction at 225; of more than 250 no writer is known, and the longest one provoked had 171.
+  - Mistake of a careless reader: A reader that looks for all block numbers in the description block, or splits at 1018 on every block size, gets wrong targets for the rest, which stands in the commit block; its user sees old or broken blocks.
+  - Old name: REISER3-VAL-JOURNAL-018
+  - Where it comes from: linux:fs/reiserfs/journal.c:2208 journal_read_transaction
+
+### NAME: bytes and length of names, and the three hash functions
+
+- **bytes-behind-nul-in-name** (valid): In a 3.6 folder the entry of 'nine-char' holds after the name a NUL, the bytes 'OLDNM' and a final NUL
+  - Reason: 2027-01-02: Every driver from 3.5.34 to 6.12 fills the padding with zeros; no writer, error or report is known that leaves other bytes there.
+  - Mistake of a careless reader: A reader that only trims NULs from the end keeps what stands behind the first NUL where the driver cuts there; its user sees a wrong name with old bytes in it.
+  - Old name: REISER3-VAL-NAME-003
+  - Where it comes from: linux:fs/reiserfs/dir.c:163 reiserfs_readdir_inode
+- **generation-127-full**: 128 names of one hash value (generation 0..127 all used)
+  - Reason: another value of the same counter; the top end adds no mistake of its own
+  - Mistake of a careless reader: a reader with a signed or 6-bit generation field, or mask 0x7f dropped, mis-orders or loses the upper entries
+  - Same as: REISER3-VAL-NAME-011
+  - Where it comes from: linux:fs/reiserfs/namei.c:522 reiserfs_add_entry
+- **hash-code-on-35**: 3.5 superblock with a hash code field: Linux reads it, Haiku takes 3.5 volumes as unset
+  - Reason: same code field; ignoring it on 3.5 only forces a detection, which works (Haiku)
+  - Mistake of a careless reader: reader that ignores the field on 3.5 must detect and can fail on ambiguous names
+  - Same as: REISER3-VAL-NAME-008
+  - Where it comes from: haiku:src/add-ons/kernel/file_systems/reiserfs/SuperBlock.h:75 GetHashFunctionCode
+- **hash-code-tea-rupasov**: s_hash_function_code (offset 64) = 1 (tea) or 2 (rupasov) instead of 3 (r5)
+  - Reason: assuming r5 shows on the same disks as a wrong tea or rupasov function: listed names not found (NAME)
+  - Mistake of a careless reader: reader that assumes r5 fails every lookup by name although listing works
+  - Same as: REISER3-VAL-NAME-008
+  - Where it comes from: linux:fs/reiserfs/super.c:1787 what_hash
+- **symlink-target-not-utf8**: link target with bytes that are no UTF-8
+  - Reason: the same mistake as in a name
+  - Mistake of a careless reader: decodes the target and changes it
+  - Same as: REISER3-VAL-NAME-006
+  - Where it comes from: linux:fs/reiserfs/namei.c:1149 reiserfs_symlink
+
+### SPECIAL: device nodes, FIFOs and sockets
+
+- **mode-single-bit-test**: symlink whose (mode \& 0xF000) is 0xA000 next to sockets 0xC000 and block devices 0x6000
+  - Reason: file type taken wrongly from the mode
+  - Mistake of a careless reader: a reader that tests single mode bits takes a socket or device for a symlink or a directory
+  - Same as: REISER3-VAL-SPECIAL-004
+  - Where it comes from: grub:grub-core/fs/reiserfs.c:947 grub_reiserfs_iterate_dir
+- **old-device-rdev-word**: 3.5 stat data of a character or block device: the word at offset 24 is rdev, for all other types it is the block count
+  - Reason: same word, same mistake
+  - Mistake of a careless reader: Reader reports a device number for a regular file or a block count for a device
+  - Same as: REISER3-VAL-SPECIAL-002
+  - Where it comes from: linux:fs/reiserfs/inode.c:1281 init_inode
+- **rdev-new-encoding**: rdev with minor above 255 or major above 255 in the new dev_t encoding (3.6 and 3.5 stat data)
+  - Reason: same form
+  - Mistake of a careless reader: Reader splits rdev as major\<\<8|minor: wrong device numbers
+  - Same as: REISER3-VAL-SPECIAL-001
+  - Where it comes from: linux:fs/reiserfs/inode.c:1316 init_inode
+- **regular-file-generation-not-rdev**: regular file stat data v2: the union word is sd_generation, non-zero
+  - Reason: same word, same mistake
+  - Mistake of a careless reader: a reader that sees a non-zero "rdev" classifies the file as a device or reports a device number
+  - Same as: REISER3-VAL-SPECIAL-003
+  - Where it comes from: linux:fs/reiserfs/reiserfs.h:1794 stat_data
+
+### STAT: stat data items, old and new: size, mode, owner, times, links, attributes
+
+- **attrs-not-cleared**: 3.6 s_flags bit 0 (attributes cleared) not set: sd_attrs in stat data are to be ignored even with attrs requested
+  - Reason: same flag, same field
+  - Mistake of a careless reader: reader shows immutable/append/nodump flags from leftover bytes
+  - Same as: REISER3-VAL-STAT-007
+  - Where it comes from: linux:fs/reiserfs/super.c:1403 handle_attrs
+- **converted-leftover-flags**: converted volume: bytes 76-83 and 116-127 still hold old object-id map words (not zeroed), so s_flags/inode generation/mount counts are leftovers
+  - Reason: flag left from the object-id map; the harm is false attributes
+  - Mistake of a careless reader: reader that trusts s_flags bit 0 on such a volume applies garbage attributes
+  - Same as: REISER3-VAL-STAT-007
+  - Where it comes from: linux:fs/reiserfs/objectid.c:210 reiserfs_convert_objectid_map_v1
+- **converted-mixed-items**: volume converted 3.5 to 3.6 with -o conv: magic and version 3.6, old items stay v1, object-id map moved to offset 204, label zeroed
+  - Reason: the same volume and mistake
+  - Mistake of a careless reader: reader that takes all items for v2 once the magic is 3.6 misreads old files
+  - Same as: REISER3-VAL-STAT-003
+  - Where it comes from: linux:fs/reiserfs/super.c:2131 reiserfs_fill_super
+- **dir-nlink-one-dir**: directory stat data nlink == 1 although it has subdirectories (64533 or more)
+  - Reason: the same form
+  - Mistake of a careless reader: takes nlink - 2 as subdirectory count or treats nlink 1 as not a directory: subdirectories skipped
+  - Same as: REISER3-VAL-STAT-005
+  - Where it comes from: linux:fs/reiserfs/namei.c:22 INC_DIR_INODE_NLINK
+- **folder-size-not-sum** (valid): The stat data of one folder gives a size far below, and that of another a size far above, what its twelve entries take
+  - Reason: 2027-01-02: reiserfsck repairs such a size (vpf-10650), but no error that leaves it was found in the history of the driver or the tools.
+  - Mistake of a careless reader: A reader that uses the size in the stat data of a folder to decide how many entries to read stops early or runs on; its user misses names or sees invented ones.
+  - Old name: REISER3-VAL-STAT-009
+  - Where it comes from: linux:fs/reiserfs/dir.c:60 reiserfs_readdir_inode
+- **rebuild-sb-wrong-version**: rebuild-sb answered with the wrong version: superblock says 3.5 over 3.6 items (or the reverse)
+  - Reason: the driver goes by each item; choosing item forms by the volume is that sentence
+  - Mistake of a careless reader: trusts the superblock version for item formats
+  - Same as: REISER3-VAL-STAT-003
+  - Where it comes from: reiserfsprogs:fsck/super.c:17 what_fs_version
+- **s3d-1**: root directory stat data sd_nlink is 3 + number of subdirectories (3 on a new volume), one more than any other directory
+  - Reason: link count of a folder taken for 2 plus its subfolders
+  - Mistake of a careless reader: reader that recomputes the link count from entries, or takes nlink - 2 as the root's subdirectory count, reports another nlink than the driver, looks for a missing subdirectory or calls the volume corrupt
+  - Same as: REISER3-VAL-STAT-005
+  - Where it comes from: reiserfsprogs:mkreiserfs/mkreiserfs.c:272 set_root_dir_nlink
+- **s3r-2**: root directory sd_nlink is one higher than 2 + number of subdirectories (3 on an empty volume, 3.5 and 3.6 alike)
+  - Reason: link count of a folder taken for 2 plus its subfolders
+  - Mistake of a careless reader: reader or checker that expects 2 + subdirectories (or recomputes the count) reports a wrong link count or calls every sound volume damaged
+  - Same as: REISER3-VAL-STAT-005
+  - Where it comes from: reiserfsprogs:mkreiserfs/mkreiserfs.c:272 set_root_dir_nlink
+
+### SUPER: superblock: place, magic, version, block size, hash code, state, label; upgrade from 3.5
+
+- **block-count-impossible**: sb_block_count = 0 or absurdly large
+  - Reason: the same comparison of block count and image
+  - Mistake of a careless reader: allocates maps sized by it, or underflows block_count-1
+  - Same as: REISER3-DMG-SUPER-016
+  - Where it comes from: reiserfsprogs:fsck/super.c:171 rebuild_sb
+- **block-size-zero** (guard): The superblock of a volume gives a block size of 0
+  - Reason: 2027-01-02, pruned: only this field zero in a sound sector; a zeroed sector is REISER3-DMG-SUPER-011
+  - Mistake of a careless reader: A reader that divides by the block size or computes its shift without a check crashes or loops on a superblock with block size 0; its user gets no answer.
+  - Old name: REISER3-GRD-SUPER-015
+  - Where it comes from: linux:fs/reiserfs/super.c:1634 read_super_block
+- **fs-state-nonzero**: sb_fs_state = 1 (FS_ERROR), 4 (IO_ERROR) or 2 (FS_FATAL) over a readable tree
+  - Reason: a state field that reading does not depend on; no real reader was seen to refuse on this one
+  - Mistake of a careless reader: reader that refuses on it shows nothing; Linux ignores and clears it
+  - Same as: REISER3-VAL-SUPER-020
+  - Where it comes from: linux:fs/reiserfs/super.c:2112 reiserfs_fill_super
+- **hash-code-unset-empty-root**: code 0 and root directory empty (only "." and ".."): default r5
+  - Reason: an empty volume has no name to miss; only the default differs
+  - Mistake of a careless reader: reader whose detection needs an entry refuses an empty volume
+  - Same as: REISER3-VAL-SUPER-021
+  - Where it comes from: linux:fs/reiserfs/super.c:1746 find_hash_out
+- **journal-jr-taken-as-external**: Relocated journal on the same device inside or outside the reserved area (ReIsEr3Fs, journal_dev 0, own size/offset)
+  - Reason: same disk; a wrong idea of what the third magic means
+  - Mistake of a careless reader: assumes ReIsEr3Fs means external and asks for a device
+  - Same as: REISER3-VAL-SUPER-003
+  - Where it comes from: linux:fs/reiserfs/journal.c:2771 journal_init
+- **old-layout-converted**: old-layout volume with magic "ReIsEr2Fs" at 8 KiB (converted with -o conv)
+  - Reason: same place, other magic; the scope allows one disk of this layout, and nobody has the writer
+  - Mistake of a careless reader: reader that accepts only 3.5 magic at 8 KiB refuses (Haiku); reader tying 3.6 to the 64 KiB place misplaces the journal
+  - Same as: REISER3-VAL-SUPER-009
+  - Where it comes from: linux:fs/reiserfs/super.c:2093 reiserfs_fill_super
+- **pre-journal-superblock**: Pre-journal superblock (3.5 before journaling): magic ReIsErFs at +20 of byte 8192, 16-byte field, different offsets after it
+  - Reason: no magic at a known place, so the same refusal; 3.5.34 and GRUB legacy name the form and refuse, nobody makes or reads it
+  - Mistake of a careless reader: reader takes it for a journaled superblock and reads fields at the wrong offsets; right answer is refusal
+  - Same as: REISER3-CHK-SUPER-008
+  - Where it comes from: linux-2.2:linux-2.2.19-reiserfs-3.5.34-patch:21016 read_old_super_block
+- **root-block-all-ones**: s_root_block = 0xFFFFFFFF: rebuild-tree or rebuild left unfinished
+  - Reason: same state from older reiserfsck (3.x.0j, 3.6.2 write all ones, 3.6.9 on writes 0); same sentence
+  - Mistake of a careless reader: reader reads a block far outside the volume instead of reporting an unfinished repair
+  - Same as: REISER3-DMG-SUPER-018
+  - Where it comes from: linux:fs/reiserfs/super.c:1644 read_super_block
+- **root-block-outside** (guard): The superblock names as root the block just past the end of the volume
+  - Reason: 2027-01-02, pruned: an impossible value in one field; a lost, misdirected or torn write leaves a zero or an old block, and no program is known to have written it; the root that an unfinished rebuild writes is REISER3-DMG-SUPER-018
+  - Mistake of a careless reader: A reader that does not check the root block against the volume reads outside the image; its user gets a crash or an unclear error instead of a report of a broken superblock.
+  - Old name: REISER3-GRD-SUPER-019
+  - Where it comes from: linux:fs/reiserfs/stree.c:693 search_by_key
+- **root-block-unfinished-rebuild**: root_block = 0xFFFFFFFF: reiserfsck --rebuild-tree interrupted
+  - Reason: same form as root-block-all-ones
+  - Mistake of a careless reader: Reader follows block 4294967295 instead of reporting an unfinished rebuild
+  - Same as: REISER3-DMG-SUPER-018
+  - Where it comes from: linux:fs/reiserfs/super.c:1644 read_super_block
+- **std-magic-garbage-version**: standard magic with s_version > 2 (garbage; kernel ignores the field)
+  - Reason: same field passed over at the same source line; another value only, though GRUB legacy, U-Boot and Haiku refuse above 2 (the image may use such a value)
+  - Mistake of a careless reader: reader that bounds s_version refuses a volume Linux reads (GRUB legacy and U-Boot do)
+  - Same as: REISER3-VAL-SUPER-006
+  - Where it comes from: grub-legacy:stage2/fsys_reiserfs.c:607 reiserfs_mount
+- **superblock-hash-code-unset**: superblock s_hash_function_code = 0 (unset): hash has to be detected from the root entries
+  - Reason: same line
+  - Mistake of a careless reader: a reader that refuses code 0 or assumes r5 cannot look up any name on a tea/rupasov volume
+  - Same as: REISER3-VAL-SUPER-021
+  - Where it comes from: linux:fs/reiserfs/super.c:1798 what_hash
+- **two-superblocks**: two superblocks with magic: a stale one at 8 KiB and one at 64 KiB (kernel 2.4 on takes 8 KiB first; 2.2, GRUB, libreiserfs take 64 KiB)
+  - Reason: nobody makes two volumes on one disk; asking 64 KiB first is shown there
+  - Mistake of a careless reader: reader takes the other one than Linux: wrong root, other volume content
+  - Same as: REISER3-VAL-SUPER-010
+  - Where it comes from: linux:fs/reiserfs/super.c:1958 reiserfs_fill_super
+
+### SYMLINK: symlink targets
+
+- **items-format-differs-from-stat**: 3.6 stat data with data items in 3.5 key format in a regular file (ih_version 0 items)
+  - Reason: key form taken from the stat data; every link on a 3.6 volume shows it
+  - Mistake of a careless reader: Reader that takes item format from the stat data version misreads offsets and types: data missing; Linux reads each item by its own version
+  - Same as: REISER3-VAL-SYMLINK-005
+  - Where it comes from: reiserfsprogs:fsck/ufile.c:294 are_file_items_correct
+- **symlink-35-unpadded**: 3.5 volume: direct item of exactly strlen bytes, v1 stat data, sd_first_direct_byte 1
+  - Reason: same mistake: waits for a NUL that is not there
+  - Mistake of a careless reader: a reader that expects a terminator reads into the next item
+  - Same as: REISER3-VAL-SYMLINK-004
+  - Where it comes from: linux-2.2:linux-2.2.19-reiserfs-3.5.34-patch:10561 reiserfs_new_symlink
+- **symlink-size-below-item**: symlink sd_size smaller than the stored string (stored bytes beyond it)
+  - Reason: length of the target taken from the item
+  - Mistake of a careless reader: takes the NUL-ended item instead of sd_size: target too long
+  - Same as: REISER3-VAL-SYMLINK-003
+  - Where it comes from: linux:fs/reiserfs/inode.c:1310 init_inode
+
+### TAIL: direct items of files: small files, tails, conversion in both directions
+
+- **long-direct-item**: Direct item longer than half or nearly a whole block (up to blocksize-120) as a whole file of up to 4 blocks size class
+  - Reason: only a larger value; use a file of about 3900 bytes among them
+  - Mistake of a careless reader: Reader that assumes tails are small (fixed buffer) truncates or overruns
+  - Same as: REISER3-VAL-TAIL-001
+  - Where it comes from: linux:fs/reiserfs/reiserfs.h:1204 STORE_TAIL_IN_UNFM_S1
+- **padding-by-volume-version**: Upgraded volume: tail of an older (v1 stat data) file padded to 8, or of a v2 file unpadded, from kernels that chose padding by volume version
+  - Reason: data length computed from the item instead of the size
+  - Mistake of a careless reader: Reader that derives padding from file or volume version computes a wrong length
+  - Same as: REISER3-VAL-TAIL-004
+  - Where it comes from: linux:fs/reiserfs/inode.c:408 \_get_block_create_0
+- **size-inside-tail**: direct item reaches past sd_size by more than padding (truncate not finished)
+  - Reason: item length taken where sd_size counts
+  - Mistake of a careless reader: copies the whole item: extra old data, or writes past a buffer sized from stat
+  - Same as: REISER3-VAL-TAIL-004
+  - Where it comes from: linux:fs/reiserfs/inode.c:406 \_get_block_create_0
+- **tail-offset-mid-block** (guard): The key of a tail of 1000 bytes places it in the middle of a block, so that it runs past the end of that block and of the file
+  - Reason: 2027-01-02, pruned: an impossible value in one field; a lost, misdirected or torn write leaves a zero or an old block, and no program is known to have written it
+  - Mistake of a careless reader: A reader that copies a direct item to the place its key names without checking the end of the block or file buffer writes outside it; its user gets a crash or damaged neighbouring data.
+  - Old name: REISER3-GRD-TAIL-007
+  - Where it comes from: linux:fs/reiserfs/inode.c:408 \_get_block_create_0
+
+### TREE: internal nodes and leaves of the tree, item heads, keys in both forms
+
+- **bad-block-list-items**: Bad-block list: indirect items under dir_id 1, objectid 0xFFFFFFFF, belonging to no directory
+  - Reason: same item
+  - Mistake of a careless reader: a reader walking all keys invents a file or reports an orphan
+  - Same as: REISER3-VAL-TREE-009
+  - Where it comes from: reiserfsprogs:include/reiserfs_lib.h:9 BADBLOCK_DIRID
+- **child-pointer-outside** (guard): A child pointer of an internal node names a block past the end of the volume
+  - Reason: 2027-01-02, pruned: an impossible value in one field; a lost, misdirected or torn write leaves a zero or an old block, and no program is known to have written it
+  - Mistake of a careless reader: A reader that follows a child pointer without comparing it with the block count reads outside the image; its user gets a crash instead of an error for that subtree.
+  - Old name: REISER3-GRD-TREE-013
+  - Where it comes from: linux:fs/reiserfs/stree.c:693 search_by_key
+- **dir-across-internal-nodes**: directory whose items lie under two different level-2 internal nodes (next item's key is only in a higher ancestor, not in the parent)
+  - Reason: the next leaf lies under another parent, for files and folders alike
+  - Mistake of a careless reader: walks only the leaves under one parent or takes the next key from the parent only: listing ends early
+  - Same as: REISER3-VAL-TREE-004
+  - Where it comes from: linux:fs/reiserfs/dir.c:253 reiserfs_readdir_inode
+- **dir-keys-35-form**: directory item head and key are the 3.5 form (ih_version 0, key = offset32 + uniqueness 500) also on 3.6 volumes, next to format-2 stat data and indirect items
+  - Reason: same mistake: key form chosen once, not per item
+  - Mistake of a careless reader: a reader that picks the key form from the volume version or stat data version decodes offset/type wrongly and finds no entries
+  - Same as: REISER3-VAL-TREE-006
+  - Where it comes from: linux:fs/reiserfs/inode.c:1324 init_inode
+- **dir-without-items**: stat data of type directory with no directory items (items lost)
+  - Reason: a lost leaf taken for an empty one
+  - Mistake of a careless reader: a reader crashes on the empty search result, or shows items of the next object as entries
+  - Same as: REISER3-DMG-TREE-019
+  - Where it comes from: reiserfsprogs:fsck/semantic_check.c:649 check_semantic_pass
+- **entry-without-stat-data**: entry whose (dir_id, objectid) has no stat data: listed by name, lookup gives EACCES
+  - Reason: names listed, objects gone, the rest sound: what a lost leaf leaves
+  - Mistake of a careless reader: a reader that aborts the whole listing or volume on it hides all sound neighbours
+  - Same as: REISER3-DMG-TREE-019
+  - Where it comes from: linux:fs/reiserfs/namei.c:376 reiserfs_lookup
+- **first-dir-item-lost**: first directory item (with "." and "..") lost, later items of the same directory present
+  - Reason: a lost leaf taken for an empty one
+  - Mistake of a careless reader: a reader that searches only for offset 1 shows an empty or broken folder although most names are intact
+  - Same as: REISER3-DMG-TREE-019
+  - Where it comes from: reiserfsprogs:fsck/semantic_check.c:259 get_next_directory_item
+- **internal-count-past-block** (guard): An internal node below the root gives a key count that does not fit in the block
+  - Reason: 2027-01-02, pruned: an impossible value in one field; a lost, misdirected or torn write leaves a zero or an old block, and no program is known to have written it
+  - Mistake of a careless reader: A reader that trusts the key count of an internal node finds its child pointers behind the end of the block; its user gets a crash or a read at a random place.
+  - Old name: REISER3-GRD-TREE-016
+  - Where it comes from: linux:fs/reiserfs/stree.c:509 is_internal
+- **item-length-zero** (guard): The item head of a file body gives length 0
+  - Reason: 2027-01-02, pruned: only this field zero in a sound item head; a zeroed leaf is REISER3-DMG-TREE-019
+  - Mistake of a careless reader: A reader that steps through a file by item lengths makes no progress at an item of length 0; its user sees a hang.
+  - Old name: REISER3-GRD-TREE-018
+  - Where it comes from: linux:fs/reiserfs/stree.c:462 is_leaf
+- **item-past-block** (guard): An item head gives a location from which the item body runs past the end of its block
+  - Reason: 2027-01-02, pruned: an impossible value in one field; a lost, misdirected or torn write leaves a zero or an old block, and no program is known to have written it
+  - Mistake of a careless reader: A reader that cuts out an item body by location and length without checking the sum reads past the block; its user gets a crash or foreign memory as file data.
+  - Old name: REISER3-GRD-TREE-017
+  - Where it comes from: linux:fs/reiserfs/stree.c:469 is_leaf
+- **item-version-other** (valid): The item heads of one file carry ih_version 2
+  - Reason: 2027-01-02: The known error of 2.5.3 (commit 9e983e1e3e) gave items the other one of the two versions, 0 or 1; no writer is known for a third value.
+  - Mistake of a careless reader: A reader that takes an item for the 3.6 form only when its version is exactly 1 reads the others as 3.5; its user sees a wrong owner or cannot open the file.
+  - Old name: REISER3-VAL-TREE-007
+  - Where it comes from: linux:fs/reiserfs/reiserfs.h:1739 stat_data_v1
+- **leaf-count-past-block** (guard): The head of a leaf gives an item count that does not fit in the block
+  - Reason: 2027-01-02, pruned: an impossible value in one field; a lost, misdirected or torn write leaves a zero or an old block, and no program is known to have written it
+  - Mistake of a careless reader: A reader that trusts the item count of a leaf reads item heads behind the end of the block; its user gets a crash or garbage names.
+  - Old name: REISER3-GRD-TREE-015
+  - Where it comes from: linux:fs/reiserfs/stree.c:425 is_leaf
+- **missing-stat-data**: Directory entry whose object has no stat data in the tree
+  - Reason: the state that a lost leaf leaves
+  - Mistake of a careless reader: Reader aborts the whole listing or invents an empty file; right: name listed, that object alone fails
+  - Same as: REISER3-DMG-TREE-019
+  - Where it comes from: linux:fs/reiserfs/inode.c:1553 reiserfs_read_locked_inode
+- **node-level-mismatch**: blk_level of a node differs from the level its position requires (stale, freed level-0 or zeroed block behind a child pointer)
+  - Reason: a zeroed or stale block behind a pointer is the same disk
+  - Mistake of a careless reader: Reader ignores the level and treats a zeroed or freed node as an empty or current leaf: files silently missing or old content
+  - Same as: REISER3-DMG-TREE-019
+  - Where it comes from: linux:fs/reiserfs/stree.c:532 is_tree_node
+- **objectid-shared**: (area STAT) objectid shared by two objects with different dir_id
+  - Reason: same state
+  - Mistake of a careless reader: a reader keying objects by objectid alone mixes the two
+  - Same as: REISER3-VAL-TREE-008
+  - Where it comes from: reiserfsprogs:fsck/check_tree.c:353 bad_stat_data
+- **safe-link-items**: (area TREE) "safe link" items with key dir_id 0xFFFFFFFF (pending unlink/truncate) after a crash
+  - Reason: same items
+  - Mistake of a careless reader: a reader treats them as files or directory data, or ignores a pending truncate
+  - Same as: REISER3-VAL-TREE-010
+  - Where it comes from: reiserfsprogs:fsck/semantic_check.c:754 check_safe_links
+- **save-link-items**: save-link items at the end of the tree (dir_id 0xFFFFFFFF, body = owner dir_id) for unfinished unlinks and truncates
+  - Reason: same items
+  - Mistake of a careless reader: reader walking all items lists them as files or fails on an object without stat data
+  - Same as: REISER3-VAL-TREE-010
+  - Where it comes from: linux:fs/reiserfs/super.c:303 finish_unfinished
+- **symlink-body-in-next-leaf**: symlink stat data is the last item of a leaf, the direct item is first in the next leaf
+  - Reason: stat data last in a leaf, body in the next: stands in that form
+  - Mistake of a careless reader: looks for the body only as the next item of the same leaf: link not followed
+  - Same as: REISER3-VAL-TREE-004
+  - Where it comes from: progsreiserfs:libreiserfs/object.c:212 reiserfs_object_link
+- **symlink-without-body**: symlink stat data without any body item
+  - Reason: a lost leaf taken for an empty one
+  - Mistake of a careless reader: a reader returns an empty target as if valid, or reads the next object's item as target
+  - Same as: REISER3-DMG-TREE-019
+  - Where it comes from: reiserfsprogs:fsck/semantic_rebuild.c:235 wrong_mode
+- **tree-height-mismatch-super**: s_tree_height (offset 68) disagrees with the level in the root block (Linux requires level = height-1 on every descent)
+  - Reason: the driver has one check for both (level equals height minus depth); a wild height is in rebuild-tree-reset-super
+  - Mistake of a careless reader: reader that ignores height reads a volume Linux rejects; reader that sizes its path stack from height overflows
+  - Same as: REISER3-DMG-TREE-019
+  - Where it comes from: linux:fs/reiserfs/stree.c:702 search_by_key
+- **truncate-save-link**: safe link of an unfinished truncate: key \[0xffffffff, objectid, 1, indirect\], length 4; its one "pointer" is a dir_id, not a block
+  - Reason: the same reserved key; the surplus data is unfinished-truncate
+  - Mistake of a careless reader: treats it as an ordinary indirect item: follows dir_id as a block number or rejects the volume
+  - Same as: REISER3-VAL-TREE-010
+  - Where it comes from: linux:fs/reiserfs/super.c:308 finish_unfinished
+- **unlinked-open-file**: Items of an unlinked but still open file (stat data nlink 0, data items, no directory entry) left in the tree
+  - Reason: same disk
+  - Mistake of a careless reader: Reader that lists from stat data items instead of directory entries shows deleted files
+  - Same as: REISER3-VAL-TREE-010
+  - Where it comes from: linux:fs/reiserfs/super.c:225 finish_unfinished
+- **unlinked-open-orphan**: unlinked but still open file at crash: no directory entry, stat data with link count 0 and items remain
+  - Reason: the nameless object and its safe link stand on one disk
+  - Mistake of a careless reader: reader that recovers objects by walking leaves shows a deleted file
+  - Same as: REISER3-VAL-TREE-010
+  - Where it comes from: linux:fs/reiserfs/super.c:303 finish_unfinished
+- **xattr-entry-without-stat**: attribute folder entry with no stat data behind it
+  - Reason: the same damage in an attribute folder
+  - Mistake of a careless reader: a reader fails the whole file (or volume) instead of that one attribute
+  - Same as: REISER3-DMG-TREE-019
+  - Where it comes from: linux:fs/reiserfs/xattr.c:217 fill_with_dentries
+
+### XATTR: extended attributes as files in the hidden folder .reiserfs_priv
+
+- **xattr-old-tail**: value file longer than the new value: old tail left when replace stopped before the truncate
+  - Reason: shown only by the sum; a cut during a replace of a value in its own block can leave it (data is not in the log), cause not in causes.md
+  - Mistake of a careless reader: a reader ignoring the hash returns a mixed value; a strict one must fail only that attribute
+  - Same as: REISER3-CHK-XATTR-010
+  - Where it comes from: linux:fs/reiserfs/xattr.c:745 reiserfs_xattr_get
+- **xattr-short-value-linux-bug**: value file 8 bytes short: replaced by a smaller value under 2.6.30-2.6.33 (truncated to value length, header not counted), new hash over the full value
+  - Reason: shown only by the sum; the state of cause xattr-shrink is a good shape for that image
+  - Mistake of a careless reader: returns the shortened value without noticing: wrong data; right answer is an error for that attribute
+  - Same as: REISER3-CHK-XATTR-010
+  - Where it comes from: commit fb2162df74bb reiserfs_xattr_set_handle
+
+### Other
+
+- **block-size-impossible**: s_blocksize not a power of two or far above 8192 (e.g. 5000, 32768)
+  - Reason: one zero or impossible size per structure
+  - Mistake of a careless reader: wrong block addressing or huge buffers instead of refusal
+  - Same as: block-size-zero
+  - Where it comes from: linux:fs/reiserfs/super.c:1634 read_super_block
+- **deh-location-into-next-item**: deh_location of the last entries beyond ih_item_len of this item but inside the block (entry runs into the neighbouring item)
+  - Reason: same structure, kind and container; a value past the block breaks both checks
+  - Mistake of a careless reader: takes the bytes as a name (Linux bounds by the block only, not the item) or drops the whole directory
+  - Same as: entry-location-outside
+  - Where it comes from: linux:fs/reiserfs/dir.c:153 reiserfs_readdir_inode
+- **dir-size-not-sum**: directory stat data sd_size differs from the sum of its entries; entries counted by ih_entry_count
+  - Reason: the same form as folder-size-not-sum
+  - Mistake of a careless reader: uses sd_size to bound or count entries: names missing or garbage
+  - Where it comes from: linux:fs/reiserfs/dir.c:139 reiserfs_readdir_inode
+- **indirect-length-not-multiple-of-4**: ih_item_len of an indirect item not a multiple of 4: Linux counts len/4 and ignores the rest
+  - Reason: an impossible item length
+  - Mistake of a careless reader: Reader that rounds up or loops until byte count reaches len reads a pointer from the neighbour item
+  - Same as: item-length-zero
+  - Where it comes from: linux:fs/reiserfs/reiserfs.h:2659 I_UNFM_NUM
+- **logged-block-equals-count**: real block number equal to s_block_count (passes the ">" check)
+  - Reason: same bound, next value
+  - Mistake of a careless reader: reader with an array of block_count entries overflows
+  - Same as: log-target-outside
+  - Where it comes from: linux:fs/reiserfs/journal.c:2218 journal_read_transaction
+- **symlink-size-huge**: symlink sd_size far above the item (e.g. 2^40)
+  - Reason: allocates sd_size bytes unseen
+  - Mistake of a careless reader: allocates sd_size bytes: huge allocation or overflow (guard)
+  - Same as: file-size-impossible
+  - Where it comes from: reiserfsprogs:fsck/semantic_rebuild.c:100 wrong_st_size

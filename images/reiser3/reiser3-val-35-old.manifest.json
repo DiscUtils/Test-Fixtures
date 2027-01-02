@@ -1,0 +1,191 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "reiser3-val-35-old",
+  "catalog": "reiser3",
+  "images": [
+    {
+      "file": "reiser3-val-35-old-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "508b01ff8ddc665856dd0cab46c7f8f33de0d10f5a843d2cb52893667ce21f8f",
+      "published": {
+        "path": "reiser3-1/reiser3-val-35-old-img0.vhdx.zst",
+        "bytes": 6590,
+        "sha256": "899b09bf4f8d669dc662bb768926d787505a3ad6eeadcf1f059e152d451ca236"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "reiser3-val-35-old.view.jsonl",
+      "bytes": 26493,
+      "sha256": "a3bb3d839e43513101430d5547a3c27c3aa98b538503126a755ec5be58e6b92e",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "user_xattr",
+        "acl"
+      ],
+      "published": {
+        "path": "reiser3-1/reiser3-val-35-old.view.jsonl.zst",
+        "bytes": 2508,
+        "sha256": "a83c2f6e824e8b3e446dda9a000b125481290d3f34256861f4bb7017a60a6dbb"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "reiser3-val-35-old.dump.txt",
+      "bytes": 28134,
+      "sha256": "8e2ca0623cca57b864082483fde344d8d26b8caeaa254acf079b04cd094f5636",
+      "tool": "reiserfsprogs",
+      "published": {
+        "path": "reiser3-1/reiser3-val-35-old.dump.txt.zst",
+        "bytes": 3398,
+        "sha256": "bf25e85dc32fb56abbc1f92dd25fab9574acb86cf36fc739bdb708e27ff2a6f8"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "reiser3-val-35-old.tally.json",
+      "bytes": 30014,
+      "sha256": "4452142650d8e65c8d7bcc8a0dcb4d9c13550e8deebcb034960c76b7523c7f7f",
+      "published": {
+        "path": "reiser3-1/reiser3-val-35-old.tally.json.zst",
+        "bytes": 2290,
+        "sha256": "755ca7834164bbd02a1b468738a236b772594c2fb65f3d64356ee37059dfdd49"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "reiserfsprogs",
+      "version": "3.6.27",
+      "pin": "v3.6.27",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "5.10.0-reiserfs",
+      "pin": "v5.10 (kernel.org tarball sha256 git:2c85ebc57b3e..., configuration 5.10-reiserfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "reiser3:statfs_bfree",
+      "reiser3:statfs_bavail",
+      "reiser3:statfs_bsize",
+      "reiser3:statfs_frsize",
+      "reiser3:statfs_blocks",
+      "reiser3:statfs_files",
+      "reiser3:statfs_ffree",
+      "reiser3:statfs_namemax",
+      "reiser3:statfs_flags",
+      "reiser3:mount_options",
+      "reiser3:replayed",
+      "reiser3:blksize",
+      "reiser3:blocks",
+      "reiser3:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "REISER3-VAL-DIR-009",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-DIR-009"
+        ],
+        "holds": "reiser3:super.form=3.5 & reiser3:dir.unpadded>=3",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that steps from name to name in multiples of 8 bytes loses its place in a 3.5 folder; its user sees shifted names.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-DIR-010",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-DIR-010"
+        ],
+        "holds": "reiser3:super.form=3.5 & reiser3:dir.short_item",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that demands 24 bytes per entry of a directory item (16 for the head is all that is sure) calls a 3.5 folder of short names damaged; its user gets a needless refusal, often of the whole volume.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-FILE-006",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-FILE-006"
+        ],
+        "holds": "reiser3:inode.old & reiser3:ext.short>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that runs out of items before the size is reached refuses the file or returns less; its user sees a short file where zeros belong.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-SPECIAL-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-SPECIAL-002"
+        ],
+        "holds": "reiser3:inode.old & reiser3:inode.type=block & reiser3:inode.major>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that looks for the device number of an old node where new stat data has it, or takes the word for a block count, goes wrong; its user sees wrong device numbers.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-STAT-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-STAT-001"
+        ],
+        "holds": "reiser3:inode.old & reiser3:inode.type=file & reiser3:super.form=3.5",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that knows only the 44-byte stat data reads the 32-byte form with it; its user sees wrong sizes, owners and times on a 3.5 volume.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-STAT-011",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-STAT-011"
+        ],
+        "holds": "reiser3:inode.old & reiser3:inode.type=file & reiser3:inode.first_direct=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that knows symbolic links by first direct byte 1, as the header comment says, takes every small file of a 3.5 volume for one; its user sees links whose target is the text of the file.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-SUPER-002",
+        "class": "VAL",
+        "volume": true,
+        "holds": "reiser3:super.at=65536 & reiser3:super.magic=ReIsErFs & reiser3:super.form=3.5",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that knows only the 3.6 magic, or expects the 3.5 magic only at 8 KiB, does not open a 3.5 volume whose superblock is at 64 KiB; its user sees no file system.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-TAIL-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-TAIL-005"
+        ],
+        "holds": "reiser3:inode.old & reiser3:tail.odd",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that expects item lengths and places in multiples of 8 rounds them or refuses the leaf; its user sees shifted data or no files on a 3.5 volume.",
+        "proven": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "reiser3-chk-super-008",
+  "catalog": "reiser3",
+  "images": [
+    {
+      "file": "reiser3-chk-super-008-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "bedfc544bb0942e63b93bf223aa420fa40f49975ebb37fc452e777b8b9813399",
+      "published": {
+        "path": "reiser3-1/reiser3-chk-super-008-img0.vhdx.zst",
+        "bytes": 2229,
+        "sha256": "3602d53e723c136d20a4cb0159ae1d57a341638dedf5a7e0458c431f1530d0e1"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "reiser3-chk-super-008.view.jsonl",
+      "bytes": 138,
+      "sha256": "361c9ef81d3bb0861bbbd637c86d990ea5ae732191c5e944008306b53d034cea",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "user_xattr",
+        "acl",
+        "attrs"
+      ],
+      "published": {
+        "path": "reiser3-1/reiser3-chk-super-008.view.jsonl.zst",
+        "bytes": 147,
+        "sha256": "8a3a4da0897a940fcb0176d783f7fef2764ea8741a5aac4bce53a2b563f522db"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "reiser3-chk-super-008.dump.txt",
+      "bytes": 390,
+      "sha256": "d2de4b5551e71b96bb831018b5973747199ee8d57bb0a45bbf55fba558456ca4",
+      "tool": "reiserfsprogs",
+      "published": {
+        "path": "reiser3-1/reiser3-chk-super-008.dump.txt.zst",
+        "bytes": 167,
+        "sha256": "1996c5538988d42e3722cdfe2cc310f9d9c3daf59f987d7785c45d09060e50a7"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "reiser3-chk-super-008.tally.json",
+      "bytes": 466,
+      "sha256": "990374e6353ce017b3d028e1979941dbb1f32242b400c5f5fd57cdacb5ecced9",
+      "published": {
+        "path": "reiser3-1/reiser3-chk-super-008.tally.json.zst",
+        "bytes": 316,
+        "sha256": "2bb6d7c4564036c8c71e88cea0f764be9e3db268c7d9b732f02e676a0af7cd52"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "reiserfsprogs",
+      "version": "3.6.27",
+      "pin": "v3.6.27",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "6.12.0-reiserfs",
+      "pin": "v6.12 (kernel.org tarball sha256 git:adc218676eef..., configuration 6.12-reiserfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "refuses",
+    "not_compared": [
+      "reiser3:statfs_bfree",
+      "reiser3:statfs_bavail",
+      "reiser3:statfs_bsize",
+      "reiser3:statfs_frsize",
+      "reiser3:statfs_blocks",
+      "reiser3:statfs_files",
+      "reiser3:statfs_ffree",
+      "reiser3:statfs_namemax",
+      "reiser3:statfs_flags",
+      "reiser3:mount_options",
+      "reiser3:replayed",
+      "reiser3:blksize",
+      "reiser3:blocks",
+      "reiser3:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "REISER3-CHK-SUPER-008",
+        "class": "CHK",
+        "volume": true,
+        "edit": "super s_magic zero:10",
+        "result": "refuses",
+        "basis": "defined",
+        "fails": "the volume",
+        "still_reads": "nothing: without a magic at either place the volume is not ReiserFS",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "A reader that does not check the magic at both places opens a volume that is not ReiserFS; its user sees garbage instead of a refusal.",
+        "proven": true
+      }
+    ]
+  }
+}

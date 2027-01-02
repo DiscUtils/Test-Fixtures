@@ -1,0 +1,166 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "reiser3-val-1k",
+  "catalog": "reiser3",
+  "images": [
+    {
+      "file": "reiser3-val-1k-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 16777216,
+      "sha256": "8747ddd2be1147a15cb15abd1ba6e1c421029c419daf5d6a5c82c234af0d766b",
+      "published": {
+        "path": "reiser3-1/reiser3-val-1k-img0.vhdx.zst",
+        "bytes": 349031,
+        "sha256": "6e3b6608ae015d5fd1babf29ef5d7fee049988dd93ca820637d1e37cd1535694"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "reiser3-val-1k.view.jsonl",
+      "bytes": 3328501,
+      "sha256": "67b31421628bf679f0bac719d77311ca32c542293582d0699b5ae6cb50aaeef7",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "user_xattr",
+        "acl",
+        "attrs"
+      ],
+      "published": {
+        "path": "reiser3-1/reiser3-val-1k.view.jsonl.zst",
+        "bytes": 201100,
+        "sha256": "3c7598e798a905564c5ded4e3793035ac0f9567331a50eccd3ec98e8bc69aba2"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "reiser3-val-1k.dump.txt",
+      "bytes": 3069769,
+      "sha256": "c0494dca6f488bc1def6fc4a8d6b07409cd48d34134434aba7b7a5dc318af1a1",
+      "tool": "reiserfsprogs",
+      "published": {
+        "path": "reiser3-1/reiser3-val-1k.dump.txt.zst",
+        "bytes": 115842,
+        "sha256": "a383e0d5d1b4ed40eea44f13bbfff614463ea4a3f2f4e08b41c1986735814707"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "reiser3-val-1k.tally.json",
+      "bytes": 2437811,
+      "sha256": "a9c8afeb214c345eba9b1842154d859e3bcda1e665bab0a6c65a0d4587b5d997",
+      "published": {
+        "path": "reiser3-1/reiser3-val-1k.tally.json.zst",
+        "bytes": 22600,
+        "sha256": "086598e10c398eb71a7106441ffafc7a9840b83086828bc3073e8897b42e7465"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "reiserfsprogs",
+      "version": "3.6.27",
+      "pin": "v3.6.27",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "6.12.0-reiserfs",
+      "pin": "v6.12 (kernel.org tarball sha256 git:adc218676eef..., configuration 6.12-reiserfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "reiser3:statfs_bfree",
+      "reiser3:statfs_bavail",
+      "reiser3:statfs_bsize",
+      "reiser3:statfs_frsize",
+      "reiser3:statfs_blocks",
+      "reiser3:statfs_files",
+      "reiser3:statfs_ffree",
+      "reiser3:statfs_namemax",
+      "reiser3:statfs_flags",
+      "reiser3:mount_options",
+      "reiser3:replayed",
+      "reiser3:blksize",
+      "reiser3:blocks",
+      "reiser3:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "REISER3-VAL-DIR-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-DIR-001"
+        ],
+        "holds": "reiser3:dir.items>=3 & reiser3:dir.parents>=2",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that reads only the first directory item of a folder, or measures the names of a later item from the first one, ends early or cuts names wrongly; its user sees a large folder with names missing or garbled.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-DIR-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-DIR-001/mail"
+        ],
+        "holds": "reiser3:dir.items>=3",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that skips the first two entries of every directory item as \".\" and \"..\" drops real names in each later item; its user sees a large folder in which two files per item are missing.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-FILE-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-FILE-002"
+        ],
+        "holds": "reiser3:ext.indirect>=3 & reiser3:ext.leaves>=2 & !reiser3:ext.holes",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that reads only the first indirect item of a file stops after about 4 MiB; its user sees a cut file.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-SUPER-012",
+        "class": "VAL",
+        "volume": true,
+        "holds": "reiser3:super.bs=1024",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that assumes blocks of 4096 bytes looks for root, log and items at the wrong places of a volume with 1024-byte blocks; its user sees no or broken content.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-TREE-002",
+        "class": "VAL",
+        "volume": true,
+        "holds": "reiser3:super.height>=4",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that knows only a root above the leaves takes an internal node for a leaf; its user misses most files or is refused the volume.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-TREE-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-TREE-004"
+        ],
+        "holds": "reiser3:tree.stat_last_file>=1 & reiser3:tree.stat_last_symlink>=1 & reiser3:dir.parents>=2",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that looks for the items of an object only in the leaf of its stat data, or only under the same parent node, misses the rest; its user sees an empty or cut file or folder.",
+        "proven": true
+      }
+    ]
+  }
+}

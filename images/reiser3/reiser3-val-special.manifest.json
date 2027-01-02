@@ -1,0 +1,182 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "reiser3-val-special",
+  "catalog": "reiser3",
+  "images": [
+    {
+      "file": "reiser3-val-special-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "b6d4f0634c1cb618f67fdf3daf4688120992f7da0a3893d266bf19f68a5fc4e0",
+      "published": {
+        "path": "reiser3-1/reiser3-val-special-img0.vhdx.zst",
+        "bytes": 3851,
+        "sha256": "bcfadf2abb8ee34b477c12fcfae2315f2e85fa38815cf6ad2685d21c361e7e83"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "reiser3-val-special.view.jsonl",
+      "bytes": 25069,
+      "sha256": "e79f58fe02ee6cddc01930e341dcf7057af468156b348bb70c14b523c408e09e",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "user_xattr",
+        "acl",
+        "attrs"
+      ],
+      "published": {
+        "path": "reiser3-1/reiser3-val-special.view.jsonl.zst",
+        "bytes": 2227,
+        "sha256": "b620681d9b836c04a1437251adbf83722139016644e1087bd127a7e05346fa80"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "reiser3-val-special.dump.txt",
+      "bytes": 25255,
+      "sha256": "225738432f2d865a779fca0e7a5cdcadee89ca776273feb2bdaf5da7fc932012",
+      "tool": "reiserfsprogs",
+      "published": {
+        "path": "reiser3-1/reiser3-val-special.dump.txt.zst",
+        "bytes": 3095,
+        "sha256": "ed137c4f5d6ec6cb1a453db4ef350ffe7296d6076aca4fef4260f293c45c0a7f"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "reiser3-val-special.tally.json",
+      "bytes": 25494,
+      "sha256": "3fe0edfe53ed9cb6a78d37d071f2873ef7d12ee4a37226a499c8d8fdb18731ab",
+      "published": {
+        "path": "reiser3-1/reiser3-val-special.tally.json.zst",
+        "bytes": 2133,
+        "sha256": "02eee2d0a876b7a4d9271d3a653721acfe12b598a00e4a511ee532c1243977f1"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "reiserfsprogs",
+      "version": "3.6.27",
+      "pin": "v3.6.27",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "6.12.0-reiserfs",
+      "pin": "v6.12 (kernel.org tarball sha256 git:adc218676eef..., configuration 6.12-reiserfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "reiser3:statfs_bfree",
+      "reiser3:statfs_bavail",
+      "reiser3:statfs_bsize",
+      "reiser3:statfs_frsize",
+      "reiser3:statfs_blocks",
+      "reiser3:statfs_files",
+      "reiser3:statfs_ffree",
+      "reiser3:statfs_namemax",
+      "reiser3:statfs_flags",
+      "reiser3:mount_options",
+      "reiser3:replayed",
+      "reiser3:blksize",
+      "reiser3:blocks",
+      "reiser3:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "REISER3-VAL-SPECIAL-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-SPECIAL-001"
+        ],
+        "holds": "!reiser3:inode.old & reiser3:inode.type=block & reiser3:inode.minor>255 | !reiser3:inode.old & reiser3:inode.type=char & reiser3:inode.minor>255",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that splits the device word into one byte minor and the rest major misreads numbers above 255; its user sees wrong device numbers.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-SPECIAL-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-SPECIAL-003"
+        ],
+        "holds": "reiser3:inode.type=fifo & reiser3:inode.word>0 | reiser3:inode.type=socket & reiser3:inode.word>0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that shows the shared word of stat data as a device number for every type takes the generation number of a file, FIFO or socket for one; its user sees devices that do not exist.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-SPECIAL-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-SPECIAL-004"
+        ],
+        "holds": "reiser3:dir.types~socket & reiser3:dir.types~fifo & reiser3:dir.types~char & reiser3:dir.types~block & reiser3:dir.types~symlink & reiser3:dir.types~file",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes everything but folders and links for a regular file offers sockets, FIFOs and devices as empty files; its user sees files that are none.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-STAT-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-STAT-002"
+        ],
+        "holds": "reiser3:inode.uid>65535 & reiser3:inode.gid>65535",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that keeps 16 bits of the owner or group cuts the 32-bit fields of 3.6 stat data; its user sees another owner, 34464 for 100000.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-STAT-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-STAT-004"
+        ],
+        "holds": "reiser3:inode.mtime>2147483647",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes the 32-bit times as signed puts dates after January 2038 into 1901 to 1969; its user sees a wrong date.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-STAT-006",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-STAT-006"
+        ],
+        "holds": "reiser3:super.flags=1 & reiser3:vol.attrs~append & reiser3:vol.attrs~sync & reiser3:vol.attrs~noatime & reiser3:vol.attrs~nodump & reiser3:vol.attrs~notail & reiser3:inode.attrs~immutable",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that leaves out the attribute word of 3.6 stat data, or reads it as the upper half of the mode, loses it; its user does not see that a file is immutable or append-only, or sees a wrong mode.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-STAT-012",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-STAT-012"
+        ],
+        "holds": "reiser3:vol.mode_bits~setuid & reiser3:vol.mode_bits~setgid & reiser3:vol.mode_bits~sticky",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that masks the mode to the nine permission bits, or takes the type from too few bits, drops setuid, setgid and sticky; its user sees other rights than were set.",
+        "proven": true
+      }
+    ]
+  }
+}

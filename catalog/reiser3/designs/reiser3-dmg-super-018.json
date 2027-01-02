@@ -1,0 +1,103 @@
+{
+ "slug": "reiser3-dmg-super-018",
+ "purpose": "The superblock names root block 0 and tree height 65535 and is marked fatally damaged; the old tree still stands behind it.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "64M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "5e2b94cd-e316-4eb7-a021-9644eb53568e",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.txt",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "REISER3-DMG-SUPER-018"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/d"
+   ],
+   "case": [
+    "REISER3-DMG-SUPER-018"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/d/b.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/d/b.bin",
+    "--size",
+    "20000"
+   ],
+   "case": [
+    "REISER3-DMG-SUPER-018"
+   ]
+  },
+  {
+   "argv": [
+    "$REISERFSEDIT",
+    "$IMG",
+    "--",
+    "super",
+    "s_free_blocks",
+    "count+0",
+    ";",
+    "super",
+    "s_root_block",
+    "0",
+    ";",
+    "super",
+    "s_fs_state",
+    "2",
+    ";",
+    "super",
+    "s_tree_height",
+    "65535"
+   ],
+   "where": "host",
+   "case": [
+    "REISER3-DMG-SUPER-018"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-DMG-SUPER-018": "A reader that takes the root block of a volume whose reiserfsck --rebuild-tree was broken off as a real block number reads block 0 as a tree node; its user sees garbage or a crash instead of a refusal."
+ },
+ "refuses": true,
+ "break_steps": 1,
+ "refusal": "root",
+ "kernel_warnings_expected": true
+}

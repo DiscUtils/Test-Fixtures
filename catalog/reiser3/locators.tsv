@@ -1,0 +1,23 @@
+structure	size	locator	kind	pointer
+superblock	204	byte 65536; 8192 on a volume of the old layout	fixed	linux:fs/reiserfs/reiserfs.h:1025
+journal parameters	32	byte 12 of the superblock; a second copy at byte 12 of the journal header	in-structure	linux:fs/reiserfs/reiserfs.h:942
+object-id map		behind the superblock: byte 204 (3.6) or 76 (3.5) of its block, to the end of the block at most	in-structure	linux:fs/reiserfs/reiserfs.h:1025
+journal block		block n of the log: s_journal_block plus n; the log is s_orig_journal_size blocks long	field-block	linux:fs/reiserfs/reiserfs.h:942
+journal header	44	block s_journal_block plus s_orig_journal_size of the device with the log	field-block	linux:fs/reiserfs/reiserfs.h:2745
+description block		first block of a transaction in the log, magic ReIsErLB in the last 12 bytes: number, length, mount number, then the targets of the blocks	walked	linux:fs/reiserfs/reiserfs.h:2707
+commit block		behind the logged blocks of its transaction: number, length, then the targets that did not fit in the description block	walked	linux:fs/reiserfs/reiserfs.h:2726
+internal node		a block above the leaves: head of 24 bytes, blk_nr_item keys of 16, then blk_nr_item + 1 child pointers of 8	field-block	linux:fs/reiserfs/reiserfs.h:1644
+child pointer	8	in an internal node of block size B: behind the head (24) and the keys (16 each)	table-entry	linux:fs/reiserfs/reiserfs.h:2034
+leaf		a block of level 1: head of 24 bytes, item heads of 24, free space, item bodies from the end	field-block	linux:fs/reiserfs/reiserfs.h:1644
+item head	24	in a leaf: 24 plus 24 times the place of the item	table-entry	linux:fs/reiserfs/reiserfs.h:1358
+stat data	44	body of the stat data item of an object, 44 bytes (3.6) or 32 (3.5), at ih_item_location of its leaf	path	linux:fs/reiserfs/reiserfs.h:1794
+directory item		body of a directory item: ih_entry_count entry heads of 16 bytes, then the names from the end	path	linux:fs/reiserfs/reiserfs.h:1884
+entry head	16	in a directory item: 16 times the place of the entry	table-entry	linux:fs/reiserfs/reiserfs.h:1884
+entry name		in a directory item at deh_location, up to the deh_location of the entry before it, the end of the item for the first	table-entry	linux:fs/reiserfs/reiserfs.h:1884
+directory		the tree of folders, walked by the key in each entry	walked	linux:fs/reiserfs/reiserfs.h:1884
+indirect item		body of an indirect item: block numbers of 4 bytes	path	linux:fs/reiserfs/reiserfs.h:1131
+direct item		body of a direct item: bytes of the file or link target	path	linux:fs/reiserfs/reiserfs.h:1358
+attribute value		content of the file .reiserfs_priv/xattrs/<ID>.<GEN>/<name>: header of 8 bytes, then the value	path	linux:fs/reiserfs/xattr.c:550
+ACL		the value of system.posix_acl_access or _default: version of 4 bytes, entries of 4 or 8	path	linux:fs/reiserfs/acl.h:18
+block bitmap		the block behind the superblock, then every 8 times B blocks; of no use to a reader, changed only to keep an image consistent	fixed	linux:fs/reiserfs/bitmap.c:1
+file block		a block that an indirect item names	data-block	linux:fs/reiserfs/reiserfs.h:1131

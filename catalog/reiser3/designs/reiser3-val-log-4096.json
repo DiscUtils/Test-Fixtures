@@ -1,0 +1,200 @@
+{
+ "slug": "reiser3-val-log-4096",
+ "purpose": "A log of 4096 blocks with transactions to replay, and file data where a standard log would end.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "64M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "8e8103ce-7a03-4002-9e2c-3119800ec409",
+   "-s",
+   "4097",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/docs"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-002"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/docs/draft.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/docs/draft.txt",
+    "--size",
+    "200"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-002"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/docs/grow.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/docs/grow.txt",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-002"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/docs/gone.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/docs/gone.txt",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-002"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/filler.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/filler.bin",
+    "--size",
+    "41943040"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-002"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-002"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "reiserfs",
+    "-o",
+    "noatime,user_xattr,acl,attrs",
+    "$DEV",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-002"
+   ]
+  },
+  {
+   "argv": [
+    "mv",
+    "$MOUNT/docs/draft.txt",
+    "$MOUNT/docs/final.txt"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-002"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/docs/grow.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/docs/grow.txt",
+    "--ranges",
+    "100:4900"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-002"
+   ]
+  },
+  {
+   "argv": [
+    "rm",
+    "$MOUNT/docs/gone.txt"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-002"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/docs/added.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/docs/added.txt",
+    "--size",
+    "3000"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-002"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "fsync",
+    "$MOUNT/docs/grow.txt",
+    "$MOUNT/docs/added.txt",
+    "$MOUNT/docs",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-002"
+   ]
+  },
+  {
+   "crash": "poweroff",
+   "case": [
+    "REISER3-VAL-JOURNAL-002"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-VAL-JOURNAL-002": "A reader that takes the log length as 8192 blocks looks for the journal header at the wrong block when the superblock gives another length; its user sees the state before the last changes."
+ }
+}

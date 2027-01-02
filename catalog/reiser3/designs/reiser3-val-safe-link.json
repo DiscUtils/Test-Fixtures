@@ -1,0 +1,145 @@
+{
+ "slug": "reiser3-val-safe-link",
+ "purpose": "The safe link of a file that was deleted while it was open.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "12M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "1173f286-f9d0-4ac3-b072-73c945d716ce",
+   "-s",
+   "513",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/keep-file.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/keep-file.txt",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "REISER3-VAL-TREE-010"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "hold-unlinked",
+    "$MOUNT",
+    "--count",
+    "1",
+    "--size",
+    "9000",
+    "--prefix",
+    "open-but-deleted-",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/",
+    "--fsync"
+   ],
+   "case": [
+    "REISER3-VAL-TREE-010"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "fsync",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-TREE-010"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "freeze",
+    "$DEV",
+    "frozen"
+   ],
+   "case": [
+    "REISER3-VAL-TREE-010"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "let-go",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-TREE-010"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-TREE-010"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "thaw",
+    "frozen",
+    "$DEV"
+   ],
+   "case": [
+    "REISER3-VAL-TREE-010"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "reiserfs",
+    "-o",
+    "ro",
+    "$DEV",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-TREE-010"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-TREE-010"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-VAL-TREE-010": "A reader that lists objects from the tree instead of from names, or takes key dir_id 0xffffffff for corruption, meets the safe link of an open, deleted file; its user sees the deleted file again or is refused the volume."
+ }
+}

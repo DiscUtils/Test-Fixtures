@@ -1,0 +1,108 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "reiser3-val-log-1k",
+  "catalog": "reiser3",
+  "images": [
+    {
+      "file": "reiser3-val-log-1k-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 13631488,
+      "sha256": "1e0be6973eef7017c646d1c4930ad20308490c5d88468767edc30eb612a85fba",
+      "published": {
+        "path": "reiser3-1/reiser3-val-log-1k-img0.vhdx.zst",
+        "bytes": 2552,
+        "sha256": "2de423b54a65f02d9cb5978a8918efa95d3953e34efbc73e694f9351202f0a55"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "reiser3-val-log-1k.view.jsonl",
+      "bytes": 4352,
+      "sha256": "6745f17721fde400e634ceab8e25aca7ced7c21f8ad3e7cd008dd217c9c65f31",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "user_xattr",
+        "acl",
+        "attrs"
+      ],
+      "published": {
+        "path": "reiser3-1/reiser3-val-log-1k.view.jsonl.zst",
+        "bytes": 905,
+        "sha256": "bdc98edb2575081ec369d55cf079506441a27959e30113f27e241285e2c2616e"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "reiser3-val-log-1k.dump.txt",
+      "bytes": 7720,
+      "sha256": "67961924770bfe7d717a30498ed1129468f83bcbe9bf8c3bf1eeb52fcaa822f7",
+      "tool": "reiserfsprogs",
+      "published": {
+        "path": "reiser3-1/reiser3-val-log-1k.dump.txt.zst",
+        "bytes": 1514,
+        "sha256": "166e44c0b3b83b6d056cb1bc8a39a07efc2aa109893515431bcc2f642b0c64af"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "reiser3-val-log-1k.tally.json",
+      "bytes": 5365,
+      "sha256": "f99106eccc123e1b6787965066d4d868a1b95b8ed602ed27fcbd3ab93e9fd359",
+      "published": {
+        "path": "reiser3-1/reiser3-val-log-1k.tally.json.zst",
+        "bytes": 1030,
+        "sha256": "ad59eaf8c1700ec64d78c1fe08cb49c76cc019f3154f182ceed94c2a1c04d555"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "reiserfsprogs",
+      "version": "3.6.27",
+      "pin": "v3.6.27",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "6.12.0-reiserfs",
+      "pin": "v6.12 (kernel.org tarball sha256 git:adc218676eef..., configuration 6.12-reiserfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "reiser3:statfs_bfree",
+      "reiser3:statfs_bavail",
+      "reiser3:statfs_bsize",
+      "reiser3:statfs_frsize",
+      "reiser3:statfs_blocks",
+      "reiser3:statfs_files",
+      "reiser3:statfs_ffree",
+      "reiser3:statfs_namemax",
+      "reiser3:statfs_flags",
+      "reiser3:mount_options",
+      "reiser3:replayed",
+      "reiser3:blksize",
+      "reiser3:blocks",
+      "reiser3:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "REISER3-VAL-JOURNAL-001",
+        "class": "VAL",
+        "volume": true,
+        "holds": "reiser3:log.odd_size & reiser3:log.waiting>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that wraps log positions with a bit mask, or skips logs whose length is no power of two, does not replay the log of a volume with 1024-byte blocks (8125 blocks); its user sees the state before the last changes.",
+        "proven": true
+      }
+    ]
+  }
+}

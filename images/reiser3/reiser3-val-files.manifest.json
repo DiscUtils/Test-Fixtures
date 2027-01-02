@@ -1,0 +1,204 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "reiser3-val-files",
+  "catalog": "reiser3",
+  "images": [
+    {
+      "file": "reiser3-val-files-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 22020096,
+      "sha256": "5624e642f1097d93ebced589c9a8110898d2d787e63450a9ce10c63218af85f9",
+      "published": {
+        "path": "reiser3-1/reiser3-val-files-img0.vhdx.zst",
+        "bytes": 51874,
+        "sha256": "8b5c777f5273db6c7a29bd2344a7838d565a26c5e10e9a7313ba76dde6ca6c44"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "reiser3-val-files.view.jsonl",
+      "bytes": 510701,
+      "sha256": "a5172bb003de089b47631450daf9975d8d2ce3eeaafc486e3a642133ed7bde87",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "user_xattr",
+        "acl",
+        "attrs"
+      ],
+      "published": {
+        "path": "reiser3-1/reiser3-val-files.view.jsonl.zst",
+        "bytes": 5651,
+        "sha256": "805889c2fda2e79f8b5b6d9d69ed20ad8cd53c1e7087bdfa94549c9f5ec4415f"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "reiser3-val-files.dump.txt",
+      "bytes": 2262200,
+      "sha256": "af9bf889e2e7a0bb275c1e760ef1eb4c42d748018ff6e72b77a90babf40dd372",
+      "tool": "reiserfsprogs",
+      "published": {
+        "path": "reiser3-1/reiser3-val-files.dump.txt.zst",
+        "bytes": 48827,
+        "sha256": "c1ab70ea65029f11f666ebe0eb9266672e7ae93aa17e0b34f694706d9f3c5d32"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "reiser3-val-files.tally.json",
+      "bytes": 355128,
+      "sha256": "aa1089347bd7edb88ead560fb3f1d0abb45e2660d9ed8d554764c8dafb555eab",
+      "published": {
+        "path": "reiser3-1/reiser3-val-files.tally.json.zst",
+        "bytes": 4604,
+        "sha256": "4edaeba2176adb485efcf88e45d707d3bf826894b886fab23fd5ad067fadbbd3"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "reiserfsprogs",
+      "version": "3.6.27",
+      "pin": "v3.6.27",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "6.12.0-reiserfs",
+      "pin": "v6.12 (kernel.org tarball sha256 git:adc218676eef..., configuration 6.12-reiserfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "reiser3:statfs_bfree",
+      "reiser3:statfs_bavail",
+      "reiser3:statfs_bsize",
+      "reiser3:statfs_frsize",
+      "reiser3:statfs_blocks",
+      "reiser3:statfs_files",
+      "reiser3:statfs_ffree",
+      "reiser3:statfs_namemax",
+      "reiser3:statfs_flags",
+      "reiser3:mount_options",
+      "reiser3:replayed",
+      "reiser3:blksize",
+      "reiser3:blocks",
+      "reiser3:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "REISER3-VAL-FILE-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-FILE-004"
+        ],
+        "holds": "reiser3:ext.none & reiser3:ext.next_file & reiser3:inode.size=0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that expects a data item after the stat data takes the next object's item or reports damage; its user sees foreign data or an error for an empty file.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-FILE-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-FILE-005"
+        ],
+        "holds": "reiser3:vol.block0 & reiser3:ext.holes>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that follows block pointer 0, or skips it, instead of giving a block of zeros returns the start of the volume or moves all later data; its user sees wrong content in a sparse file.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-FILE-009",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-FILE-009"
+        ],
+        "holds": "!reiser3:inode.old & reiser3:ext.data_past_4g>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that keeps sizes or key offsets in 32 bits wraps at 4 GiB; its user sees a small file or data from the wrong place.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-SUPER-003",
+        "class": "VAL",
+        "volume": true,
+        "holds": "reiser3:super.magic=ReIsEr3Fs & reiser3:super.version=2",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that knows only the magics ReIsErFs and ReIsEr2Fs rejects a 3.6 volume with its own journal size or place (ReIsEr3Fs); its user sees no file system.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-TAIL-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-TAIL-001"
+        ],
+        "holds": "reiser3:inode.type=file & reiser3:ext.direct=1 & !reiser3:ext.indirect & reiser3:inode.size>=3900",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that follows only block pointers finds none in a small file; its user sees an empty file or an error.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-TAIL-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-TAIL-002"
+        ],
+        "holds": "reiser3:ext.indirect=1 & reiser3:ext.direct>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that reads a file either from block pointers or from a tail, never both, loses one part; its user sees the file without its end or its start.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-TAIL-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-TAIL-004"
+        ],
+        "holds": "reiser3:tail.rest",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes the length of a direct item for the length of the data adds the padding to 8 bytes; its user sees up to 7 extra bytes at the end of a small file.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-TAIL-006",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-TAIL-006"
+        ],
+        "holds": "reiser3:ext.indirect=1 & reiser3:inode.size<=100",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that expects every file below one block to be a tail takes the block pointer for content; its user sees 4 odd bytes or nothing instead of the file.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-TREE-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-TREE-005"
+        ],
+        "holds": "reiser3:tree.delim_dir>=1 & reiser3:tree.delim_past_4g>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that reads all keys of internal nodes in one form, though they carry no version, compares wrong offsets and goes down to the wrong leaf; its user misses parts of large files or folder entries.",
+        "proven": true
+      }
+    ]
+  }
+}

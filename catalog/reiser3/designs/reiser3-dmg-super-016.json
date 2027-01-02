@@ -1,0 +1,92 @@
+{
+ "slug": "reiser3-dmg-super-016",
+ "purpose": "The image of a volume ends in the middle of the data of /cut.bin, short of the block count in the superblock.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "64M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "351b5508-b15f-4376-84e7-249b2266b040",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/before.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/before.bin",
+    "--size",
+    "65536"
+   ],
+   "case": [
+    "REISER3-DMG-SUPER-016"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-DMG-SUPER-016"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cut.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cut.bin",
+    "--size",
+    "2097152"
+   ],
+   "case": [
+    "REISER3-DMG-SUPER-016"
+   ]
+  },
+  {
+   "argv": [
+    "$REISERFSEDIT",
+    "$IMG",
+    "--",
+    "cut",
+    "/cut.bin",
+    "1048576"
+   ],
+   "where": "host",
+   "case": [
+    "REISER3-DMG-SUPER-016"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-DMG-SUPER-016": "A reader that does not compare the block count with the image reads behind its end; its user gets a crash or short files without an error, where files before the cut still read."
+ },
+ "refuses": true,
+ "break_steps": 1,
+ "refusal": "device",
+ "kernel_warnings_expected": true
+}

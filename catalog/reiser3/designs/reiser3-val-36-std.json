@@ -1,0 +1,119 @@
+{
+ "slug": "reiser3-val-36-std",
+ "purpose": "A 3.6 volume with the standard log: a folder of 400 files, a file with a tail and one of many blocks.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "64M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "a0f19745-3262-4e0a-a388-761d8a31b310",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/first-file-written",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/first-file-written",
+    "--size",
+    "1000"
+   ],
+   "case": [
+    "REISER3-VAL-SUPER-001",
+    "REISER3-VAL-DIR-008"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-SUPER-001"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/folder-with-many-files"
+   ],
+   "case": [
+    "REISER3-VAL-SUPER-001"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "files",
+    "$MOUNT/folder-with-many-files",
+    "file-number-%03d-of-four-hundred",
+    "0",
+    "400",
+    "33",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ],
+   "case": [
+    "REISER3-VAL-SUPER-001"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/file-of-five-thousand-bytes",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/file-of-five-thousand-bytes",
+    "--size",
+    "5000"
+   ],
+   "case": [
+    "REISER3-VAL-SUPER-001"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/file-of-three-hundred-thousand",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/file-of-three-hundred-thousand",
+    "--size",
+    "300000"
+   ],
+   "case": [
+    "REISER3-VAL-SUPER-001"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-VAL-SUPER-001": "A reader that looks for the superblock elsewhere than at byte 65536 or does not know the magic ReIsEr2Fs does not recognise the volume; its user sees no file system.",
+  "REISER3-VAL-DIR-008": "A reader that looks up the object behind every entry fails on the \"..\" of the root, which points to key (0,1) without stat data; its user cannot list the root or sees a broken entry."
+ }
+}

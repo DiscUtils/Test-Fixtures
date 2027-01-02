@@ -1,0 +1,115 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "reiser3-grd-file-010",
+  "catalog": "reiser3",
+  "images": [
+    {
+      "file": "reiser3-grd-file-010-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 22020096,
+      "sha256": "9b643f7141a4889cdbead6aa3a4c39dead7b2bc8c859c01eec2f44e449c3b86a",
+      "published": {
+        "path": "reiser3-1/reiser3-grd-file-010-img0.vhdx.zst",
+        "bytes": 17019,
+        "sha256": "b5132cb99e2194be1a140ae596fce22afe50f45a3e3641101407bf893db823da"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "reiser3-grd-file-010.view.jsonl",
+      "bytes": 4231,
+      "sha256": "a315d02f9016891b8adfe78c95e4357ec710266653d433de620bf20e31399871",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "user_xattr",
+        "acl"
+      ],
+      "published": {
+        "path": "reiser3-1/reiser3-grd-file-010.view.jsonl.zst",
+        "bytes": 883,
+        "sha256": "1deed91134171ab337d2516f3d2ea38afe1b08be93d95f1d3c1efd93e9da124a"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "reiser3-grd-file-010.dump.txt",
+      "bytes": 8617,
+      "sha256": "ed3a6c8e371695eebe4268ffa5d2e36259f2fa2c9b0cf05b4d0f2d3597beb90f",
+      "tool": "reiserfsprogs",
+      "published": {
+        "path": "reiser3-1/reiser3-grd-file-010.dump.txt.zst",
+        "bytes": 1552,
+        "sha256": "7e3dce5eb72e3a99d471da1c4df4267614e63de7af408ed7da9f11efecadc1eb"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "reiser3-grd-file-010.tally.json",
+      "bytes": 6703,
+      "sha256": "6f2bf8de522c4aba0f0005a742b52e0425394322dbd1e519ea6c3d5d5ac4f0b6",
+      "published": {
+        "path": "reiser3-1/reiser3-grd-file-010.tally.json.zst",
+        "bytes": 1133,
+        "sha256": "b6523f0d92e35b11be401eb092cc838b732989651124e002b8dcb1b6b8741bea"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "reiserfsprogs",
+      "version": "3.6.27",
+      "pin": "v3.6.27",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "5.10.0-reiserfs",
+      "pin": "v5.10 (kernel.org tarball sha256 git:2c85ebc57b3e..., configuration 5.10-reiserfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "reiser3:statfs_bfree",
+      "reiser3:statfs_bavail",
+      "reiser3:statfs_bsize",
+      "reiser3:statfs_frsize",
+      "reiser3:statfs_blocks",
+      "reiser3:statfs_files",
+      "reiser3:statfs_ffree",
+      "reiser3:statfs_namemax",
+      "reiser3:statfs_flags",
+      "reiser3:mount_options",
+      "reiser3:replayed",
+      "reiser3:blksize",
+      "reiser3:blocks",
+      "reiser3:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "REISER3-GRD-FILE-010",
+        "class": "GRD",
+        "paths": [
+          "/cases/REISERFS-GRD-FILE-010/file-near-four-gib"
+        ],
+        "edit": "item head of item indirect 3 of /file-near-four-gib: k_offset = u32le 4294643713; internal node above the leaf of /file-near-four-gib: k_offset of the third delimiting key = u32le 4294643713; stat data of /file-near-four-gib: sd_size = u32le 4294967295",
+        "result": "error-on-access",
+        "basis": "defined",
+        "fails": "the content of /file-near-four-gib from 2 GiB on",
+        "still_reads": "the root listing, /control-before-file, /control-after-file, and the first 7565312 bytes of /file-near-four-gib",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "A reader that adds key offset and item coverage in 32 bits; its user sees the start of the file overwritten, or a loop that never ends",
+        "proven": true
+      }
+    ]
+  }
+}

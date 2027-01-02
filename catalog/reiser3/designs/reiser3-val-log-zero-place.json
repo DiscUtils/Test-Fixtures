@@ -1,0 +1,199 @@
+{
+ "slug": "reiser3-val-log-zero-place",
+ "purpose": "A log on a second disk, whose place in the superblock is device 0 and block 0, as mkreiserfs writes it for plain files.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "64M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "7a0b0000-0000-4000-8000-000000000006",
+   "-j",
+   "$IMG1",
+   "-s",
+   "1000",
+   "$IMG"
+  ],
+  "mount": [
+   "jdev=/dev/log"
+  ],
+  "one_boot": true,
+  "devices": [
+   {
+    "role": "log",
+    "size": "8M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "kernel": "2.6.20",
+   "case": [
+    "REISER3-VAL-JOURNAL-006"
+   ],
+   "argv": [
+    "mkdir",
+    "$MOUNT/docs"
+   ]
+  },
+  {
+   "kernel": "2.6.20",
+   "case": [
+    "REISER3-VAL-JOURNAL-006"
+   ],
+   "argv": [
+    "fill",
+    "$MOUNT/docs/draft.txt",
+    "200",
+    "a"
+   ]
+  },
+  {
+   "kernel": "2.6.20",
+   "case": [
+    "REISER3-VAL-JOURNAL-006"
+   ],
+   "argv": [
+    "fill",
+    "$MOUNT/docs/grow.txt",
+    "100",
+    "g"
+   ]
+  },
+  {
+   "kernel": "2.6.20",
+   "case": [
+    "REISER3-VAL-JOURNAL-006"
+   ],
+   "argv": [
+    "fill",
+    "$MOUNT/docs/gone.txt",
+    "100",
+    "x"
+   ]
+  },
+  {
+   "kernel": "2.6.20",
+   "case": [
+    "REISER3-VAL-JOURNAL-006"
+   ],
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ]
+  },
+  {
+   "kernel": "2.6.20",
+   "case": [
+    "REISER3-VAL-JOURNAL-006"
+   ],
+   "argv": [
+    "mount",
+    "-t",
+    "reiserfs",
+    "-o",
+    "jdev=/dev/log",
+    "$DEV",
+    "$MOUNT"
+   ]
+  },
+  {
+   "kernel": "2.6.20",
+   "case": [
+    "REISER3-VAL-JOURNAL-006"
+   ],
+   "argv": [
+    "rename",
+    "$MOUNT/docs/draft.txt",
+    "$MOUNT/docs/final.txt"
+   ]
+  },
+  {
+   "kernel": "2.6.20",
+   "case": [
+    "REISER3-VAL-JOURNAL-006"
+   ],
+   "argv": [
+    "append",
+    "$MOUNT/docs/grow.txt",
+    "4900",
+    "h"
+   ]
+  },
+  {
+   "kernel": "2.6.20",
+   "case": [
+    "REISER3-VAL-JOURNAL-006"
+   ],
+   "argv": [
+    "rm",
+    "$MOUNT/docs/gone.txt"
+   ]
+  },
+  {
+   "kernel": "2.6.20",
+   "case": [
+    "REISER3-VAL-JOURNAL-006"
+   ],
+   "argv": [
+    "fill",
+    "$MOUNT/docs/added.txt",
+    "3000",
+    "b"
+   ]
+  },
+  {
+   "kernel": "2.6.20",
+   "case": [
+    "REISER3-VAL-JOURNAL-006"
+   ],
+   "argv": [
+    "fsync",
+    "$MOUNT/docs/grow.txt"
+   ]
+  },
+  {
+   "kernel": "2.6.20",
+   "case": [
+    "REISER3-VAL-JOURNAL-006"
+   ],
+   "argv": [
+    "fsync",
+    "$MOUNT/docs"
+   ]
+  },
+  {
+   "kernel": "2.6.20",
+   "case": [
+    "REISER3-VAL-JOURNAL-006"
+   ],
+   "argv": [
+    "fsync",
+    "$MOUNT"
+   ]
+  },
+  {
+   "crash": "poweroff",
+   "kernel": "2.6.20",
+   "case": [
+    "REISER3-VAL-JOURNAL-006"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-VAL-JOURNAL-006": "A reader that calls a log external only when the device number is not 0 reads block 0 of the main volume as the log; its user sees a refusal or the state before the last changes."
+ },
+ "refuses": true,
+ "accepted": [
+  {
+   "text": "reader word of REISER3-VAL-JOURNAL-006: refuses",
+   "reason": "Linux after 2.6.20 looks for the log on the volume itself where its device number is 0; 2.6.20 reads the volume"
+  }
+ ]
+}

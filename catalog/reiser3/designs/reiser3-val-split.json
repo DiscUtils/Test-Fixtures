@@ -1,0 +1,235 @@
+{
+ "slug": "reiser3-val-split",
+ "purpose": "Items that the driver cut when it balanced the tree: bodies, tails, link targets and runs of one hash value over several leaves.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "48M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "051ec063-8a58-450d-ac58-5c64c72f69b6",
+   "-s",
+   "513",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/REISERFS-VAL-SYMLINK-006"
+   ],
+   "case": [
+    "REISER3-VAL-SYMLINK-006"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/REISERFS-VAL-SYMLINK-006/links"
+   ],
+   "case": [
+    "REISER3-VAL-SYMLINK-006"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "links",
+    "$MOUNT/cases/REISERFS-VAL-SYMLINK-006/links",
+    "l%03d",
+    "0",
+    "300",
+    "700",
+    "1700",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ],
+   "case": [
+    "REISER3-VAL-SYMLINK-006"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/REISERFS-VAL-FILE-003"
+   ],
+   "case": [
+    "REISER3-VAL-FILE-003"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/REISERFS-VAL-FILE-003/big"
+   ],
+   "case": [
+    "REISER3-VAL-FILE-003"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "turns",
+    "$MOUNT/cases/REISERFS-VAL-FILE-003/big",
+    "12",
+    "12",
+    "173",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ],
+   "case": [
+    "REISER3-VAL-FILE-003"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/REISERFS-VAL-NAME-012"
+   ],
+   "case": [
+    "REISER3-VAL-NAME-012"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/REISERFS-VAL-NAME-012/coll"
+   ],
+   "case": [
+    "REISER3-VAL-NAME-012"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "collide",
+    "$MOUNT/cases/REISERFS-VAL-NAME-012/coll",
+    "c",
+    "90",
+    "7",
+    "128",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ],
+   "case": [
+    "REISER3-VAL-NAME-012"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/REISERFS-VAL-TAIL-003"
+   ],
+   "case": [
+    "REISER3-VAL-TAIL-003"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/REISERFS-VAL-TAIL-003/tails"
+   ],
+   "case": [
+    "REISER3-VAL-TAIL-003"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "files",
+    "$MOUNT/cases/REISERFS-VAL-TAIL-003/tails",
+    "split-tail-%03d",
+    "0",
+    "600",
+    "100-3900",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ],
+   "case": [
+    "REISER3-VAL-TAIL-003"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "remove",
+    "$MOUNT/cases/REISERFS-VAL-TAIL-003/tails",
+    "split-tail-%03d",
+    "0",
+    "600",
+    "--step",
+    "3"
+   ],
+   "case": [
+    "REISER3-VAL-TAIL-003"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "files",
+    "$MOUNT/cases/REISERFS-VAL-TAIL-003/tails",
+    "split-tail-%03d",
+    "0",
+    "600",
+    "100-3900",
+    "--step",
+    "3",
+    "--version",
+    "2",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ],
+   "case": [
+    "REISER3-VAL-TAIL-003"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/last-file",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/last-file",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "REISER3-VAL-TREE-011"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-VAL-SYMLINK-006": "A reader that takes a link's target from one direct item misses the rest in the next leaf; its user sees a cut target.",
+  "REISER3-VAL-FILE-003": "A reader that computes the place of a block from full indirect items instead of from each key goes wrong after an item that was split; its user sees data at wrong places or a cut file.",
+  "REISER3-VAL-NAME-012": "A reader that looks for colliding names in one directory item only does not go back to the item before it; its user cannot open a listed name.",
+  "REISER3-VAL-TAIL-003": "A reader that reads one direct item per tail, or wants each to start at a block edge, stops at the first piece; its user sees the file cut inside its last block.",
+  "REISER3-VAL-TREE-011": "A reader that takes the right delimiting key in a leaf head for the next key trusts a field that newer drivers leave unset; its user sees files or folders end at the edge of a leaf."
+ }
+}

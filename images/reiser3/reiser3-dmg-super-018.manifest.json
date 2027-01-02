@@ -1,0 +1,115 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "reiser3-dmg-super-018",
+  "catalog": "reiser3",
+  "images": [
+    {
+      "file": "reiser3-dmg-super-018-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "a6dbea4fde50e239638ef763facedf8e20aa56196fa963cb25d69e4d2ecd2dba",
+      "published": {
+        "path": "reiser3-1/reiser3-dmg-super-018-img0.vhdx.zst",
+        "bytes": 2232,
+        "sha256": "280238c2deca8e2d12255ceb75d86c28b2cfb19ce6affe4d15f4f17b4683e65f"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "reiser3-dmg-super-018.view.jsonl",
+      "bytes": 138,
+      "sha256": "3c7cc2aa00dcd2011a773e8d3736536cc9b329d982c907d08ecd5d42be9f7824",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "user_xattr",
+        "acl",
+        "attrs"
+      ],
+      "published": {
+        "path": "reiser3-1/reiser3-dmg-super-018.view.jsonl.zst",
+        "bytes": 146,
+        "sha256": "95defd18d2d008a5f1919da485414fe6003501777c400cb0b120b78a9eff9e6a"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "reiser3-dmg-super-018.dump.txt",
+      "bytes": 2275,
+      "sha256": "375ca129d74e52ddb293224677c89a390ead712bab93a36b8138ddd49865c788",
+      "tool": "reiserfsprogs",
+      "published": {
+        "path": "reiser3-1/reiser3-dmg-super-018.dump.txt.zst",
+        "bytes": 813,
+        "sha256": "c9736d6ffcdbdc568514694f8cf17dc3f42b0722e90e572fff1f2d07c11c0f60"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "reiser3-dmg-super-018.tally.json",
+      "bytes": 1242,
+      "sha256": "0d44de20395c89de257dfb22403b92d64413986d452966b89b6464b0729406e8",
+      "published": {
+        "path": "reiser3-1/reiser3-dmg-super-018.tally.json.zst",
+        "bytes": 515,
+        "sha256": "defe1fbd489751f36abf168c9228a664b5d655552689c2a05e066bca1c62d41e"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "reiserfsprogs",
+      "version": "3.6.27",
+      "pin": "v3.6.27",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "6.12.0-reiserfs",
+      "pin": "v6.12 (kernel.org tarball sha256 git:adc218676eef..., configuration 6.12-reiserfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "refuses",
+    "not_compared": [
+      "reiser3:statfs_bfree",
+      "reiser3:statfs_bavail",
+      "reiser3:statfs_bsize",
+      "reiser3:statfs_frsize",
+      "reiser3:statfs_blocks",
+      "reiser3:statfs_files",
+      "reiser3:statfs_ffree",
+      "reiser3:statfs_namemax",
+      "reiser3:statfs_flags",
+      "reiser3:mount_options",
+      "reiser3:replayed",
+      "reiser3:blksize",
+      "reiser3:blocks",
+      "reiser3:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "REISER3-DMG-SUPER-018",
+        "class": "DMG",
+        "volume": true,
+        "edit": "super s_free_blocks count+0 ; super s_root_block 0 ; super s_fs_state 2 ; super s_tree_height 65535",
+        "result": "refuses",
+        "basis": "defined",
+        "fails": "the volume",
+        "still_reads": "nothing: the superblock names no root",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "A reader that takes the root block of a volume whose reiserfsck --rebuild-tree was broken off as a real block number reads block 0 as a tree node; its user sees garbage or a crash instead of a refusal.",
+        "proven": false,
+        "unproven": "empty-answer"
+      }
+    ]
+  }
+}

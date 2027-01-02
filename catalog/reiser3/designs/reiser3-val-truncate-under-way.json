@@ -1,0 +1,111 @@
+{
+ "slug": "reiser3-val-truncate-under-way",
+ "purpose": "A file that was being cut to 1500 bytes when the power went: thousands of its items are still in the tree.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "96M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "2e6540b6-c4dc-4e7e-a4c7-b6778168000e",
+   "-b",
+   "1024",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/REISERFS-VAL-FILE-001"
+   ],
+   "case": [
+    "REISER3-VAL-FILE-001"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/REISERFS-VAL-FILE-001/big",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/REISERFS-VAL-FILE-001/big",
+    "--ranges",
+    "0:1024,1024:1024,67108864:1024,134217728:1024,201326592:1024,268435456:1024,335544320:1024,402653184:1024,469762048:1024,536870912:1024,603979776:1024,671088640:1024,738197504:1024,805306368:1024,872415232:1024,939524096:1024,1006632960:1024,1073741824:1024,1140850688:1024,1207959552:1024,1275068416:1024,1342177280:1024,1409286144:1024,1476395008:1024,1543503872:1024,1610612736:1024,1677721600:1024,1744830464:1024,1811939328:1024,1879048192:1024,1946157056:1024,2013265920:1024,2080374784:1024,2147483648:1024,2214592512:1024,2281701376:1024,2348810240:1024,2415919104:1024,2483027968:1024,2550136832:1024,2617245696:1024,2684354560:1024,2751463424:1024,2818572288:1024,2885681152:1024,2952790016:1024,3019898880:1024,3087007744:1024,3154116608:1024,3221225472:1024,3288334336:1024,3355443200:1024,3422552064:1024,3489660928:1024,3556769792:1024,3623878656:1024,3690987520:1024,3758096384:1024,3825205248:1024,3892314112:1024,3959422976:1024,4026531840:1024,4093640704:1024,4160749568:1024,4194271232:1024"
+   ],
+   "case": [
+    "REISER3-VAL-FILE-001"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-FILE-001"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "reiserfs",
+    "-o",
+    "noatime,user_xattr,acl,attrs",
+    "$DEV",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-FILE-001"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "truncate-under-way",
+    "$MOUNT/cases/REISERFS-VAL-FILE-001/big",
+    "1500",
+    "8"
+   ],
+   "case": [
+    "REISER3-VAL-FILE-001"
+   ]
+  },
+  {
+   "crash": "poweroff",
+   "case": [
+    "REISER3-VAL-FILE-001"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-VAL-FILE-001": "A reader that returns everything the items cover instead of sd_size bytes; its user sees deleted data at the end of the file"
+ },
+ "content": {
+  "/cases/REISERFS-VAL-FILE-001/big": [
+   {
+    "offset": 0,
+    "length": 1500,
+    "kind": "content",
+    "identity": "/cases/REISERFS-VAL-FILE-001/big",
+    "at": 0
+   }
+  ]
+ }
+}

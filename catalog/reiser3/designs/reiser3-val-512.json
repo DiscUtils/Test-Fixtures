@@ -1,0 +1,106 @@
+{
+ "slug": "reiser3-val-512",
+ "purpose": "Blocks of 512 bytes.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "4M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "f87ae3bf-1cd4-49c6-a217-c612c34689d2",
+   "-s",
+   "513",
+   "-b",
+   "512",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.txt",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "REISER3-VAL-SUPER-013"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/big.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/big.bin",
+    "--size",
+    "700001"
+   ],
+   "case": [
+    "REISER3-VAL-SUPER-013"
+   ]
+  },
+  {
+   "argv": [
+    "ln",
+    "-s",
+    "big.bin",
+    "$MOUNT/link"
+   ],
+   "case": [
+    "REISER3-VAL-SUPER-013"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/d"
+   ],
+   "case": [
+    "REISER3-VAL-SUPER-013"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "files",
+    "$MOUNT/d",
+    "f%02d",
+    "0",
+    "60",
+    "0-2200",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ],
+   "case": [
+    "REISER3-VAL-SUPER-013"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-VAL-SUPER-013": "A reader that takes 1024 for the smallest block size refuses this volume; its user sees a sound volume refused."
+ }
+}

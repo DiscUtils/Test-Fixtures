@@ -1,0 +1,218 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "reiser3-val-many-subfolders",
+  "catalog": "reiser3",
+  "built_as": "reiserfs-val-many-subfolders",
+  "dependencies": [
+    {
+      "name": "reiserfsprogs",
+      "version": "3.6.27",
+      "pin": "v3.6.27",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "6.12.0-reiserfs",
+      "pin": "v6.12 (kernel.org tarball sha256 git:adc218676eef..., configuration 6.12-reiserfs)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2027-01-02T06:04:57.428Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "96M",
+        "$WORK/reiserfs-val-many-subfolders-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T06:04:57.430Z"
+    },
+    {
+      "timestamp": "2027-01-02T06:04:57.492Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkreiserfs",
+        "-f",
+        "-f",
+        "-q",
+        "--format",
+        "3.6",
+        "-u",
+        "a574c730-5ca4-45c8-916c-58ff76d0433c",
+        "-s",
+        "513",
+        "$WORK/reiserfs-val-many-subfolders-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T06:04:57.517Z",
+      "cases_introduced": [
+        "REISERFS-VAL-STAT-005"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T06:04:57.626Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2027-01-02T06:04:57.686Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$REPO/.claude/skills/corpus-base-setup/scripts/vm/vm-run.sh",
+        "--kernel",
+        "6.12-reiserfs",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/reiserfs-val-many-subfolders-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "reiserfs",
+        "--env",
+        "$TOOLS/env-reiserfs.tsv",
+        "steps",
+        "--opts",
+        "noatime,user_xattr,acl,attrs",
+        "--seed",
+        "reiserfs",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T06:05:03.183Z",
+      "cases_introduced": [
+        "REISERFS-VAL-STAT-005"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T06:04:59.904Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2027-01-02T06:05:00.111Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "reiserfs",
+        "-o",
+        "noatime,user_xattr,acl,attrs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T06:05:00.163Z"
+    },
+    {
+      "timestamp": "2027-01-02T06:05:00.364Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T06:05:00.371Z"
+    },
+    {
+      "timestamp": "2027-01-02T06:05:00.575Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/REISERFS-VAL-STAT-005"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T06:05:00.583Z",
+      "cases_introduced": [
+        "REISERFS-VAL-STAT-005"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T06:05:00.785Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/REISERFS-VAL-STAT-005/many-subfolders"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T06:05:00.792Z",
+      "cases_introduced": [
+        "REISERFS-VAL-STAT-005"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T06:05:01.024Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-reiserfs/scripts/ops.py",
+        "subfolders",
+        "$MOUNT/cases/REISERFS-VAL-STAT-005/many-subfolders",
+        "subfolder-%05d",
+        "64533",
+        "3"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T06:05:02.500Z",
+      "cases_introduced": [
+        "REISERFS-VAL-STAT-005"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T06:05:02.718Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T06:05:02.741Z"
+    },
+    {
+      "timestamp": "2027-01-02T06:05:02.970Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T06:05:03.025Z"
+    },
+    {
+      "timestamp": "2027-01-02T06:05:03.417Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 6.12.0-reiserfs; 0 reiserfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2027-01-02T06:05:03.518Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: 69c9b1bbe0b43dfd830a7269e1822643912f9d8d04784dd7806c3152643b4ab6, content seed reiserfs: the steps above ran once for every design on this base; the disks are copies of its disks"
+    }
+  ],
+  "design": "9b8a96a36d7a777028587c967b6283b1caad5befedccbc8914f0e4ae3d17acb6"
+}

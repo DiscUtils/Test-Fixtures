@@ -1,0 +1,82 @@
+{
+ "slug": "reiser3-val-log-first-session",
+ "purpose": "A volume that lost its power in its first session, so that the journal header says that nothing was ever written home.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "64M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "a925d6be-6fc4-44dc-9378-57958ccd0f0d",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/steps"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-022"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/keep",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/keep",
+    "--size",
+    "7000"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-022"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "steps",
+    "$MOUNT",
+    "u",
+    "1",
+    "8",
+    "20",
+    "-",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-022"
+   ]
+  },
+  {
+   "crash": "poweroff",
+   "case": [
+    "REISER3-VAL-JOURNAL-022"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-VAL-JOURNAL-022": "A reader that takes last flushed transaction 0 in the journal header for nothing to replay, instead of searching the log, misses all that was written since the volume was made; its user sees an empty or old volume."
+ }
+}

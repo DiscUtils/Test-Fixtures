@@ -1,0 +1,72 @@
+{
+ "slug": "reiser3-chk-super-022",
+ "purpose": "The superblock of a volume with tea-hashed names holds hash function code 4, which names no function.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "12M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "028d5a4c-9e76-43c4-a3be-1432268e16d5",
+   "-s",
+   "513",
+   "-h",
+   "tea",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "$OPS",
+    "files",
+    "$MOUNT",
+    "name-tea-%d",
+    "0",
+    "8",
+    "20",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ],
+   "case": [
+    "REISER3-CHK-SUPER-022"
+   ]
+  },
+  {
+   "argv": [
+    "$REISERFSEDIT",
+    "$IMG",
+    "--",
+    "super",
+    "s_hash_function_code",
+    "4"
+   ],
+   "where": "host",
+   "case": [
+    "REISER3-CHK-SUPER-022"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-CHK-SUPER-022": "A reader that uses the hash code as an index without a check, or silently takes r5 for an unknown one, crashes or does not find listed names; its user sees a crash or missing files where a clear report is due."
+ },
+ "refuses": true,
+ "break_steps": 1,
+ "refusal": "hash",
+ "kernel_warnings_expected": true
+}

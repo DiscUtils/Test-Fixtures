@@ -1,0 +1,276 @@
+{
+ "slug": "reiser3-dmg-journal-007",
+ "purpose": "Break of REISER3-DMG-JOURNAL-007: in place of the log disk lies that of another volume.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "64M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "7a0b0000-0000-4000-8000-000000000004",
+   "-j",
+   "@LOOP@",
+   "-s",
+   "1000",
+   "-o",
+   "10",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs",
+   "jdev=/dev/vdb"
+  ],
+  "one_boot": true,
+  "devices": [
+   {
+    "role": "log",
+    "size": "40M"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/mine-1",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/mine-1",
+    "--size",
+    "20"
+   ],
+   "case": [
+    "REISER3-DMG-JOURNAL-007"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/mine-2",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/mine-2",
+    "--size",
+    "20"
+   ],
+   "case": [
+    "REISER3-DMG-JOURNAL-007"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/mine-3",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/mine-3",
+    "--size",
+    "20"
+   ],
+   "case": [
+    "REISER3-DMG-JOURNAL-007"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-DMG-JOURNAL-007"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "freeze",
+    "$DEV",
+    "mine"
+   ],
+   "case": [
+    "REISER3-DMG-JOURNAL-007"
+   ]
+  },
+  {
+   "argv": [
+    "mkreiserfs",
+    "-f",
+    "-f",
+    "-q",
+    "--format",
+    "3.6",
+    "-j",
+    "/dev/vdb",
+    "-s",
+    "1000",
+    "-o",
+    "10",
+    "-u",
+    "7a0b0000-0000-4000-8000-000000000017",
+    "$DEV"
+   ],
+   "case": [
+    "REISER3-DMG-JOURNAL-007"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "reiserfs",
+    "-o",
+    "noatime,user_xattr,acl,attrs,jdev=/dev/vdb",
+    "$DEV",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-DMG-JOURNAL-007"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/theirs-1",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/theirs-1",
+    "--size",
+    "20"
+   ],
+   "case": [
+    "REISER3-DMG-JOURNAL-007"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-DMG-JOURNAL-007"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "reiserfs",
+    "-o",
+    "noatime,user_xattr,acl,attrs,jdev=/dev/vdb",
+    "$DEV",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-DMG-JOURNAL-007"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/theirs-2",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/theirs-2",
+    "--size",
+    "20"
+   ],
+   "case": [
+    "REISER3-DMG-JOURNAL-007"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/theirs-3",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/theirs-3",
+    "--size",
+    "20"
+   ],
+   "case": [
+    "REISER3-DMG-JOURNAL-007"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "fsync",
+    "$MOUNT/theirs-2",
+    "$MOUNT/theirs-3",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-DMG-JOURNAL-007"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "freeze",
+    "/dev/vdb",
+    "log"
+   ],
+   "case": [
+    "REISER3-DMG-JOURNAL-007"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-DMG-JOURNAL-007"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "thaw",
+    "log",
+    "/dev/vdb"
+   ],
+   "case": [
+    "REISER3-DMG-JOURNAL-007"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "thaw",
+    "mine",
+    "$DEV"
+   ],
+   "case": [
+    "REISER3-DMG-JOURNAL-007"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-DMG-JOURNAL-007": "A reader that does not compare the magic of the log device with the one in the superblock replays the log of another volume; its user sees foreign blocks in place of files and folders."
+ },
+ "refuses": true,
+ "kernel_warnings_expected": true
+}

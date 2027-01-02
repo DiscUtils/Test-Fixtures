@@ -1,0 +1,183 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "reiser3-val-symlinks",
+  "catalog": "reiser3",
+  "images": [
+    {
+      "file": "reiser3-val-symlinks-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "6ece26ee30f9560e4047f52eaef2017c090018c87e8c7128d6d3bda3cb40b7b9",
+      "published": {
+        "path": "reiser3-1/reiser3-val-symlinks-img0.vhdx.zst",
+        "bytes": 5857,
+        "sha256": "64e4a8353bf936b53a935ece7207b31380175a15854debb8ebc445acc958801f"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "reiser3-val-symlinks.view.jsonl",
+      "bytes": 21885,
+      "sha256": "d553540d6c1714cdcffaebcd5548799392d3c37bc73d02358a3a5ce47a63fb2f",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "user_xattr",
+        "acl",
+        "attrs"
+      ],
+      "published": {
+        "path": "reiser3-1/reiser3-val-symlinks.view.jsonl.zst",
+        "bytes": 2224,
+        "sha256": "0203ba81d1586dd680f0283dc27b8bdad60075dd9ce01d7f0f61b0c046b328b6"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "reiser3-val-symlinks.dump.txt",
+      "bytes": 27618,
+      "sha256": "4c53f3de4f23493d4d4d633ab72933e6b95d906aa4f01fac9c385c21d086796d",
+      "tool": "reiserfsprogs",
+      "published": {
+        "path": "reiser3-1/reiser3-val-symlinks.dump.txt.zst",
+        "bytes": 3740,
+        "sha256": "d83451cbc45abfe1c39ed3d72708723a1374d7179e4540d8ba70edde0bf36da0"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "reiser3-val-symlinks.tally.json",
+      "bytes": 21497,
+      "sha256": "a8ce95f024066d74e0347ae85c6bde1a1f7799201412c79f757b1fac7a105bf3",
+      "published": {
+        "path": "reiser3-1/reiser3-val-symlinks.tally.json.zst",
+        "bytes": 1778,
+        "sha256": "0581200bc10c3bb05cdcac75d9639f0abf304d92c8b54389ccfbce130f91c122"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "reiserfsprogs",
+      "version": "3.6.27",
+      "pin": "v3.6.27",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "6.12.0-reiserfs",
+      "pin": "v6.12 (kernel.org tarball sha256 git:adc218676eef..., configuration 6.12-reiserfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "reiser3:statfs_bfree",
+      "reiser3:statfs_bavail",
+      "reiser3:statfs_bsize",
+      "reiser3:statfs_frsize",
+      "reiser3:statfs_blocks",
+      "reiser3:statfs_files",
+      "reiser3:statfs_ffree",
+      "reiser3:statfs_namemax",
+      "reiser3:statfs_flags",
+      "reiser3:mount_options",
+      "reiser3:replayed",
+      "reiser3:blksize",
+      "reiser3:blocks",
+      "reiser3:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "REISER3-VAL-DIR-018",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-DIR-018"
+        ],
+        "holds": "reiser3:sym.dotdot",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that looks up every name by its hash does not find \".\" and \"..\", which stand at the fixed offsets 1 and 2; its user gets \"not found\" for paths and links that go through \"..\".",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-SYMLINK-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-SYMLINK-001"
+        ],
+        "holds": "reiser3:sym.free_zero & reiser3:vol.tails_ffff>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes an item for direct only when its free-space word is 0xFFFF, as the header comment says, does not recognise the target of a link, which the driver stores with 0 there; its user sees an empty or broken link.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-SYMLINK-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-SYMLINK-003"
+        ],
+        "holds": "reiser3:sym.padded",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes the length of the item, not sd_size, as the length of a link target keeps the padding; its user sees a target with trailing NULs that leads nowhere.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-SYMLINK-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-SYMLINK-004"
+        ],
+        "holds": "reiser3:sym.exact & !reiser3:inode.old",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that reads a link target up to a NUL runs into the next item where the target fills its item exactly; its user sees a target with foreign bytes behind it.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-SYMLINK-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-SYMLINK-005"
+        ],
+        "holds": "reiser3:sym.old_key",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that searches the body of a link with new stat data by a 3.6 key, as for a file, does not find it, since links keep the 3.5 key; its user sees an empty target.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-SYMLINK-007",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-SYMLINK-007"
+        ],
+        "holds": "reiser3:sym.bytes>=3976",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader with a fixed buffer of 255 or 1024 bytes for link targets cuts or refuses one of 3976 bytes; its user sees a link that leads nowhere.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-SYMLINK-008",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-SYMLINK-008"
+        ],
+        "holds": "reiser3:sym.loop",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that follows links without counting them never ends on a link that leads back to itself; its user sees a hang or a stack overflow for that path.",
+        "proven": false,
+        "unproven": "empty-answer"
+      }
+    ]
+  }
+}

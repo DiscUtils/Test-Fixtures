@@ -1,0 +1,129 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "reiser3-val-converted",
+  "catalog": "reiser3",
+  "images": [
+    {
+      "file": "reiser3-val-converted-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "6af046f03cd88e64803dabd18019062ee1b36feacee8ba0d62eae4a5ab10e24b",
+      "published": {
+        "path": "reiser3-1/reiser3-val-converted-img0.vhdx.zst",
+        "bytes": 3218,
+        "sha256": "42542b698eeeb9f429bf21738424cea752e68f0fd10a3c882cded2ed8fb84da9"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "reiser3-val-converted.view.jsonl",
+      "bytes": 13237,
+      "sha256": "513d5f54504ee242ee496a865d6a482f368dd47a15ffcf2ee16494d3f777340e",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "user_xattr",
+        "acl"
+      ],
+      "published": {
+        "path": "reiser3-1/reiser3-val-converted.view.jsonl.zst",
+        "bytes": 1457,
+        "sha256": "b4739294463d2e6e69ffccf39f82b1998e4c72b2a564e4af2ba96cdccb8083ba"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "reiser3-val-converted.dump.txt",
+      "bytes": 13871,
+      "sha256": "49506dfd35841891a22d441e59712f3d2286b4e3e48bbf770325aef284d24138",
+      "tool": "reiserfsprogs",
+      "published": {
+        "path": "reiser3-1/reiser3-val-converted.dump.txt.zst",
+        "bytes": 2310,
+        "sha256": "6cbe4f1b8a85b891293da3523fb16e1fd481f3d5264d116dc237a15662d75518"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "reiser3-val-converted.tally.json",
+      "bytes": 15420,
+      "sha256": "dea79784901f14ff73b159155a7e7525c74d0bd0ae2c30b79e6e0e4ff0cc6c17",
+      "published": {
+        "path": "reiser3-1/reiser3-val-converted.tally.json.zst",
+        "bytes": 1632,
+        "sha256": "05a2a6fbe901b4ca85512e1a49e4e4f2ee4586860df3e431e124df7c50626ee8"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "reiserfsprogs",
+      "version": "3.6.27",
+      "pin": "v3.6.27",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "5.10.0-reiserfs",
+      "pin": "v5.10 (kernel.org tarball sha256 git:2c85ebc57b3e..., configuration 5.10-reiserfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "reiser3:statfs_bfree",
+      "reiser3:statfs_bavail",
+      "reiser3:statfs_bsize",
+      "reiser3:statfs_frsize",
+      "reiser3:statfs_blocks",
+      "reiser3:statfs_files",
+      "reiser3:statfs_ffree",
+      "reiser3:statfs_namemax",
+      "reiser3:statfs_flags",
+      "reiser3:mount_options",
+      "reiser3:replayed",
+      "reiser3:blksize",
+      "reiser3:blocks",
+      "reiser3:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "REISER3-VAL-DIR-011",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-DIR-011"
+        ],
+        "holds": "reiser3:super.form=3.6 & reiser3:inode.old & reiser3:dir.unpadded>=3",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that picks the padding of names once for the volume, by the superblock, misreads the unpadded folders left from 3.5 beside new padded ones; its user sees shifted names in the old folders.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-STAT-003",
+        "class": "VAL",
+        "volume": true,
+        "holds": "reiser3:super.form=3.6 & reiser3:tree.mixed_leaves>=1 & reiser3:inode.old",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that picks the stat data layout from the superblock instead of from the item misreads the files that are older than the upgrade; its user sees wrong sizes and owners for them.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-TREE-006",
+        "class": "VAL",
+        "volume": true,
+        "holds": "reiser3:super.form=3.6 & reiser3:tree.old_items>=1 & reiser3:tree.new_items>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that picks the key form once per volume, or per kind of object, instead of by each item head reads wrong offsets and types; its user cannot open folders of a 3.6 volume or old files of an upgraded one.",
+        "proven": true
+      }
+    ]
+  }
+}

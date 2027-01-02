@@ -1,0 +1,268 @@
+object	dimension	class	kind	basis	ids
+acl	members	reiserfs_acl_header,reiserfs_acl_entry,reiserfs_acl_entry_short	n/a	struct anchors	
+acl	length-count	length that does not fit the entries	candidate	linux:fs/reiserfs/acl.h reiserfs_acl_count	acl-length-misfit
+acl	length-count	three short entries	case	linux:fs/reiserfs/acl.h reiserfs_acl_count	REISER3-VAL-ACL-002
+acl	length-count	typical: short and long entries	case	linux:fs/reiserfs/acl.h reiserfs_acl_count	REISER3-VAL-ACL-001
+acl	length-count	version only, no entry	candidate	linux:fs/reiserfs/xattr_acl.c	acl-without-entries
+acl	encoding-case	id above 65535	case	reiserfs_acl_entry e_id	REISER3-VAL-ACL-001
+acl	encoding-case	typical: ids below 65536	case	linux driver	REISER3-VAL-ACL-001
+acl	representation	typical: stored form with 4- and 8-byte entries	case	linux:fs/reiserfs/acl.h	REISER3-VAL-ACL-001
+acl	nesting-depth	typical: one folder's default inherited	case	linux:fs/reiserfs/xattr_acl.c reiserfs_inherit_default_acl	REISER3-VAL-ACL-003
+acl	ordering	n/a	n/a	writer stores the entries in the order Linux gives; no other order documented	
+acl	holes-sparse	n/a	n/a	packed entries	
+acl	version-feature	ACL on an old-format object	candidate	mount -o conv	acl-on-v1-object
+acl	version-feature	default ACL	case	linux:fs/reiserfs/xattr_acl.c	REISER3-VAL-ACL-002,REISER3-VAL-ACL-003
+acl	version-feature	typical: access ACL	case	linux driver	REISER3-VAL-ACL-001
+acl	version-feature	unknown version or tag	case	linux:fs/reiserfs/xattr_acl.c reiserfs_posix_acl_from_disk	REISER3-CHK-ACL-005,REISER3-CHK-ACL-006
+acl	redundancy	mode and ACL differ, mask in the group bits	case	mount without acl, then chmod	REISER3-VAL-ACL-007,acl-mask-mode-bits
+acl	redundancy	typical: mode and ACL agree	case	linux:fs/reiserfs/xattr_acl.c	REISER3-VAL-ACL-001
+acl	damage-interrupted	typical: sound value	case	linux driver	REISER3-VAL-ACL-001
+directory	members	reiserfs_de_head	n/a	struct anchors	
+directory	length-count	empty folder	case	reiserfs.h EMPTY_DIR_SIZE	REISER3-VAL-DIR-009
+directory	length-count	entry count 0 or too large	candidate	reiserfs.h ih_entry_count	entry-count-zero,directory-count-past-item
+directory	length-count	many items in many leaves	case	linux:fs/reiserfs/dir.c	REISER3-VAL-DIR-001,REISER3-VAL-DIR-002,REISER3-VAL-TREE-004
+directory	length-count	several names of one object	case	linux:fs/reiserfs/namei.c reiserfs_link	REISER3-VAL-DIR-007
+directory	length-count	size in stat data not the sum of the entries	candidate	linux:fs/reiserfs/dir.c	folder-size-not-sum
+directory	length-count	typical: a few entries in one item	case	linux:fs/reiserfs/namei.c	REISER3-VAL-DIR-003
+directory	encoding-case	n/a	n/a	entry heads are integers; names are under name	
+directory	representation	3.5 unpadded, converted and mixed	case	linux 3.5 driver; mount -o conv	REISER3-VAL-DIR-009,REISER3-VAL-DIR-010,REISER3-VAL-DIR-011,REISER3-VAL-DIR-012
+directory	representation	typical: 3.6, names padded to 8	case	reiserfs.h reiserfs_de_head	REISER3-VAL-NAME-002
+directory	nesting-depth	entry leading back to an ancestor	candidate	linux:fs/reiserfs/namei.c	folder-entry-to-ancestor
+directory	nesting-depth	folders nested deeper than a reader recurses	candidate	linux:fs/reiserfs/namei.c:778	very-deep-folders
+directory	nesting-depth	typical: folders a few levels deep	case	linux driver	REISER3-VAL-DIR-018
+directory	ordering	entries out of order	candidate	reiserfs.h deh_offset	entries-out-of-order
+directory	ordering	typical: entries by hash, names backwards	case	linux:fs/reiserfs/namei.c	REISER3-VAL-DIR-003
+directory	holes-sparse	n/a	n/a	an item is packed; name padding is under name	
+directory	version-feature	"." and ".." at fixed offsets, root "..", other targets	case	reiserfs.h DOT_OFFSET	REISER3-VAL-DIR-018,REISER3-VAL-DIR-008,dot-entry-names-other-object
+directory	version-feature	dir_id of an entry not the folder's id	case	linux:fs/reiserfs/namei.c reiserfs_rename	REISER3-VAL-DIR-006
+directory	version-feature	hidden entry or further state bits	case	reiserfs.h deh_state	REISER3-VAL-DIR-004,entry-state-other-bits,state-bit0-name-cut
+directory	version-feature	typical: state visible	case	reiserfs.h DEH_Visible	REISER3-VAL-DIR-003
+directory	redundancy	n/a	n/a	one copy of each entry	
+directory	damage-interrupted	items or stat data behind entries lost	case	causes.md lost-leaf	REISER3-DMG-TREE-019
+directory	damage-interrupted	name location past the item or out of order	candidate	linux:fs/reiserfs/dir.c	entry-location-outside,entry-location-negative-length
+directory	damage-interrupted	typical: sound entries	case	linux driver	REISER3-VAL-DIR-003
+file-body	members	-	n/a	block numbers of indirect items and bytes of direct items (reiserfs.h get_block_num)	
+file-body	length-count	above 4 GiB; 3.5 offsets near 4 GiB	case	reiserfs.h offset_v1, offset_v2	REISER3-VAL-FILE-009,REISER3-GRD-FILE-010
+file-body	length-count	absurd size	candidate	linux:fs/reiserfs/inode.c	file-size-impossible
+file-body	length-count	empty file	case	linux driver	REISER3-VAL-FILE-004
+file-body	length-count	several indirect items	case	linux:fs/reiserfs/inode.c	REISER3-VAL-FILE-002,REISER3-VAL-FILE-003
+file-body	length-count	size inside the last block, below or beyond the items	case	linux:fs/reiserfs/inode.c	REISER3-VAL-FILE-008,REISER3-VAL-FILE-001,REISER3-VAL-FILE-006
+file-body	length-count	typical: one indirect item	case	linux driver	REISER3-VAL-TAIL-006
+file-body	encoding-case	n/a	n/a	content bytes are not interpreted	
+file-body	representation	direct items never merged, tail on a large file	candidate	older writers	adjacent-direct-items,tail-on-large-file
+file-body	representation	tail only, blocks and tail, split tail	case	linux:fs/reiserfs/tail_conversion.c	REISER3-VAL-TAIL-001,REISER3-VAL-TAIL-002,REISER3-VAL-TAIL-003
+file-body	representation	typical: unformatted blocks	case	linux driver	REISER3-VAL-TAIL-006
+file-body	nesting-depth	n/a	n/a	items lie in the tree; depth is under tree	
+file-body	ordering	item not full in front of others	case	linux:fs/reiserfs/stree.c	REISER3-VAL-FILE-003
+file-body	ordering	typical: items by key offset	case	linux driver	REISER3-VAL-FILE-002
+file-body	holes-sparse	gap between items that no pointer names	candidate	reiserfs.h item_head	file-gap-between-items
+file-body	holes-sparse	typical: no holes	case	linux driver	REISER3-VAL-FILE-002
+file-body	holes-sparse	zero pointers, whole items, before a tail	case	linux:fs/reiserfs/inode.c	REISER3-VAL-FILE-005,REISER3-VAL-FILE-009
+file-body	version-feature	3.5 items, odd lengths and places	case	linux 3.5 driver	REISER3-VAL-TAIL-005,REISER3-VAL-FILE-006
+file-body	version-feature	padding behind a tail	case	linux:fs/reiserfs/tail_conversion.c	REISER3-VAL-TAIL-004
+file-body	version-feature	typical: 3.6 items	case	linux driver	REISER3-VAL-TAIL-004
+file-body	redundancy	n/a	n/a	one copy; logged data is under log	
+file-body	damage-interrupted	image cut inside file data	case	causes.md image-cut	REISER3-DMG-SUPER-016
+file-body	damage-interrupted	pointer or tail past its bounds	candidate	linux:fs/reiserfs/inode.c	indirect-pointer-outside,tail-offset-mid-block
+file-body	damage-interrupted	typical: sound items	case	linux driver	REISER3-VAL-TAIL-002
+log	members	journal_params,reiserfs_journal_header,reiserfs_journal_desc,reiserfs_journal_commit	n/a	struct anchors	
+log	length-count	block numbers continued in the commit block	candidate	reiserfs.h reiserfs_journal_commit	transaction-past-description
+log	length-count	clean, nothing to replay	case	linux:fs/reiserfs/journal.c	REISER3-VAL-JOURNAL-013
+log	length-count	log length 0 or beyond the volume, transaction too long	candidate	linux:fs/reiserfs/journal.c	log-length-zero,log-length-past-volume,log-transaction-too-long
+log	length-count	log of 512, 4096 or 8125 blocks	case	reiserfsprogs:mkreiserfs -s	REISER3-VAL-JOURNAL-001,REISER3-VAL-JOURNAL-002,REISER3-VAL-JOURNAL-017
+log	length-count	more than 8192 blocks	case	reiserfsprogs:mkreiserfs/mkreiserfs.8.in:79	REISER3-VAL-JOURNAL-002
+log	length-count	parameters zero or out of range	case	linux:fs/reiserfs/journal.c journal_init	REISER3-VAL-JOURNAL-008,journal-trans-max-zero-other-bs,journal-trans-params-out-of-range
+log	length-count	typical: a few transactions in 8192 blocks	case	linux:fs/reiserfs/journal.c journal_read	REISER3-VAL-JOURNAL-011
+log	encoding-case	later description without its magic	candidate	linux:fs/reiserfs/journal.c journal_read_transaction	later-descriptor-no-magic
+log	encoding-case	logged data that looks like a description block	case	mount -o data=journal	REISER3-VAL-JOURNAL-020
+log	encoding-case	typical: description and commit blocks by magic and numbers	case	linux:fs/reiserfs/journal.c	REISER3-VAL-JOURNAL-011
+log	representation	on another device	case	reiserfsprogs:mkreiserfs -j	REISER3-VAL-JOURNAL-004,REISER3-VAL-JOURNAL-006
+log	representation	other place on the same device	case	reiserfsprogs:mkreiserfs -o	REISER3-VAL-JOURNAL-003,REISER3-VAL-SUPER-003
+log	representation	place or standard magic contradicting the parameters	candidate	linux:fs/reiserfs/journal.c	journal-std-magic-dev-nonzero,journal-first-block-too-low
+log	representation	typical: standard place	case	reiserfsprogs:mkreiserfs	REISER3-VAL-JOURNAL-011
+log	nesting-depth	n/a	n/a	a flat ring	
+log	ordering	chain that returns on itself	candidate	linux:fs/reiserfs/journal.c journal_read	log-chain-loop
+log	ordering	gap in transaction numbers, or wrap of the number	candidate	linux:fs/reiserfs/journal.c	transaction-numbers-jump,trans-id-wrap
+log	ordering	older mount left behind, or mount number below 10	case	linux:fs/reiserfs/journal.c	REISER3-VAL-JOURNAL-014,scan-mount-id-below-9
+log	ordering	typical: transactions in ring order	case	linux:fs/reiserfs/journal.c	REISER3-VAL-JOURNAL-016
+log	ordering	wrapped ring	case	linux:fs/reiserfs/journal.c	REISER3-VAL-JOURNAL-017,REISER3-DMG-JOURNAL-023
+log	holes-sparse	n/a	n/a	transactions are contiguous; stale blocks are under ordering	
+log	version-feature	clean state with transactions waiting	case	reiserfs.h s_umount_state	REISER3-VAL-JOURNAL-021
+log	version-feature	data=journal	case	linux mount option	REISER3-VAL-JOURNAL-019
+log	version-feature	typical: metadata only	case	linux default data=ordered	REISER3-VAL-JOURNAL-011
+log	redundancy	same block logged again, superblock among them	case	linux:fs/reiserfs/journal.c	REISER3-VAL-JOURNAL-016,REISER3-VAL-JOURNAL-012
+log	redundancy	typical: one logged copy per block	case	linux driver	REISER3-VAL-JOURNAL-011
+log	damage-interrupted	commit missing, or logged data torn	case	linux:fs/reiserfs/journal.c; no checksum	REISER3-VAL-JOURNAL-015,logged-data-lost
+log	damage-interrupted	journal header lost or still at 0	case	causes.md lost-journal-header	REISER3-DMG-JOURNAL-023,REISER3-VAL-JOURNAL-022
+log	damage-interrupted	journal setup broken off or header rewritten	candidate	reiserfsprogs:reiserfstune, fsck --rebuild-sb	journal-setup-interrupted,rebuild-sb-new-journal-header
+log	damage-interrupted	log device gone or another's	case	causes.md journal-device-lost, journal-device-other	REISER3-DMG-JOURNAL-005,REISER3-DMG-JOURNAL-007
+log	damage-interrupted	target block past the volume or inside the log	candidate	linux:fs/reiserfs/journal.c journal_read_transaction	log-target-outside,logged-block-in-journal
+log	damage-interrupted	typical: valid transactions	case	linux driver	REISER3-VAL-JOURNAL-011
+name	members	-	n/a	bytes of directory items (reiserfs.h B_I_DEH_ENTRY_FILE_NAME)	
+name	length-count	255 bytes	case	reiserfs.h REISERFS_MAX_NAME	REISER3-VAL-NAME-004
+name	length-count	multiple of 8, no NUL	case	linux:fs/reiserfs/dir.c reiserfs_readdir_inode	REISER3-VAL-NAME-001
+name	length-count	over 255 bytes on 3.5	case	linux 3.5 driver	REISER3-VAL-NAME-005
+name	length-count	typical: short names	case	linux driver	REISER3-VAL-NAME-002
+name	encoding-case	"/" or ".." as a name	case	damaged volume	REISER3-GRD-NAME-014
+name	encoding-case	NUL inside the entry with bytes behind it	candidate	linux:fs/reiserfs/dir.c	bytes-behind-nul-in-name,embedded-nul-last-byte-nonzero
+name	encoding-case	backslash, colon, line feed, space at the end	case	linux:fs/reiserfs/namei.c:1266 reiserfs_rename	REISER3-VAL-NAME-016
+name	encoding-case	bytes that are not UTF-8, bytes above 127 in the hash	case	linux:fs/reiserfs/hashes.c	REISER3-VAL-NAME-006,REISER3-VAL-NAME-007,unsigned-char-35-hash
+name	encoding-case	names that differ only in case	case	linux:fs/reiserfs/namei.c:215 reiserfs_match	REISER3-VAL-NAME-015
+name	encoding-case	typical: ASCII	case	linux driver	REISER3-VAL-NAME-002
+name	representation	hash value 0 stored as 128	case	linux:fs/reiserfs/namei.c get_third_component	REISER3-VAL-NAME-010
+name	representation	tea or rupasov hash	case	linux:fs/reiserfs/hashes.c	REISER3-VAL-NAME-008,REISER3-VAL-NAME-009
+name	representation	typical: r5 hash	case	reiserfsprogs:mkreiserfs default	REISER3-VAL-NAME-007
+name	nesting-depth	n/a	n/a	a name is a byte string	
+name	ordering	collisions by generation, with gaps, full, across items	case	reiserfs.h MAX_GENERATION_NUMBER	REISER3-VAL-NAME-011,REISER3-VAL-NAME-012,REISER3-VAL-NAME-013
+name	ordering	two equal names	candidate	linux:fs/reiserfs/namei.c search_by_entry_key	two-equal-names
+name	ordering	typical: one name per hash value	case	linux:fs/reiserfs/namei.c	REISER3-VAL-NAME-002
+name	holes-sparse	n/a	n/a	no holes in a name	
+name	version-feature	3.5 unpadded	case	linux 3.5 driver	REISER3-VAL-DIR-009
+name	version-feature	typical: 3.6 padded	case	linux driver	REISER3-VAL-NAME-002
+name	redundancy	n/a	n/a	stored once; the hash is checked under damage	
+name	damage-interrupted	stored hash does not match the name	candidate	reiserfs.h deh_offset	name-hash-mismatch
+name	damage-interrupted	typical: hash matches the name	case	linux driver	REISER3-VAL-NAME-002
+special	members	-	n/a	mode and rdev of stat data (reiserfs.h stat_data, stat_data_v1)	
+special	length-count	major or minor above 255	case	reiserfs.h sd_rdev, new encoding	REISER3-VAL-SPECIAL-001
+special	length-count	typical: major and minor below 256	case	linux driver	REISER3-VAL-SPECIAL-004
+special	encoding-case	n/a	n/a	numbers only	
+special	representation	old stat data, word shared with block count	case	reiserfs.h stat_data_v1	REISER3-VAL-SPECIAL-002
+special	representation	typical: device word of new stat data	case	linux driver	REISER3-VAL-SPECIAL-001
+special	nesting-depth	n/a	n/a	a node has no children	
+special	ordering	n/a	n/a	fixed fields	
+special	holes-sparse	body items on a device or FIFO	candidate	damaged volume	device-with-body-items
+special	holes-sparse	typical: no body item	case	linux driver	REISER3-VAL-SPECIAL-004
+special	version-feature	FIFO, socket and file with a generation in the word	case	reiserfs.h stat_data union	REISER3-VAL-SPECIAL-003
+special	version-feature	attributes on nodes	case	linux:fs/reiserfs/xattr.c	REISER3-VAL-XATTR-002,REISER3-VAL-XATTR-004
+special	version-feature	typical: char, block, FIFO, socket	case	linux driver	REISER3-VAL-SPECIAL-004
+special	redundancy	n/a	n/a	stored once	
+special	damage-interrupted	typical: sound nodes	case	linux driver	REISER3-VAL-SPECIAL-004
+stat-data	members	stat_data_v1,stat_data	n/a	struct anchors	
+stat-data	length-count	block count odd, too large, sparse or by writer	candidate	linux 3.5 and 2.4 writers	old-blocks-too-large,old-blocks-odd,blocks-sparse-and-tail,dir-blocks-vary-by-writer
+stat-data	length-count	folder link count 1 after overflow	case	linux:fs/reiserfs/namei.c INC_DIR_INODE_NLINK	REISER3-VAL-STAT-005
+stat-data	length-count	link count 0 with a name	candidate	linux:fs/reiserfs/inode.c	nlink-zero-named-file,name-to-nlink-zero
+stat-data	length-count	owner, group or link count above 15 or 16 bits	case	reiserfs.h stat_data, stat_data_v1	REISER3-VAL-STAT-002,REISER3-VAL-STAT-008
+stat-data	length-count	size above 2 GiB or 4 GiB	case	reiserfs.h sd_size	REISER3-VAL-FILE-009,old-file-2-to-4gib
+stat-data	length-count	typical: 44-byte stat data	case	linux:fs/reiserfs/inode.c init_inode	REISER3-VAL-STAT-002
+stat-data	encoding-case	times above 2038	case	reiserfs.h sd_mtime, 32 bits	REISER3-VAL-STAT-004
+stat-data	encoding-case	typical: times before 2038	case	linux driver	REISER3-VAL-STAT-002
+stat-data	representation	old 32-byte stat data, alone or beside new	case	reiserfs.h stat_data_v1	REISER3-VAL-STAT-001,REISER3-VAL-STAT-003
+stat-data	representation	setuid, setgid and sticky bits in the mode	case	linux:fs/reiserfs/inode.c:1307 init_inode	REISER3-VAL-STAT-012
+stat-data	representation	typical: new stat data	case	linux driver, format 3.6	REISER3-VAL-STAT-002
+stat-data	nesting-depth	n/a	n/a	one item	
+stat-data	ordering	typical: stat data first of its object	case	reiserfs.h SD_OFFSET	REISER3-VAL-TREE-003
+stat-data	holes-sparse	stat data with no data item	case	linux driver	REISER3-VAL-FILE-004
+stat-data	holes-sparse	typical: a file with a data item	case	linux driver	REISER3-VAL-STAT-002
+stat-data	version-feature	attribute bits, vouched for or not	case	reiserfs.h sd_attrs	REISER3-VAL-STAT-006,REISER3-VAL-STAT-007,s3r-1
+stat-data	version-feature	first_direct_byte of 3.5 files and links	case	reiserfs.h sd_first_direct_byte	REISER3-VAL-STAT-011,first-direct-byte-stale
+stat-data	version-feature	shared word: generation or device number	case	reiserfs.h stat_data union	REISER3-VAL-SPECIAL-003
+stat-data	version-feature	typical: no attribute bits	case	linux driver	REISER3-VAL-STAT-002
+stat-data	redundancy	n/a	n/a	one stat data item per object	
+stat-data	damage-interrupted	stat data missing	case	causes.md lost-leaf	REISER3-DMG-TREE-019
+stat-data	damage-interrupted	typical: sound stat data	case	linux driver	REISER3-VAL-STAT-002
+stat-data	damage-interrupted	unknown or contradicting file type, bad root	case	linux:fs/reiserfs/inode.c init_inode	REISER3-CHK-STAT-010,mode-contradicts-items,root-stat-bad
+super	members	reiserfs_super_block_v1,reiserfs_super_block	n/a	struct anchors	
+super	length-count	65536 bitmap blocks or more, s_bmap_nr 0	candidate	reiserfs.h s_bmap_nr, 16 bits	bmap-nr-zero
+super	length-count	block count beyond the image, or smaller than the device	case	linux:fs/reiserfs/super.c reiserfs_fill_super	REISER3-DMG-SUPER-016,volume-smaller-than-device
+super	length-count	block size 0 or impossible	candidate	linux:fs/reiserfs/super.c read_super_block	block-size-zero
+super	length-count	block size 512, 1024 or 8192	case	reiserfsprogs:mkreiserfs; linux:fs/reiserfs/super.c	REISER3-VAL-SUPER-012,REISER3-VAL-SUPER-013,REISER3-VAL-SUPER-014
+super	length-count	blocks beyond byte 2^32	case	reiserfs.h sb block count, 32 bits	REISER3-VAL-SUPER-017
+super	length-count	typical: block size 4096, superblock at byte 65536	case	linux:fs/reiserfs/super.c read_super_block	REISER3-VAL-SUPER-001
+super	length-count	volume grown or shrunk by resize	candidate	reiserfsprogs:resize_reiserfs	grown-volume,shrunk-stale-blocks
+super	encoding-case	bytes behind the magic in its 10-byte field	case	old writers	REISER3-VAL-SUPER-007
+super	encoding-case	label filling all 16 bytes	case	reiserfs.h s_label	REISER3-VAL-SUPER-024
+super	encoding-case	magics ReIsErFs and ReIsEr3Fs	case	reiserfs.h s_magic	REISER3-VAL-SUPER-002,REISER3-VAL-SUPER-003,REISER3-VAL-SUPER-004
+super	encoding-case	typical: magic ReIsEr2Fs	case	reiserfsprogs:mkreiserfs	REISER3-VAL-SUPER-001
+super	representation	old layout at 8 KiB, also with an older copy at 64 KiB	case	linux:fs/reiserfs/super.c reiserfs_fill_super	REISER3-VAL-SUPER-009,REISER3-VAL-SUPER-010
+super	representation	other data in the first 64 KiB	candidate	boot loaders and disk labels	boot-area-not-zero
+super	representation	typical: new layout at 64 KiB	case	reiserfsprogs:mkreiserfs	REISER3-VAL-SUPER-001
+super	nesting-depth	n/a	n/a	one fixed record, no chain	
+super	ordering	n/a	n/a	one record with fixed fields	
+super	holes-sparse	n/a	n/a	fixed fields; s_unused is not read	
+super	version-feature	3.5 volume, object-id map where 3.6 has UUID and label	case	reiserfs.h reiserfs_super_block_v1	REISER3-VAL-SUPER-002,REISER3-VAL-SUPER-023
+super	version-feature	attributes-cleared flag on or off	case	reiserfs.h reiserfs_attrs_cleared	REISER3-VAL-STAT-007,REISER3-VAL-STAT-006
+super	version-feature	hash code 0, known, unknown, ambiguous or wrong	case	linux:fs/reiserfs/super.c hash_function	REISER3-VAL-SUPER-021,REISER3-VAL-NAME-008,REISER3-VAL-NAME-009,REISER3-CHK-SUPER-022,hash-code-unset-ambiguous,hash-code-wrong,superblock-hash-code-wrong
+super	version-feature	s_version decides or is ignored, by the magic	case	linux:fs/reiserfs/super.c	REISER3-VAL-SUPER-004,REISER3-VAL-SUPER-006,REISER3-CHK-SUPER-005
+super	version-feature	typical: 3.6 with s_version agreeing with the magic	case	reiserfsprogs:mkreiserfs	REISER3-VAL-SUPER-001
+super	redundancy	older or newer copies in the log	case	linux:fs/reiserfs/journal.c replay	REISER3-VAL-JOURNAL-012,REISER3-DMG-SUPER-011,REISER3-VAL-SUPER-010
+super	redundancy	typical: the superblock at its home only	case	reiserfsprogs:mkreiserfs	REISER3-VAL-SUPER-001
+super	damage-interrupted	no magic at either place	case	linux:fs/reiserfs/super.c	REISER3-CHK-SUPER-008,REISER3-DMG-SUPER-011
+super	damage-interrupted	not unmounted or error state over a readable tree	case	reiserfs.h s_umount_state, s_fs_state	REISER3-VAL-SUPER-020,REISER3-VAL-JOURNAL-021
+super	damage-interrupted	rebuild, resize or mkreiserfs broken off	case	reiserfsprogs:fsck, resize_reiserfs, mkreiserfs	REISER3-DMG-SUPER-018,rebuild-tree-partial-tree,resize-shrink-interrupted,mkreiserfs-interrupted-journal,mkreiserfs-interrupted-no-root
+super	damage-interrupted	root block 0 or past the volume	case	linux:fs/reiserfs/super.c super-6519	REISER3-DMG-SUPER-018,root-block-outside
+super	damage-interrupted	typical: clean superblock	case	linux:fs/reiserfs/super.c	REISER3-VAL-SUPER-001
+symlink	members	-	n/a	target bytes in direct or indirect items (linux:fs/reiserfs/namei.c reiserfs_symlink)	
+symlink	length-count	longest target of the block size	case	linux:fs/reiserfs/namei.c reiserfs_symlink	REISER3-VAL-SYMLINK-007
+symlink	length-count	multiple of 8, no NUL	case	linux driver	REISER3-VAL-SYMLINK-004
+symlink	length-count	size far above the item	candidate	linux:fs/reiserfs/inode.c	file-size-impossible
+symlink	length-count	typical: short target, padded	case	linux driver	REISER3-VAL-SYMLINK-003
+symlink	encoding-case	target bytes that are no UTF-8	case	linux:fs/reiserfs/namei.c:1149	REISER3-VAL-NAME-006
+symlink	encoding-case	typical: ASCII target	case	linux driver	REISER3-VAL-SYMLINK-003
+symlink	representation	3.5 key under new stat data	case	linux:fs/reiserfs/namei.c reiserfs_symlink	REISER3-VAL-SYMLINK-005
+symlink	representation	behind an indirect item, or 3.6 direct key	case	mount and writer variants	REISER3-VAL-SYMLINK-002
+symlink	representation	ih_free_space 0, not 0xFFFF	case	linux:fs/reiserfs/namei.c	REISER3-VAL-SYMLINK-001
+symlink	representation	split over two items and leaves	case	linux:fs/reiserfs/tail_conversion.c	REISER3-VAL-SYMLINK-006
+symlink	representation	typical: direct item	case	linux driver	REISER3-VAL-SYMLINK-003
+symlink	nesting-depth	links that loop	case	linux symlink limit	REISER3-VAL-SYMLINK-008
+symlink	nesting-depth	typical: one link to a file or folder	case	linux driver	REISER3-VAL-DIR-018
+symlink	ordering	n/a	n/a	order of split items is their key offset, under representation	
+symlink	holes-sparse	n/a	n/a	a target has no holes	
+symlink	version-feature	3.5 volume	case	linux 3.5 driver	REISER3-VAL-SYMLINK-004,REISER3-VAL-STAT-011
+symlink	version-feature	typical: 3.6	case	linux driver	REISER3-VAL-SYMLINK-003
+symlink	redundancy	n/a	n/a	stored once	
+symlink	damage-interrupted	body lost	case	causes.md lost-leaf	REISER3-DMG-TREE-019
+symlink	damage-interrupted	typical: sound link	case	linux driver	REISER3-VAL-SYMLINK-003
+tree	members	block_head,disk_child,reiserfs_key,offset_v1,offset_v2,item_head	n/a	struct anchors	
+tree	length-count	internal node without a key	candidate	linux:fs/reiserfs/stree.c is_internal	empty-internal-node
+tree	length-count	item or key count too large, item length 0 or past the block	candidate	linux:fs/reiserfs/stree.c is_leaf, is_internal	leaf-count-past-block,internal-count-past-block,item-past-block,item-length-zero
+tree	length-count	typical: leaves and internal nodes with several items	case	linux:fs/reiserfs/stree.c	REISER3-VAL-TREE-004
+tree	encoding-case	n/a	n/a	keys and heads are integers	
+tree	representation	3.5 and 3.6 keys in one tree, chosen per item head	case	reiserfs.h item_head ih_version	REISER3-VAL-TREE-005,REISER3-VAL-TREE-006,item-version-other
+tree	representation	ih_version contradicts key type or item length	candidate	reiserfs.h item_head	ih-version-contradicts-item
+tree	representation	typical: 3.6 keys	case	linux:fs/reiserfs/reiserfs.h le_key_version	REISER3-VAL-TREE-005
+tree	representation	unknown key type	case	reiserfs.h TYPE_MAXTYPE	REISER3-CHK-TREE-012
+tree	nesting-depth	child pointer that leads back	case	linux:fs/reiserfs/stree.c search_by_key	REISER3-GRD-TREE-014
+tree	nesting-depth	height 4	case	linux driver	REISER3-VAL-TREE-002
+tree	nesting-depth	root is a leaf	case	reiserfsprogs:mkreiserfs	REISER3-VAL-TREE-001
+tree	nesting-depth	typical: root above leaves	case	linux:fs/reiserfs/stree.c search_by_key	REISER3-VAL-DIR-001
+tree	ordering	delimiting key with the top bit set	case	linux:fs/reiserfs/stree.c:44 comp_short_keys	REISER3-VAL-TREE-020
+tree	ordering	items or delimiting keys out of order	candidate	older kernels	items-out-of-order,delimiting-key-differs
+tree	ordering	key equal to a delimiting key	case	linux:fs/reiserfs/stree.c bin_search	REISER3-VAL-TREE-003
+tree	ordering	typical: items in key order	case	linux:fs/reiserfs/stree.c	REISER3-VAL-TREE-003
+tree	holes-sparse	bodies not contiguous behind the first directory item	candidate	linux:fs/reiserfs/stree.c is_leaf	unchecked-items-after-dir-item
+tree	holes-sparse	free space, child size or reserved words wrong or non-zero	candidate	reiserfs.h block_head, disk_child	free-space-wrong,child-size-field-differs,s3r-4,s3r-5
+tree	holes-sparse	typical: free space matches the items	case	reiserfs.h block_head	REISER3-VAL-TREE-004
+tree	version-feature	items without an object: bad-block list, safe links	case	linux:fs/reiserfs/super.c finish_unfinished	REISER3-VAL-TREE-009,REISER3-VAL-TREE-010,REISER3-VAL-FILE-001,stale-save-link
+tree	version-feature	right delimiting key in a leaf head unset or stale	case	reiserfs.h blk_right_delim_key	REISER3-VAL-TREE-011
+tree	version-feature	typical: one object, dir_id and objectid	case	reiserfs.h reiserfs_key	REISER3-VAL-TREE-008
+tree	redundancy	n/a	n/a	each node exists once; log copies are under log	
+tree	damage-interrupted	pointer past the volume	candidate	linux:fs/reiserfs/stree.c search_by_key	child-pointer-outside
+tree	damage-interrupted	typical: sound nodes	case	linux:fs/reiserfs/stree.c	REISER3-VAL-TREE-004
+tree	damage-interrupted	zeroed or wrong-level node	case	causes.md lost-leaf	REISER3-DMG-TREE-019
+xattr	members	reiserfs_xattr_header	n/a	struct anchors	
+xattr	length-count	empty value	case	linux:fs/reiserfs/xattr.c	REISER3-VAL-XATTR-006
+xattr	length-count	file shorter than the header	case	linux:fs/reiserfs/xattr.c reiserfs_xattr_get	REISER3-GRD-XATTR-011
+xattr	length-count	many attributes, folder in several items	case	linux:fs/reiserfs/xattr.c listxattr	REISER3-VAL-DIR-001
+xattr	length-count	typical: short value	case	linux:fs/reiserfs/xattr.c	REISER3-VAL-XATTR-005
+xattr	length-count	value over several blocks	case	linux:fs/reiserfs/xattr.c	REISER3-VAL-XATTR-007
+xattr	encoding-case	namespaces user, trusted and security	case	linux:fs/reiserfs/xattr_security.c:123	REISER3-VAL-XATTR-017
+xattr	encoding-case	trusted. names	case	linux:fs/reiserfs/xattr_trusted.c	REISER3-VAL-XATTR-004
+xattr	encoding-case	typical: folder name in upper-case hex, user.	case	linux:fs/reiserfs/xattr.c open_xa_dir	REISER3-VAL-XATTR-001
+xattr	encoding-case	unknown prefix	candidate	linux:fs/reiserfs/xattr.c	xattr-unknown-prefix
+xattr	representation	sum folded to 16 bits	case	linux:fs/reiserfs/xattr.c reiserfs_xattr_hash	REISER3-VAL-XATTR-009
+xattr	representation	typical: 32-bit sum	case	linux x86 driver	REISER3-VAL-XATTR-008
+xattr	nesting-depth	folder or link inside an object folder	candidate	damaged volume	xattr-dir-with-subdir-or-link
+xattr	nesting-depth	typical: privroot, xattrs, object folder, file	case	linux:fs/reiserfs/xattr.c	REISER3-VAL-XATTR-014
+xattr	ordering	n/a	n/a	attributes are folder entries; order is under directory	
+xattr	holes-sparse	no .reiserfs_priv at all	case	kernels without attributes	REISER3-VAL-XATTR-016
+xattr	holes-sparse	typical: root with .reiserfs_priv	case	linux:fs/reiserfs/xattr.c	REISER3-VAL-XATTR-014
+xattr	version-feature	of the root, devices, links and other nodes	case	linux:fs/reiserfs/xattr.c	REISER3-VAL-XATTR-002,REISER3-VAL-XATTR-003,REISER3-VAL-XATTR-004
+xattr	version-feature	old-format object on an upgraded volume	candidate	mount -o conv	xattr-on-v1-object
+xattr	version-feature	typical: attributes of files	case	linux driver	REISER3-VAL-XATTR-001
+xattr	version-feature	user names like the hidden folder below the root	case	linux:fs/reiserfs/dir.c is_privroot_deh	REISER3-VAL-XATTR-015
+xattr	redundancy	left folder of a deleted object	case	linux:fs/reiserfs/xattr.c reiserfs_delete_xattrs	REISER3-VAL-XATTR-013,xattr-orphan-dir
+xattr	redundancy	typical: one folder per object	case	linux driver	REISER3-VAL-XATTR-001
+xattr	damage-interrupted	entry without stat data	case	causes.md lost-leaf	REISER3-DMG-TREE-019
+xattr	damage-interrupted	typical: sum and magic right	case	linux driver	REISER3-VAL-XATTR-005
+xattr	damage-interrupted	wrong magic over a sound value	candidate	linux:fs/reiserfs/xattr.c:724	xattr-wrong-magic
+xattr	damage-interrupted	wrong sum	case	linux:fs/reiserfs/xattr.c reiserfs_xattr_get	REISER3-CHK-XATTR-010

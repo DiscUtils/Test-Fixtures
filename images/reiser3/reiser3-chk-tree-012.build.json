@@ -1,0 +1,346 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "reiser3-chk-tree-012",
+  "catalog": "reiser3",
+  "built_as": "reiserfs-chk-tree-012",
+  "dependencies": [
+    {
+      "name": "reiserfsprogs",
+      "version": "3.6.27",
+      "pin": "v3.6.27",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "6.12.0-reiserfs",
+      "pin": "v6.12 (kernel.org tarball sha256 git:adc218676eef..., configuration 6.12-reiserfs)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2027-01-02T05:42:08.557Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "12M",
+        "$WORK/reiserfs-chk-tree-012-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:42:08.558Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:42:08.630Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkreiserfs",
+        "-f",
+        "-f",
+        "-q",
+        "--format",
+        "3.6",
+        "-u",
+        "d36ecd11-eba6-47dc-81de-0c3c4d227b47",
+        "-s",
+        "513",
+        "$WORK/reiserfs-chk-tree-012-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:42:08.640Z",
+      "cases_introduced": [
+        "REISERFS-CHK-TREE-012"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:42:08.743Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2027-01-02T05:42:08.806Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$REPO/.claude/skills/corpus-base-setup/scripts/vm/vm-run.sh",
+        "--kernel",
+        "6.12-reiserfs",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/reiserfs-chk-tree-012-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "reiserfs",
+        "--env",
+        "$TOOLS/env-reiserfs.tsv",
+        "steps",
+        "--opts",
+        "noatime,user_xattr,acl,attrs",
+        "--seed",
+        "reiserfs",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:42:13.975Z",
+      "cases_introduced": [
+        "REISERFS-CHK-TREE-012"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:42:10.938Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2027-01-02T05:42:11.128Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "reiserfs",
+        "-o",
+        "noatime,user_xattr,acl,attrs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:42:11.192Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:42:11.410Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:42:11.416Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:42:11.591Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/REISERFS-CHK-TREE-012"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:42:11.598Z",
+      "cases_introduced": [
+        "REISERFS-CHK-TREE-012"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:42:11.805Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/REISERFS-CHK-TREE-012/sound"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:42:11.812Z",
+      "cases_introduced": [
+        "REISERFS-CHK-TREE-012"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:42:12.004Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-reiserfs/scripts/ops.py",
+        "files",
+        "$MOUNT/cases/REISERFS-CHK-TREE-012/sound",
+        "sound-file-%02d",
+        "0",
+        "30",
+        "700",
+        "--root",
+        "$MOUNT",
+        "--seed",
+        "reiserfs",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:42:12.240Z",
+      "cases_introduced": [
+        "REISERFS-CHK-TREE-012"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:42:12.423Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/REISERFS-CHK-TREE-012/broken"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:42:12.432Z",
+      "cases_introduced": [
+        "REISERFS-CHK-TREE-012"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:42:12.692Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-reiserfs/scripts/ops.py",
+        "files",
+        "$MOUNT/cases/REISERFS-CHK-TREE-012/broken",
+        "filler-file-%02d",
+        "0",
+        "20",
+        "700",
+        "--root",
+        "$MOUNT",
+        "--seed",
+        "reiserfs",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:42:12.946Z",
+      "cases_introduced": [
+        "REISERFS-CHK-TREE-012"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:42:13.148Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/REISERFS-CHK-TREE-012/broken/target.bin",
+        "--seed",
+        "reiserfs",
+        "--identity",
+        "/cases/REISERFS-CHK-TREE-012/broken/target.bin",
+        "--size",
+        "8192",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:42:13.330Z",
+      "cases_introduced": [
+        "REISERFS-CHK-TREE-012"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:42:13.531Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-reiserfs/scripts/ops.py",
+        "files",
+        "$MOUNT/cases/REISERFS-CHK-TREE-012/broken",
+        "filler-file-%02d",
+        "20",
+        "20",
+        "700",
+        "--root",
+        "$MOUNT",
+        "--seed",
+        "reiserfs",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:42:13.742Z",
+      "cases_introduced": [
+        "REISERFS-CHK-TREE-012"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:42:13.947Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:42:13.970Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:42:14.159Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:42:14.217Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:42:14.199Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 6.12.0-reiserfs; 0 reiserfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2027-01-02T05:42:14.270Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: 344a2861797b47bb59e927d7f7c346444378a3e9e3b01189333d0d3b8de591db, content seed reiserfs: the steps above ran once for every design on this base; the disks are copies of its disks"
+    },
+    {
+      "timestamp": "2027-01-02T05:42:14.364Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-reiserfs/scripts/reiserfsedit.py",
+        "$WORK/reiserfs-chk-tree-012-img0.dd",
+        "--",
+        "head",
+        "/cases/REISERFS-CHK-TREE-012/broken/target.bin",
+        "indirect",
+        "1",
+        "@15",
+        "hex:50"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:42:14.411Z",
+      "cases_introduced": [
+        "REISERFS-CHK-TREE-012"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:42:14.521Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-reiserfs/scripts/reiserfsedit.py $WORK/reiserfs-chk-tree-012-img0.dd -- head /cases/REISERFS-CHK-TREE-012/broken/target.bin indirect 1 @15 hex:50",
+      "cases_introduced": [
+        "REISERFS-CHK-TREE-012"
+      ]
+    }
+  ],
+  "design": "3cc9d5e2664908764bd45fbdbca6ddb1e9d16e6d9a25a616510a883d40ca20b2"
+}

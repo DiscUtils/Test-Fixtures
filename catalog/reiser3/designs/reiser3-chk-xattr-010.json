@@ -1,0 +1,128 @@
+{
+ "slug": "reiser3-chk-xattr-010",
+ "purpose": "The header of one attribute value holds a sum that does not match the value.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "12M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "4c1bb168-226d-443e-85b0-f71fa4448079",
+   "-s",
+   "513",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/REISERFS-CHK-XATTR-010"
+   ],
+   "case": [
+    "REISER3-CHK-XATTR-010"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/REISERFS-CHK-XATTR-010/subject-file",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/REISERFS-CHK-XATTR-010/subject-file",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "REISER3-CHK-XATTR-010"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/REISERFS-CHK-XATTR-010/other-file",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/REISERFS-CHK-XATTR-010/other-file",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "REISER3-CHK-XATTR-010"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "setxattr",
+    "$MOUNT/cases/REISERFS-CHK-XATTR-010/subject-file",
+    "757365722e64616d61676564",
+    "7468652076616c756520617320697420776173207772697474656e"
+   ],
+   "case": [
+    "REISER3-CHK-XATTR-010"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "setxattr",
+    "$MOUNT/cases/REISERFS-CHK-XATTR-010/subject-file",
+    "757365722e736f756e64",
+    "6120736f756e642076616c7565"
+   ],
+   "case": [
+    "REISER3-CHK-XATTR-010"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "setxattr",
+    "$MOUNT/cases/REISERFS-CHK-XATTR-010/other-file",
+    "757365722e736f756e64",
+    "616e6f7468657220736f756e642076616c7565"
+   ],
+   "case": [
+    "REISER3-CHK-XATTR-010"
+   ]
+  },
+  {
+   "argv": [
+    "$REISERFSEDIT",
+    "$IMG",
+    "--",
+    "value",
+    "/cases/REISERFS-CHK-XATTR-010/subject-file",
+    "user.damaged",
+    "h_hash",
+    "1"
+   ],
+   "where": "host",
+   "case": [
+    "REISER3-CHK-XATTR-010"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-CHK-XATTR-010": "A reader that does not compare the sum returns a damaged value as sound; its user sees a wrong value where the driver gives an error for that attribute."
+ },
+ "kernel_warnings_expected": true
+}

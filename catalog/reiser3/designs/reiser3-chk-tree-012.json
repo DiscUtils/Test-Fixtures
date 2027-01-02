@@ -1,0 +1,149 @@
+{
+ "slug": "reiser3-chk-tree-012",
+ "purpose": "The item head of one file body has a 3.6 key of type 5, which does not exist.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "12M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "d36ecd11-eba6-47dc-81de-0c3c4d227b47",
+   "-s",
+   "513",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/REISERFS-CHK-TREE-012"
+   ],
+   "case": [
+    "REISER3-CHK-TREE-012"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/REISERFS-CHK-TREE-012/sound"
+   ],
+   "case": [
+    "REISER3-CHK-TREE-012"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "files",
+    "$MOUNT/cases/REISERFS-CHK-TREE-012/sound",
+    "sound-file-%02d",
+    "0",
+    "30",
+    "700",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ],
+   "case": [
+    "REISER3-CHK-TREE-012"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/REISERFS-CHK-TREE-012/broken"
+   ],
+   "case": [
+    "REISER3-CHK-TREE-012"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "files",
+    "$MOUNT/cases/REISERFS-CHK-TREE-012/broken",
+    "filler-file-%02d",
+    "0",
+    "20",
+    "700",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ],
+   "case": [
+    "REISER3-CHK-TREE-012"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/REISERFS-CHK-TREE-012/broken/target.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/REISERFS-CHK-TREE-012/broken/target.bin",
+    "--size",
+    "8192"
+   ],
+   "case": [
+    "REISER3-CHK-TREE-012"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "files",
+    "$MOUNT/cases/REISERFS-CHK-TREE-012/broken",
+    "filler-file-%02d",
+    "20",
+    "20",
+    "700",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ],
+   "case": [
+    "REISER3-CHK-TREE-012"
+   ]
+  },
+  {
+   "argv": [
+    "$REISERFSEDIT",
+    "$IMG",
+    "--",
+    "head",
+    "/cases/REISERFS-CHK-TREE-012/broken/target.bin",
+    "indirect",
+    "1",
+    "@15",
+    "hex:50"
+   ],
+   "where": "host",
+   "case": [
+    "REISER3-CHK-TREE-012"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-CHK-TREE-012": "A reader that guesses or skips an item of unknown type instead of failing the leaf goes on in silence; its user sees a short file or garbage without an error."
+ },
+ "kernel_warnings_expected": true
+}

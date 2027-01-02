@@ -1,0 +1,121 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "reiser3-dmg-journal-005",
+  "catalog": "reiser3",
+  "images": [
+    {
+      "file": "reiser3-dmg-journal-005-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "f7b050feedb2ba69bba2b3f3898b7ce6b206181271b3ba5c4dfdd8b15bec3a34",
+      "published": {
+        "path": "reiser3-1/reiser3-dmg-journal-005-img0.vhdx.zst",
+        "bytes": 1669,
+        "sha256": "841c206e5f7135cca06b9305e704f48ec0a9978ba0a2365058c6b1af77f75adf"
+      }
+    }
+  ],
+  "missing_devices": [
+    {
+      "device": 1,
+      "role": "log"
+    }
+  ],
+  "views": [
+    {
+      "file": "reiser3-dmg-journal-005.view.jsonl",
+      "bytes": 140,
+      "sha256": "8c30cfd8d68fc292c4eadd1dc2def9dfc52ad17d566e8320c560f8f591290eb1",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "user_xattr",
+        "acl",
+        "attrs",
+        "jdev=/dev/vdb"
+      ],
+      "published": {
+        "path": "reiser3-1/reiser3-dmg-journal-005.view.jsonl.zst",
+        "bytes": 147,
+        "sha256": "9bc3cfc0bdd7666fb229b0d8ab4d12569bbc472686cb0b28402907d159a8fc23"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "reiser3-dmg-journal-005.dump.txt",
+      "bytes": 7123,
+      "sha256": "e45bd40570484f902f8ed5b432f5e042db25197da4e1ad0900845017ce6642a2",
+      "tool": "reiserfsprogs",
+      "published": {
+        "path": "reiser3-1/reiser3-dmg-journal-005.dump.txt.zst",
+        "bytes": 1409,
+        "sha256": "7e6acda5e4b4616f4899032f9e217a662e8746611ae95c0d67e72f65b17763db"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "reiser3-dmg-journal-005.tally.json",
+      "bytes": 1027,
+      "sha256": "f96b9fc4c2c795f86944c02dbede085bc1d01805e0c0fcb9573ca7fd0e0c8e15",
+      "published": {
+        "path": "reiser3-1/reiser3-dmg-journal-005.tally.json.zst",
+        "bytes": 473,
+        "sha256": "f2c8f30099c48caef8990608ab51e887328c06450ab5425abbe004501e95fd20"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "reiserfsprogs",
+      "version": "3.6.27",
+      "pin": "v3.6.27",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "6.12.0-reiserfs",
+      "pin": "v6.12 (kernel.org tarball sha256 git:adc218676eef..., configuration 6.12-reiserfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "refuses",
+    "not_compared": [
+      "reiser3:statfs_bfree",
+      "reiser3:statfs_bavail",
+      "reiser3:statfs_bsize",
+      "reiser3:statfs_frsize",
+      "reiser3:statfs_blocks",
+      "reiser3:statfs_files",
+      "reiser3:statfs_ffree",
+      "reiser3:statfs_namemax",
+      "reiser3:statfs_flags",
+      "reiser3:mount_options",
+      "reiser3:replayed",
+      "reiser3:blksize",
+      "reiser3:blocks",
+      "reiser3:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "REISER3-DMG-JOURNAL-005",
+        "class": "DMG",
+        "volume": true,
+        "edit": "the disk with the log is left out.",
+        "result": "refuses",
+        "basis": "defined",
+        "fails": "the volume",
+        "still_reads": "nothing through the driver, which refuses the mount when it cannot open the log device",
+        "limit": {
+          "seconds": 10,
+          "memory_mb": 256
+        },
+        "mistake": "A reader that is given the main volume without its lost log device shows the old state as if it were current; its user is not told that the last changes are missing.",
+        "proven": true
+      }
+    ]
+  }
+}

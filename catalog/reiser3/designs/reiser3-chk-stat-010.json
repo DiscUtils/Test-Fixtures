@@ -1,0 +1,91 @@
+{
+ "slug": "reiser3-chk-stat-010",
+ "purpose": "The stat data of one file has a mode whose type bits name no file type.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "12M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "2c5a2b74-0998-4390-8eb9-1b7739da09e3",
+   "-s",
+   "513",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/REISERFS-CHK-STAT-010"
+   ],
+   "case": [
+    "REISER3-CHK-STAT-010"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/REISERFS-CHK-STAT-010/file-of-unknown-type",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/REISERFS-CHK-STAT-010/file-of-unknown-type",
+    "--size",
+    "5000"
+   ],
+   "case": [
+    "REISER3-CHK-STAT-010"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/REISERFS-CHK-STAT-010/neighbour-file",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/REISERFS-CHK-STAT-010/neighbour-file",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "REISER3-CHK-STAT-010"
+   ]
+  },
+  {
+   "argv": [
+    "$REISERFSEDIT",
+    "$IMG",
+    "--",
+    "stat",
+    "/cases/REISERFS-CHK-STAT-010/file-of-unknown-type",
+    "mode",
+    "12708"
+   ],
+   "where": "host",
+   "case": [
+    "REISER3-CHK-STAT-010"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-CHK-STAT-010": "A reader that takes an unknown file type in the mode for a regular file shows the object as something it is not; its user sees an ordinary file instead of an error."
+ },
+ "kernel_warnings_expected": true
+}

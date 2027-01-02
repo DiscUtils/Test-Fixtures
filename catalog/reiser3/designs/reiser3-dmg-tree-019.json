@@ -1,0 +1,147 @@
+{
+ "slug": "reiser3-dmg-tree-019",
+ "purpose": "One leaf of the tree is all zeros while the rest is sound, and the folder entries of its files remain.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "12M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "4b46d433-8aec-44e3-8d6d-c41f9906ed40",
+   "-s",
+   "513",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/REISERFS-DMG-TREE-019"
+   ],
+   "case": [
+    "REISER3-DMG-TREE-019"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/REISERFS-DMG-TREE-019/sound"
+   ],
+   "case": [
+    "REISER3-DMG-TREE-019"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "files",
+    "$MOUNT/cases/REISERFS-DMG-TREE-019/sound",
+    "sound-file-%02d",
+    "0",
+    "30",
+    "700",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ],
+   "case": [
+    "REISER3-DMG-TREE-019"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/REISERFS-DMG-TREE-019/broken"
+   ],
+   "case": [
+    "REISER3-DMG-TREE-019"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "files",
+    "$MOUNT/cases/REISERFS-DMG-TREE-019/broken",
+    "filler-file-%02d",
+    "0",
+    "20",
+    "700",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ],
+   "case": [
+    "REISER3-DMG-TREE-019"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/REISERFS-DMG-TREE-019/broken/target.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/REISERFS-DMG-TREE-019/broken/target.bin",
+    "--size",
+    "8192"
+   ],
+   "case": [
+    "REISER3-DMG-TREE-019"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "files",
+    "$MOUNT/cases/REISERFS-DMG-TREE-019/broken",
+    "filler-file-%02d",
+    "20",
+    "20",
+    "700",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ],
+   "case": [
+    "REISER3-DMG-TREE-019"
+   ]
+  },
+  {
+   "argv": [
+    "$REISERFSEDIT",
+    "$IMG",
+    "--",
+    "leaf",
+    "/cases/REISERFS-DMG-TREE-019/broken/target.bin",
+    "@0",
+    "zero:4096"
+   ],
+   "where": "host",
+   "case": [
+    "REISER3-DMG-TREE-019"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-DMG-TREE-019": "A reader that takes a zeroed leaf for an empty one says nothing about it; its user misses files, or finds them empty, without a word."
+ },
+ "kernel_warnings_expected": true
+}

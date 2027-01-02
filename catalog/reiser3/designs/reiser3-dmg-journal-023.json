@@ -1,0 +1,98 @@
+{
+ "slug": "reiser3-dmg-journal-023",
+ "purpose": "The journal header block of a crashed volume is zeros, and the log has gone round once, so the oldest waiting transaction lies behind newer ones.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "128M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "233bc9d5-3fab-4aef-8b91-9359124ce92a",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs",
+   "data=journal"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/steps"
+   ],
+   "case": [
+    "REISER3-DMG-JOURNAL-023"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/keep",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/keep",
+    "--size",
+    "7000"
+   ],
+   "case": [
+    "REISER3-DMG-JOURNAL-023"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "steps",
+    "$MOUNT",
+    "t",
+    "1",
+    "95",
+    "400000",
+    "-",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ],
+   "case": [
+    "REISER3-DMG-JOURNAL-023"
+   ]
+  },
+  {
+   "crash": "poweroff",
+   "case": [
+    "REISER3-DMG-JOURNAL-023"
+   ]
+  },
+  {
+   "argv": [
+    "$REISERFSEDIT",
+    "$IMG",
+    "--",
+    "loghead",
+    "@0",
+    "zero:44"
+   ],
+   "where": "host",
+   "case": [
+    "REISER3-DMG-JOURNAL-023"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-DMG-JOURNAL-023": "A reader that takes an empty journal header to say that nothing waits, or that replays from the first transaction in the log instead of searching for the oldest by number, gets another tree; its user sees an empty volume or files that cannot be opened."
+ },
+ "kernel_warnings_expected": true
+}

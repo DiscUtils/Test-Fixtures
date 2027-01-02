@@ -1,0 +1,91 @@
+{
+ "slug": "reiser3-dmg-super-011",
+ "purpose": "The first sector of the superblock at byte 65536 is zeros, while the log still holds older copies of the superblock.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "64M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "5e2b94cd-e316-4eb7-a021-9644eb53568e",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.txt",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "REISER3-DMG-SUPER-011"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/d"
+   ],
+   "case": [
+    "REISER3-DMG-SUPER-011"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/d/b.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/d/b.bin",
+    "--size",
+    "20000"
+   ],
+   "case": [
+    "REISER3-DMG-SUPER-011"
+   ]
+  },
+  {
+   "argv": [
+    "$REISERFSEDIT",
+    "$IMG",
+    "--",
+    "super",
+    "@0",
+    "zero:512"
+   ],
+   "where": "host",
+   "case": [
+    "REISER3-DMG-SUPER-011"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-DMG-SUPER-011": "A reader that searches the volume for a magic after the superblock was lost takes an old copy in the log for the real one; its user sees an old or broken state without a word."
+ },
+ "refuses": true,
+ "break_steps": 1,
+ "refusal": "find super block",
+ "kernel_warnings_expected": true
+}

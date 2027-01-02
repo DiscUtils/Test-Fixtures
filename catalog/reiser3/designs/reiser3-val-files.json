@@ -1,0 +1,412 @@
+{
+ "slug": "reiser3-val-files",
+ "purpose": "How files lie on a 3.6 volume with a short log: blocks, tails, holes, offsets past 4 GiB.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "40M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "9339d222-afe2-4778-8ca1-3c9fdb264de2",
+   "-s",
+   "513",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs",
+   "tails=on"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/file-of-one-thousand-bytes",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/file-of-one-thousand-bytes",
+    "--size",
+    "1000"
+   ],
+   "case": [
+    "REISER3-VAL-SUPER-003"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/REISERFS-VAL-FILE-004"
+   ],
+   "case": [
+    "REISER3-VAL-FILE-004"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/cases/REISERFS-VAL-FILE-004/empty-file"
+   ],
+   "case": [
+    "REISER3-VAL-FILE-004"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/REISERFS-VAL-FILE-004/neighbour-file",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/REISERFS-VAL-FILE-004/neighbour-file",
+    "--size",
+    "25"
+   ],
+   "case": [
+    "REISER3-VAL-FILE-004"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/REISERFS-VAL-FILE-005"
+   ],
+   "case": [
+    "REISER3-VAL-FILE-005"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/REISERFS-VAL-FILE-005/sparse-file",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/REISERFS-VAL-FILE-005/sparse-file",
+    "--ranges",
+    "0:4096,12288:4096"
+   ],
+   "case": [
+    "REISER3-VAL-FILE-005"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/REISERFS-VAL-FILE-005/sparse-long-file",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/REISERFS-VAL-FILE-005/sparse-long-file",
+    "--ranges",
+    "0:4096,12582912:4096"
+   ],
+   "case": [
+    "REISER3-VAL-FILE-005"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/REISERFS-VAL-FILE-005/sparse-tail-file",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/REISERFS-VAL-FILE-005/sparse-tail-file",
+    "--ranges",
+    "0:4096,12288:100"
+   ],
+   "case": [
+    "REISER3-VAL-FILE-005"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/REISERFS-VAL-FILE-009"
+   ],
+   "case": [
+    "REISER3-VAL-FILE-009"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/REISERFS-VAL-FILE-009/over-four-gib-file",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/REISERFS-VAL-FILE-009/over-four-gib-file",
+    "--ranges",
+    "0:4096,1073741824:4096,5368709120:4096"
+   ],
+   "case": [
+    "REISER3-VAL-FILE-009"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/REISERFS-VAL-TAIL-001"
+   ],
+   "case": [
+    "REISER3-VAL-TAIL-001"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/REISERFS-VAL-TAIL-001/small-direct-file",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/REISERFS-VAL-TAIL-001/small-direct-file",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "REISER3-VAL-TAIL-001"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "files",
+    "$MOUNT/cases/REISERFS-VAL-TAIL-001",
+    "long-direct-file-%d",
+    "1",
+    "6",
+    "3900",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ],
+   "case": [
+    "REISER3-VAL-TAIL-001"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/REISERFS-VAL-TAIL-002"
+   ],
+   "case": [
+    "REISER3-VAL-TAIL-002"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/REISERFS-VAL-TAIL-002/head-and-tail-file",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/REISERFS-VAL-TAIL-002/head-and-tail-file",
+    "--size",
+    "5000"
+   ],
+   "case": [
+    "REISER3-VAL-TAIL-002"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/REISERFS-VAL-TAIL-004"
+   ],
+   "case": [
+    "REISER3-VAL-TAIL-004"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/REISERFS-VAL-TAIL-004/padded-item-file",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/REISERFS-VAL-TAIL-004/padded-item-file",
+    "--size",
+    "16"
+   ],
+   "case": [
+    "REISER3-VAL-TAIL-004"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-TAIL-004"
+   ]
+  },
+  {
+   "argv": [
+    "truncate",
+    "-s",
+    "9",
+    "$MOUNT/cases/REISERFS-VAL-TAIL-004/padded-item-file"
+   ],
+   "case": [
+    "REISER3-VAL-TAIL-004"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/REISERFS-VAL-TAIL-004/sound-file",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/REISERFS-VAL-TAIL-004/sound-file",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "REISER3-VAL-TAIL-004"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/REISERFS-VAL-TREE-005"
+   ],
+   "case": [
+    "REISER3-VAL-TREE-005"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/REISERFS-VAL-TREE-005/names-folder"
+   ],
+   "case": [
+    "REISER3-VAL-TREE-005"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "files",
+    "$MOUNT/cases/REISERFS-VAL-TREE-005/names-folder",
+    "name-number-%03d",
+    "0",
+    "600",
+    "16",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ],
+   "case": [
+    "REISER3-VAL-TREE-005"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/REISERFS-VAL-TREE-005/sparse-file.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/REISERFS-VAL-TREE-005/sparse-file.bin",
+    "--ranges",
+    "0:4096,1048576:4096,4299161600:4096,5368705024:4096"
+   ],
+   "case": [
+    "REISER3-VAL-TREE-005"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-o",
+    "remount,notail",
+    "$MOUNT"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/REISERFS-VAL-TAIL-006"
+   ],
+   "case": [
+    "REISER3-VAL-TAIL-006"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/REISERFS-VAL-TAIL-006/one-block-pointer-file",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/REISERFS-VAL-TAIL-006/one-block-pointer-file",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "REISER3-VAL-TAIL-006"
+   ]
+  },
+  {
+   "argv": [
+    "$REISERFSEDIT",
+    "$IMG",
+    "--",
+    "block",
+    "0",
+    "@0",
+    "fill:ee:4096"
+   ],
+   "where": "host",
+   "case": [
+    "REISER3-VAL-FILE-005"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-VAL-SUPER-003": "A reader that knows only the magics ReIsErFs and ReIsEr2Fs rejects a 3.6 volume with its own journal size or place (ReIsEr3Fs); its user sees no file system.",
+  "REISER3-VAL-FILE-004": "A reader that expects a data item after the stat data takes the next object's item or reports damage; its user sees foreign data or an error for an empty file.",
+  "REISER3-VAL-FILE-005": "A reader that follows block pointer 0, or skips it, instead of giving a block of zeros returns the start of the volume or moves all later data; its user sees wrong content in a sparse file.",
+  "REISER3-VAL-FILE-009": "A reader that keeps sizes or key offsets in 32 bits wraps at 4 GiB; its user sees a small file or data from the wrong place.",
+  "REISER3-VAL-TAIL-001": "A reader that follows only block pointers finds none in a small file; its user sees an empty file or an error.",
+  "REISER3-VAL-TAIL-002": "A reader that reads a file either from block pointers or from a tail, never both, loses one part; its user sees the file without its end or its start.",
+  "REISER3-VAL-TAIL-004": "A reader that takes the length of a direct item for the length of the data adds the padding to 8 bytes; its user sees up to 7 extra bytes at the end of a small file.",
+  "REISER3-VAL-TREE-005": "A reader that reads all keys of internal nodes in one form, though they carry no version, compares wrong offsets and goes down to the wrong leaf; its user misses parts of large files or folder entries.",
+  "REISER3-VAL-TAIL-006": "A reader that expects every file below one block to be a tail takes the block pointer for content; its user sees 4 odd bytes or nothing instead of the file."
+ }
+}

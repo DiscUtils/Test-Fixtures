@@ -1,0 +1,156 @@
+{
+ "slug": "reiser3-chk-acl-006",
+ "purpose": "The access ACL of a file holds an entry of 8 bytes with the unknown tag 0x40, with a right attribute sum.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "12M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "a354bb83-e84c-42dd-9d0c-0fffb6830ef4",
+   "-s",
+   "513",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/REISERFS-CHK-ACL-006"
+   ],
+   "case": [
+    "REISER3-CHK-ACL-006"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/REISERFS-CHK-ACL-006/tag",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/REISERFS-CHK-ACL-006/tag",
+    "--size",
+    "8"
+   ],
+   "case": [
+    "REISER3-CHK-ACL-006"
+   ]
+  },
+  {
+   "argv": [
+    "chmod",
+    "640",
+    "$MOUNT/cases/REISERFS-CHK-ACL-006/tag"
+   ],
+   "case": [
+    "REISER3-CHK-ACL-006"
+   ]
+  },
+  {
+   "argv": [
+    "setfacl",
+    "-m",
+    "u:1000:rwx",
+    "$MOUNT/cases/REISERFS-CHK-ACL-006/tag"
+   ],
+   "case": [
+    "REISER3-CHK-ACL-006"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/REISERFS-CHK-ACL-006/sound",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/REISERFS-CHK-ACL-006/sound",
+    "--size",
+    "8"
+   ],
+   "case": [
+    "REISER3-CHK-ACL-006"
+   ]
+  },
+  {
+   "argv": [
+    "chmod",
+    "640",
+    "$MOUNT/cases/REISERFS-CHK-ACL-006/sound"
+   ],
+   "case": [
+    "REISER3-CHK-ACL-006"
+   ]
+  },
+  {
+   "argv": [
+    "setfacl",
+    "-m",
+    "u:1000:rwx",
+    "$MOUNT/cases/REISERFS-CHK-ACL-006/sound"
+   ],
+   "case": [
+    "REISER3-CHK-ACL-006"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/REISERFS-CHK-ACL-006/plain",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/REISERFS-CHK-ACL-006/plain",
+    "--size",
+    "8"
+   ],
+   "case": [
+    "REISER3-CHK-ACL-006"
+   ]
+  },
+  {
+   "argv": [
+    "$REISERFSEDIT",
+    "$IMG",
+    "--",
+    "value",
+    "/cases/REISERFS-CHK-ACL-006/tag",
+    "system.posix_acl_access",
+    "@16",
+    "hex:4000",
+    ";",
+    "value",
+    "/cases/REISERFS-CHK-ACL-006/tag",
+    "system.posix_acl_access",
+    "h_hash",
+    "+62"
+   ],
+   "where": "host",
+   "case": [
+    "REISER3-CHK-ACL-006"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-CHK-ACL-006": "A reader that guesses the length of an ACL entry with an unknown tag loses its place; its user sees invented rights from there on."
+ },
+ "kernel_warnings_expected": true
+}

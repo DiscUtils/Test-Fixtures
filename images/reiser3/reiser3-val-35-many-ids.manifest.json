@@ -1,0 +1,122 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "reiser3-val-35-many-ids",
+  "catalog": "reiser3",
+  "images": [
+    {
+      "file": "reiser3-val-35-many-ids-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 12582912,
+      "sha256": "7c938e260e8739bbc0c5724f40946af84474587ecc4f92bbf8452f540a27f440",
+      "published": {
+        "path": "reiser3-1/reiser3-val-35-many-ids-img0.vhdx.zst",
+        "bytes": 152208,
+        "sha256": "9b2dd2ac32f90c63f156f8c7767c425708a38f6c1d1acb3bd849c1616f4cb494"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "reiser3-val-35-many-ids.view.jsonl",
+      "bytes": 21991394,
+      "sha256": "6558206353caaece4b617369229a498dbc4e00d6109d25d0686fdb50fadf391d",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "user_xattr",
+        "acl"
+      ],
+      "published": {
+        "path": "reiser3-1/reiser3-val-35-many-ids.view.jsonl.zst",
+        "bytes": 72797,
+        "sha256": "a12c65bbdf664cb08ad567ce01835570a8a06646a0fd27b737ecdf41be4fde40"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "reiser3-val-35-many-ids.dump.txt",
+      "bytes": 3527887,
+      "sha256": "cc75cb0bf3b39a21fc416294ee53635d34d7adb3e15625882fb09f4f594f3fa5",
+      "tool": "reiserfsprogs",
+      "published": {
+        "path": "reiser3-1/reiser3-val-35-many-ids.dump.txt.zst",
+        "bytes": 272038,
+        "sha256": "ea79e3b412afa0943d17f25299e4e9dbf0ccc9b98f2712a9b45484288aef8183"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "reiser3-val-35-many-ids.tally.json",
+      "bytes": 12391792,
+      "sha256": "18e71776740440689cdfec709cd520bd7ff2c98337d5263e3175d4a88233e642",
+      "published": {
+        "path": "reiser3-1/reiser3-val-35-many-ids.tally.json.zst",
+        "bytes": 31478,
+        "sha256": "326712adeb6a595cc6348ce2b1b60f154ebcaecf6227d0c19aa3cfd4bac9c610"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "reiserfsprogs",
+      "version": "3.6.27",
+      "pin": "v3.6.27",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "5.10.0-reiserfs",
+      "pin": "v5.10 (kernel.org tarball sha256 git:2c85ebc57b3e..., configuration 5.10-reiserfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "reiser3:statfs_bfree",
+      "reiser3:statfs_bavail",
+      "reiser3:statfs_bsize",
+      "reiser3:statfs_frsize",
+      "reiser3:statfs_blocks",
+      "reiser3:statfs_files",
+      "reiser3:statfs_ffree",
+      "reiser3:statfs_namemax",
+      "reiser3:statfs_flags",
+      "reiser3:mount_options",
+      "reiser3:replayed",
+      "reiser3:blksize",
+      "reiser3:blocks",
+      "reiser3:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "REISER3-VAL-STAT-008",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-STAT-008"
+        ],
+        "holds": "reiser3:vol.old_owner_high>=1 & reiser3:inode.old & reiser3:inode.nlink>32767",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes the 16-bit owner, group or link count of old stat data as signed turns values above 32767 negative; its user sees a wrong owner.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-SUPER-023",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-SUPER-023"
+        ],
+        "holds": "reiser3:super.form=3.5 & reiser3:super.map_over_label",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that reads UUID and label from a 3.5 superblock, where the object-id map stands at these bytes, returns object numbers as text; its user sees a false volume label or UUID.",
+        "proven": false,
+        "unproven": "not-in-view"
+      }
+    ]
+  }
+}
