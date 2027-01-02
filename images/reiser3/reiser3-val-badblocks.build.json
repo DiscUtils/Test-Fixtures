@@ -1,0 +1,265 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "reiser3-val-badblocks",
+  "catalog": "reiser3",
+  "built_as": "reiserfs-val-badblocks",
+  "dependencies": [
+    {
+      "name": "reiserfsprogs",
+      "version": "3.6.27",
+      "pin": "v3.6.27",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "6.12.0-reiserfs",
+      "pin": "v6.12 (kernel.org tarball sha256 git:adc218676eef..., configuration 6.12-reiserfs)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2027-01-02T05:14:23.968Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$WORK/source"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:14:23.970Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:14:24.027Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-reiserfs/scripts/ops.py",
+        "numbers",
+        "$WORK/source/badblocks.txt",
+        "2000",
+        "2001",
+        "2500"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:14:24.060Z",
+      "cases_introduced": [
+        "REISERFS-VAL-TREE-009"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:14:24.150Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "12M",
+        "$WORK/reiserfs-val-badblocks-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:14:24.151Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:14:24.204Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkreiserfs",
+        "-f",
+        "-f",
+        "-q",
+        "--format",
+        "3.6",
+        "-u",
+        "fa58daf0-2a07-485d-a9df-1e71454fa35f",
+        "-s",
+        "513",
+        "-B",
+        "$WORK/source/badblocks.txt",
+        "$WORK/reiserfs-val-badblocks-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:14:24.226Z",
+      "cases_introduced": [
+        "REISERFS-VAL-TREE-009"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:14:24.329Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2027-01-02T05:14:24.392Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$REPO/.claude/skills/corpus-base-setup/scripts/vm/vm-run.sh",
+        "--kernel",
+        "6.12-reiserfs",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/reiserfs-val-badblocks-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "reiserfs",
+        "--env",
+        "$TOOLS/env-reiserfs.tsv",
+        "steps",
+        "--opts",
+        "noatime,user_xattr,acl,attrs",
+        "--seed",
+        "reiserfs",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:14:27.966Z",
+      "cases_introduced": [
+        "REISERFS-VAL-TREE-009"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:14:26.406Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2027-01-02T05:14:26.566Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "reiserfs",
+        "-o",
+        "noatime,user_xattr,acl,attrs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:14:26.635Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:14:26.820Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:14:26.825Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:14:27.000Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/first-file.txt",
+        "--seed",
+        "reiserfs",
+        "--identity",
+        "/first-file.txt",
+        "--size",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:14:27.160Z",
+      "cases_introduced": [
+        "REISERFS-VAL-TREE-009"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:14:27.327Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/folder-one"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:14:27.332Z",
+      "cases_introduced": [
+        "REISERFS-VAL-TREE-009"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:14:27.508Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/folder-one/inner-file.txt",
+        "--seed",
+        "reiserfs",
+        "--identity",
+        "/folder-one/inner-file.txt",
+        "--size",
+        "5000",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:14:27.658Z",
+      "cases_introduced": [
+        "REISERFS-VAL-TREE-009"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:14:27.826Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:14:27.844Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:14:28.021Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:14:28.088Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:14:28.166Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 6.12.0-reiserfs; 0 reiserfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2027-01-02T05:14:28.224Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: ff10c114542e65533fa32f6f6a9962c573ced0b78658306c82505b93f97639a2, content seed reiserfs: the steps above ran once for every design on this base; the disks are copies of its disks"
+    }
+  ],
+  "design": "7c02b13730971f4a790b4e058a76827f0c355fa7ccd4665fa8d2f2b65caa7262"
+}

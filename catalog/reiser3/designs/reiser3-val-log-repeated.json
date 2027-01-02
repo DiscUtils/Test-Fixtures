@@ -1,0 +1,126 @@
+{
+ "slug": "reiser3-val-log-repeated",
+ "purpose": "Eight transactions wait in the log, each with the same folder and superblock blocks again, while the superblock at its place says cleanly unmounted.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "64M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "ceafa579-99e6-4890-8673-eaac44fcf8c4",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/steps"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-016"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/keep",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/keep",
+    "--size",
+    "7000"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-016",
+    "REISER3-VAL-JOURNAL-021"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "steps",
+    "$MOUNT",
+    "t",
+    "1",
+    "4",
+    "20",
+    "-",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-016"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-016"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "reiserfs",
+    "-o",
+    "noatime,user_xattr,acl,attrs",
+    "$DEV",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-016"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "steps",
+    "$MOUNT",
+    "u",
+    "1",
+    "8",
+    "20",
+    "marker-t004",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-016"
+   ]
+  },
+  {
+   "crash": "poweroff",
+   "case": [
+    "REISER3-VAL-JOURNAL-016"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-VAL-JOURNAL-016": "A reader that keeps the first logged copy of a block when later transactions hold it again shows an intermediate state; its user misses the newest names or data.",
+  "REISER3-VAL-JOURNAL-021": "A reader that replays the log only when the state field says not cleanly unmounted misses transactions that wait under a clean state; its user sees the state before the last changes."
+ }
+}

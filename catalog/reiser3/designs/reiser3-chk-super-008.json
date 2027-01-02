@@ -1,0 +1,91 @@
+{
+ "slug": "reiser3-chk-super-008",
+ "purpose": "A volume whose superblock at byte 65536 has ten zero bytes for a magic, with no magic at byte 8192 either.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "64M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "5e2b94cd-e316-4eb7-a021-9644eb53568e",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.txt",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "REISER3-CHK-SUPER-008"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/d"
+   ],
+   "case": [
+    "REISER3-CHK-SUPER-008"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/d/b.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/d/b.bin",
+    "--size",
+    "20000"
+   ],
+   "case": [
+    "REISER3-CHK-SUPER-008"
+   ]
+  },
+  {
+   "argv": [
+    "$REISERFSEDIT",
+    "$IMG",
+    "--",
+    "super",
+    "s_magic",
+    "zero:10"
+   ],
+   "where": "host",
+   "case": [
+    "REISER3-CHK-SUPER-008"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-CHK-SUPER-008": "A reader that does not check the magic at both places opens a volume that is not ReiserFS; its user sees garbage instead of a refusal."
+ },
+ "refuses": true,
+ "break_steps": 1,
+ "refusal": "find super block",
+ "kernel_warnings_expected": true
+}

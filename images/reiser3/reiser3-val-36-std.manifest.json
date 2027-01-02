@@ -1,0 +1,118 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "reiser3-val-36-std",
+  "catalog": "reiser3",
+  "images": [
+    {
+      "file": "reiser3-val-36-std-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "0113d7fbc165dbfe608adffc736b124a5c6b6a0c45a1bca5f9d8d729983b3a39",
+      "published": {
+        "path": "reiser3-1/reiser3-val-36-std-img0.vhdx.zst",
+        "bytes": 21319,
+        "sha256": "e9865f08e6b13fdfe27ac4862cf4c9a733a05d2f9678815ba68979b8a918e043"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "reiser3-val-36-std.view.jsonl",
+      "bytes": 327955,
+      "sha256": "fd859fce20d782d8e4927ac228b2ec6d6aa7d0c4016479c29789876eebcfb32c",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "user_xattr",
+        "acl",
+        "attrs"
+      ],
+      "published": {
+        "path": "reiser3-1/reiser3-val-36-std.view.jsonl.zst",
+        "bytes": 18300,
+        "sha256": "4eefbdb0e4bafb60e594835eb8413268d88d6d2ce50ff99b5e365a30c94a4a45"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "reiser3-val-36-std.dump.txt",
+      "bytes": 231365,
+      "sha256": "f25a2a184ab2e4364a474ea1753fb5a25e4f9645c820b09cb380f2e8e9a4ad19",
+      "tool": "reiserfsprogs",
+      "published": {
+        "path": "reiser3-1/reiser3-val-36-std.dump.txt.zst",
+        "bytes": 10984,
+        "sha256": "62a07ea5902e53fceb92dce9736ea4330334fc335709595961c0e739793d87d1"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "reiser3-val-36-std.tally.json",
+      "bytes": 226378,
+      "sha256": "fb27681f9ecaa46908aca10e487af99279700f901345ce2090c6cc9bc1acd4c9",
+      "published": {
+        "path": "reiser3-1/reiser3-val-36-std.tally.json.zst",
+        "bytes": 2853,
+        "sha256": "194ebe4ad4428e178d532797d082bf32f33f6dffb90ec08f58b63b93630c7e75"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "reiserfsprogs",
+      "version": "3.6.27",
+      "pin": "v3.6.27",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "6.12.0-reiserfs",
+      "pin": "v6.12 (kernel.org tarball sha256 git:adc218676eef..., configuration 6.12-reiserfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "reiser3:statfs_bfree",
+      "reiser3:statfs_bavail",
+      "reiser3:statfs_bsize",
+      "reiser3:statfs_frsize",
+      "reiser3:statfs_blocks",
+      "reiser3:statfs_files",
+      "reiser3:statfs_ffree",
+      "reiser3:statfs_namemax",
+      "reiser3:statfs_flags",
+      "reiser3:mount_options",
+      "reiser3:replayed",
+      "reiser3:blksize",
+      "reiser3:blocks",
+      "reiser3:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "REISER3-VAL-DIR-008",
+        "class": "VAL",
+        "volume": true,
+        "holds": "reiser3:vol.root_dotdot=no object",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that looks up the object behind every entry fails on the \"..\" of the root, which points to key (0,1) without stat data; its user cannot list the root or sees a broken entry.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-SUPER-001",
+        "class": "VAL",
+        "volume": true,
+        "holds": "reiser3:super.at=65536 & reiser3:super.magic=ReIsEr2Fs & reiser3:super.version=2",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that looks for the superblock elsewhere than at byte 65536 or does not know the magic ReIsEr2Fs does not recognise the volume; its user sees no file system.",
+        "proven": true
+      }
+    ]
+  }
+}

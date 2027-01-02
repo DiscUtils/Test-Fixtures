@@ -1,0 +1,108 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "reiser3-val-log",
+  "catalog": "reiser3",
+  "images": [
+    {
+      "file": "reiser3-val-log-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "b543fcd12f5a8894cc96778a2cefd920d13b5b1b837db40a5bed7e8b44dfdf33",
+      "published": {
+        "path": "reiser3-1/reiser3-val-log-img0.vhdx.zst",
+        "bytes": 2268,
+        "sha256": "6653831f30fcc8fc6789dddd86480a94807df68aee731358e4effb8c869adee1"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "reiser3-val-log.view.jsonl",
+      "bytes": 4347,
+      "sha256": "ffdf5b32a8bb0d3cd8f67bf26a7ed961d03d0bc89798a493b4a1e6ba83f5ba55",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "user_xattr",
+        "acl",
+        "attrs"
+      ],
+      "published": {
+        "path": "reiser3-1/reiser3-val-log.view.jsonl.zst",
+        "bytes": 899,
+        "sha256": "2ed6a2667bb1ac6405d7a4c9a0b53610f6adc64f54c35de2ac27896c50539ccc"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "reiser3-val-log.dump.txt",
+      "bytes": 7093,
+      "sha256": "9a6b7413bfc2a457dd967f8bc969a565e4122e90e07b79946dd180ce7e080d41",
+      "tool": "reiserfsprogs",
+      "published": {
+        "path": "reiser3-1/reiser3-val-log.dump.txt.zst",
+        "bytes": 1418,
+        "sha256": "37b1867d91f6ea0a30fe58bd8e88076746d724d72f234bc65f5aa48621df2c51"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "reiser3-val-log.tally.json",
+      "bytes": 5193,
+      "sha256": "7d0eb0a5960095c2e2c4117a64ae4ff7ce85bb4f5013f2d4aac4bab11252dd5f",
+      "published": {
+        "path": "reiser3-1/reiser3-val-log.tally.json.zst",
+        "bytes": 990,
+        "sha256": "d0b5651cef567d15e2267fc04dcc5c04ff4c8286cd8488122e643dde5e438570"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "reiserfsprogs",
+      "version": "3.6.27",
+      "pin": "v3.6.27",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "6.12.0-reiserfs",
+      "pin": "v6.12 (kernel.org tarball sha256 git:adc218676eef..., configuration 6.12-reiserfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "reiser3:statfs_bfree",
+      "reiser3:statfs_bavail",
+      "reiser3:statfs_bsize",
+      "reiser3:statfs_frsize",
+      "reiser3:statfs_blocks",
+      "reiser3:statfs_files",
+      "reiser3:statfs_ffree",
+      "reiser3:statfs_namemax",
+      "reiser3:statfs_flags",
+      "reiser3:mount_options",
+      "reiser3:replayed",
+      "reiser3:blksize",
+      "reiser3:blocks",
+      "reiser3:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "REISER3-VAL-JOURNAL-011",
+        "class": "VAL",
+        "volume": true,
+        "holds": "reiser3:log.waiting>=1 & reiser3:log.last>=1 & reiser3:log.size=8192",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that does not look at the log shows the tree before the last transactions; its user misses new files and sees old names, sizes and data.",
+        "proven": true
+      }
+    ]
+  }
+}

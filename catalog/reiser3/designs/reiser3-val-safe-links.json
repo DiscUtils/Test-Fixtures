@@ -1,0 +1,187 @@
+{
+ "slug": "reiser3-val-safe-links",
+ "purpose": "Safe links of 400 files that were deleted while they were open, over several leaves at the end of the tree.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "12M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "6ce6a901-8906-4bee-9417-fb8a30d9f116",
+   "-s",
+   "513",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/kept-files",
+    "$MOUNT/open-files"
+   ],
+   "case": [
+    "REISER3-VAL-TREE-020"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "files",
+    "$MOUNT/kept-files",
+    "keep-file-%03d",
+    "0",
+    "200",
+    "20",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ],
+   "case": [
+    "REISER3-VAL-TREE-020"
+   ]
+  },
+  {
+   "argv": [
+    "$FSOP",
+    "hold-unlinked",
+    "$MOUNT/open-files",
+    "--count",
+    "400",
+    "--size",
+    "10",
+    "--seed",
+    "$SEED",
+    "--identity-root",
+    "/open-files",
+    "--fsync"
+   ],
+   "case": [
+    "REISER3-VAL-TREE-020"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/later-files"
+   ],
+   "case": [
+    "REISER3-VAL-TREE-020"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "files",
+    "$MOUNT/later-files",
+    "later-file-%03d",
+    "0",
+    "120",
+    "20",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ],
+   "case": [
+    "REISER3-VAL-TREE-020"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "fsync",
+    "$MOUNT/open-files",
+    "$MOUNT/kept-files",
+    "$MOUNT/later-files",
+    "$MOUNT",
+    "$MOUNT/open-files",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-TREE-020"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "freeze",
+    "$DEV",
+    "frozen"
+   ],
+   "case": [
+    "REISER3-VAL-TREE-020"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "let-go",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-TREE-020"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-TREE-020"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "thaw",
+    "frozen",
+    "$DEV"
+   ],
+   "case": [
+    "REISER3-VAL-TREE-020"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "reiserfs",
+    "-o",
+    "ro",
+    "$DEV",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-TREE-020"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-TREE-020"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-VAL-TREE-020": "A reader that compares the parts of a key as signed numbers takes this delimiting key for the smallest and goes down on its wrong side; its user is told that files do not exist."
+ }
+}

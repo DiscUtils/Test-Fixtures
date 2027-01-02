@@ -1,0 +1,272 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "reiser3-val-xattr",
+  "catalog": "reiser3",
+  "images": [
+    {
+      "file": "reiser3-val-xattr-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "aa7ad5d130333a94c809f1816c21e5987bd5073a79cd7af55c9369a582af2c49",
+      "published": {
+        "path": "reiser3-1/reiser3-val-xattr-img0.vhdx.zst",
+        "bytes": 9943,
+        "sha256": "7a101ae61f74f15ec0d2f4bd4dbb1da4bf9d931bdd0c5e13e9e2bc99d1e28381"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "reiser3-val-xattr.view.jsonl",
+      "bytes": 39247,
+      "sha256": "6139467b9c3a629338ac3c5decf506ea84326eaa415b212362710c87fbfc3e0f",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "user_xattr",
+        "acl",
+        "attrs"
+      ],
+      "published": {
+        "path": "reiser3-1/reiser3-val-xattr.view.jsonl.zst",
+        "bytes": 3974,
+        "sha256": "ff8c9e831298d7dbca864e24e86d629fa40e9dc53dfaddb4466c35220e043afa"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "reiser3-val-xattr.dump.txt",
+      "bytes": 69023,
+      "sha256": "92a64a530f4ea5a93ae8d4b49ffbd0351ad06c190d06b02c6afc1d5d4f1bab3d",
+      "tool": "reiserfsprogs",
+      "published": {
+        "path": "reiser3-1/reiser3-val-xattr.dump.txt.zst",
+        "bytes": 5730,
+        "sha256": "7792b17bc53117e84d22408ce5ec516749d7a3e04145a2d3701dfb6dff0413b9"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "reiser3-val-xattr.tally.json",
+      "bytes": 43388,
+      "sha256": "47a91fff6bd51bd3c2d3b2d154d3a2c9acf2d7defad8e7a526aa658b42dd35de",
+      "published": {
+        "path": "reiser3-1/reiser3-val-xattr.tally.json.zst",
+        "bytes": 2840,
+        "sha256": "9b1c9d25a735cfb6f665aa5207061fc6a33571fc7758978d5851e63feea4280b"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "reiserfsprogs",
+      "version": "3.6.27",
+      "pin": "v3.6.27",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "6.12.0-reiserfs",
+      "pin": "v6.12 (kernel.org tarball sha256 git:adc218676eef..., configuration 6.12-reiserfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "reiser3:statfs_bfree",
+      "reiser3:statfs_bavail",
+      "reiser3:statfs_bsize",
+      "reiser3:statfs_frsize",
+      "reiser3:statfs_blocks",
+      "reiser3:statfs_files",
+      "reiser3:statfs_ffree",
+      "reiser3:statfs_namemax",
+      "reiser3:statfs_flags",
+      "reiser3:mount_options",
+      "reiser3:replayed",
+      "reiser3:blksize",
+      "reiser3:blocks",
+      "reiser3:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "REISER3-VAL-ACL-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-ACL-001"
+        ],
+        "holds": "reiser3:acl.users>=2 & reiser3:acl.groups>=1 & reiser3:acl.big_id",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes the stored ACL for the form that Linux hands to programs (version 2, 8 bytes per entry) misreads the 4-byte entries; its user sees wrong entries or a refusal.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-ACL-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-ACL-002"
+        ],
+        "holds": "reiser3:acl.default_bytes=16",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that counts entries by the formula for four short ones and more refuses an ACL of three; its user misses the default ACL of a folder.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-ACL-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-ACL-003"
+        ],
+        "holds": "reiser3:acl.access>=1 & reiser3:acl.default>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that knows only the access ACL drops the default ACL of a folder, or shows it as the folder's own rights; its user sees wrong permissions.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-ACL-007",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-ACL-007"
+        ],
+        "holds": "reiser3:acl.not_mode",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that builds the permissions of a file from its ACL shows the state before a later chmod; its user sees another mode than Linux, which takes it from stat data.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-XATTR-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-XATTR-001"
+        ],
+        "holds": "reiser3:xattr.letter",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that forms the folder name of an object otherwise than hex object id, dot, hex generation (upper case, no zeros in front) finds nothing; its user misses all attributes without a word.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-XATTR-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-XATTR-002"
+        ],
+        "holds": "reiser3:xattr.by_dir_id",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes the shared word of stat data as the generation also for devices looks under the device number, not under dir_id; its user misses the attributes of device nodes.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-XATTR-003",
+        "class": "VAL",
+        "volume": true,
+        "holds": "reiser3:inode.root & reiser3:xattr.count>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that reads attributes only for objects found through an entry never asks for those of the root folder; its user misses them.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-XATTR-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-XATTR-004"
+        ],
+        "holds": "reiser3:vol.xattr_types~symlink & reiser3:vol.xattr_types~fifo & reiser3:vol.xattr_types~socket & reiser3:vol.xattr_types~char",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that asks for attributes only at files and folders leaves out links, FIFOs and sockets; its user misses their labels.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-XATTR-005",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-XATTR-005"
+        ],
+        "holds": "reiser3:xattr.longest>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that returns the whole attribute file as the value includes its 8-byte header; its user sees 8 wrong bytes in front of every value.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-XATTR-006",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-XATTR-006"
+        ],
+        "holds": "reiser3:xattr.empty>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes an attribute file of just 8 bytes for empty or damaged drops it; its user misses an attribute that is set to an empty value.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-XATTR-007",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-XATTR-007"
+        ],
+        "holds": "reiser3:xattr.longest>4096",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that reads an attribute value from one item or block only, or expects a header in each block, cuts or garbles a long one; its user sees a wrong value.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-XATTR-008",
+        "class": "VAL",
+        "volume": true,
+        "holds": "reiser3:xattr.sum32>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that checks a value against a CRC or a 16-bit sum, not the 32-bit sum that x86 stores, calls sound values damaged; its user is refused all attributes.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-XATTR-014",
+        "class": "VAL",
+        "volume": true,
+        "holds": "reiser3:vol.priv & reiser3:xattr.count>=1",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that lists the root as it stands shows .reiserfs_priv, which the driver hides; its user sees a folder with numbered files that is not his.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-XATTR-015",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-XATTR-015"
+        ],
+        "holds": "reiser3:vol.hidden_dirs>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that hides .reiserfs_priv by name in every folder also hides a user's own one below the root; its user misses a folder and its files.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-XATTR-017",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-XATTR-017"
+        ],
+        "holds": "reiser3:xattr.spaces~user & reiser3:xattr.spaces~trusted & reiser3:xattr.spaces~security",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that knows only user attributes, or drops the namespace from the name, loses the others; its user misses the security label of a file or sees it under a wrong name.",
+        "proven": true
+      }
+    ]
+  }
+}

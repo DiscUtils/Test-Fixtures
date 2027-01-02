@@ -1,0 +1,120 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "reiser3-val-power-cut",
+  "catalog": "reiser3",
+  "images": [
+    {
+      "file": "reiser3-val-power-cut-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "abfd20894a19bd4eb9365e1db7ea703f96e8e8656aca25ec4c894b0d2e28b7ff",
+      "published": {
+        "path": "reiser3-1/reiser3-val-power-cut-img0.vhdx.zst",
+        "bytes": 2281,
+        "sha256": "085ea6fc097b888e7b0ff52780901421ee5b0dac0f209b6edccb0d43eda50aee"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "reiser3-val-power-cut.view.jsonl",
+      "bytes": 5257,
+      "sha256": "074c5baa4b080766845436ae7ad82a957334434068bd6dff0117e4793af24973",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "user_xattr",
+        "acl",
+        "attrs"
+      ],
+      "published": {
+        "path": "reiser3-1/reiser3-val-power-cut.view.jsonl.zst",
+        "bytes": 1013,
+        "sha256": "862b5c07cae687445e81c6c52958b9db6b3f3b62ac1bdea009f5ac497fae0938"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "reiser3-val-power-cut.dump.txt",
+      "bytes": 7763,
+      "sha256": "dadd4abd7914f24d39a3d6fe210881adfe4418ca0827d2a0f581dbdbf3664a3e",
+      "tool": "reiserfsprogs",
+      "published": {
+        "path": "reiser3-1/reiser3-val-power-cut.dump.txt.zst",
+        "bytes": 1571,
+        "sha256": "f9e4c9483f0c9a3c2db0ba1bd695de6ab65f25031f9fddf22efec17b5225d049"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "reiser3-val-power-cut.tally.json",
+      "bytes": 5682,
+      "sha256": "7bebd7ceff959f35c3da1696868a0fcf41794d66c934f23bfcfa0d768d0b0208",
+      "published": {
+        "path": "reiser3-1/reiser3-val-power-cut.tally.json.zst",
+        "bytes": 979,
+        "sha256": "ebe94c76393072f3114c19685f095b9e753bc33f96d93132bec130dab3de014d"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "reiserfsprogs",
+      "version": "3.6.27",
+      "pin": "v3.6.27",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "6.12.0-reiserfs",
+      "pin": "v6.12 (kernel.org tarball sha256 git:adc218676eef..., configuration 6.12-reiserfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "reiser3:statfs_bfree",
+      "reiser3:statfs_bavail",
+      "reiser3:statfs_bsize",
+      "reiser3:statfs_frsize",
+      "reiser3:statfs_blocks",
+      "reiser3:statfs_files",
+      "reiser3:statfs_ffree",
+      "reiser3:statfs_namemax",
+      "reiser3:statfs_flags",
+      "reiser3:mount_options",
+      "reiser3:replayed",
+      "reiser3:blksize",
+      "reiser3:blocks",
+      "reiser3:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "REISER3-VAL-FILE-008",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-FILE-008"
+        ],
+        "holds": "reiser3:ext.rest>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes the used part of the last block from the pointer count or from ih_free_space instead of from the size returns the rest of the block too; its user sees extra bytes at the end.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-SUPER-020",
+        "class": "VAL",
+        "volume": true,
+        "holds": "reiser3:super.umount=2 & reiser3:log.waiting=0",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that refuses every volume whose state field says not cleanly unmounted refuses a sound volume with nothing to replay; its user sees nothing.",
+        "proven": true
+      }
+    ]
+  }
+}

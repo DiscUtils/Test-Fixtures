@@ -1,0 +1,128 @@
+{
+ "slug": "reiser3-grd-xattr-011",
+ "purpose": "The file that holds one attribute value is 4 bytes long, shorter than its header.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "12M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "b1e25759-9ba2-4891-b77a-c6474838e3a1",
+   "-s",
+   "513",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/REISERFS-GRD-XATTR-011"
+   ],
+   "case": [
+    "REISER3-GRD-XATTR-011"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/REISERFS-GRD-XATTR-011/subject-file",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/REISERFS-GRD-XATTR-011/subject-file",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "REISER3-GRD-XATTR-011"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/REISERFS-GRD-XATTR-011/other-file",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/REISERFS-GRD-XATTR-011/other-file",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "REISER3-GRD-XATTR-011"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "setxattr",
+    "$MOUNT/cases/REISERFS-GRD-XATTR-011/subject-file",
+    "757365722e64616d61676564",
+    "7468652076616c756520617320697420776173207772697474656e"
+   ],
+   "case": [
+    "REISER3-GRD-XATTR-011"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "setxattr",
+    "$MOUNT/cases/REISERFS-GRD-XATTR-011/subject-file",
+    "757365722e736f756e64",
+    "6120736f756e642076616c7565"
+   ],
+   "case": [
+    "REISER3-GRD-XATTR-011"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "setxattr",
+    "$MOUNT/cases/REISERFS-GRD-XATTR-011/other-file",
+    "757365722e736f756e64",
+    "616e6f7468657220736f756e642076616c7565"
+   ],
+   "case": [
+    "REISER3-GRD-XATTR-011"
+   ]
+  },
+  {
+   "argv": [
+    "$REISERFSEDIT",
+    "$IMG",
+    "--",
+    "vstat",
+    "/cases/REISERFS-GRD-XATTR-011/subject-file",
+    "user.damaged",
+    "size",
+    "4"
+   ],
+   "where": "host",
+   "case": [
+    "REISER3-GRD-XATTR-011"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-GRD-XATTR-011": "A reader that subtracts the 8-byte header from a shorter attribute file gets a negative or huge length; its user sees a crash or a huge allocation."
+ },
+ "kernel_warnings_expected": true
+}

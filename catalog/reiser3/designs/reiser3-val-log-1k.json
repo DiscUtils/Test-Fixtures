@@ -1,0 +1,184 @@
+{
+ "slug": "reiser3-val-log-1k",
+ "purpose": "Blocks of 1024 bytes and a log whose length is no power of two, with transactions to replay.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "32M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "6bd0dea5-5385-47d2-a4b3-ab420a710ed7",
+   "-b",
+   "1024",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/docs"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-001"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/docs/draft.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/docs/draft.txt",
+    "--size",
+    "200"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-001"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/docs/grow.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/docs/grow.txt",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-001"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/docs/gone.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/docs/gone.txt",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-001"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-001"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "reiserfs",
+    "-o",
+    "noatime,user_xattr,acl,attrs",
+    "$DEV",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-001"
+   ]
+  },
+  {
+   "argv": [
+    "mv",
+    "$MOUNT/docs/draft.txt",
+    "$MOUNT/docs/final.txt"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-001"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/docs/grow.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/docs/grow.txt",
+    "--ranges",
+    "100:4900"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-001"
+   ]
+  },
+  {
+   "argv": [
+    "rm",
+    "$MOUNT/docs/gone.txt"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-001"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/docs/added.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/docs/added.txt",
+    "--size",
+    "3000"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-001"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "fsync",
+    "$MOUNT/docs/grow.txt",
+    "$MOUNT/docs/added.txt",
+    "$MOUNT/docs",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-001"
+   ]
+  },
+  {
+   "crash": "poweroff",
+   "case": [
+    "REISER3-VAL-JOURNAL-001"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-VAL-JOURNAL-001": "A reader that wraps log positions with a bit mask, or skips logs whose length is no power of two, does not replay the log of a volume with 1024-byte blocks (8125 blocks); its user sees the state before the last changes."
+ }
+}

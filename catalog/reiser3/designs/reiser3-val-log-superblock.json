@@ -1,0 +1,125 @@
+{
+ "slug": "reiser3-val-log-superblock",
+ "purpose": "The newest superblock is in the log, with another root block and a higher tree than the one at its place.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "64M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "165f06da-d274-4265-bf07-2e40fc0c1aff",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/old"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-012"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/old/kept",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/old/kept",
+    "--size",
+    "20"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-012"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-012"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "reiserfs",
+    "-o",
+    "noatime,user_xattr,acl,attrs",
+    "$DEV",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-012"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/new"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-012"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "files",
+    "$MOUNT/new",
+    "file-made-in-second-mount-no-%04d",
+    "0",
+    "400",
+    "20",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-012"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "fsync",
+    "$MOUNT/new/file-made-in-second-mount-no-0399",
+    "$MOUNT/new",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-012"
+   ]
+  },
+  {
+   "crash": "poweroff",
+   "case": [
+    "REISER3-VAL-JOURNAL-012"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-VAL-JOURNAL-012": "A reader that replays the log but keeps the superblock it read before goes on with the old root block; its user sees an old or broken tree."
+ }
+}

@@ -1,0 +1,132 @@
+{
+ "slug": "reiser3-val-log-data",
+ "purpose": "File data that is in the log only: a file written again in its place, and a new one.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "64M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "8283224b-9efe-477e-ba75-74a1901fa2e3",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs",
+   "data=journal"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/data"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-019"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/data/rewritten-file",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/data/rewritten-file",
+    "--size",
+    "20480"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-019"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-019"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "reiserfs",
+    "-o",
+    "noatime,user_xattr,acl,attrs,data=journal",
+    "$DEV",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-019"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/data/rewritten-file",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/data/rewritten-file#2",
+    "--size",
+    "20480"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-019"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/data/new-file",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/data/new-file",
+    "--size",
+    "12288"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-019"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "fsync",
+    "$MOUNT/data/rewritten-file",
+    "$MOUNT/data/new-file",
+    "$MOUNT/data",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-019"
+   ]
+  },
+  {
+   "crash": "poweroff",
+   "case": [
+    "REISER3-VAL-JOURNAL-019"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-VAL-JOURNAL-019": "A reader that applies the log only to tree blocks returns old or zero content for files written with data=journal; its user sees wrong file data under right names and sizes."
+ }
+}

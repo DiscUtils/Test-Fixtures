@@ -1,0 +1,92 @@
+{
+ "slug": "reiser3-val-badblocks",
+ "purpose": "A list of bad blocks in the tree, which no name leads to.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "12M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "fa58daf0-2a07-485d-a9df-1e71454fa35f",
+   "-s",
+   "513",
+   "-B",
+   "$SRC/badblocks.txt",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/first-file.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/first-file.txt",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "REISER3-VAL-TREE-009"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/folder-one"
+   ],
+   "case": [
+    "REISER3-VAL-TREE-009"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/folder-one/inner-file.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/folder-one/inner-file.txt",
+    "--size",
+    "5000"
+   ],
+   "case": [
+    "REISER3-VAL-TREE-009"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-VAL-TREE-009": "A reader that expects every item to belong to an object with stat data trips over the bad-block list between the root folder and the next object; its user sees an invented file or is refused a sound volume."
+ },
+ "source": [
+  {
+   "argv": [
+    "$OPS",
+    "numbers",
+    "$SRC/badblocks.txt",
+    "2000",
+    "2001",
+    "2500"
+   ],
+   "case": [
+    "REISER3-VAL-TREE-009"
+   ]
+  }
+ ]
+}

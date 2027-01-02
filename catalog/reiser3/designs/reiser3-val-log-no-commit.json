@@ -1,0 +1,152 @@
+{
+ "slug": "reiser3-val-log-no-commit",
+ "purpose": "A transaction without its commit block among those that wait, as a torn write leaves it.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "64M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "ceafa579-99e6-4890-8673-eaac44fcf8c4",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/steps"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-015"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/keep",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/keep",
+    "--size",
+    "7000"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-015"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "steps",
+    "$MOUNT",
+    "t",
+    "1",
+    "4",
+    "20",
+    "-",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-015"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-015"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "reiserfs",
+    "-o",
+    "noatime,user_xattr,acl,attrs",
+    "$DEV",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-015"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "steps",
+    "$MOUNT",
+    "u",
+    "1",
+    "8",
+    "20",
+    "marker-t004",
+    "--root",
+    "$MOUNT",
+    "--seed",
+    "$SEED"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-015"
+   ]
+  },
+  {
+   "crash": "poweroff",
+   "case": [
+    "REISER3-VAL-JOURNAL-015"
+   ]
+  },
+  {
+   "argv": [
+    "$REISERFSEDIT",
+    "$IMG",
+    "--",
+    "commit",
+    "5",
+    "@0",
+    "zero:4096"
+   ],
+   "where": "host"
+  }
+ ],
+ "shows": {
+  "REISER3-VAL-JOURNAL-015": "A reader that does not ask for a matching commit block replays a transaction that was never finished, and what follows it; its user sees changes that the file system never completed, such as names that the driver does not show."
+ },
+ "content": {
+  "/marker-u004": [
+   {
+    "offset": 0,
+    "length": 7,
+    "kind": "content",
+    "identity": "/marker-t001",
+    "at": 0
+   }
+  ],
+  "/marker-u008": null,
+  "/steps/u005": null,
+  "/steps/u006": null,
+  "/steps/u007": null,
+  "/steps/u008": null
+ }
+}

@@ -1,0 +1,87 @@
+{
+ "slug": "reiser3-val-version-0",
+ "purpose": "A standard magic with version 0 beside it.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "64M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "5e2b94cd-e316-4eb7-a021-9644eb53568e",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.txt",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "REISER3-VAL-SUPER-006"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/d"
+   ],
+   "case": [
+    "REISER3-VAL-SUPER-006"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/d/b.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/d/b.bin",
+    "--size",
+    "20000"
+   ],
+   "case": [
+    "REISER3-VAL-SUPER-006"
+   ]
+  },
+  {
+   "argv": [
+    "$REISERFSEDIT",
+    "$IMG",
+    "--",
+    "super",
+    "s_version",
+    "0"
+   ],
+   "where": "host",
+   "case": [
+    "REISER3-VAL-SUPER-006"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-VAL-SUPER-006": "A reader that takes the format from s_version although the standard magic alone decides treats a 3.6 volume as 3.5 (or the reverse), or refuses it; its user sees wrong metadata or nothing."
+ }
+}

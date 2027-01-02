@@ -1,0 +1,254 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "reiser3-val-names",
+  "catalog": "reiser3",
+  "images": [
+    {
+      "file": "reiser3-val-names-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 10485760,
+      "sha256": "c6ecf155f22337e1facf99b2e61104ebd3bc54d3c24e5d4d0be2010a7726eabb",
+      "published": {
+        "path": "reiser3-1/reiser3-val-names-img0.vhdx.zst",
+        "bytes": 13649,
+        "sha256": "9f67908eaddae6204e01a58d18d8812b3073e5fa9915abd725ce2c0a5796a36f"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "reiser3-val-names.view.jsonl",
+      "bytes": 283554,
+      "sha256": "912b92a9e3ebb02ea0feb6b2d921049fbc542696aed56567119dd4127129463d",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "user_xattr",
+        "acl",
+        "attrs"
+      ],
+      "published": {
+        "path": "reiser3-1/reiser3-val-names.view.jsonl.zst",
+        "bytes": 16143,
+        "sha256": "e32172acdcb76e414256a0a6a17c010422badadd2c7bcb9ba30289bd0ca5e0cd"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "reiser3-val-names.dump.txt",
+      "bytes": 208105,
+      "sha256": "eb5827d2d7b17cd5456cdc7fdb448732112206a6add1eda010505c852644821f",
+      "tool": "reiserfsprogs",
+      "published": {
+        "path": "reiser3-1/reiser3-val-names.dump.txt.zst",
+        "bytes": 10181,
+        "sha256": "b9a6bd9f6154de0811d2de9c577cea77d32eec37eb54e3488d54c4cd9a1896a4"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "reiser3-val-names.tally.json",
+      "bytes": 206732,
+      "sha256": "3ab7f4715ea3dd0764aa8dfcaf02443bff05637b8ca2670c1da0f6c0a358b1bd",
+      "published": {
+        "path": "reiser3-1/reiser3-val-names.tally.json.zst",
+        "bytes": 4169,
+        "sha256": "0c3265c0d25b478bd4d75cbefea8f6b9343ff5e8847ade847ad25bcfa156eb0d"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "reiserfsprogs",
+      "version": "3.6.27",
+      "pin": "v3.6.27",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "6.12.0-reiserfs",
+      "pin": "v6.12 (kernel.org tarball sha256 git:adc218676eef..., configuration 6.12-reiserfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "reiser3:statfs_bfree",
+      "reiser3:statfs_bavail",
+      "reiser3:statfs_bsize",
+      "reiser3:statfs_frsize",
+      "reiser3:statfs_blocks",
+      "reiser3:statfs_files",
+      "reiser3:statfs_ffree",
+      "reiser3:statfs_namemax",
+      "reiser3:statfs_flags",
+      "reiser3:mount_options",
+      "reiser3:replayed",
+      "reiser3:blksize",
+      "reiser3:blocks",
+      "reiser3:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "REISER3-VAL-DIR-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-DIR-003"
+        ],
+        "holds": "reiser3:dir.shuffled & reiser3:dir.lengths>=5 & !reiser3:inode.old",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes the location of the next entry, not of the one before it, as the end of a name reads a negative or foreign range; its user sees wrong or mixed names.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-DIR-006",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-DIR-006"
+        ],
+        "holds": "reiser3:name.other_parent",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that builds the key of an object from the folder it is listed in, not from the dir_id stored in the entry, finds no stat data; its user sees moved and hard-linked files missing or unreadable.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-DIR-007",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-DIR-007"
+        ],
+        "holds": "reiser3:inode.type=file & reiser3:inode.nlink=3",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that keeps one name per object, or uses an object up when its first name is read, loses the further names; its user sees the second hard link missing or empty.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-NAME-001",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-NAME-001"
+        ],
+        "holds": "reiser3:dir.full>=3 & reiser3:dir.longest=248",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that reads a name up to the first NUL runs on into the next name where the length is a multiple of 8; its user sees names with foreign text behind them.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-NAME-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-NAME-002"
+        ],
+        "holds": "reiser3:dir.padded>=4 & !reiser3:inode.old",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes the whole entry length as the name keeps the padding; its user sees names with trailing NULs that cannot be opened.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-NAME-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-NAME-004"
+        ],
+        "holds": "reiser3:name.bytes=255",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that holds a name in 255 bytes with its NUL, or the padded length 256 in one byte, cuts or drops a name of 255 bytes; its user misses the file or sees a short name.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-NAME-006",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-NAME-006"
+        ],
+        "holds": "reiser3:name.non_utf8",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that decodes names as UTF-8 and replaces what does not fit turns different names into the same text; its user sees wrong names and cannot open the files.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-NAME-007",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-NAME-007"
+        ],
+        "holds": "reiser3:super.hash=3 & reiser3:dir.high_names>=100 & reiser3:dir.items>=3",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that hashes the bytes of a name as unsigned in r5 looks in the wrong place for a name with bytes above 127; its user sees the name in the listing but cannot open it.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-NAME-010",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-NAME-010"
+        ],
+        "holds": "reiser3:dir.zero_hash>=2",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that searches the computed hash 0 as it is misses a name that the driver stores under 128 instead; its user sees the name in the listing but cannot open it.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-NAME-011",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-NAME-011"
+        ],
+        "holds": "reiser3:dir.run>=4 & !reiser3:dir.run_gap",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes the first entry with the right hash without comparing the name opens another file; its user sees the wrong content under one of two colliding names.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-NAME-013",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-NAME-013"
+        ],
+        "holds": "reiser3:dir.run_gap",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that counts the generation number up from 0 and stops at the first one that is missing does not find the names behind a deleted one; its user cannot open listed names.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-NAME-015",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-NAME-015"
+        ],
+        "holds": "reiser3:dir.case_twins",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that compares names without regard to case opens the first match, or keeps one of the two; its user sees the wrong content or misses a file.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-NAME-016",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-NAME-016"
+        ],
+        "holds": "reiser3:name.unusual",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes a backslash or a colon for a separator, or trims and escapes such names, changes them; its user sees folders that do not exist or cannot open the file.",
+        "proven": true
+      }
+    ]
+  }
+}

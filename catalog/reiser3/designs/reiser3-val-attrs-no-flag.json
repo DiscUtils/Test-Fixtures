@@ -1,0 +1,235 @@
+{
+ "slug": "reiser3-val-attrs-no-flag",
+ "purpose": "Attribute bits in stat data, and no flag in the superblock that says they were cleared.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "12M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "d7e4e660-4f18-46bb-90b8-577416d2ee91",
+   "-s",
+   "513",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/attr-immutable",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/attr-immutable",
+    "--size",
+    "20"
+   ],
+   "case": [
+    "REISER3-VAL-STAT-007"
+   ]
+  },
+  {
+   "argv": [
+    "chattr",
+    "+i",
+    "$MOUNT/attr-immutable"
+   ],
+   "case": [
+    "REISER3-VAL-STAT-007"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/attr-append-only",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/attr-append-only",
+    "--size",
+    "20"
+   ],
+   "case": [
+    "REISER3-VAL-STAT-007"
+   ]
+  },
+  {
+   "argv": [
+    "chattr",
+    "+a",
+    "$MOUNT/attr-append-only"
+   ],
+   "case": [
+    "REISER3-VAL-STAT-007"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/attr-sync",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/attr-sync",
+    "--size",
+    "20"
+   ],
+   "case": [
+    "REISER3-VAL-STAT-007"
+   ]
+  },
+  {
+   "argv": [
+    "chattr",
+    "+S",
+    "$MOUNT/attr-sync"
+   ],
+   "case": [
+    "REISER3-VAL-STAT-007"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/attr-noatime",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/attr-noatime",
+    "--size",
+    "20"
+   ],
+   "case": [
+    "REISER3-VAL-STAT-007"
+   ]
+  },
+  {
+   "argv": [
+    "chattr",
+    "+A",
+    "$MOUNT/attr-noatime"
+   ],
+   "case": [
+    "REISER3-VAL-STAT-007"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/attr-nodump",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/attr-nodump",
+    "--size",
+    "20"
+   ],
+   "case": [
+    "REISER3-VAL-STAT-007"
+   ]
+  },
+  {
+   "argv": [
+    "chattr",
+    "+d",
+    "$MOUNT/attr-nodump"
+   ],
+   "case": [
+    "REISER3-VAL-STAT-007"
+   ]
+  },
+  {
+   "argv": [
+    "touch",
+    "$MOUNT/attr-notail"
+   ],
+   "case": [
+    "REISER3-VAL-STAT-007"
+   ]
+  },
+  {
+   "argv": [
+    "chattr",
+    "+t",
+    "$MOUNT/attr-notail"
+   ],
+   "case": [
+    "REISER3-VAL-STAT-007"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/attr-notail",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/attr-notail",
+    "--size",
+    "20"
+   ],
+   "case": [
+    "REISER3-VAL-STAT-007"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/attr-none",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/attr-none",
+    "--size",
+    "20"
+   ],
+   "case": [
+    "REISER3-VAL-STAT-007"
+   ]
+  },
+  {
+   "argv": [
+    "$REISERFSEDIT",
+    "$IMG",
+    "--",
+    "super",
+    "s_flags",
+    "0"
+   ],
+   "where": "host",
+   "case": [
+    "REISER3-VAL-STAT-007"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-VAL-STAT-007": "A reader that shows the attribute word although the superblock does not vouch for it reports leftover bits; its user sees files as immutable or append-only at random."
+ },
+ "accepted": [
+  {
+   "text": "super-6518",
+   "reason": "The driver says that it shows no attributes without the flag; that is the case."
+  }
+ ]
+}

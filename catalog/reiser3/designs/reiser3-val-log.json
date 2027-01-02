@@ -1,0 +1,182 @@
+{
+ "slug": "reiser3-val-log",
+ "purpose": "A volume that lost its power: a rename, a longer file, a removed and a new file are in the log only.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "64M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "a08aef27-0301-4466-ba33-c00682254c71",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/docs"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-011"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/docs/draft.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/docs/draft.txt",
+    "--size",
+    "200"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-011"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/docs/grow.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/docs/grow.txt",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-011"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/docs/gone.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/docs/gone.txt",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-011"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-011"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "reiserfs",
+    "-o",
+    "noatime,user_xattr,acl,attrs",
+    "$DEV",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-011"
+   ]
+  },
+  {
+   "argv": [
+    "mv",
+    "$MOUNT/docs/draft.txt",
+    "$MOUNT/docs/final.txt"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-011"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/docs/grow.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/docs/grow.txt",
+    "--ranges",
+    "100:4900"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-011"
+   ]
+  },
+  {
+   "argv": [
+    "rm",
+    "$MOUNT/docs/gone.txt"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-011"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/docs/added.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/docs/added.txt",
+    "--size",
+    "3000"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-011"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "fsync",
+    "$MOUNT/docs/grow.txt",
+    "$MOUNT/docs/added.txt",
+    "$MOUNT/docs",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-JOURNAL-011"
+   ]
+  },
+  {
+   "crash": "poweroff",
+   "case": [
+    "REISER3-VAL-JOURNAL-011"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-VAL-JOURNAL-011": "A reader that does not look at the log shows the tree before the last transactions; its user misses new files and sees old names, sizes and data."
+ }
+}

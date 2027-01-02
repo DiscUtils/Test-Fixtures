@@ -1,0 +1,296 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "reiser3-val-log-repeated",
+  "catalog": "reiser3",
+  "built_as": "reiserfs-val-log-repeated",
+  "dependencies": [
+    {
+      "name": "reiserfsprogs",
+      "version": "3.6.27",
+      "pin": "v3.6.27",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "6.12.0-reiserfs",
+      "pin": "v6.12 (kernel.org tarball sha256 git:adc218676eef..., configuration 6.12-reiserfs)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2027-01-02T05:22:52.938Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "64M",
+        "$WORK/reiserfs-val-log-repeated-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:22:52.939Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:22:53.036Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkreiserfs",
+        "-f",
+        "-f",
+        "-q",
+        "--format",
+        "3.6",
+        "-u",
+        "ceafa579-99e6-4890-8673-eaac44fcf8c4",
+        "$WORK/reiserfs-val-log-repeated-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:22:53.245Z",
+      "cases_introduced": [
+        "REISERFS-VAL-JOURNAL-016",
+        "REISERFS-VAL-JOURNAL-021"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:22:53.310Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2027-01-02T05:22:53.365Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$REPO/.claude/skills/corpus-base-setup/scripts/vm/vm-run.sh",
+        "--kernel",
+        "6.12-reiserfs",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/reiserfs-val-log-repeated-img0.dd",
+        "--crash",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "reiserfs",
+        "--env",
+        "$TOOLS/env-reiserfs.tsv",
+        "steps",
+        "--opts",
+        "noatime,user_xattr,acl,attrs",
+        "--seed",
+        "reiserfs",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:22:58.275Z",
+      "cases_introduced": [
+        "REISERFS-VAL-JOURNAL-016",
+        "REISERFS-VAL-JOURNAL-021"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:22:55.413Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2027-01-02T05:22:55.599Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "reiserfs",
+        "-o",
+        "noatime,user_xattr,acl,attrs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:22:55.735Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:22:55.927Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:22:55.933Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:22:56.118Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/steps"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:22:56.125Z",
+      "cases_introduced": [
+        "REISERFS-VAL-JOURNAL-016"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:22:56.314Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/keep",
+        "--seed",
+        "reiserfs",
+        "--identity",
+        "/keep",
+        "--size",
+        "7000",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:22:56.493Z",
+      "cases_introduced": [
+        "REISERFS-VAL-JOURNAL-016",
+        "REISERFS-VAL-JOURNAL-021"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:22:56.666Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-reiserfs/scripts/ops.py",
+        "steps",
+        "$MOUNT",
+        "t",
+        "1",
+        "4",
+        "20",
+        "-",
+        "--root",
+        "$MOUNT",
+        "--seed",
+        "reiserfs",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:22:56.903Z",
+      "cases_introduced": [
+        "REISERFS-VAL-JOURNAL-016"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:22:57.079Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:22:57.123Z",
+      "cases_introduced": [
+        "REISERFS-VAL-JOURNAL-016"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:22:57.305Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "reiserfs",
+        "-o",
+        "noatime,user_xattr,acl,attrs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:22:57.319Z",
+      "cases_introduced": [
+        "REISERFS-VAL-JOURNAL-016"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:22:57.490Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-reiserfs/scripts/ops.py",
+        "steps",
+        "$MOUNT",
+        "u",
+        "1",
+        "8",
+        "20",
+        "marker-t004",
+        "--root",
+        "$MOUNT",
+        "--seed",
+        "reiserfs",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:22:57.719Z",
+      "cases_introduced": [
+        "REISERFS-VAL-JOURNAL-016"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:22:57.891Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/fsop.py",
+        "crash",
+        "poweroff",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:22:58.084Z",
+      "cases_introduced": [
+        "REISERFS-VAL-JOURNAL-016"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:22:58.469Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 6.12.0-reiserfs; 0 reiserfs warning or error line(s) in its kernel log; the boot ended by the crash step (poweroff) with the volume mounted, no sync, no unmount: vm-run.sh exit 0 with --crash, no exit file from the VM, the image left as a power cut leaves it",
+      "cases_introduced": [
+        "REISERFS-VAL-JOURNAL-016",
+        "REISERFS-VAL-JOURNAL-021"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:22:58.531Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: 8f80173395602ab19bb15ee8437295da254c6a2cdd64aac926493056bcb40625, content seed reiserfs: the steps above ran once for every design on this base; the disks are copies of its disks"
+    }
+  ],
+  "design": "42439e4cbcb09b2a6054867fc1c0e9c47c6978fd22f2d352e835b2fa214cad96"
+}

@@ -1,0 +1,156 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "reiser3-val-split",
+  "catalog": "reiser3",
+  "images": [
+    {
+      "file": "reiser3-val-split-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 14680064,
+      "sha256": "4d1a21375385cab986e9c3ac2e3eec57c6c65df036e91ce8397c97a1854610f0",
+      "published": {
+        "path": "reiser3-1/reiser3-val-split-img0.vhdx.zst",
+        "bytes": 231125,
+        "sha256": "f8d3058aa0cd1ee2e12a9fd5546c8df7b7b22e947d194ee0498c29f7de9033b3"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "reiser3-val-split.view.jsonl",
+      "bytes": 1619023,
+      "sha256": "67d9bb06fcf4b98421b2e24543512795bf8f200005957aa88e82b5fb3c65b107",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "user_xattr",
+        "acl",
+        "attrs"
+      ],
+      "published": {
+        "path": "reiser3-1/reiser3-val-split.view.jsonl.zst",
+        "bytes": 113011,
+        "sha256": "ae2a5740d014b6106ea1d0b6a1af9d884eb20669d04c5eebea0b66931d7bbb50"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "reiser3-val-split.dump.txt",
+      "bytes": 1646275,
+      "sha256": "ee131e5f618186027b7533ae70d232f7ebad43e3996fc08886a1644d58ca80fa",
+      "tool": "reiserfsprogs",
+      "published": {
+        "path": "reiser3-1/reiser3-val-split.dump.txt.zst",
+        "bytes": 108517,
+        "sha256": "453acdaf146bd21bdad4409c1e287bc2e08afbe60c66303443274d6551c09499"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "reiser3-val-split.tally.json",
+      "bytes": 925998,
+      "sha256": "6f4a69e3e847920341fb189d6306c9444c196a5c634fedcba8e0d7e324bcfbdd",
+      "published": {
+        "path": "reiser3-1/reiser3-val-split.tally.json.zst",
+        "bytes": 15700,
+        "sha256": "d93d490844f2edbea7c17a639cc27cc5c7697eff80f5cedda2c47b824e546c1d"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "reiserfsprogs",
+      "version": "3.6.27",
+      "pin": "v3.6.27",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "6.12.0-reiserfs",
+      "pin": "v6.12 (kernel.org tarball sha256 git:adc218676eef..., configuration 6.12-reiserfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "reiser3:statfs_bfree",
+      "reiser3:statfs_bavail",
+      "reiser3:statfs_bsize",
+      "reiser3:statfs_frsize",
+      "reiser3:statfs_blocks",
+      "reiser3:statfs_files",
+      "reiser3:statfs_ffree",
+      "reiser3:statfs_namemax",
+      "reiser3:statfs_flags",
+      "reiser3:mount_options",
+      "reiser3:replayed",
+      "reiser3:blksize",
+      "reiser3:blocks",
+      "reiser3:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "REISER3-VAL-FILE-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-FILE-003"
+        ],
+        "holds": "reiser3:ext.not_full>=1",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that computes the place of a block from full indirect items instead of from each key goes wrong after an item that was split; its user sees data at wrong places or a cut file.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-NAME-012",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-NAME-012"
+        ],
+        "holds": "reiser3:dir.run>=128 & reiser3:dir.run_items>=2",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that looks for colliding names in one directory item only does not go back to the item before it; its user cannot open a listed name.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-SYMLINK-006",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-SYMLINK-006"
+        ],
+        "holds": "reiser3:sym.pieces>=2",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes a link's target from one direct item misses the rest in the next leaf; its user sees a cut target.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-TAIL-003",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-TAIL-003"
+        ],
+        "holds": "reiser3:tail.pieces>=2",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that reads one direct item per tail, or wants each to start at a block edge, stops at the first piece; its user sees the file cut inside its last block.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-TREE-011",
+        "class": "VAL",
+        "volume": true,
+        "holds": "reiser3:tree.no_right_key>=1 & !reiser3:tree.right_key",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that takes the right delimiting key in a leaf head for the next key trusts a field that newer drivers leave unset; its user sees files or folders end at the edge of a leaf.",
+        "proven": true
+      }
+    ]
+  }
+}

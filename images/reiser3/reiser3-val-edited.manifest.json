@@ -1,0 +1,134 @@
+{
+  "$schema": "../../schemas/fixture-manifest-7.schema.json",
+  "fixture": "reiser3-val-edited",
+  "catalog": "reiser3",
+  "images": [
+    {
+      "file": "reiser3-val-edited-img0.vhdx",
+      "role": "image",
+      "container": "vhdx",
+      "bytes": 11534336,
+      "sha256": "d822b14141199305ee018870cdca4cb13c5c969789c8ccb6f76f5f08f4ea6a86",
+      "published": {
+        "path": "reiser3-1/reiser3-val-edited-img0.vhdx.zst",
+        "bytes": 4808,
+        "sha256": "00c24d5c44fbfb008b4425c77bf641a7c52701f1c58c55ebc98b3bf4272b01c5"
+      }
+    }
+  ],
+  "views": [
+    {
+      "file": "reiser3-val-edited.view.jsonl",
+      "bytes": 10197,
+      "sha256": "ebe6ff316d053407e8f708a5afb8be6c1c9feaff4ed1d085b8d81398e6e9d926",
+      "driver": "linux",
+      "mount": [
+        "ro",
+        "user_xattr",
+        "acl",
+        "attrs"
+      ],
+      "published": {
+        "path": "reiser3-1/reiser3-val-edited.view.jsonl.zst",
+        "bytes": 1231,
+        "sha256": "0db1bc07cbd677684aac0aaa9a102afed5ef1f47062a6f361b89c46e0b70bd69"
+      }
+    }
+  ],
+  "dumps": [
+    {
+      "file": "reiser3-val-edited.dump.txt",
+      "bytes": 14300,
+      "sha256": "b5b469882ca01368b61456b656aaeda6f54ef2f3d8a6decb0e951f28cc06076b",
+      "tool": "reiserfsprogs",
+      "published": {
+        "path": "reiser3-1/reiser3-val-edited.dump.txt.zst",
+        "bytes": 2137,
+        "sha256": "35d6c8c2557f77b81aa296aa21f63512390bc5df8d59dc3a95ff6b03a03b0d36"
+      }
+    }
+  ],
+  "tally": [
+    {
+      "file": "reiser3-val-edited.tally.json",
+      "bytes": 11826,
+      "sha256": "e173a29f8957fb6fea6f1569a0c49200ef66d727c7eeb39539aec1187ae52650",
+      "published": {
+        "path": "reiser3-1/reiser3-val-edited.tally.json.zst",
+        "bytes": 1317,
+        "sha256": "108326fa2a197c02b6a043e97c86b9fbc6df90494634aa7a8d9b25ea052cb29a"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "reiserfsprogs",
+      "version": "3.6.27",
+      "pin": "v3.6.27",
+      "role": "dump-tool"
+    },
+    {
+      "name": "linux",
+      "version": "6.12.0-reiserfs",
+      "pin": "v6.12 (kernel.org tarball sha256 git:adc218676eef..., configuration 6.12-reiserfs)",
+      "role": "driver"
+    }
+  ],
+  "expect": {
+    "open": "ok",
+    "not_compared": [
+      "reiser3:statfs_bfree",
+      "reiser3:statfs_bavail",
+      "reiser3:statfs_bsize",
+      "reiser3:statfs_frsize",
+      "reiser3:statfs_blocks",
+      "reiser3:statfs_files",
+      "reiser3:statfs_ffree",
+      "reiser3:statfs_namemax",
+      "reiser3:statfs_flags",
+      "reiser3:mount_options",
+      "reiser3:replayed",
+      "reiser3:blksize",
+      "reiser3:blocks",
+      "reiser3:statx_attributes"
+    ],
+    "cases": [
+      {
+        "id": "REISER3-VAL-DIR-004",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-DIR-004"
+        ],
+        "holds": "reiser3:dir.hidden",
+        "result": "reads-as-valid",
+        "basis": "defined",
+        "mistake": "A reader that ignores the visible bit of an entry lists one that the driver hides from listing and lookup; its user sees an invented name.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-SYMLINK-002",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-SYMLINK-002"
+        ],
+        "holds": "reiser3:sym.block | reiser3:sym.new_key",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that expects the target of a link only in a direct item finds none where it stands in a block of its own behind an indirect item; its user sees an empty or broken link.",
+        "proven": true
+      },
+      {
+        "id": "REISER3-VAL-TREE-008",
+        "class": "VAL",
+        "paths": [
+          "/cases/REISERFS-VAL-TREE-008"
+        ],
+        "holds": "reiser3:inode.same_objectid",
+        "result": "reads-as-valid",
+        "basis": "written",
+        "mistake": "A reader that finds objects by the object id alone mixes two objects that differ only in dir_id; its user sees one file with the size or data of the other.",
+        "proven": true
+      }
+    ]
+  }
+}

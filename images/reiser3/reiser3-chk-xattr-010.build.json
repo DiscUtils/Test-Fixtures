@@ -1,0 +1,317 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "reiser3-chk-xattr-010",
+  "catalog": "reiser3",
+  "built_as": "reiserfs-chk-xattr-010",
+  "dependencies": [
+    {
+      "name": "reiserfsprogs",
+      "version": "3.6.27",
+      "pin": "v3.6.27",
+      "role": "format-tool"
+    },
+    {
+      "name": "linux",
+      "version": "6.12.0-reiserfs",
+      "pin": "v6.12 (kernel.org tarball sha256 git:adc218676eef..., configuration 6.12-reiserfs)",
+      "role": "driver"
+    },
+    {
+      "name": "qemu",
+      "version": "8.2.2",
+      "role": "vm"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2027-01-02T05:42:25.444Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "truncate",
+        "-s",
+        "12M",
+        "$WORK/reiserfs-chk-xattr-010-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:42:25.445Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:42:25.510Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "mkreiserfs",
+        "-f",
+        "-f",
+        "-q",
+        "--format",
+        "3.6",
+        "-u",
+        "4c1bb168-226d-443e-85b0-f71fa4448079",
+        "-s",
+        "513",
+        "$WORK/reiserfs-chk-xattr-010-img0.dd"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:42:25.524Z",
+      "cases_introduced": [
+        "REISERFS-CHK-XATTR-010"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:42:25.621Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "content stream 2: every byte of a file is accounted for by the view's content.ranges"
+    },
+    {
+      "timestamp": "2027-01-02T05:42:25.693Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "$REPO/.claude/skills/corpus-base-setup/scripts/vm/vm-run.sh",
+        "--kernel",
+        "6.12-reiserfs",
+        "--smp",
+        "1",
+        "--disk",
+        "$WORK/reiserfs-chk-xattr-010-img0.dd",
+        "--",
+        "python3",
+        "$REPO/tools/corpus/phase2/vmjob.py",
+        "--fs",
+        "reiserfs",
+        "--env",
+        "$TOOLS/env-reiserfs.tsv",
+        "steps",
+        "--opts",
+        "noatime,user_xattr,acl,attrs",
+        "--seed",
+        "reiserfs",
+        "--file",
+        "$WORK/steps-0.jsonl"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:42:30.518Z",
+      "cases_introduced": [
+        "REISERFS-CHK-XATTR-010"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:42:27.940Z",
+      "on": "build-vm",
+      "kind": "note",
+      "text": "boot: the volume is opened by the next 1 command(s)"
+    },
+    {
+      "timestamp": "2027-01-02T05:42:28.121Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mount",
+        "-t",
+        "reiserfs",
+        "-o",
+        "noatime,user_xattr,acl,attrs",
+        "/dev/vda",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:42:28.190Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:42:28.377Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:42:28.384Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:42:28.564Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "mkdir",
+        "$MOUNT/cases/REISERFS-CHK-XATTR-010"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:42:28.571Z",
+      "cases_introduced": [
+        "REISERFS-CHK-XATTR-010"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:42:28.769Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/REISERFS-CHK-XATTR-010/subject-file",
+        "--seed",
+        "reiserfs",
+        "--identity",
+        "/cases/REISERFS-CHK-XATTR-010/subject-file",
+        "--size",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:42:28.954Z",
+      "cases_introduced": [
+        "REISERFS-CHK-XATTR-010"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:42:29.155Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/tools/corpus/common/content.py",
+        "write",
+        "$MOUNT/cases/REISERFS-CHK-XATTR-010/other-file",
+        "--seed",
+        "reiserfs",
+        "--identity",
+        "/cases/REISERFS-CHK-XATTR-010/other-file",
+        "--size",
+        "100",
+        "--stream",
+        "2"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:42:29.336Z",
+      "cases_introduced": [
+        "REISERFS-CHK-XATTR-010"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:42:29.530Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-reiserfs/scripts/ops.py",
+        "setxattr",
+        "$MOUNT/cases/REISERFS-CHK-XATTR-010/subject-file",
+        "757365722e64616d61676564",
+        "7468652076616c756520617320697420776173207772697474656e"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:42:29.656Z",
+      "cases_introduced": [
+        "REISERFS-CHK-XATTR-010"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:42:29.842Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-reiserfs/scripts/ops.py",
+        "setxattr",
+        "$MOUNT/cases/REISERFS-CHK-XATTR-010/subject-file",
+        "757365722e736f756e64",
+        "6120736f756e642076616c7565"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:42:29.950Z",
+      "cases_introduced": [
+        "REISERFS-CHK-XATTR-010"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:42:30.131Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-reiserfs/scripts/ops.py",
+        "setxattr",
+        "$MOUNT/cases/REISERFS-CHK-XATTR-010/other-file",
+        "757365722e736f756e64",
+        "616e6f7468657220736f756e642076616c7565"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:42:30.242Z",
+      "cases_introduced": [
+        "REISERFS-CHK-XATTR-010"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:42:30.439Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "sync",
+        "-f",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:42:30.457Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:42:30.663Z",
+      "on": "build-vm",
+      "kind": "run",
+      "argv": [
+        "umount",
+        "$MOUNT"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:42:30.713Z"
+    },
+    {
+      "timestamp": "2027-01-02T05:42:30.720Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "build VM (steps group 0): linux 6.12.0-reiserfs; 0 reiserfs warning or error line(s) in its kernel log"
+    },
+    {
+      "timestamp": "2027-01-02T05:42:30.799Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "base: ba26c95e7eb44bf47a64b1afe3cb58e9dfbba9ff78a7db7cee8b0b19a711d2db, content seed reiserfs: the steps above ran once for every design on this base; the disks are copies of its disks"
+    },
+    {
+      "timestamp": "2027-01-02T05:42:30.899Z",
+      "on": "linux-host",
+      "kind": "run",
+      "argv": [
+        "python3",
+        "$REPO/.claude/skills/corpus-reiserfs/scripts/reiserfsedit.py",
+        "$WORK/reiserfs-chk-xattr-010-img0.dd",
+        "--",
+        "value",
+        "/cases/REISERFS-CHK-XATTR-010/subject-file",
+        "user.damaged",
+        "h_hash",
+        "1"
+      ],
+      "exit": 0,
+      "ended": "2027-01-02T05:42:30.952Z",
+      "cases_introduced": [
+        "REISERFS-CHK-XATTR-010"
+      ]
+    },
+    {
+      "timestamp": "2027-01-02T05:42:31.062Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "the build edited the image on the host between driver steps: python3 $REPO/.claude/skills/corpus-reiserfs/scripts/reiserfsedit.py $WORK/reiserfs-chk-xattr-010-img0.dd -- value /cases/REISERFS-CHK-XATTR-010/subject-file user.damaged h_hash 1",
+      "cases_introduced": [
+        "REISERFS-CHK-XATTR-010"
+      ]
+    }
+  ],
+  "design": "52d2205bf2d5de3eda3820d13476d0ac51316a8a593d9ae077cad87a190ca597"
+}

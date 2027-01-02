@@ -1,0 +1,36 @@
+{
+  "$schema": "../../schemas/fixture-build-5.schema.json",
+  "fixture": "reiser3-val-log-params-zero",
+  "catalog": "reiser3",
+  "built_as": "reiserfs-val-log-params-zero",
+  "dependencies": [
+    {
+      "name": "linux",
+      "version": "6.12 on a volume of mkreiserfs 3.x.0j",
+      "role": "format-tool"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2027-01-02T05:54:01.761Z",
+      "on": "linux-host",
+      "kind": "note",
+      "text": "imported the image that a closed writer made: linux, 6.12 on a volume of mkreiserfs 3.x.0j, job .claude/skills/corpus-reiserfs/jobs/val-log-params-zero.sh; it is not built again",
+      "cases_introduced": [
+        "REISERFS-VAL-JOURNAL-008"
+      ]
+    }
+  ],
+  "kind": "closed",
+  "closed": {
+    "writer": "linux",
+    "build": "6.12 on a volume of mkreiserfs 3.x.0j",
+    "job": ".claude/skills/corpus-reiser3/jobs/val-log-params-zero.sh",
+    "job_text": "# mkreiserfs 3.x.0j writes 0 for every parameter of the log; Linux 6.12 uses the volume and loses its power\n. $(dirname \"$0\")/lib.sh\nrm -f $IMG; truncate -s 64M $IMG\nlinux612 'yes y | /opt/corpus/tools/reiserfsprogs-3.x.0j/sbin/mkreiserfs -f -v 2 /dev/vda\nmkdir -p /run/m\nmount -t reiserfs -o noatime /dev/vda /run/m\nmkdir /run/m/docs\nhead -c 200 /dev/zero | tr \"\\0\" a >/run/m/docs/draft.txt\nhead -c 100 /dev/zero | tr \"\\0\" g >/run/m/docs/grow.txt\nhead -c 100 /dev/zero | tr \"\\0\" x >/run/m/docs/gone.txt\numount /run/m'\nlinux612 'mkdir -p /run/m\nmount -t reiserfs -o noatime /dev/vda /run/m\npython3 -c \"\nimport os\nd = \\\"/run/m/docs/\\\"\nos.rename(d + \\\"draft.txt\\\", d + \\\"final.txt\\\")\ng = open(d + \\\"grow.txt\\\", \\\"ab\\\")\ng.write(b\\\"h\\\" * 4900)\nos.unlink(d + \\\"gone.txt\\\")\na = open(d + \\\"added.txt\\\", \\\"wb\\\")\na.write(b\\\"b\\\" * 3000)\nfor f in (g, a):\n    f.flush()\n    os.fsync(f.fileno())\nos.fsync(os.open(d, os.O_RDONLY))\nopen(\\\"/proc/sysrq-trigger\\\", \\\"w\\\").write(\\\"b\\\")\n\"\n' || true\n",
+    "job_sha256": "5620a93956484b4e81af15ea7fb80b968b6ff5852cc79ed163970fb806ead019",
+    "log_sha256": "68ca1cae99fbbb12d5489b85c53adb0d6eda4f4668f1f941e37b9bf4f4084c0e",
+    "image_sha256": "ba9167e96081422a5032a2920ef65b2ec6f757b9c64fcf594a9295bf853fddaa",
+    "image_bytes": 67108864
+  },
+  "design": "3833bde9ea24c952bf456e589ba64f73f03e9babb7bc97980b1a97157d6e01ac"
+}

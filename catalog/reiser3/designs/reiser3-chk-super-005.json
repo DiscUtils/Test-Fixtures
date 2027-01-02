@@ -1,0 +1,93 @@
+{
+ "slug": "reiser3-chk-super-005",
+ "purpose": "The superblock has the magic ReIsEr3Fs and s_version 1, which is neither 0 nor 2.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "12M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "560aa1ef-a268-46b3-891d-e8d75ff4b6ae",
+   "-s",
+   "513",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.txt",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "REISER3-CHK-SUPER-005"
+   ]
+  },
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/d"
+   ],
+   "case": [
+    "REISER3-CHK-SUPER-005"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/d/b.bin",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/d/b.bin",
+    "--size",
+    "20000"
+   ],
+   "case": [
+    "REISER3-CHK-SUPER-005"
+   ]
+  },
+  {
+   "argv": [
+    "$REISERFSEDIT",
+    "$IMG",
+    "--",
+    "super",
+    "s_version",
+    "1"
+   ],
+   "where": "host",
+   "case": [
+    "REISER3-CHK-SUPER-005"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-CHK-SUPER-005": "A reader that does not check s_version under the magic ReIsEr3Fs guesses a format for an unknown version; its user sees wrong content where a refusal is due."
+ },
+ "refuses": true,
+ "break_steps": 1,
+ "refusal": "unknown format",
+ "kernel_warnings_expected": true
+}

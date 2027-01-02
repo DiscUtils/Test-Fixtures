@@ -1,0 +1,228 @@
+{
+ "slug": "reiser3-val-power-cut",
+ "purpose": "A volume that lost its power and was mounted once read-only since: it says that it was not unmounted, and a file cut short just before still has its old bytes behind the end.",
+ "seed": "reiserfs",
+ "configuration": {
+  "size": "12M",
+  "exact_size": true,
+  "format": [
+   "mkreiserfs",
+   "-f",
+   "-f",
+   "-q",
+   "--format",
+   "3.6",
+   "-u",
+   "0aca14b0-d5ae-4b9e-818b-6bd76a3c94c8",
+   "-s",
+   "513",
+   "$IMG"
+  ],
+  "mount": [
+   "noatime",
+   "user_xattr",
+   "acl",
+   "attrs",
+   "notail",
+   "data=writeback"
+  ],
+  "one_boot": true
+ },
+ "steps": [
+  {
+   "argv": [
+    "mkdir",
+    "$MOUNT/cases/REISERFS-VAL-FILE-008"
+   ],
+   "case": [
+    "REISER3-VAL-FILE-008"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/REISERFS-VAL-FILE-008/bytes-past-size",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/REISERFS-VAL-FILE-008/bytes-past-size",
+    "--size",
+    "8192"
+   ],
+   "case": [
+    "REISER3-VAL-FILE-008"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/REISERFS-VAL-FILE-008/neighbour-file",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/REISERFS-VAL-FILE-008/neighbour-file",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "REISER3-VAL-FILE-008"
+   ]
+  },
+  {
+   "argv": [
+    "sync",
+    "-f",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-FILE-008"
+   ]
+  },
+  {
+   "argv": [
+    "truncate",
+    "-s",
+    "5000",
+    "$MOUNT/cases/REISERFS-VAL-FILE-008/bytes-past-size"
+   ],
+   "case": [
+    "REISER3-VAL-FILE-008"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/cases/REISERFS-VAL-FILE-008/later-file",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/cases/REISERFS-VAL-FILE-008/later-file",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "REISER3-VAL-FILE-008"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "fsync",
+    "$MOUNT/cases/REISERFS-VAL-FILE-008/later-file",
+    "$MOUNT/cases/REISERFS-VAL-FILE-008/"
+   ],
+   "case": [
+    "REISER3-VAL-FILE-008"
+   ]
+  },
+  {
+   "argv": [
+    "$CONTENT",
+    "write",
+    "$MOUNT/a.txt",
+    "--seed",
+    "$SEED",
+    "--identity",
+    "/a.txt",
+    "--size",
+    "100"
+   ],
+   "case": [
+    "REISER3-VAL-SUPER-020"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "fsync",
+    "$MOUNT/a.txt",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-SUPER-020"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "freeze",
+    "$DEV",
+    "frozen"
+   ],
+   "case": [
+    "REISER3-VAL-SUPER-020"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "let-go",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-SUPER-020"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-SUPER-020"
+   ]
+  },
+  {
+   "argv": [
+    "$OPS",
+    "thaw",
+    "frozen",
+    "$DEV"
+   ],
+   "case": [
+    "REISER3-VAL-SUPER-020"
+   ]
+  },
+  {
+   "argv": [
+    "mount",
+    "-t",
+    "reiserfs",
+    "-o",
+    "ro",
+    "$DEV",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-SUPER-020"
+   ]
+  },
+  {
+   "argv": [
+    "umount",
+    "$MOUNT"
+   ],
+   "case": [
+    "REISER3-VAL-SUPER-020"
+   ]
+  }
+ ],
+ "shows": {
+  "REISER3-VAL-FILE-008": "A reader that takes the used part of the last block from the pointer count or from ih_free_space instead of from the size returns the rest of the block too; its user sees extra bytes at the end.",
+  "REISER3-VAL-SUPER-020": "A reader that refuses every volume whose state field says not cleanly unmounted refuses a sound volume with nothing to replay; its user sees nothing."
+ },
+ "content": {
+  "/cases/REISERFS-VAL-FILE-008/bytes-past-size": [
+   {
+    "offset": 0,
+    "length": 5000,
+    "kind": "content",
+    "identity": "/cases/REISERFS-VAL-FILE-008/bytes-past-size",
+    "at": 0
+   }
+  ]
+ }
+}
